@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Budget;
 
+use App\Http\Requests\Budget\Concerns\ChecksUniqueBudgetMonth;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreBudgetRequest extends FormRequest
 {
+    use ChecksUniqueBudgetMonth;
+
     public function authorize() { return auth()->check(); }
 
     public function rules()
@@ -29,5 +32,10 @@ class StoreBudgetRequest extends FormRequest
         $validated = $this->validated();
         $validated['month'] = $validated['month'] . '-01';
         return $validated;
+    }
+
+    protected function ignoredBudgetId(): ?int
+    {
+        return null;
     }
 }

@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Budget\StoreBudgetRequest;
 use App\Http\Requests\Budget\UpdateBudgetRequest;
 use App\Http\Resources\Budget\BudgetResource;
+use App\Models\Budget;
 use App\Services\BudgetService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 class BudgetController extends Controller
 {
@@ -17,21 +19,22 @@ class BudgetController extends Controller
 
     public function index(): JsonResponse
     {
-        $budgets = $this->budgetService->getUserBudgets()->map(function ($budget) {
-            $status = $this->budgetService->checkBudgetStatus($budget->id);
-            $budget->status = $status;
-            return $budget;
-        });
+        $budgets = $this->budgetService->getUserBudgets()->each(
+            fn (Budget $budget) => $budget->status = $this->budgetService->statusFor($budget)
+        );
 
         return response()->json([
             'success' => true,
-            'data' => BudgetResource::collection($budgets),
+            'data'    => BudgetResource::collection($budgets),
         ]);
     }
 
     public function store(StoreBudgetRequest $request): JsonResponse
     {
         $budget = $this->budgetService->createBudget($request->validatedWithMonth());
+        $budget->load('category');
+        $budget->status = $this->budgetService->statusFor($budget);
+
         return response()->json([
             'success' => true,
             'message' => 'Bütçe başarıyla eklendi.',
@@ -39,37 +42,48 @@ class BudgetController extends Controller
         ], 201);
     }
 
-    public function show($id): JsonResponse
+    public function show(int $id): JsonResponse
     {
         $budget = $this->budgetService->getBudget($id);
         if (!$budget) {
-            return response()->json(['success' => false, 'message' => 'Bütçe bulunamadı.'], 404);
+            return $this->notFound('Bütçe bulunamadı.');
         }
+        Gate::authorize('view', $budget);
 
-        $status = $this->budgetService->checkBudgetStatus($budget->id);
-        $budget->status = $status;
+        $budget->status = $this->budgetService->statusFor($budget);
+
+        return response()->json(['success' => true, 'data' => new BudgetResource($budget)]);
+    }
+
+    public function update(UpdateBudgetRequest $request, int $id): JsonResponse
+    {
+        $budget = $this->budgetService->getBudget($id);
+        if (!$budget) {
+            return $this->notFound('Bütçe bulunamadı.');
+        }
+        Gate::authorize('update', $budget);
+
+        $this->budgetService->updateBudget($budget, $request->validatedWithMonth());
+        $budget->load('category');
+        $budget->status = $this->budgetService->statusFor($budget);
 
         return response()->json([
             'success' => true,
-            'data' => new BudgetResource($budget),
+            'message' => 'Bütçe güncellendi.',
+            'data'    => new BudgetResource($budget),
         ]);
     }
 
-    public function update(UpdateBudgetRequest $request, $id): JsonResponse
+    public function destroy(int $id): JsonResponse
     {
-        $updated = $this->budgetService->updateBudget($id, $request->validatedWithMonth());
-        if ($updated) {
-            return response()->json(['success' => true, 'message' => 'Bütçe güncellendi.']);
+        $budget = $this->budgetService->getBudget($id);
+        if (!$budget) {
+            return $this->notFound('Bütçe bulunamadı.');
         }
-        return response()->json(['success' => false, 'message' => 'Bütçe güncellenemedi.'], 400);
-    }
+        Gate::authorize('delete', $budget);
 
-    public function destroy($id): JsonResponse
-    {
-        $deleted = $this->budgetService->deleteBudget($id);
-        if ($deleted) {
-            return response()->json(['success' => true, 'message' => 'Bütçe silindi.']);
-        }
-        return response()->json(['success' => false, 'message' => 'Bütçe silinemedi.'], 400);
+        $this->budgetService->deleteBudget($budget);
+
+        return response()->json(['success' => true, 'message' => 'Bütçe silindi.']);
     }
 }
