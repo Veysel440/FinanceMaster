@@ -1,14 +1,16 @@
-import React, { useEffect, useRef, useState } from "react";
+"use client";
+
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Archive, Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "../api/axios";
-import type { Account, AccountType, Transfer } from "../api/types";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
-import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
-import { useApi } from "../hooks/useApi";
-import { formatDate, formatMoney, isoDate } from "../utils/format";
+import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
+import type { Account, AccountType, Transfer } from "@/api/types";
+import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useApi, useInvalidate } from "@/hooks/useApi";
+import { formatDate, formatMoney, isoDate } from "@/utils/format";
 
 const TYPE_LABELS: Record<AccountType, string> = {
     bank: "Banka",
@@ -37,19 +39,16 @@ const Accounts = () => {
     const accountKey = useRef(newIdempotencyKey());
     const transferKey = useRef(newIdempotencyKey());
 
-    const accounts = useApi(async () => unwrap<Account[]>(await api.get("/accounts")));
-    const transfers = useApi(async () => unwrap<Transfer[]>(await api.get("/transfers")));
+    const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
+    const transfers = useApi(["ledger", "transfers"], async () => unwrap<Transfer[]>(await api.get("/transfers")));
 
     const list = accounts.data ?? [];
     const from = list.find((a) => String(a.id) === transferForm.from_account_id);
     const targets = list.filter((a) => a.id !== from?.id && (!from || a.currency === from.currency));
 
-    // Gönderen hesap seçilince alıcı listesi aynı para birimine daralır.
-    useEffect(() => {
-        if (transferForm.to_account_id && !targets.some((a) => String(a.id) === transferForm.to_account_id)) {
-            setTransferForm((f) => ({ ...f, to_account_id: "" }));
-        }
-    }, [targets, transferForm.to_account_id]);
+    // Gönderen hesap değişince alıcı listesi aynı para birimine daralır; artık
+    // listede olmayan alıcı seçimi geçersiz sayılır.
+    const toAccountId = targets.some((a) => String(a.id) === transferForm.to_account_id) ? transferForm.to_account_id : "";
 
     const totals = list.reduce<Totals>((acc, a) => {
         acc[a.currency] = (acc[a.currency] ?? 0) + Number(a.balance);
@@ -59,7 +58,7 @@ const Accounts = () => {
     const money = (v: number | string, cur: string) => formatMoney(Math.abs(Number(v)), cur, locale);
     const signed = (v: number | string, cur: string) => `${Number(v) < 0 ? "−" : ""}${money(v, cur)}`;
 
-    const reloadAll = () => Promise.all([accounts.reload(), transfers.reload()]);
+    const invalidate = useInvalidate();
 
     const resetAccount = () => { setAccountForm(emptyAccount(currency)); setEditId(null); };
 
@@ -82,7 +81,7 @@ const Accounts = () => {
                 toast.success("Hesap açıldı.");
             }
             resetAccount();
-            await accounts.reload();
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, editId ? "Hesap güncellenemedi." : "Hesap açılamadı."));
         } finally {
@@ -101,7 +100,7 @@ const Accounts = () => {
             const res = await api.delete<{ message: string; result: "archived" | "deleted" }>(`/accounts/${a.id}`);
             toast.success(res.data.message);
             if (editId === a.id) resetAccount();
-            await accounts.reload();
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, "Hesap kaldırılamadı."));
         }
@@ -112,7 +111,7 @@ const Accounts = () => {
         setSaving("transfer");
         const payload = {
             from_account_id: Number(transferForm.from_account_id),
-            to_account_id: Number(transferForm.to_account_id),
+            to_account_id: Number(toAccountId),
             // Metin olarak gider: kayan nokta yuvarlaması kuruşu bozmaz.
             amount: transferForm.amount.trim().replace(",", "."),
             date: transferForm.date,
@@ -123,7 +122,7 @@ const Accounts = () => {
             transferKey.current = newIdempotencyKey();
             toast.success("Transfer yapıldı.");
             setTransferForm(emptyTransfer());
-            await reloadAll();
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, "Transfer yapılamadı."));
         } finally {
@@ -136,7 +135,7 @@ const Accounts = () => {
         try {
             await api.delete(`/transfers/${t.id}`);
             toast.success("Transfer silindi.");
-            await reloadAll();
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, "Transfer silinemedi."));
         }
@@ -253,7 +252,7 @@ const Accounts = () => {
                                     </select>
                                 </label>
                                 <label className={labelClass}>Nereye
-                                    <select name="to_account_id" value={transferForm.to_account_id} onChange={changeTransfer} required className={fieldClass} disabled={!from}>
+                                    <select name="to_account_id" value={toAccountId} onChange={changeTransfer} required className={fieldClass} disabled={!from}>
                                         <option value="">{from ? "Hesap seç" : "Önce gönderen hesabı seç"}</option>
                                         {targets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                                     </select>

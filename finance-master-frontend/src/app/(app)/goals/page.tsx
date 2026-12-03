@@ -1,13 +1,15 @@
+"use client";
+
 import React, { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import api, { errorMessage, unwrap } from "../api/axios";
-import type { Goal } from "../api/types";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
-import { Button, PageHeader, Tag, fieldClass, labelClass } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
-import { useApi } from "../hooks/useApi";
-import { formatDate, formatMoney, isoDate } from "../utils/format";
+import api, { errorMessage, unwrap } from "@/api/axios";
+import type { Goal } from "@/api/types";
+import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { Button, PageHeader, Tag, fieldClass, labelClass } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useApi, useInvalidate } from "@/hooks/useApi";
+import { formatDate, formatMoney, isoDate } from "@/utils/format";
 
 const emptyForm = { title: "", target_amount: "", current_amount: "", end_date: "" };
 
@@ -34,7 +36,8 @@ const Goals = () => {
     const [editId, setEditId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
 
-    const goals = useApi(async () => unwrap<Goal[]>(await api.get("/goals")));
+    const goals = useApi(["goals"], async () => unwrap<Goal[]>(await api.get("/goals")));
+    const invalidate = useInvalidate();
     const money = (v: number | string) => formatMoney(Math.abs(Number(v)), currency, locale);
 
     const change = (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -58,7 +61,7 @@ const Goals = () => {
                 toast.success("Hedef eklendi.");
             }
             reset();
-            await goals.reload();
+            await invalidate("goals");
         } catch (err) {
             toast.error(errorMessage(err, editId ? "Hedef güncellenemedi." : "Hedef eklenemedi."));
         } finally {
@@ -72,7 +75,7 @@ const Goals = () => {
             await api.delete(`/goals/${id}`);
             toast.success("Hedef silindi.");
             if (editId === id) reset();
-            await goals.reload();
+            await invalidate("goals");
         } catch (err) {
             toast.error(errorMessage(err, "Hedef silinemedi."));
         }

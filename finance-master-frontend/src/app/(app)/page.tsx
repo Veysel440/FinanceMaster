@@ -1,16 +1,18 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
-import api, { unwrap } from "../api/axios";
-import type { Budget, Transaction } from "../api/types";
-import { BudgetBar, CategoryBars, MonthHeatmap, TrendChart } from "../components/Charts";
-import { NEW_ENTRY_HREF } from "../components/Navbar";
-import { ErrorState, LoadingState } from "../components/StateViews";
-import { Amount, Sheet } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
-import { useApi } from "../hooks/useApi";
-import { breakdownRows, reportApi, trendRows } from "../api/reports";
-import { formatDate, formatMoney, formatMonth, isoDate } from "../utils/format";
+import api, { unwrap } from "@/api/axios";
+import type { Budget, Transaction } from "@/api/types";
+import { BudgetBar, CategoryBars, MonthHeatmap, TrendChart } from "@/components/Charts";
+import { NEW_ENTRY_HREF } from "@/components/Navbar";
+import { ErrorState, LoadingState } from "@/components/StateViews";
+import { Amount, Sheet } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useApi } from "@/hooks/useApi";
+import { breakdownRows, reportApi, trendRows } from "@/api/reports";
+import { formatDate, formatMoney, formatMonth, isoDate } from "@/utils/format";
 
 /** Ayın ne kadarının geçtiği (0–1). */
 function monthProgress(now = new Date()) {
@@ -24,7 +26,7 @@ export default function Dashboard() {
     const locale = user?.locale ?? "tr";
     const thisMonth = isoDate(new Date()).slice(0, 7);
 
-    const { data, loading, error, reload } = useApi(async () => {
+    const { data, loading, error, reload } = useApi(["ledger", "dashboard", thisMonth], async () => {
         const [summary, trend, breakdown, daily, budgets, recent] = await Promise.all([
             reportApi.summary("monthly"),
             reportApi.trend(12),

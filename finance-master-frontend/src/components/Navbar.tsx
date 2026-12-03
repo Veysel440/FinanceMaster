@@ -1,6 +1,8 @@
+"use client";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import { usePathname, useRouter } from "next/navigation";
 import {
     Bell, BookOpen, ChartColumn, Landmark, LogOut, Menu, PiggyBank, Plus, ReceiptText, Settings, Tags, UserRound, Wallet, X,
 } from "lucide-react";
@@ -68,26 +70,25 @@ function RailLink({ link, current }: { link: NavLink; current: boolean }) {
  * Mobilde: üstte ince başlık, altta sekme çubuğu ve ortada "Yeni kayıt" düğmesi.
  */
 const Navbar: React.FC = () => {
-    const [sheetOpen, setSheetOpen] = useState(false);
     const { user, logout } = useAuth();
     const router = useRouter();
+    const pathname = usePathname();
 
-    useEffect(() => {
-        const close = () => setSheetOpen(false);
-        router.events.on("routeChangeStart", close);
-        return () => router.events.off("routeChangeStart", close);
-    }, [router.events]);
+    // Menü hangi sayfada açıldıysa o sayfada açık kalır; sayfa değişince kendiliğinden kapanır.
+    const [sheetPath, setSheetPath] = useState<string | null>(null);
+    const sheetOpen = sheetPath === pathname;
+    const setSheetOpen = (open: boolean) => setSheetPath(open ? pathname : null);
 
     useEffect(() => {
         if (!sheetOpen) return;
-        const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheetOpen(false);
+        const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheetPath(null);
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [sheetOpen]);
 
     if (!user) return null;
 
-    const isCurrent = (href: string) => router.pathname === href;
+    const isCurrent = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
     const handleLogout = async () => {
         await logout();

@@ -1,15 +1,17 @@
+"use client";
+
 import React, { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/router";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
-import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "../api/axios";
-import type { Account, Category, Transaction } from "../api/types";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
-import { Amount, Button, PageHeader, fieldClass, labelClass } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
-import { useApi } from "../hooks/useApi";
-import { formatDate, isoDate } from "../utils/format";
+import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
+import type { Account, Category, Transaction } from "@/api/types";
+import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { Amount, Button, PageHeader, fieldClass, labelClass } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useApi, useInvalidate } from "@/hooks/useApi";
+import { formatDate, isoDate } from "@/utils/format";
 
 type Meta = { current_page: number; last_page: number; total: number };
 
@@ -17,11 +19,13 @@ const emptyForm = (account_id = "") => ({ account_id, category_id: "", type: "ex
 
 const Transactions = () => {
     const { user } = useAuth();
-    const router = useRouter();
+    const searchParams = useSearchParams();
+    const invalidate = useInvalidate();
     const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
 
-    const [page, setPage] = useState(1);
+    // Sayfa numarası hesap filtresine bağlı tutulur; filtre değişince 1. sayfaya dönülür.
+    const [pager, setPager] = useState<{ account: number | null; page: number }>({ account: null, page: 1 });
     const [form, setForm] = useState(emptyForm());
     const [editId, setEditId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
@@ -30,37 +34,37 @@ const Transactions = () => {
     const amountRef = useRef<HTMLInputElement | null>(null);
     const formRef = useRef<HTMLFormElement | null>(null);
 
-    const accountFilter = typeof router.query.hesap === "string" ? Number(router.query.hesap) : null;
+    const wantsNew = searchParams.has("yeni");
+    const accountFilter = searchParams.get("hesap") ? Number(searchParams.get("hesap")) : null;
+    const page = pager.account === accountFilter ? pager.page : 1;
+    const setPage = (p: number) => setPager({ account: accountFilter, page: p });
 
-    const categories = useApi(async () => unwrap<Category[]>(await api.get("/categories")));
-    const accounts = useApi(async () => unwrap<Account[]>(await api.get("/accounts")));
-    const list = useApi(async () => {
+    const categories = useApi(["categories"], async () => unwrap<Category[]>(await api.get("/categories")));
+    const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
+    const list = useApi(["ledger", "transactions", { page, account: accountFilter }], async () => {
         const res = await api.get<{ data: Transaction[]; meta: Meta }>("/transactions", {
             params: { page, account_id: accountFilter ?? undefined },
         });
         return res.data;
-    }, [page, accountFilter]);
+    }, { keepPrevious: true });
 
     const accountList = accounts.data ?? [];
     const filteredAccount = accountList.find((a) => a.id === accountFilter);
     const defaultAccountId = String(filteredAccount?.id ?? accountList[0]?.id ?? "");
-    const selectedAccount = accountList.find((a) => String(a.id) === form.account_id);
+    // Fişte hesap seçilmediyse varsayılan hesap kullanılır.
+    const formAccountId = form.account_id || defaultAccountId;
+    const selectedAccount = accountList.find((a) => String(a.id) === formAccountId);
     const formCurrency = selectedAccount?.currency ?? currency;
 
     // Hesaplar yüklenince fiş varsayılan hesapla açılır.
-    useEffect(() => {
-        if (!form.account_id && defaultAccountId) setForm((f) => ({ ...f, account_id: defaultAccountId }));
-    }, [defaultAccountId, form.account_id]);
-
-    useEffect(() => setPage(1), [accountFilter]);
 
     // "Yeni kayıt" kısayolundan gelindiyse tutar alanına odaklan.
     useEffect(() => {
-        if (router.isReady && router.query.yeni) {
+        if (wantsNew) {
             formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             amountRef.current?.focus({ preventScroll: true });
         }
-    }, [router.isReady, router.query.yeni]);
+    }, [wantsNew]);
 
     const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -75,7 +79,7 @@ const Transactions = () => {
             ...form,
             amount: form.amount.trim(),
             category_id: Number(form.category_id),
-            account_id: form.account_id ? Number(form.account_id) : undefined,
+            account_id: formAccountId ? Number(formAccountId) : undefined,
         };
         try {
             if (editId) {
@@ -87,7 +91,7 @@ const Transactions = () => {
                 toast.success("İşlem eklendi.");
             }
             reset();
-            await Promise.all([list.reload(), accounts.reload()]);
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, editId ? "İşlem güncellenemedi." : "İşlem eklenemedi."));
         } finally {
@@ -101,7 +105,7 @@ const Transactions = () => {
             await api.delete(`/transactions/${id}`);
             toast.success("İşlem silindi.");
             if (editId === id) reset();
-            await list.reload();
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, "İşlem silinemedi."));
         }
@@ -209,11 +213,11 @@ const Transactions = () => {
                                 </div>
                                 {meta && meta.last_page > 1 && (
                                     <nav aria-label="Sayfalama" className="mt-4 flex items-center justify-between gap-3 text-sm">
-                                        <Button variant="quiet" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                                        <Button variant="quiet" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                                             <ChevronLeft size={16} aria-hidden /> Önceki
                                         </Button>
                                         <span className="figures text-ink-2">Sayfa {meta.current_page} / {meta.last_page}</span>
-                                        <Button variant="quiet" disabled={page >= meta.last_page} onClick={() => setPage((p) => p + 1)}>
+                                        <Button variant="quiet" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>
                                             Sonraki <ChevronRight size={16} aria-hidden />
                                         </Button>
                                     </nav>
@@ -251,7 +255,7 @@ const Transactions = () => {
                         </fieldset>
                         {accountList.length > 1 && (
                             <label className={labelClass}>Hesap
-                                <select name="account_id" value={form.account_id} onChange={change} required className={fieldClass}>
+                                <select name="account_id" value={formAccountId} onChange={change} required className={fieldClass}>
                                     {accountList.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}
                                 </select>
                             </label>

@@ -1,4 +1,6 @@
-import { useRouter } from "next/router";
+"use client";
+
+import { useRouter } from "next/navigation";
 import React, { useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { LoadingState } from "./StateViews";

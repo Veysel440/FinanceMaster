@@ -1,11 +1,13 @@
+"use client";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { useAuth } from "../context/AuthContext";
-import { errorMessage } from "../api/axios";
-import AuthLayout from "../components/AuthLayout";
-import { Button, fieldClass, labelClass } from "../components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { errorMessage } from "@/api/axios";
+import AuthLayout from "@/components/AuthLayout";
+import { Button, fieldClass, labelClass } from "@/components/ui";
 
 const Login = () => {
     const { login, user } = useAuth();

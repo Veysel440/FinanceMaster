@@ -1,12 +1,14 @@
+"use client";
+
 import React from "react";
 import { Check, CheckCheck } from "lucide-react";
 import toast from "react-hot-toast";
-import api, { errorMessage } from "../api/axios";
-import type { AppNotification } from "../api/types";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
-import { Button, PageHeader } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
-import { useApi } from "../hooks/useApi";
+import api, { errorMessage } from "@/api/axios";
+import type { AppNotification } from "@/api/types";
+import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { Button, PageHeader } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useApi } from "@/hooks/useApi";
 
 type Meta = { current_page: number; last_page: number; total: number; unread: number };
 type Page = { data: AppNotification[]; meta: Meta };
@@ -15,7 +17,7 @@ export default function Notifications() {
     const { user } = useAuth();
     const locale = user?.locale === "en" ? "en-US" : "tr-TR";
 
-    const { data, setData, loading, error, reload } = useApi(async () => {
+    const { data, setData, loading, error, reload } = useApi(["notifications"], async () => {
         const res = await api.get<Page>("/notifications");
         return res.data;
     });
@@ -23,7 +25,7 @@ export default function Notifications() {
     const markRead = async (id: string) => {
         try {
             await api.post(`/notifications/${id}/read`);
-            setData((prev: Page | null) => prev && {
+            setData((prev) => prev && {
                 data: prev.data.map((n) => (n.id === id ? { ...n, read: true } : n)),
                 meta: { ...prev.meta, unread: Math.max(prev.meta.unread - 1, 0) },
             });
@@ -35,7 +37,7 @@ export default function Notifications() {
     const markAllRead = async () => {
         try {
             await api.post("/notifications/read-all");
-            setData((prev: Page | null) => prev && {
+            setData((prev) => prev && {
                 data: prev.data.map((n) => ({ ...n, read: true })),
                 meta: { ...prev.meta, unread: 0 },
             });

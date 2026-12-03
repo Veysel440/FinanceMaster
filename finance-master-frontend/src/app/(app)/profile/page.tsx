@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+"use client";
+
+import React, { useRef, useState } from "react";
 import toast from "react-hot-toast";
-import api, { errorMessage } from "../api/axios";
-import ProfileAvatar from "../components/ProfileAvatar";
-import { Button, PageHeader, fieldClass, labelClass } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
+import api, { errorMessage } from "@/api/axios";
+import ProfileAvatar from "@/components/ProfileAvatar";
+import { Button, PageHeader, fieldClass, labelClass } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 
 const MAX_PHOTO_BYTES = 2048 * 1024;
 
@@ -11,16 +13,13 @@ const emptyPassword = { current_password: "", password: "", password_confirmatio
 
 const Profile = () => {
     const { user, refreshUser } = useAuth();
-    const [form, setForm] = useState({ name: "", email: "", current_password: "" });
+    // Sayfa yalnız oturum doğrulandıktan sonra bağlanır; başlangıç değerleri kullanıcıdan alınır.
+    const [form, setForm] = useState({ name: user?.name ?? "", email: user?.email ?? "", current_password: "" });
     const [pw, setPw] = useState(emptyPassword);
     const [saving, setSaving] = useState(false);
     const [savingPw, setSavingPw] = useState(false);
     const [uploading, setUploading] = useState(false);
     const fileRef = useRef<HTMLInputElement | null>(null);
-
-    useEffect(() => {
-        if (user) setForm({ name: user.name, email: user.email, current_password: "" });
-    }, [user]);
 
     const emailChanging = !!user && form.email.trim().toLowerCase() !== user.email.toLowerCase();
 

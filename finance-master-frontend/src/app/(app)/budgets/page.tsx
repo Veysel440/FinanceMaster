@@ -1,14 +1,16 @@
+"use client";
+
 import React, { useMemo, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import api, { errorMessage, unwrap } from "../api/axios";
-import type { Budget, Category } from "../api/types";
-import { BudgetBar } from "../components/Charts";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
-import { Button, PageHeader, Tag, fieldClass, labelClass } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
-import { useApi } from "../hooks/useApi";
-import { formatMoney, formatMonth, isoDate } from "../utils/format";
+import api, { errorMessage, unwrap } from "@/api/axios";
+import type { Budget, Category } from "@/api/types";
+import { BudgetBar } from "@/components/Charts";
+import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { Button, PageHeader, Tag, fieldClass, labelClass } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useApi, useInvalidate } from "@/hooks/useApi";
+import { formatMoney, formatMonth, isoDate } from "@/utils/format";
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 const emptyForm = () => ({ category_id: "", amount: "", month: thisMonth() });
@@ -31,8 +33,9 @@ const Budgets = () => {
     const [editId, setEditId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
 
-    const categories = useApi(async () => unwrap<Category[]>(await api.get("/categories")));
-    const budgets = useApi(async () => unwrap<Budget[]>(await api.get("/budgets")));
+    const categories = useApi(["categories"], async () => unwrap<Category[]>(await api.get("/categories")));
+    const budgets = useApi(["ledger", "budgets"], async () => unwrap<Budget[]>(await api.get("/budgets")));
+    const invalidate = useInvalidate();
 
     // Aylara göre grupla, en yeni ay üstte.
     const groups = useMemo(() => {
@@ -63,7 +66,7 @@ const Budgets = () => {
                 toast.success("Bütçe eklendi.");
             }
             reset();
-            await budgets.reload();
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, editId ? "Bütçe güncellenemedi." : "Bütçe eklenemedi."));
         } finally {
@@ -77,7 +80,7 @@ const Budgets = () => {
             await api.delete(`/budgets/${id}`);
             toast.success("Bütçe silindi.");
             if (editId === id) reset();
-            await budgets.reload();
+            await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, "Bütçe silinemedi."));
         }

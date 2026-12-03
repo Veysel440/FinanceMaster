@@ -1,11 +1,13 @@
+"use client";
+
 import React, { useState } from "react";
-import DashboardCards from "../components/DashboardCards";
-import { CategoryBars, TrendChart } from "../components/Charts";
-import { ErrorState, LoadingState } from "../components/StateViews";
-import { PageHeader, Sheet } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
-import { useApi } from "../hooks/useApi";
-import { breakdownRows, Period, reportApi, trendRows } from "../api/reports";
+import DashboardCards from "@/components/DashboardCards";
+import { CategoryBars, TrendChart } from "@/components/Charts";
+import { ErrorState, LoadingState } from "@/components/StateViews";
+import { PageHeader, Sheet } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { useApi } from "@/hooks/useApi";
+import { breakdownRows, Period, reportApi, trendRows } from "@/api/reports";
 
 const PERIODS: { value: Period; label: string }[] = [
     { value: "daily", label: "Bugün" },
@@ -20,14 +22,14 @@ export default function Reports() {
     const locale = user?.locale ?? "tr";
     const [period, setPeriod] = useState<Period>("monthly");
 
-    const { data, loading, error, reload } = useApi(async () => {
+    const { data, loading, error, reload } = useApi(["ledger", "reports", period], async () => {
         const [summary, trend, breakdown] = await Promise.all([
             reportApi.summary(period),
             reportApi.trend(12),
             reportApi.categoryBreakdown(period),
         ]);
         return { summary, trend: trendRows(trend), breakdown: breakdownRows(breakdown) };
-    }, [period]);
+    }, { keepPrevious: true });
 
     const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? "";
 

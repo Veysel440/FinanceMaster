@@ -1,18 +1,21 @@
+"use client";
+
 import React, { useState } from "react";
 import { Lock, Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import api, { errorMessage, unwrap } from "../api/axios";
-import type { Category } from "../api/types";
-import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
-import { Button, PageHeader, fieldClass } from "../components/ui";
-import { useApi } from "../hooks/useApi";
+import api, { errorMessage, unwrap } from "@/api/axios";
+import type { Category } from "@/api/types";
+import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { Button, PageHeader, fieldClass } from "@/components/ui";
+import { useApi, useInvalidate } from "@/hooks/useApi";
 
 const Categories = () => {
     const [name, setName] = useState("");
     const [editId, setEditId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
 
-    const categories = useApi(async () => unwrap<Category[]>(await api.get("/categories")));
+    const categories = useApi(["categories"], async () => unwrap<Category[]>(await api.get("/categories")));
+    const invalidate = useInvalidate();
 
     const reset = () => { setName(""); setEditId(null); };
 
@@ -29,7 +32,7 @@ const Categories = () => {
                 toast.success("Kategori eklendi.");
             }
             reset();
-            await categories.reload();
+            await invalidate("categories", "ledger");
         } catch (err) {
             toast.error(errorMessage(err, editId ? "Kategori güncellenemedi." : "Kategori eklenemedi."));
         } finally {
@@ -43,7 +46,7 @@ const Categories = () => {
             await api.delete(`/categories/${id}`);
             toast.success("Kategori silindi.");
             if (editId === id) reset();
-            await categories.reload();
+            await invalidate("categories", "ledger");
         } catch (err) {
             toast.error(errorMessage(err, "Kategori silinemedi."));
         }

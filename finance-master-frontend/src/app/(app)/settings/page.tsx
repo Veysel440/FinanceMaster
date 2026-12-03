@@ -1,26 +1,21 @@
-import React, { useEffect, useState } from "react";
+"use client";
+
+import React, { useState } from "react";
 import toast from "react-hot-toast";
-import api, { errorMessage } from "../api/axios";
-import { applyTheme, savedTheme } from "../components/ThemeSwitch";
-import { Button, PageHeader, fieldClass, labelClass } from "../components/ui";
-import { useAuth } from "../context/AuthContext";
+import api, { errorMessage } from "@/api/axios";
+import { applyTheme, savedTheme } from "@/components/ThemeSwitch";
+import { Button, PageHeader, fieldClass, labelClass } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 
 type Theme = "light" | "dark" | "system";
 
 export default function Settings() {
     const { user, refreshUser } = useAuth();
-    const [currency, setCurrency] = useState("TRY");
-    const [locale, setLocale] = useState("tr");
-    const [theme, setTheme] = useState<Theme>("system");
+    // Sayfa yalnız oturum doğrulandıktan sonra bağlanır; başlangıç değerleri kullanıcıdan alınır.
+    const [currency, setCurrency] = useState<string>(user?.currency ?? "TRY");
+    const [locale, setLocale] = useState<string>(user?.locale ?? "tr");
+    const [theme, setTheme] = useState<Theme>(savedTheme);
     const [saving, setSaving] = useState(false);
-
-    useEffect(() => {
-        if (user) {
-            setCurrency(user.currency ?? "TRY");
-            setLocale(user.locale ?? "tr");
-        }
-        setTheme(savedTheme());
-    }, [user]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
