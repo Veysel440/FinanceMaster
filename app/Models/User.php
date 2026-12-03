@@ -28,11 +28,11 @@ class User extends Authenticatable
         'password', 'remember_token',
     ];
 
+    // 'hashed' düz metni hash'ler, zaten hash'lenmiş değeri olduğu gibi bırakır.
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'password'          => 'hashed',
     ];
-
-
 
     public function getProfilePhotoUrlAttribute(): ?string
     {
@@ -45,14 +45,4 @@ class User extends Authenticatable
     public function categories()    { return $this->hasMany(Category::class); }
     public function budgets()       { return $this->hasMany(Budget::class); }
     public function goals()         { return $this->hasMany(Goal::class); }
-
-
-    public function setPasswordAttribute($value)
-    {
-        if (\Illuminate\Support\Str::startsWith($value, '$2y$')) {
-            $this->attributes['password'] = $value;
-        } else {
-            $this->attributes['password'] = bcrypt($value);
-        }
-    }
 }
