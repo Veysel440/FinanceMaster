@@ -73,6 +73,10 @@ return new class extends Migration
     {
         Schema::table('transactions', function (Blueprint $t) {
             $t->dropForeign(['account_id']);
+            // MySQL, user_id yabancı anahtarının kendi indeksini bileşik indeks onu
+            // karşıladığı için kaldırmış olabilir; bileşik indeks silinmeden önce
+            // özgün adıyla geri konur.
+            $t->index('user_id', 'transactions_user_id_foreign');
             $t->dropIndex(['user_id', 'currency', 'date']);
         });
 
