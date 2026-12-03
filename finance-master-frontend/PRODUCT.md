@@ -16,15 +16,15 @@ Kişisel finans defteri: işlem kaydı, kategori, aylık kategori bütçesi (%80
 
 ## Operating Context
 
-- Laravel 12 API + Next.js (Pages Router) arayüz; oturum Sanctum SPA çereziyle.
+- Laravel 13 API + Next.js 16 (App Router) arayüz; oturum Sanctum SPA çereziyle, veri TanStack Query önbelleğinde.
 - Para tutarları API'den ondalık metin ("450.00") olarak gelir; biçim kullanıcının para birimi (TRY/USD/EUR) ve diline (tr/en) göre yapılır.
 - Masaüstü ve mobil tarayıcı; açık/koyu/sistem teması.
 
 ## Capabilities and Constraints
 
 - İşlemler (gelir/gider), kategoriler (varsayılan + kullanıcıya ait), bütçeler (kategori + ay başına bir), hedefler, bildirimler, raporlar (özet, kategori dağılımı, 12 aylık trend, günlük gider), profil ve şifre, ayarlar.
-- Arayüz dili Türkçe.
-- API, AuthContext ve veri yükleme davranışı arayüz yenilemesinde değişmez.
+- Arayüz dili Türkçe (kaynak) ve İngilizce; next-intl ile, URL'de dil öneki yok.
+- Tutarlar yalnızca formatMoney ile biçimlenir (gizlilik modu orada uygulanır).
 
 ## Evidence on Hand
 

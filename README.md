@@ -2,15 +2,15 @@
 
 <p align="center">
   <strong>Kişisel ve kurumsal finansı tek yerden yönet.</strong><br/>
-  Laravel 13 REST API · Next.js 15 SPA · MySQL · Sanctum · PHP 8.4
+  Laravel 13 REST API · Next.js 16 SPA · MySQL · Sanctum · PHP 8.4
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/PHP-%5E8.4-777BB4?logo=php&logoColor=white" alt="PHP 8.4">
   <img src="https://img.shields.io/badge/Laravel-%5E13.0-FF2D20?logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/Sanctum-%5E4.3-FF2D20" alt="Sanctum 4.3">
-  <img src="https://img.shields.io/badge/Next.js-15.4.5-000?logo=next.js&logoColor=white" alt="Next.js 15">
-  <img src="https://img.shields.io/badge/React-19.1-61DAFB?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/Next.js-16.5.0-000?logo=next.js&logoColor=white" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=white" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-%5E5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
   <img src="https://img.shields.io/badge/Tailwind-%5E4.1-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind 4">
   <img src="https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white" alt="MySQL 8+">
@@ -67,7 +67,7 @@ Proje iki bağımsız bileşenden oluşur:
 | Bileşen | Konum | Sorumluluk |
 |---------|-------|------------|
 | **Backend** | repo kökü (Laravel 13) | REST API, iş kuralları, persistence, kimlik doğrulama |
-| **Frontend SPA** | `finance-master-frontend/` (Next.js 15) | Kullanıcı arayüzü, grafikler, form akışları |
+| **Frontend SPA** | `finance-master-frontend/` (Next.js 16, App Router) | Kullanıcı arayüzü, grafikler, form akışları |
 
 API-first yaklaşımı sayesinde aynı backend; web SPA, gelecek mobil
 istemciler ve üçüncü taraf entegrasyonlar için tek kaynak görevi görür.
@@ -213,18 +213,19 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 
 | Katman | Teknoloji | Sürüm |
 |--------|-----------|-------|
-| Framework | Next.js | `15.4.5` |
-| UI Library | React + React DOM | `19.1.0` |
+| Framework | Next.js (App Router) | `16.5.0` |
+| UI Library | React + React DOM | `19.3.1` |
+| Sunucu durumu | TanStack Query | `5.108.4` |
 | Dil | TypeScript | `^5` |
 | CSS | Tailwind CSS | `^4.1.11` (PostCSS plugin) |
 | Grafik | Recharts | `^3.1.1` |
 | Form | react-hook-form + Yup + `@hookform/resolvers` | `7.62 / 1.7 / 5.2` |
-| i18n | i18next + react-i18next + next-i18next | `25.3 / 15.6 / 15.4` |
+| i18n | next-intl (Türkçe, İngilizce) | `4.16.3` |
 | HTTP | Axios | `^1.11` |
 | Icon | lucide-react | `^0.536` |
 | Bildirim | react-hot-toast | `^2.5` |
 | Görsel kırpma | react-easy-crop | `^5.5` |
-| Lint | ESLint + `eslint-config-next` | `^9 / 15.4.5` |
+| Lint | ESLint + `eslint-config-next` | `^9 / 16.5.0` |
 
 ### Test
 
@@ -302,7 +303,7 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 - **PHP 8.4+** (`pdo_mysql` extension yüklü; SQLite kullanılacaksa
   `pdo_sqlite` da gereklidir)
 - **Composer 2.x**
-- **Node.js 18+** (frontend SPA için)
+- **Node.js 20.9+** (frontend SPA için; Next.js 16 gereği, CI Node 22 kullanır)
 - **MySQL 8+** (önerilen) veya SQLite
 
 ### 5.2 Backend kurulum
@@ -341,6 +342,23 @@ npm run dev
 > `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN` ve `config/cors.php`
 > güncellenmelidir. Mobil gibi diğer istemciler `Authorization: Bearer`
 > token akışını kullanmaya devam eder.
+
+### 5.3.1 Ön yüz kullanımı
+
+- **Dil:** arayüz Türkçe ve İngilizcedir. Oturumda kullanıcının Ayarlar'daki
+  dili, giriş/kayıt ekranında tarayıcı dili ya da sağ üstteki TR/EN seçimi
+  geçerlidir. Metinler `src/messages/{tr,en}/*.json` dosyalarındadır; yeni metin
+  önce Türkçe dosyaya eklenir (anahtarlar tip denetimine girer), sonra
+  `npm run i18n:check` İngilizce karşılığını ister.
+- **Kısayollar:** `N` her sayfadan hızlı kayıt panelini açar, `/` işlem
+  aramasına gider. Yazı alanındayken devre dışıdır.
+- **Gizlilik modu:** göz simgesi tüm tutarları `₺•••` olarak gizler; tercih
+  tarayıcıda saklanır.
+- **İlk giriş:** yeni kullanıcı `/welcome` adımlarıyla karşılanır (para birimi,
+  ilk hesap, ilk kayıt, ilk bütçe); her adım atlanabilir.
+- **Veri:** sayfalar TanStack Query önbelleğini paylaşır. Para hareketini
+  etkileyen her yazma `ledger` grubunu geçersiz kılar; hesaplar, işlemler,
+  bütçeler ve raporlar birlikte tazelenir.
 
 ### 5.4 Ortam değişkenleri
 
@@ -451,13 +469,15 @@ FinanceMaster/
 ├── docs/
 │   └── openapi.json                  # üretilen API belgesi
 ├── tests/                            # bkz. §8
-├── finance-master-frontend/          # Next.js 15 + React 19 + TS 5 SPA
+├── finance-master-frontend/          # Next.js 16 + React 19 + TS 5 SPA
 │   ├── src/
 │   │   ├── api/                      # axios istemcisi, OpenAPI'den üretilen tipler
 │   │   ├── components/
 │   │   ├── context/                  # React Context provider'ları
-│   │   ├── hooks/
-│   │   ├── pages/                    # Pages Router
+│   │   ├── app/                      # App Router: (app) oturumlu, (auth) giriş/kayıt
+│   │   ├── hooks/                    # useApi (TanStack Query), useDebouncedValue
+│   │   ├── i18n/                     # next-intl sağlayıcısı, ileti tipleri
+│   │   ├── messages/                 # tr/ ve en/ altında sayfa başına ileti dosyası
 │   │   ├── styles/
 │   │   └── utils/
 │   ├── public/
@@ -489,7 +509,7 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id, account_id filtre; 10/sayfa) |
+| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id, account_id, `q` metin araması, `from`/`to` tarih aralığı; 10/sayfa) |
 | `POST`   | `/api/v1/transactions`         | `auth:sanctum` | Yeni işlem (`account_id` isteğe bağlı); gider ise bütçe eşikleri denetlenir. `Idempotency-Key` desteklenir |
 | `GET`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Tek işlem detayı |
 | `PUT`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Güncelle |
@@ -716,6 +736,7 @@ composer audit                      # bilinen güvenlik açıkları
 ```bash
 npm run lint                        # ESLint
 npm run typecheck                   # tsc --noEmit
+npm run i18n:check                  # tr/en ileti anahtarları eşleşiyor mu
 npm run api:types && git diff --exit-code src/api/schema.d.ts
 npm run build                       # Next üretim derlemesi
 npm audit --omit=dev --audit-level=high
