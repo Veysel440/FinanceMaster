@@ -287,14 +287,19 @@ php artisan serve
 ```bash
 cd finance-master-frontend
 npm install
+cp .env.example .env.local   # NEXT_PUBLIC_API_ORIGIN=http://localhost:8000
 npm run dev
 # → http://localhost:3000
 ```
 
-> SPA, backend'in `http://localhost:8000` üzerinde çalıştığını varsayar.
-> CORS ve Sanctum stateful domain'leri buna göre yapılandırılmıştır.
-> Farklı bir port kullanılacaksa `config/cors.php` ve `config/sanctum.php`
-> güncellenmelidir.
+> SPA, Sanctum'un çerez tabanlı oturumunu kullanır: giriş öncesi
+> `/sanctum/csrf-cookie` çağrılır, sonra `/api/login` oturum açar; token
+> saklanmaz. Bunun için SPA ile API aynı ana makinede olmalıdır
+> (`localhost:3000` ve `localhost:8000`; birini `127.0.0.1` diğerini
+> `localhost` ile açmayın). Farklı bir alan adı veya port kullanılacaksa
+> `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN` ve `config/cors.php`
+> güncellenmelidir. Mobil gibi diğer istemciler `Authorization: Bearer`
+> token akışını kullanmaya devam eder.
 
 ### 5.4 Ortam değişkenleri
 
@@ -305,7 +310,9 @@ npm run dev
 | `APP_NAME` | Uygulama adı | `Laravel` |
 | `APP_ENV` | Çalışma ortamı (`local`, `production`) | `local` |
 | `APP_DEBUG` | Hata detayı göster (production'da **false**) | `true` |
-| `APP_URL` | Public base URL | `http://localhost` |
+| `APP_URL` | Public base URL | `http://localhost:8000` |
+| `SESSION_DOMAIN` | Oturum çerezinin alanı | `localhost` |
+| `SANCTUM_STATEFUL_DOMAINS` | Çerezle oturum açabilen SPA adresleri | `localhost:3000,127.0.0.1:3000` |
 | `APP_LOCALE` | Varsayılan dil | `en` |
 | `DB_CONNECTION` | DB driver — `mysql` (önerilen) veya `sqlite` | `mysql` |
 | `DB_HOST` | DB host | `127.0.0.1` |
@@ -325,8 +332,9 @@ npm run dev
 
 ### 5.5 Kuyruk işçisi (bildirimler)
 
-`BudgetLimitExceededNotification` ve `MonthlySummaryNotification`'ı async
-olarak göndermek için:
+`BudgetLimitExceededNotification` ve `MonthlySummaryNotification` kuyruğa
+yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
+çalışınca oluşur. Geliştirme sırasında ayrı bir terminalde:
 
 ```bash
 php artisan queue:work --tries=3
