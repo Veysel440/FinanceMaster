@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console;
 
+use App\Interface\ReportRepositoryInterface;
 use App\Jobs\SendMonthlySummary;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -31,22 +32,23 @@ class MonthlySummaryTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
-        $other    = User::factory()->create();
+        $user = User::factory()->create();
+        $other = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         foreach ([[$user, 'income', 3000, '2026-11-05'], [$user, 'expense', 1200, '2026-11-20'],
-                  [$user, 'expense', 999, '2026-12-01'], [$other, 'expense', 777, '2026-11-10']] as [$u, $type, $amount, $date]) {
+            [$user, 'expense', 999, '2026-12-01'], [$other, 'expense', 777, '2026-11-10']] as [$u, $type, $amount, $date]) {
             Transaction::factory()->create([
                 'user_id' => $u->id, 'category_id' => $category->id, 'type' => $type, 'amount' => $amount, 'date' => $date,
             ]);
         }
 
         // Komut satırında oturum yoktur; eski kod Auth::id() kullandığı için null'a düşüyordu.
-        (new SendMonthlySummary($user->id, '2026-11-01', '2026-11-30'))->handle(app(\App\Interface\ReportRepositoryInterface::class));
+        (new SendMonthlySummary($user->id, '2026-11-01', '2026-11-30'))->handle(app(ReportRepositoryInterface::class));
 
         Notification::assertSentTo($user, MonthlySummaryNotification::class, function ($n) use ($user) {
             $data = $n->toArray($user);
+
             return str_contains($data['body'], '3.000,00') && str_contains($data['body'], '1.200,00');
         });
     }
@@ -56,7 +58,7 @@ class MonthlySummaryTest extends TestCase
         Notification::fake();
         $user = User::factory()->create();
 
-        (new SendMonthlySummary($user->id, '2026-11-01', '2026-11-30'))->handle(app(\App\Interface\ReportRepositoryInterface::class));
+        (new SendMonthlySummary($user->id, '2026-11-01', '2026-11-30'))->handle(app(ReportRepositoryInterface::class));
 
         Notification::assertNothingSent();
     }

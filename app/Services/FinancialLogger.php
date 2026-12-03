@@ -16,7 +16,7 @@ class FinancialLogger
     {
         return array_merge([
             'request_id' => app()->bound('request_id') ? app('request_id') : null,
-            'timestamp'  => now()->toIso8601String(),
+            'timestamp' => now()->toIso8601String(),
         ], $extra);
     }
 
@@ -28,27 +28,27 @@ class FinancialLogger
         int $categoryId
     ): void {
         Log::channel('financial')->info('TRANSACTION_CREATED', $this->context([
-            'user_id'        => $userId,
+            'user_id' => $userId,
             'transaction_id' => $transactionId,
-            'type'           => $type,
-            'amount'         => $amount,
-            'category_id'    => $categoryId,
+            'type' => $type,
+            'amount' => $amount,
+            'category_id' => $categoryId,
         ]));
     }
 
     public function transactionUpdated(int $userId, int $transactionId, array $changes): void
     {
         Log::channel('financial')->info('TRANSACTION_UPDATED', $this->context([
-            'user_id'        => $userId,
+            'user_id' => $userId,
             'transaction_id' => $transactionId,
-            'changes'        => $changes,
+            'changes' => $changes,
         ]));
     }
 
     public function transactionDeleted(int $userId, int $transactionId): void
     {
         Log::channel('financial')->warning('TRANSACTION_DELETED', $this->context([
-            'user_id'        => $userId,
+            'user_id' => $userId,
             'transaction_id' => $transactionId,
         ]));
     }
@@ -61,20 +61,20 @@ class FinancialLogger
         float $percentage
     ): void {
         Log::channel('financial')->warning('BUDGET_EXCEEDED', $this->context([
-            'user_id'    => $userId,
-            'budget_id'  => $budgetId,
-            'limit'      => $limit,
-            'spent'      => $spent,
+            'user_id' => $userId,
+            'budget_id' => $budgetId,
+            'limit' => $limit,
+            'spent' => $spent,
             'percentage' => $percentage,
-            'overage'    => round($spent - $limit, 2),
+            'overage' => round($spent - $limit, 2),
         ]));
     }
 
     public function goalAchieved(int $userId, int $goalId, float $targetAmount): void
     {
         Log::channel('financial')->info('GOAL_ACHIEVED', $this->context([
-            'user_id'       => $userId,
-            'goal_id'       => $goalId,
+            'user_id' => $userId,
+            'goal_id' => $goalId,
             'target_amount' => $targetAmount,
         ]));
     }
@@ -86,11 +86,11 @@ class FinancialLogger
         float $targetAmount
     ): void {
         Log::channel('financial')->info('GOAL_PROGRESS', $this->context([
-            'user_id'        => $userId,
-            'goal_id'        => $goalId,
+            'user_id' => $userId,
+            'goal_id' => $goalId,
             'current_amount' => $currentAmount,
-            'target_amount'  => $targetAmount,
-            'percentage'     => $targetAmount > 0
+            'target_amount' => $targetAmount,
+            'percentage' => $targetAmount > 0
                 ? round(($currentAmount / $targetAmount) * 100, 1)
                 : 0,
         ]));

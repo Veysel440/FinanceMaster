@@ -10,7 +10,10 @@ class StoreBudgetRequest extends FormRequest
 {
     use ChecksUniqueBudgetMonth;
 
-    public function authorize() { return auth()->check(); }
+    public function authorize()
+    {
+        return auth()->check();
+    }
 
     public function rules()
     {
@@ -19,18 +22,19 @@ class StoreBudgetRequest extends FormRequest
                 'required',
                 Rule::exists('categories', 'id')->where(function ($query) {
                     $query->where('user_id', auth()->id())
-                          ->orWhere('is_default', true);
+                        ->orWhere('is_default', true);
                 }),
             ],
-            'amount'      => 'required|numeric|min:0.01',
-            'month'       => 'required|date_format:Y-m',
+            'amount' => 'required|numeric|min:0.01',
+            'month' => 'required|date_format:Y-m',
         ];
     }
 
     public function validatedWithMonth()
     {
         $validated = $this->validated();
-        $validated['month'] = $validated['month'] . '-01';
+        $validated['month'] = $validated['month'].'-01';
+
         return $validated;
     }
 

@@ -62,8 +62,8 @@ class BudgetLimitExceededNotification extends Notification implements ShouldQueu
             );
 
         return [
-            'title'     => $this->exceeded() ? 'Bütçe limiti aşıldı' : 'Bütçe limitine yaklaşıldı',
-            'body'      => $body,
+            'title' => $this->exceeded() ? 'Bütçe limiti aşıldı' : 'Bütçe limitine yaklaşıldı',
+            'body' => $body,
             'budget_id' => $this->budget->id,
             'threshold' => $this->threshold,
         ];
@@ -75,9 +75,9 @@ class BudgetLimitExceededNotification extends Notification implements ShouldQueu
 
         return (new MailMessage)
             ->subject($data['title'])
-            ->greeting('Merhaba ' . $notifiable->name . ',')
+            ->greeting('Merhaba '.$notifiable->name.',')
             ->line($data['body'])
-            ->action('Bütçeni kontrol et', rtrim(config('app.frontend_url'), '/') . '/budgets')
+            ->action('Bütçeni kontrol et', rtrim(config('app.frontend_url'), '/').'/budgets')
             ->line('Harcamalarını gözden geçirmek için bütçe sayfasını ziyaret edebilirsin.');
     }
 }

@@ -47,7 +47,7 @@ class ResponseEnvelopeTest extends TestCase
 
     public function test_paginated_success_envelope(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Transaction::factory()->count(3)->create(['user_id' => $user->id, 'category_id' => $category->id]);
 
@@ -59,7 +59,7 @@ class ResponseEnvelopeTest extends TestCase
 
     public function test_conflict_has_specific_code(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Transaction::factory()->create(['user_id' => $user->id, 'category_id' => $category->id]);
 

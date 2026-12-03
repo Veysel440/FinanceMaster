@@ -24,7 +24,7 @@ class BudgetController extends Controller
         );
 
         return response()->json([
-            'data'    => BudgetResource::collection($budgets),
+            'data' => BudgetResource::collection($budgets),
         ]);
     }
 
@@ -36,14 +36,14 @@ class BudgetController extends Controller
 
         return response()->json([
             'message' => 'Bütçe başarıyla eklendi.',
-            'data'    => new BudgetResource($budget),
+            'data' => new BudgetResource($budget),
         ], 201);
     }
 
     public function show(int $id): JsonResponse
     {
         $budget = $this->budgetService->getBudget($id);
-        if (!$budget) {
+        if (! $budget) {
             return $this->notFound('Bütçe bulunamadı.');
         }
         Gate::authorize('view', $budget);
@@ -56,7 +56,7 @@ class BudgetController extends Controller
     public function update(UpdateBudgetRequest $request, int $id): JsonResponse
     {
         $budget = $this->budgetService->getBudget($id);
-        if (!$budget) {
+        if (! $budget) {
             return $this->notFound('Bütçe bulunamadı.');
         }
         Gate::authorize('update', $budget);
@@ -67,14 +67,14 @@ class BudgetController extends Controller
 
         return response()->json([
             'message' => 'Bütçe güncellendi.',
-            'data'    => new BudgetResource($budget),
+            'data' => new BudgetResource($budget),
         ]);
     }
 
     public function destroy(int $id): JsonResponse
     {
         $budget = $this->budgetService->getBudget($id);
-        if (!$budget) {
+        if (! $budget) {
             return $this->notFound('Bütçe bulunamadı.');
         }
         Gate::authorize('delete', $budget);

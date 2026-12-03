@@ -21,8 +21,9 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
+
         return response()->json([
-            'data' => new ReportSummaryResource($data)
+            'data' => new ReportSummaryResource($data),
         ]);
     }
 
@@ -38,6 +39,7 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
+
         return response()->json(['data' => $data]);
     }
 
@@ -60,6 +62,7 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
+
         return response()->json(['data' => $data]);
     }
 }

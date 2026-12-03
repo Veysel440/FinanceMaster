@@ -39,7 +39,7 @@ class BudgetRepository implements BudgetRepositoryInterface
     public function getSpentAmount(int $userId, int $categoryId, DateTimeInterface|string $month): string
     {
         $start = Carbon::parse($month)->startOfMonth();
-        $end   = $start->copy()->endOfMonth();
+        $end = $start->copy()->endOfMonth();
 
         // Varsayılan kategoriler tüm kullanıcılarda ortaktır; user_id filtresi
         // olmadan başka kullanıcıların harcamaları da toplanırdı.

@@ -25,7 +25,7 @@ trait ChecksUniqueBudgetMonth
                 $exists = app(BudgetRepositoryInterface::class)->existsForMonth(
                     (int) auth()->id(),
                     (int) $this->input('category_id'),
-                    $this->input('month') . '-01',
+                    $this->input('month').'-01',
                     $this->ignoredBudgetId(),
                 );
 

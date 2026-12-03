@@ -22,31 +22,31 @@ class AuthorizationTest extends TestCase
 
     public function test_cannot_view_another_users_budget(): void
     {
-        $user1    = User::factory()->create();
-        $user2    = User::factory()->create();
+        $user1 = User::factory()->create();
+        $user2 = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user2->id]);
-        $budget   = Budget::factory()->create([
-            'user_id'     => $user2->id,
+        $budget = Budget::factory()->create([
+            'user_id' => $user2->id,
             'category_id' => $category->id,
         ]);
 
         $this->withToken($user1->createToken('t')->plainTextToken)
-             ->getJson("/api/v1/budgets/{$budget->id}")
-             ->assertStatus(404);
+            ->getJson("/api/v1/budgets/{$budget->id}")
+            ->assertStatus(404);
     }
 
     public function test_cannot_update_another_users_goal(): void
     {
         $user1 = User::factory()->create();
         $user2 = User::factory()->create();
-        $goal  = Goal::factory()->create(['user_id' => $user2->id]);
+        $goal = Goal::factory()->create(['user_id' => $user2->id]);
 
         $response = $this->withToken($user1->createToken('t')->plainTextToken)
-                         ->putJson("/api/v1/goals/{$goal->id}", [
-                             'title'         => 'hack',
-                             'target_amount' => 99999,
-                             'end_date'      => '2030-01-01',
-                         ]);
+            ->putJson("/api/v1/goals/{$goal->id}", [
+                'title' => 'hack',
+                'target_amount' => 99999,
+                'end_date' => '2030-01-01',
+            ]);
 
         // Başkasının kaydı kullanıcı filtresine takılır: varlığı sızdırılmaz.
         $response->assertStatus(404);
@@ -55,29 +55,29 @@ class AuthorizationTest extends TestCase
 
     public function test_cannot_delete_another_users_category(): void
     {
-        $user1    = User::factory()->create();
-        $user2    = User::factory()->create();
+        $user1 = User::factory()->create();
+        $user2 = User::factory()->create();
         $category = Category::factory()->create([
-            'user_id'    => $user2->id,
+            'user_id' => $user2->id,
             'is_default' => false,
         ]);
 
         // Başkasının kategorisi kullanıcı filtresine takılır → 404.
         $this->withToken($user1->createToken('t')->plainTextToken)
-             ->deleteJson("/api/v1/categories/{$category->id}")
-             ->assertStatus(404);
+            ->deleteJson("/api/v1/categories/{$category->id}")
+            ->assertStatus(404);
         $this->assertModelExists($category);
     }
 
     public function test_cannot_delete_default_category(): void
     {
-        $user            = User::factory()->create();
+        $user = User::factory()->create();
         $defaultCategory = Category::factory()->default()->create();
 
         // Varsayılan kategori görünür ama CategoryPolicy silmeyi reddeder → 403.
         $this->withToken($user->createToken('t')->plainTextToken)
-             ->deleteJson("/api/v1/categories/{$defaultCategory->id}")
-             ->assertStatus(403);
+            ->deleteJson("/api/v1/categories/{$defaultCategory->id}")
+            ->assertStatus(403);
         $this->assertModelExists($defaultCategory);
     }
 }

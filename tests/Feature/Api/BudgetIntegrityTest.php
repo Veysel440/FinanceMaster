@@ -25,8 +25,8 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_budget_spending_counts_only_the_owners_expenses_on_shared_default_category(): void
     {
-        $alice  = User::factory()->create();
-        $bob    = User::factory()->create();
+        $alice = User::factory()->create();
+        $bob = User::factory()->create();
         $market = Category::factory()->default()->create(['name' => 'Market']);
 
         Budget::factory()->create([
@@ -46,7 +46,7 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_money_is_exact_decimal_not_float(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
@@ -65,9 +65,9 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_second_budget_for_same_category_and_month_is_rejected(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
-        $payload  = ['category_id' => $category->id, 'amount' => 500, 'month' => now()->format('Y-m')];
+        $payload = ['category_id' => $category->id, 'amount' => 500, 'month' => now()->format('Y-m')];
 
         $this->actingAs($user)->postJson('/api/v1/budgets', $payload)->assertCreated();
         $this->actingAs($user)->postJson('/api/v1/budgets', $payload)
@@ -79,9 +79,9 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_updating_budget_with_unchanged_values_succeeds(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
-        $budget   = Budget::factory()->create([
+        $budget = Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
             'amount' => 500, 'month' => now()->startOfMonth()->toDateString(),
         ]);
@@ -96,7 +96,7 @@ class BudgetIntegrityTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
@@ -126,7 +126,7 @@ class BudgetIntegrityTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
@@ -144,7 +144,7 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_category_can_be_renamed_to_its_own_name(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id, 'name' => 'Kira']);
 
         // Kural yanlış rota parametresini okuduğu için kendi adı "zaten var" sayılıyordu.
@@ -154,7 +154,7 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_category_with_transactions_cannot_be_deleted(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         $this->expense($user, $category, 10);
 

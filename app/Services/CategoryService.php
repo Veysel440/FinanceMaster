@@ -20,6 +20,7 @@ class CategoryService
     public function createCategory(array $data): Category
     {
         $data['user_id'] = Auth::id();
+
         return $this->categoryRepository->create($data);
     }
 

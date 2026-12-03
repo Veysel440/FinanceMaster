@@ -44,24 +44,24 @@ class ApiLoggingMiddleware
         $isSensitive = $this->isSensitivePath($request->path());
 
         Log::channel('api')->info('API_REQUEST', [
-            'request_id'   => app()->bound('request_id') ? app('request_id') : null,
-            'method'       => $request->method(),
-            'url'          => $request->fullUrl(),
-            'route'        => optional($request->route())->getName(),
-            'user_id'      => optional($request->user())->id,
-            'ip'           => $request->ip(),
-            'user_agent'   => $request->userAgent(),
-            'status'       => $response->getStatusCode(),
-            'duration_ms'  => $durationMs,
+            'request_id' => app()->bound('request_id') ? app('request_id') : null,
+            'method' => $request->method(),
+            'url' => $request->fullUrl(),
+            'route' => optional($request->route())->getName(),
+            'user_id' => optional($request->user())->id,
+            'ip' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'status' => $response->getStatusCode(),
+            'duration_ms' => $durationMs,
             'request_body' => $isSensitive ? '[REDACTED]' : $this->sanitiseBody($request->all()),
         ]);
 
         if ($durationMs > 1000) {
             Log::channel('api')->warning('SLOW_REQUEST', [
-                'request_id'  => app()->bound('request_id') ? app('request_id') : null,
-                'url'         => $request->fullUrl(),
+                'request_id' => app()->bound('request_id') ? app('request_id') : null,
+                'url' => $request->fullUrl(),
                 'duration_ms' => $durationMs,
-                'user_id'     => optional($request->user())->id,
+                'user_id' => optional($request->user())->id,
             ]);
         }
 
@@ -75,6 +75,7 @@ class ApiLoggingMiddleware
                 return true;
             }
         }
+
         return false;
     }
 
@@ -85,6 +86,7 @@ class ApiLoggingMiddleware
                 $data[$field] = '[REDACTED]';
             }
         }
+
         return $data;
     }
 }

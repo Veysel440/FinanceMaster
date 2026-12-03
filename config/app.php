@@ -1,8 +1,10 @@
 <?php
 
+use App\Providers\RepositoryServiceProvider;
+
 return [
 
-    App\Providers\RepositoryServiceProvider::class,
+    RepositoryServiceProvider::class,
     /*
     |--------------------------------------------------------------------------
     | Application Name

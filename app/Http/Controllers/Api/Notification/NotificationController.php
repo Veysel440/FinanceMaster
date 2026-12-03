@@ -21,13 +21,13 @@ class NotificationController extends Controller
             ->paginate(20);
 
         return response()->json([
-            'data'    => NotificationResource::collection($notifications),
-            'meta'    => [
+            'data' => NotificationResource::collection($notifications),
+            'meta' => [
                 'current_page' => $notifications->currentPage(),
-                'last_page'    => $notifications->lastPage(),
-                'per_page'     => $notifications->perPage(),
-                'total'        => $notifications->total(),
-                'unread'       => $request->user()->unreadNotifications()->count(),
+                'last_page' => $notifications->lastPage(),
+                'per_page' => $notifications->perPage(),
+                'total' => $notifications->total(),
+                'unread' => $request->user()->unreadNotifications()->count(),
             ],
         ]);
     }

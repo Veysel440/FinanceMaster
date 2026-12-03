@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 // web layer keeps only the root health response and the framework
 // health route registered in bootstrap/app.php (/up).
 Route::get('/', fn () => response()->json([
-    'app'      => config('app.name'),
+    'app' => config('app.name'),
     'frontend' => 'https://github.com/Veysel440/FinanceMaster (see finance-master-frontend/)',
-    'api'      => url('/api'),
+    'api' => url('/api'),
 ]))->name('welcome');

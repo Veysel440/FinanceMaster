@@ -19,7 +19,7 @@ class CategoryController extends Controller
     public function index(): JsonResponse
     {
         return response()->json([
-            'data'    => CategoryResource::collection($this->categoryService->getUserCategories()),
+            'data' => CategoryResource::collection($this->categoryService->getUserCategories()),
         ]);
     }
 
@@ -29,14 +29,14 @@ class CategoryController extends Controller
 
         return response()->json([
             'message' => 'Kategori başarıyla eklendi.',
-            'data'    => new CategoryResource($category),
+            'data' => new CategoryResource($category),
         ], 201);
     }
 
     public function show(int $id): JsonResponse
     {
         $category = $this->categoryService->getCategory($id);
-        if (!$category) {
+        if (! $category) {
             return $this->notFound('Kategori bulunamadı.');
         }
         Gate::authorize('view', $category);
@@ -47,7 +47,7 @@ class CategoryController extends Controller
     public function update(UpdateCategoryRequest $request, int $id): JsonResponse
     {
         $category = $this->categoryService->getCategory($id);
-        if (!$category) {
+        if (! $category) {
             return $this->notFound('Kategori bulunamadı.');
         }
         Gate::authorize('update', $category);
@@ -56,14 +56,14 @@ class CategoryController extends Controller
 
         return response()->json([
             'message' => 'Kategori güncellendi.',
-            'data'    => new CategoryResource($category),
+            'data' => new CategoryResource($category),
         ]);
     }
 
     public function destroy(int $id): JsonResponse
     {
         $category = $this->categoryService->getCategory($id);
-        if (!$category) {
+        if (! $category) {
             return $this->notFound('Kategori bulunamadı.');
         }
         Gate::authorize('delete', $category);
@@ -71,7 +71,7 @@ class CategoryController extends Controller
         if ($this->categoryService->hasTransactions($category)) {
             return response()->json([
                 'message' => 'Bu kategoride işlemler var; önce işlemleri başka kategoriye taşı veya sil.',
-                'code'    => 'category_in_use',
+                'code' => 'category_in_use',
             ], 409);
         }
 

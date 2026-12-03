@@ -17,7 +17,7 @@ class NotificationApiTest extends TestCase
         $id = (string) Str::uuid();
 
         $user->notifications()->create([
-            'id'   => $id,
+            'id' => $id,
             'type' => 'App\\Notifications\\BudgetLimitExceededNotification',
             'data' => ['title' => $title, 'body' => 'Gövde'],
         ]);
@@ -28,24 +28,24 @@ class NotificationApiTest extends TestCase
     public function test_user_lists_only_own_notifications(): void
     {
         $alice = User::factory()->create();
-        $bob   = User::factory()->create();
+        $bob = User::factory()->create();
         $this->notify($alice, 'Alice bildirimi');
         $this->notify($bob, 'Bob bildirimi');
 
         Sanctum::actingAs($alice);
 
         $this->getJson('/api/v1/notifications')
-             ->assertOk()
-             ->assertJsonCount(1, 'data')
-             ->assertJsonPath('data.0.title', 'Alice bildirimi')
-             ->assertJsonPath('data.0.read', false)
-             ->assertJsonPath('meta.unread', 1);
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Alice bildirimi')
+            ->assertJsonPath('data.0.read', false)
+            ->assertJsonPath('meta.unread', 1);
     }
 
     public function test_user_can_mark_own_notification_as_read(): void
     {
         $user = User::factory()->create();
-        $id   = $this->notify($user);
+        $id = $this->notify($user);
 
         Sanctum::actingAs($user);
 
@@ -57,8 +57,8 @@ class NotificationApiTest extends TestCase
     public function test_user_cannot_mark_another_users_notification(): void
     {
         $alice = User::factory()->create();
-        $bob   = User::factory()->create();
-        $id    = $this->notify($bob);
+        $bob = User::factory()->create();
+        $id = $this->notify($bob);
 
         Sanctum::actingAs($alice);
 

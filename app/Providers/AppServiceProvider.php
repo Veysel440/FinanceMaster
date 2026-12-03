@@ -46,11 +46,11 @@ class AppServiceProvider extends ServiceProvider
             }
 
             Log::channel('api')->warning('SLOW_QUERY', [
-                'request_id'  => app()->bound('request_id') ? app('request_id') : null,
+                'request_id' => app()->bound('request_id') ? app('request_id') : null,
                 'duration_ms' => $query->time,
-                'sql'         => $query->sql,
-                'bindings'    => $query->bindings,
-                'connection'  => $query->connectionName,
+                'sql' => $query->sql,
+                'bindings' => $query->bindings,
+                'connection' => $query->connectionName,
             ]);
         });
     }

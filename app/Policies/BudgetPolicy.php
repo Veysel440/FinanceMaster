@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class BudgetPolicy extends OwnedResourcePolicy
-{
-}
+class BudgetPolicy extends OwnedResourcePolicy {}

@@ -20,9 +20,9 @@ class AuthLogger
     {
         return array_merge([
             'request_id' => app()->bound('request_id') ? app('request_id') : null,
-            'ip'         => $this->request->ip(),
+            'ip' => $this->request->ip(),
             'user_agent' => $this->request->userAgent(),
-            'timestamp'  => now()->toIso8601String(),
+            'timestamp' => now()->toIso8601String(),
         ], $extra);
     }
 
@@ -30,14 +30,14 @@ class AuthLogger
     {
         Log::channel('auth_log')->info('AUTH_LOGIN_SUCCESS', $this->context([
             'user_id' => $userId,
-            'email'   => $email,
+            'email' => $email,
         ]));
     }
 
     public function loginFailed(string $email): void
     {
         Log::channel('auth_log')->warning('AUTH_LOGIN_FAILED', $this->context([
-            'email'  => $email,
+            'email' => $email,
             'reason' => 'invalid_credentials',
         ]));
     }
@@ -60,7 +60,7 @@ class AuthLogger
     {
         Log::channel('auth_log')->info('AUTH_REGISTERED', $this->context([
             'user_id' => $userId,
-            'email'   => $email,
+            'email' => $email,
         ]));
     }
 }

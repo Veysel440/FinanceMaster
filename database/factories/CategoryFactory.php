@@ -16,8 +16,8 @@ class CategoryFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id'    => User::factory(),
-            'name'       => $this->faker->unique()->word(),
+            'user_id' => User::factory(),
+            'name' => $this->faker->unique()->word(),
             'is_default' => false,
         ];
     }
@@ -25,7 +25,7 @@ class CategoryFactory extends Factory
     public function default(): static
     {
         return $this->state(fn () => [
-            'user_id'    => null,
+            'user_id' => null,
             'is_default' => true,
         ]);
     }

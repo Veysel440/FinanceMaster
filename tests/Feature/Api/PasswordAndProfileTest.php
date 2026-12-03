@@ -16,8 +16,8 @@ class PasswordAndProfileTest extends TestCase
         $user = User::factory()->create(['password' => 'eski-sifre-123']);
 
         $this->actingAs($user)->putJson('/api/v1/profile/password', [
-            'current_password'      => 'yanlis',
-            'password'              => 'yeni-sifre-456',
+            'current_password' => 'yanlis',
+            'password' => 'yeni-sifre-456',
             'password_confirmation' => 'yeni-sifre-456',
         ])->assertUnprocessable()->assertJsonValidationErrors('current_password');
 
@@ -31,8 +31,8 @@ class PasswordAndProfileTest extends TestCase
         $current = $user->createToken('bu-cihaz')->plainTextToken;
 
         $this->withToken($current)->putJson('/api/v1/profile/password', [
-            'current_password'      => 'eski-sifre-123',
-            'password'              => 'yeni-sifre-456',
+            'current_password' => 'eski-sifre-123',
+            'password' => 'yeni-sifre-456',
             'password_confirmation' => 'yeni-sifre-456',
         ])->assertOk();
 
@@ -45,9 +45,9 @@ class PasswordAndProfileTest extends TestCase
         $user = User::factory()->create(['password' => 'eski-sifre-123']);
 
         $this->actingAs($user)->putJson('/api/v1/profile', [
-            'name'                  => 'Yeni Ad',
-            'email'                 => $user->email,
-            'password'              => 'ele-gecirildi',
+            'name' => 'Yeni Ad',
+            'email' => $user->email,
+            'password' => 'ele-gecirildi',
             'password_confirmation' => 'ele-gecirildi',
         ])->assertOk();
 

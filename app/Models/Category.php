@@ -17,7 +17,18 @@ class Category extends Model
         'is_default' => 'boolean',
     ];
 
-    public function user()         { return $this->belongsTo(User::class); }
-    public function transactions() { return $this->hasMany(Transaction::class); }
-    public function budgets()      { return $this->hasMany(Budget::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    public function budgets()
+    {
+        return $this->hasMany(Budget::class);
+    }
 }

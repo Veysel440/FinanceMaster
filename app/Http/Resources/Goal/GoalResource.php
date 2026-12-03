@@ -2,9 +2,10 @@
 
 namespace App\Http\Resources\Goal;
 
+use App\Models\Goal;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\Goal */
+/** @mixin Goal */
 class GoalResource extends JsonResource
 {
     public function toArray($request)
@@ -14,13 +15,13 @@ class GoalResource extends JsonResource
             : 0;
 
         return [
-            'id'             => $this->id,
-            'title'          => $this->title,
-            'target_amount'  => $this->target_amount,
+            'id' => $this->id,
+            'title' => $this->title,
+            'target_amount' => $this->target_amount,
             'current_amount' => $this->current_amount,
-            'end_date'       => $this->end_date?->format('Y-m-d'),
-            'progress'       => $progress,
-            'status'         => $progress >= 100 ? 'completed' : 'ongoing',
+            'end_date' => $this->end_date?->format('Y-m-d'),
+            'progress' => $progress,
+            'status' => $progress >= 100 ? 'completed' : 'ongoing',
         ];
     }
 }

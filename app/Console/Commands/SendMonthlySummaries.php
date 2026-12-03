@@ -20,7 +20,7 @@ class SendMonthlySummaries extends Command
             : now()->subMonthNoOverflow()->startOfMonth();
 
         $start = $month->toDateString();
-        $end   = $month->copy()->endOfMonth()->toDateString();
+        $end = $month->copy()->endOfMonth()->toDateString();
 
         $count = 0;
         User::query()->select('id')->chunkById(500, function ($users) use ($start, $end, &$count) {

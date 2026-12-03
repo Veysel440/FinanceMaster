@@ -23,12 +23,12 @@ class TransactionController extends Controller
         $transactions = $this->transactionService->getUserTransactions($filters);
 
         return response()->json([
-            'data'    => TransactionResource::collection($transactions),
-            'meta'    => [
+            'data' => TransactionResource::collection($transactions),
+            'meta' => [
                 'current_page' => $transactions->currentPage(),
-                'last_page'    => $transactions->lastPage(),
-                'per_page'     => $transactions->perPage(),
-                'total'        => $transactions->total(),
+                'last_page' => $transactions->lastPage(),
+                'per_page' => $transactions->perPage(),
+                'total' => $transactions->total(),
             ],
         ]);
     }
@@ -39,14 +39,14 @@ class TransactionController extends Controller
 
         return response()->json([
             'message' => 'İşlem başarıyla eklendi.',
-            'data'    => new TransactionResource($transaction->load('category')),
+            'data' => new TransactionResource($transaction->load('category')),
         ], 201);
     }
 
     public function show(int $id): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
-        if (!$transaction) {
+        if (! $transaction) {
             return $this->notFound('İşlem bulunamadı.');
         }
         Gate::authorize('view', $transaction);
@@ -57,7 +57,7 @@ class TransactionController extends Controller
     public function update(UpdateTransactionRequest $request, int $id): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
-        if (!$transaction) {
+        if (! $transaction) {
             return $this->notFound('İşlem bulunamadı.');
         }
         Gate::authorize('update', $transaction);
@@ -66,14 +66,14 @@ class TransactionController extends Controller
 
         return response()->json([
             'message' => 'İşlem güncellendi.',
-            'data'    => new TransactionResource($transaction->load('category')),
+            'data' => new TransactionResource($transaction->load('category')),
         ]);
     }
 
     public function destroy(int $id): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
-        if (!$transaction) {
+        if (! $transaction) {
             return $this->notFound('İşlem bulunamadı.');
         }
         Gate::authorize('delete', $transaction);

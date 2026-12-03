@@ -6,7 +6,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateProfilePhotoRequest extends FormRequest
 {
-    public function authorize() { return auth()->check(); }
+    public function authorize()
+    {
+        return auth()->check();
+    }
+
     public function rules()
     {
         return [

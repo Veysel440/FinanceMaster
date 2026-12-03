@@ -19,7 +19,7 @@ class GoalController extends Controller
     public function index(): JsonResponse
     {
         return response()->json([
-            'data'    => GoalResource::collection($this->goalService->getUserGoals()),
+            'data' => GoalResource::collection($this->goalService->getUserGoals()),
         ]);
     }
 
@@ -29,14 +29,14 @@ class GoalController extends Controller
 
         return response()->json([
             'message' => 'Hedef başarıyla eklendi.',
-            'data'    => new GoalResource($goal),
+            'data' => new GoalResource($goal),
         ], 201);
     }
 
     public function show(int $id): JsonResponse
     {
         $goal = $this->goalService->getGoal($id);
-        if (!$goal) {
+        if (! $goal) {
             return $this->notFound('Hedef bulunamadı.');
         }
         Gate::authorize('view', $goal);
@@ -47,7 +47,7 @@ class GoalController extends Controller
     public function update(UpdateGoalRequest $request, int $id): JsonResponse
     {
         $goal = $this->goalService->getGoal($id);
-        if (!$goal) {
+        if (! $goal) {
             return $this->notFound('Hedef bulunamadı.');
         }
         Gate::authorize('update', $goal);
@@ -56,14 +56,14 @@ class GoalController extends Controller
 
         return response()->json([
             'message' => 'Hedef başarıyla güncellendi.',
-            'data'    => new GoalResource($goal),
+            'data' => new GoalResource($goal),
         ]);
     }
 
     public function destroy(int $id): JsonResponse
     {
         $goal = $this->goalService->getGoal($id);
-        if (!$goal) {
+        if (! $goal) {
             return $this->notFound('Hedef bulunamadı.');
         }
         Gate::authorize('delete', $goal);

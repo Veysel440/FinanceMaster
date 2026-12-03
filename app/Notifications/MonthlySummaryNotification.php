@@ -27,7 +27,7 @@ class MonthlySummaryNotification extends Notification implements ShouldQueue
     {
         return [
             'title' => 'Aylık finansal özet',
-            'body'  => sprintf(
+            'body' => sprintf(
                 'Geçen ay gelir %s, gider %s, bakiye %s %s.',
                 number_format($this->summary['income'], 2, ',', '.'),
                 number_format($this->summary['expense'], 2, ',', '.'),
@@ -43,18 +43,18 @@ class MonthlySummaryNotification extends Notification implements ShouldQueue
         $currency = $notifiable->currency ?? 'TRY';
 
         $format = $locale === 'tr'
-            ? fn($val) => number_format($val, 2, ',', '.')
-            : fn($val) => number_format($val, 2);
+            ? fn ($val) => number_format($val, 2, ',', '.')
+            : fn ($val) => number_format($val, 2);
 
         return (new MailMessage)
             ->subject('Aylık Finansal Özet')
-            ->greeting('Merhaba ' . $notifiable->name . ',')
+            ->greeting('Merhaba '.$notifiable->name.',')
             ->line('Geçen ayın finansal özetiniz aşağıda yer alıyor:')
             ->line('**Özet Detayları:**')
-            ->line('- Toplam Gelir: ' . $format($this->summary['income']) . ' ' . $currency)
-            ->line('- Toplam Gider: ' . $format($this->summary['expense']) . ' ' . $currency)
-            ->line('- Bakiye: ' . $format($this->summary['balance']) . ' ' . $currency)
-            ->action('Raporları görüntüle', rtrim(config('app.frontend_url'), '/') . '/reports')
+            ->line('- Toplam Gelir: '.$format($this->summary['income']).' '.$currency)
+            ->line('- Toplam Gider: '.$format($this->summary['expense']).' '.$currency)
+            ->line('- Bakiye: '.$format($this->summary['balance']).' '.$currency)
+            ->action('Raporları görüntüle', rtrim(config('app.frontend_url'), '/').'/reports')
             ->line('Daha fazla detay için raporlar sayfasını ziyaret edebilirsiniz.');
     }
 }

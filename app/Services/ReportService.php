@@ -21,9 +21,10 @@ class ReportService
     public function getCategoryBreakdown(string $period, ?string $startDate = null, ?string $endDate = null): array
     {
         $data = $this->reportRepository->getCategoryBreakdown(Auth::id(), $period, $startDate, $endDate);
+
         return [
             'labels' => array_column($data, 'category'),
-            'data'   => array_column($data, 'total'),
+            'data' => array_column($data, 'total'),
         ];
     }
 
@@ -35,11 +36,11 @@ class ReportService
     public function getDailyExpenses(?string $month = null): array
     {
         $start = $month ? Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth() : now()->startOfMonth();
-        $end   = $start->copy()->endOfMonth();
+        $end = $start->copy()->endOfMonth();
 
         return [
             'month' => $start->format('Y-m'),
-            'days'  => $this->reportRepository->getDailyExpenses(Auth::id(), $start->toDateString(), $end->toDateString()),
+            'days' => $this->reportRepository->getDailyExpenses(Auth::id(), $start->toDateString(), $end->toDateString()),
         ];
     }
 

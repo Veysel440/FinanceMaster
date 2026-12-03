@@ -24,6 +24,7 @@ class UserController extends Controller
     public function profile(): JsonResponse
     {
         $user = Auth::user();
+
         return response()->json([
             'data' => new UserResource($user),
         ]);
@@ -40,6 +41,7 @@ class UserController extends Controller
         if ($result) {
             return response()->json(['message' => 'Profil güncellendi.']);
         }
+
         return response()->json(['message' => 'Profil güncellenemedi.', 'code' => 'profile_update_failed'], 400);
     }
 
@@ -54,6 +56,7 @@ class UserController extends Controller
             if ($request->hasSession()) {
                 $request->session()->regenerate();
             }
+
             return response()->json(['message' => 'Şifren değiştirildi.']);
         }
 
@@ -66,6 +69,7 @@ class UserController extends Controller
     public function settings(): JsonResponse
     {
         $user = Auth::user();
+
         return response()->json([
             'data' => [
                 'currency' => $user->currency,
@@ -85,6 +89,7 @@ class UserController extends Controller
         if ($result) {
             return response()->json(['message' => 'Ayarlar güncellendi.']);
         }
+
         return response()->json(['message' => 'Ayarlar güncellenemedi.', 'code' => 'settings_update_failed'], 400);
     }
 
@@ -101,6 +106,7 @@ class UserController extends Controller
         if ($result) {
             return response()->json(['message' => 'Profil fotoğrafı güncellendi.']);
         }
+
         return response()->json(['message' => 'Profil fotoğrafı güncellenemedi.', 'code' => 'photo_update_failed'], 400);
     }
 
@@ -115,6 +121,7 @@ class UserController extends Controller
         if ($result) {
             return response()->json(['message' => 'Profil fotoğrafı silindi.']);
         }
+
         return response()->json(['message' => 'Profil fotoğrafı silinemedi.', 'code' => 'photo_delete_failed'], 400);
     }
 }
