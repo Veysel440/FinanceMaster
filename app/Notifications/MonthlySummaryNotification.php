@@ -20,7 +20,21 @@ class MonthlySummaryNotification extends Notification implements ShouldQueue
 
     public function via($notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
+    }
+
+    public function toArray($notifiable): array
+    {
+        return [
+            'title' => 'Aylık finansal özet',
+            'body'  => sprintf(
+                'Geçen ay gelir %s, gider %s, bakiye %s %s.',
+                number_format($this->summary['income'], 2, ',', '.'),
+                number_format($this->summary['expense'], 2, ',', '.'),
+                number_format($this->summary['balance'], 2, ',', '.'),
+                $notifiable->currency ?? 'TRY',
+            ),
+        ];
     }
 
     public function toMail($notifiable): MailMessage

@@ -24,7 +24,23 @@ class BudgetLimitExceededNotification extends Notification implements ShouldQueu
 
     public function via($notifiable)
     {
-        return ['mail'];
+        return ['mail', 'database'];
+    }
+
+    public function toArray($notifiable): array
+    {
+        return [
+            'title'     => 'Bütçe limiti aşıldı',
+            'body'      => sprintf(
+                '%s bütçen %s %s aşıldı (harcanan %s / limit %s).',
+                $this->budget->category->name,
+                number_format(abs($this->remaining), 2, ',', '.'),
+                $notifiable->currency,
+                number_format($this->spent, 2, ',', '.'),
+                number_format($this->budget->amount, 2, ',', '.'),
+            ),
+            'budget_id' => $this->budget->id,
+        ];
     }
 
     public function toMail($notifiable)
