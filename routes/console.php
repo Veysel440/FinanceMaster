@@ -1,8 +1,10 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Laravel 11+ zamanlaması burada tanımlanır; app/Console/Kernel.php artık yüklenmez.
+// Sunucuda tek cron satırı gerekir: * * * * * php artisan schedule:run
+Schedule::command('finance:send-monthly-summaries')
+    ->monthlyOn(1, '08:00')
+    ->withoutOverlapping()
+    ->onOneServer();

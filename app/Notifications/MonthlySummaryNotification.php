@@ -54,7 +54,7 @@ class MonthlySummaryNotification extends Notification implements ShouldQueue
             ->line('- Toplam Gelir: ' . $format($this->summary['income']) . ' ' . $currency)
             ->line('- Toplam Gider: ' . $format($this->summary['expense']) . ' ' . $currency)
             ->line('- Bakiye: ' . $format($this->summary['balance']) . ' ' . $currency)
-            ->action('Raporları Görüntüle', url('/reports'))
+            ->action('Raporları görüntüle', rtrim(config('app.frontend_url'), '/') . '/reports')
             ->line('Daha fazla detay için raporlar sayfasını ziyaret edebilirsiniz.');
     }
 }
