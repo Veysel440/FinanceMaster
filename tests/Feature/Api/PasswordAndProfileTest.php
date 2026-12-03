@@ -15,7 +15,7 @@ class PasswordAndProfileTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'eski-sifre-123']);
 
-        $this->actingAs($user)->putJson('/api/profile/password', [
+        $this->actingAs($user)->putJson('/api/v1/profile/password', [
             'current_password'      => 'yanlis',
             'password'              => 'yeni-sifre-456',
             'password_confirmation' => 'yeni-sifre-456',
@@ -30,7 +30,7 @@ class PasswordAndProfileTest extends TestCase
         $user->createToken('telefon');
         $current = $user->createToken('bu-cihaz')->plainTextToken;
 
-        $this->withToken($current)->putJson('/api/profile/password', [
+        $this->withToken($current)->putJson('/api/v1/profile/password', [
             'current_password'      => 'eski-sifre-123',
             'password'              => 'yeni-sifre-456',
             'password_confirmation' => 'yeni-sifre-456',
@@ -44,7 +44,7 @@ class PasswordAndProfileTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'eski-sifre-123']);
 
-        $this->actingAs($user)->putJson('/api/profile', [
+        $this->actingAs($user)->putJson('/api/v1/profile', [
             'name'                  => 'Yeni Ad',
             'email'                 => $user->email,
             'password'              => 'ele-gecirildi',
@@ -60,11 +60,11 @@ class PasswordAndProfileTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'eski-sifre-123']);
 
-        $this->actingAs($user)->putJson('/api/profile', [
+        $this->actingAs($user)->putJson('/api/v1/profile', [
             'name' => $user->name, 'email' => 'yeni@example.test',
         ])->assertUnprocessable()->assertJsonValidationErrors('current_password');
 
-        $this->actingAs($user)->putJson('/api/profile', [
+        $this->actingAs($user)->putJson('/api/v1/profile', [
             'name' => $user->name, 'email' => 'yeni@example.test', 'current_password' => 'eski-sifre-123',
         ])->assertOk();
 

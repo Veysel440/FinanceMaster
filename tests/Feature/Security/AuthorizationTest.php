@@ -31,7 +31,7 @@ class AuthorizationTest extends TestCase
         ]);
 
         $this->withToken($user1->createToken('t')->plainTextToken)
-             ->getJson("/api/budgets/{$budget->id}")
+             ->getJson("/api/v1/budgets/{$budget->id}")
              ->assertStatus(404);
     }
 
@@ -42,7 +42,7 @@ class AuthorizationTest extends TestCase
         $goal  = Goal::factory()->create(['user_id' => $user2->id]);
 
         $response = $this->withToken($user1->createToken('t')->plainTextToken)
-                         ->putJson("/api/goals/{$goal->id}", [
+                         ->putJson("/api/v1/goals/{$goal->id}", [
                              'title'         => 'hack',
                              'target_amount' => 99999,
                              'end_date'      => '2030-01-01',
@@ -64,7 +64,7 @@ class AuthorizationTest extends TestCase
 
         // Başkasının kategorisi kullanıcı filtresine takılır → 404.
         $this->withToken($user1->createToken('t')->plainTextToken)
-             ->deleteJson("/api/categories/{$category->id}")
+             ->deleteJson("/api/v1/categories/{$category->id}")
              ->assertStatus(404);
         $this->assertModelExists($category);
     }
@@ -76,7 +76,7 @@ class AuthorizationTest extends TestCase
 
         // Varsayılan kategori görünür ama CategoryPolicy silmeyi reddeder → 403.
         $this->withToken($user->createToken('t')->plainTextToken)
-             ->deleteJson("/api/categories/{$defaultCategory->id}")
+             ->deleteJson("/api/v1/categories/{$defaultCategory->id}")
              ->assertStatus(403);
         $this->assertModelExists($defaultCategory);
     }

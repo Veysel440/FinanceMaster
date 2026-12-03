@@ -21,11 +21,11 @@ class NotificationController extends Controller
             ->paginate(20);
 
         return response()->json([
-            'success' => true,
             'data'    => NotificationResource::collection($notifications),
             'meta'    => [
                 'current_page' => $notifications->currentPage(),
                 'last_page'    => $notifications->lastPage(),
+                'per_page'     => $notifications->perPage(),
                 'total'        => $notifications->total(),
                 'unread'       => $request->user()->unreadNotifications()->count(),
             ],
@@ -39,13 +39,13 @@ class NotificationController extends Controller
             ->findOrFail($id)
             ->markAsRead();
 
-        return response()->json(['success' => true, 'message' => 'Bildirim okundu olarak işaretlendi.']);
+        return response()->json(['message' => 'Bildirim okundu olarak işaretlendi.']);
     }
 
     public function markAllAsRead(Request $request): JsonResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
-        return response()->json(['success' => true, 'message' => 'Tüm bildirimler okundu olarak işaretlendi.']);
+        return response()->json(['message' => 'Tüm bildirimler okundu olarak işaretlendi.']);
     }
 }

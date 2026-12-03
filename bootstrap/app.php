@@ -11,7 +11,7 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        apiPrefix: 'api',
+        apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware) {
         // Next.js SPA, SANCTUM_STATEFUL_DOMAINS içindeki origin'den gelen
@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // API hataları tek zarfla döner: { message, code, errors?, request_id }.
+        $exceptions->render(new \App\Exceptions\ApiExceptionRenderer);
+
         $exceptions->report(function (\Throwable $e) {
             // Skip validation + model-not-found noise; these are normal
             // 4xx flows that ApiLoggingMiddleware already records.

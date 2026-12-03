@@ -14,7 +14,7 @@ class ReportApiTest extends TestCase
 
     public function test_report_requires_authentication(): void
     {
-        $this->getJson('/api/reports/summary')->assertStatus(401);
+        $this->getJson('/api/v1/reports/summary')->assertStatus(401);
     }
 
     public function test_summary_returns_correct_totals(): void
@@ -40,7 +40,7 @@ class ReportApiTest extends TestCase
         $token = $user->createToken('t')->plainTextToken;
 
         $response = $this->withToken($token)
-                         ->getJson('/api/reports/summary?period=monthly');
+                         ->getJson('/api/v1/reports/summary?period=monthly');
 
         $response->assertStatus(200);
         $this->assertEquals(3000, $response->json('data.income'));
@@ -72,7 +72,7 @@ class ReportApiTest extends TestCase
         $token = $user->createToken('t')->plainTextToken;
 
         $response = $this->withToken($token)
-                         ->getJson('/api/reports/summary?period=custom&start_date=2025-05-01&end_date=2025-05-31');
+                         ->getJson('/api/v1/reports/summary?period=custom&start_date=2025-05-01&end_date=2025-05-31');
 
         $response->assertStatus(200);
         $this->assertEquals(500, $response->json('data.expense'));
@@ -96,7 +96,7 @@ class ReportApiTest extends TestCase
         ]);
 
         $response = $this->withToken($user->createToken('t')->plainTextToken)
-                         ->getJson('/api/reports/category-breakdown?period=monthly');
+                         ->getJson('/api/v1/reports/category-breakdown?period=monthly');
 
         $response->assertStatus(200);
         $totals = array_combine($response->json('data.labels'), $response->json('data.data'));
@@ -118,11 +118,11 @@ class ReportApiTest extends TestCase
             ]);
         }
 
-        $this->actingAs($user)->getJson('/api/reports/daily?month=2026-11')
+        $this->actingAs($user)->getJson('/api/v1/reports/daily?month=2026-11')
             ->assertOk()
             ->assertJsonPath('data.month', '2026-11')
             ->assertJsonPath('data.days', ['2026-11-03' => 150.5, '2026-11-30' => 20]);
 
-        $this->actingAs($user)->getJson('/api/reports/daily?month=11-2026')->assertUnprocessable();
+        $this->actingAs($user)->getJson('/api/v1/reports/daily?month=11-2026')->assertUnprocessable();
     }
 }

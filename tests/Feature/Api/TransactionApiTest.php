@@ -19,7 +19,7 @@ class TransactionApiTest extends TestCase
 
     public function test_unauthenticated_request_returns_401(): void
     {
-        $this->getJson('/api/transactions')->assertStatus(401);
+        $this->getJson('/api/v1/transactions')->assertStatus(401);
     }
 
     public function test_store_transaction_returns_201(): void
@@ -28,7 +28,7 @@ class TransactionApiTest extends TestCase
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         $this->actingWithToken($user)
-             ->postJson('/api/transactions', [
+             ->postJson('/api/v1/transactions', [
                  'type'        => 'expense',
                  'amount'      => 150.50,
                  'category_id' => $category->id,
@@ -50,7 +50,7 @@ class TransactionApiTest extends TestCase
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         $this->actingWithToken($user)
-             ->postJson('/api/transactions', [
+             ->postJson('/api/v1/transactions', [
                  'type'        => 'expense',
                  'amount'      => -50,
                  'category_id' => $category->id,
@@ -70,7 +70,7 @@ class TransactionApiTest extends TestCase
         ]);
 
         $this->actingWithToken($user1)
-             ->postJson('/api/transactions', [
+             ->postJson('/api/v1/transactions', [
                  'type'        => 'expense',
                  'amount'      => 100,
                  'category_id' => $categoryOfUser2->id,
@@ -93,7 +93,7 @@ class TransactionApiTest extends TestCase
         // Service returns null for non-owner, controller maps to 404
         // (PR-09 will harden this to 403 via Policy)
         $this->actingWithToken($user1)
-             ->getJson("/api/transactions/{$tx->id}")
+             ->getJson("/api/v1/transactions/{$tx->id}")
              ->assertStatus(404);
     }
 
@@ -103,7 +103,7 @@ class TransactionApiTest extends TestCase
         $defaultCategory = Category::factory()->default()->create();
 
         $this->actingWithToken($user)
-             ->postJson('/api/transactions', [
+             ->postJson('/api/v1/transactions', [
                  'type'        => 'income',
                  'amount'      => 3000,
                  'category_id' => $defaultCategory->id,

@@ -213,16 +213,16 @@ sözleşmeler PR-09'da eklenecektir.
 
 ### Mevcut (PR-01..05 ile yerinde)
 
-- **Sanctum token tabanlı kimlik doğrulama** — `POST /api/login` ve
-  `POST /api/register` `1|...` formatında Bearer token üretir;
+- **Sanctum token tabanlı kimlik doğrulama** — `POST /api/v1/login` ve
+  `POST /api/v1/register` `1|...` formatında Bearer token üretir;
   korunan endpoint'ler `Authorization: Bearer <token>` header'ı bekler.
 - **Route-level `auth:sanctum` middleware** — kimlik kontrolü
   `routes/api.php` içindeki grup seviyesinde uygulanır; controller
   constructor'larında middleware çağrısı bulunmaz (Laravel 12 uyumu).
 - **FormRequest validation** — `app/Http/Requests/*` altında her
   endpoint için kurallar tanımlanır; controller validation'ı görmez.
-- **Brute-force throttle** — `POST /api/login` için `throttle:5,1`
-  (dakikada 5 deneme), `POST /api/register` için `throttle:10,1`.
+- **Brute-force throttle** — `POST /api/v1/login` için `throttle:5,1`
+  (dakikada 5 deneme), `POST /api/v1/register` için `throttle:10,1`.
 - **CSRF** — Laravel 12 default `web` grubunda otomatik etkin
   (Blade login akışı için).
 - **Hash::check + ValidationException** — yanlış kimlik bilgilerinde
@@ -293,7 +293,7 @@ npm run dev
 ```
 
 > SPA, Sanctum'un çerez tabanlı oturumunu kullanır: giriş öncesi
-> `/sanctum/csrf-cookie` çağrılır, sonra `/api/login` oturum açar; token
+> `/sanctum/csrf-cookie` çağrılır, sonra `/api/v1/login` oturum açar; token
 > saklanmaz. Bunun için SPA ile API aynı ana makinede olmalıdır
 > (`localhost:3000` ve `localhost:8000`; birini `127.0.0.1` diğerini
 > `localhost` ile açmayın). Farklı bir alan adı veya port kullanılacaksa
@@ -435,63 +435,63 @@ FinanceMaster/
 
 ## 7. API Yüzeyi
 
-Tüm endpoint'ler `/api` prefix'i altındadır. Base URL: `http://localhost:8000`.
+Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8000`.
 
 ### 7.1 Auth (public)
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `POST` | `/api/login` | `throttle:5,1` | Email + parola → Bearer token |
-| `POST` | `/api/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
-| `POST` | `/api/logout` | `auth:sanctum` | Mevcut token'ı revoke et |
+| `POST` | `/api/v1/login` | `throttle:5,1` | Email + parola → Bearer token |
+| `POST` | `/api/v1/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
+| `POST` | `/api/v1/logout` | `auth:sanctum` | Mevcut token'ı revoke et |
 
 ### 7.2 Transactions
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/transactions`         | `auth:sanctum` | Liste (type, category_id filtre; 10/sayfa) |
-| `POST`   | `/api/transactions`         | `auth:sanctum` | Yeni işlem; expense ise bütçe kontrolü tetiklenir |
-| `GET`    | `/api/transactions/{id}`    | `auth:sanctum` | Tek işlem detayı |
-| `PUT`    | `/api/transactions/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/transactions/{id}`    | `auth:sanctum` | Sil |
+| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id filtre; 10/sayfa) |
+| `POST`   | `/api/v1/transactions`         | `auth:sanctum` | Yeni işlem; expense ise bütçe kontrolü tetiklenir |
+| `GET`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Tek işlem detayı |
+| `PUT`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/transactions/{id}`    | `auth:sanctum` | Sil |
 
 ### 7.3 Budgets
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/budgets`         | `auth:sanctum` | Liste + her bütçe için anlık durum (spent/remaining) |
-| `POST`   | `/api/budgets`         | `auth:sanctum` | Yeni bütçe (kategori + ay + tutar) |
-| `GET`    | `/api/budgets/{id}`    | `auth:sanctum` | Detay |
-| `PUT`    | `/api/budgets/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/budgets/{id}`    | `auth:sanctum` | Sil |
+| `GET`    | `/api/v1/budgets`         | `auth:sanctum` | Liste + her bütçe için anlık durum (spent/remaining) |
+| `POST`   | `/api/v1/budgets`         | `auth:sanctum` | Yeni bütçe (kategori + ay + tutar) |
+| `GET`    | `/api/v1/budgets/{id}`    | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/budgets/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/budgets/{id}`    | `auth:sanctum` | Sil |
 
 ### 7.4 Categories
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/categories`         | `auth:sanctum` | Kullanıcı + varsayılan kategoriler |
-| `POST`   | `/api/categories`         | `auth:sanctum` | Yeni özel kategori |
-| `GET`    | `/api/categories/{id}`    | `auth:sanctum` | Detay |
-| `PUT`    | `/api/categories/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/categories/{id}`    | `auth:sanctum` | Sil (default veya bağlı kategoriler silinemez) |
+| `GET`    | `/api/v1/categories`         | `auth:sanctum` | Kullanıcı + varsayılan kategoriler |
+| `POST`   | `/api/v1/categories`         | `auth:sanctum` | Yeni özel kategori |
+| `GET`    | `/api/v1/categories/{id}`    | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/categories/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/categories/{id}`    | `auth:sanctum` | Sil (default veya bağlı kategoriler silinemez) |
 
 ### 7.5 Goals
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/goals`         | `auth:sanctum` | Liste |
-| `POST`   | `/api/goals`         | `auth:sanctum` | Yeni hedef (title, target_amount, end_date) |
-| `GET`    | `/api/goals/{id}`    | `auth:sanctum` | Detay |
-| `PUT`    | `/api/goals/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/goals/{id}`    | `auth:sanctum` | Sil |
+| `GET`    | `/api/v1/goals`         | `auth:sanctum` | Liste |
+| `POST`   | `/api/v1/goals`         | `auth:sanctum` | Yeni hedef (title, target_amount, end_date) |
+| `GET`    | `/api/v1/goals/{id}`    | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/goals/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/goals/{id}`    | `auth:sanctum` | Sil |
 
 ### 7.6 Reports
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET` | `/api/reports/summary`             | `auth:sanctum` | Toplam gelir / gider / bakiye |
-| `GET` | `/api/reports/category-breakdown`  | `auth:sanctum` | Kategoriye göre gider kırılımı (chart-ready) |
-| `GET` | `/api/reports/trend`               | `auth:sanctum` | Aylık trend (driver-aware GROUP BY year-month) |
+| `GET` | `/api/v1/reports/summary`             | `auth:sanctum` | Toplam gelir / gider / bakiye |
+| `GET` | `/api/v1/reports/category-breakdown`  | `auth:sanctum` | Kategoriye göre gider kırılımı (chart-ready) |
+| `GET` | `/api/v1/reports/trend`               | `auth:sanctum` | Aylık trend (driver-aware GROUP BY year-month) |
 
 Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 `?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` query parametrelerini kabul eder.
@@ -500,12 +500,12 @@ Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/profile`         | `auth:sanctum` | Mevcut kullanıcı |
-| `PUT`    | `/api/profile`         | `auth:sanctum` | Profil güncelle (name, email) |
-| `POST`   | `/api/profile/photo`   | `auth:sanctum` | Profil fotoğrafı yükle (multipart) |
-| `DELETE` | `/api/profile/photo`   | `auth:sanctum` | Profil fotoğrafını sil |
-| `GET`    | `/api/settings`        | `auth:sanctum` | currency + locale |
-| `PUT`    | `/api/settings`        | `auth:sanctum` | currency / locale güncelle |
+| `GET`    | `/api/v1/profile`         | `auth:sanctum` | Mevcut kullanıcı |
+| `PUT`    | `/api/v1/profile`         | `auth:sanctum` | Profil güncelle (name, email) |
+| `POST`   | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafı yükle (multipart) |
+| `DELETE` | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafını sil |
+| `GET`    | `/api/v1/settings`        | `auth:sanctum` | currency + locale |
+| `PUT`    | `/api/v1/settings`        | `auth:sanctum` | currency / locale güncelle |
 
 ### 7.8 Standart response zarfı
 

@@ -87,7 +87,7 @@ class ApiAuthController extends Controller
 
         $this->authLogger->logout($user->id);
 
-        return response()->json(['message' => 'Logged out']);
+        return response()->json(['message' => 'Çıkış yapıldı.']);
     }
 
     private function authenticatedResponse(Request $request, User $user, string $tokenName, int $status = 200): JsonResponse
@@ -97,18 +97,15 @@ class ApiAuthController extends Controller
             $request->session()->regenerate();
 
             return response()->json([
-                'success' => true,
                 'data'    => new UserResource($user),
             ], $status);
         }
 
         return response()->json([
-            'token'      => $user->createToken($tokenName)->plainTextToken,
-            'token_type' => 'Bearer',
-            'user'       => [
-                'id'    => $user->id,
-                'name'  => $user->name,
-                'email' => $user->email,
+            'data' => [
+                'token'      => $user->createToken($tokenName)->plainTextToken,
+                'token_type' => 'Bearer',
+                'user'       => new UserResource($user),
             ],
         ], $status);
     }

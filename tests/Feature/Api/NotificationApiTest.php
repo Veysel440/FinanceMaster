@@ -34,7 +34,7 @@ class NotificationApiTest extends TestCase
 
         Sanctum::actingAs($alice);
 
-        $this->getJson('/api/notifications')
+        $this->getJson('/api/v1/notifications')
              ->assertOk()
              ->assertJsonCount(1, 'data')
              ->assertJsonPath('data.0.title', 'Alice bildirimi')
@@ -49,7 +49,7 @@ class NotificationApiTest extends TestCase
 
         Sanctum::actingAs($user);
 
-        $this->postJson("/api/notifications/{$id}/read")->assertOk();
+        $this->postJson("/api/v1/notifications/{$id}/read")->assertOk();
 
         $this->assertNotNull($user->notifications()->find($id)->read_at);
     }
@@ -62,7 +62,7 @@ class NotificationApiTest extends TestCase
 
         Sanctum::actingAs($alice);
 
-        $this->postJson("/api/notifications/{$id}/read")->assertNotFound();
+        $this->postJson("/api/v1/notifications/{$id}/read")->assertNotFound();
         $this->assertNull($bob->notifications()->find($id)->read_at);
     }
 
@@ -74,7 +74,7 @@ class NotificationApiTest extends TestCase
 
         Sanctum::actingAs($user);
 
-        $this->postJson('/api/notifications/read-all')->assertOk();
+        $this->postJson('/api/v1/notifications/read-all')->assertOk();
 
         $this->assertSame(0, $user->unreadNotifications()->count());
     }

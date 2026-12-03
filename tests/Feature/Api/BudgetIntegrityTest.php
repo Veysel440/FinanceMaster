@@ -37,7 +37,7 @@ class BudgetIntegrityTest extends TestCase
         $this->expense($alice, $market, 200);
         $this->expense($bob, $market, 5000); // Başka kullanıcının harcaması sayılmamalı.
 
-        $this->actingAs($alice)->getJson('/api/budgets')
+        $this->actingAs($alice)->getJson('/api/v1/budgets')
             ->assertOk()
             ->assertJsonPath('data.0.status.spent', '200.00')
             ->assertJsonPath('data.0.status.remaining', '800.00')
@@ -57,7 +57,7 @@ class BudgetIntegrityTest extends TestCase
         $this->expense($user, $category, '0.20');
 
         // float ile 0.1 + 0.2 = 0.30000000000000004 olur ve "aşıldı" görünürdü.
-        $this->actingAs($user)->getJson('/api/budgets')
+        $this->actingAs($user)->getJson('/api/v1/budgets')
             ->assertJsonPath('data.0.status.spent', '0.30')
             ->assertJsonPath('data.0.status.remaining', '0.00')
             ->assertJsonPath('data.0.status.status', 'ok');
@@ -69,8 +69,8 @@ class BudgetIntegrityTest extends TestCase
         $category = Category::factory()->create(['user_id' => $user->id]);
         $payload  = ['category_id' => $category->id, 'amount' => 500, 'month' => now()->format('Y-m')];
 
-        $this->actingAs($user)->postJson('/api/budgets', $payload)->assertCreated();
-        $this->actingAs($user)->postJson('/api/budgets', $payload)
+        $this->actingAs($user)->postJson('/api/v1/budgets', $payload)->assertCreated();
+        $this->actingAs($user)->postJson('/api/v1/budgets', $payload)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('month');
 
@@ -87,7 +87,7 @@ class BudgetIntegrityTest extends TestCase
         ]);
 
         // Eskiden etkilenen satır 0 olduğu için 400 "güncellenemedi" dönüyordu.
-        $this->actingAs($user)->putJson("/api/budgets/{$budget->id}", [
+        $this->actingAs($user)->putJson("/api/v1/budgets/{$budget->id}", [
             'category_id' => $category->id, 'amount' => 500, 'month' => now()->format('Y-m'),
         ])->assertOk();
     }
@@ -103,7 +103,7 @@ class BudgetIntegrityTest extends TestCase
             'amount' => 1000, 'month' => now()->startOfMonth()->toDateString(),
         ]);
 
-        $add = fn (int $amount) => $this->actingAs($user)->postJson('/api/transactions', [
+        $add = fn (int $amount) => $this->actingAs($user)->postJson('/api/v1/transactions', [
             'category_id' => $category->id, 'type' => 'expense',
             'amount' => $amount, 'date' => now()->toDateString(),
         ])->assertCreated();
@@ -133,7 +133,7 @@ class BudgetIntegrityTest extends TestCase
             'amount' => 100, 'month' => now()->startOfMonth()->toDateString(),
         ]);
 
-        $this->actingAs($user)->postJson('/api/transactions', [
+        $this->actingAs($user)->postJson('/api/v1/transactions', [
             'category_id' => $category->id, 'type' => 'expense',
             'amount' => 150, 'date' => now()->toDateString(),
         ])->assertCreated();
@@ -148,7 +148,7 @@ class BudgetIntegrityTest extends TestCase
         $category = Category::factory()->create(['user_id' => $user->id, 'name' => 'Kira']);
 
         // Kural yanlış rota parametresini okuduğu için kendi adı "zaten var" sayılıyordu.
-        $this->actingAs($user)->putJson("/api/categories/{$category->id}", ['name' => 'Kira'])
+        $this->actingAs($user)->putJson("/api/v1/categories/{$category->id}", ['name' => 'Kira'])
             ->assertOk();
     }
 
@@ -158,7 +158,7 @@ class BudgetIntegrityTest extends TestCase
         $category = Category::factory()->create(['user_id' => $user->id]);
         $this->expense($user, $category, 10);
 
-        $this->actingAs($user)->deleteJson("/api/categories/{$category->id}")->assertStatus(409);
+        $this->actingAs($user)->deleteJson("/api/v1/categories/{$category->id}")->assertStatus(409);
         $this->assertModelExists($category);
     }
 
@@ -166,7 +166,7 @@ class BudgetIntegrityTest extends TestCase
     {
         $user = User::factory()->create(['locale' => 'tr']);
 
-        $this->actingAs($user)->postJson('/api/budgets', [])
+        $this->actingAs($user)->postJson('/api/v1/budgets', [])
             ->assertUnprocessable()
             ->assertJsonPath('errors.amount.0', 'Tutar zorunlu.');
     }

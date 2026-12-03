@@ -22,7 +22,6 @@ class ReportController extends Controller
             $request->input('end_date')
         );
         return response()->json([
-            'success' => true,
             'data' => new ReportSummaryResource($data)
         ]);
     }
@@ -34,12 +33,12 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
-        return response()->json(['success' => true, 'data' => $data]);
+        return response()->json(['data' => $data]);
     }
 
     public function daily(ReportFilterRequest $request): JsonResponse
     {
-        return response()->json(['success' => true, 'data' => $this->reportService->getDailyExpenses($request->input('month'))]);
+        return response()->json(['data' => $this->reportService->getDailyExpenses($request->input('month'))]);
     }
 
     public function trend(ReportFilterRequest $request): JsonResponse
@@ -49,6 +48,6 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
-        return response()->json(['success' => true, 'data' => $data]);
+        return response()->json(['data' => $data]);
     }
 }

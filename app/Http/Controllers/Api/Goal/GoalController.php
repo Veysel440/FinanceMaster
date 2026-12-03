@@ -19,7 +19,6 @@ class GoalController extends Controller
     public function index(): JsonResponse
     {
         return response()->json([
-            'success' => true,
             'data'    => GoalResource::collection($this->goalService->getUserGoals()),
         ]);
     }
@@ -29,7 +28,6 @@ class GoalController extends Controller
         $goal = $this->goalService->createGoal($request->validated());
 
         return response()->json([
-            'success' => true,
             'message' => 'Hedef başarıyla eklendi.',
             'data'    => new GoalResource($goal),
         ], 201);
@@ -43,7 +41,7 @@ class GoalController extends Controller
         }
         Gate::authorize('view', $goal);
 
-        return response()->json(['success' => true, 'data' => new GoalResource($goal)]);
+        return response()->json(['data' => new GoalResource($goal)]);
     }
 
     public function update(UpdateGoalRequest $request, int $id): JsonResponse
@@ -57,7 +55,6 @@ class GoalController extends Controller
         $this->goalService->updateGoal($goal, $request->validated());
 
         return response()->json([
-            'success' => true,
             'message' => 'Hedef başarıyla güncellendi.',
             'data'    => new GoalResource($goal),
         ]);
@@ -73,6 +70,6 @@ class GoalController extends Controller
 
         $this->goalService->deleteGoal($goal);
 
-        return response()->json(['success' => true, 'message' => 'Hedef başarıyla silindi.']);
+        return response()->json(['message' => 'Hedef başarıyla silindi.']);
     }
 }

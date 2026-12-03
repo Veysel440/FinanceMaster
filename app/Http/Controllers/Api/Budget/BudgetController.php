@@ -24,7 +24,6 @@ class BudgetController extends Controller
         );
 
         return response()->json([
-            'success' => true,
             'data'    => BudgetResource::collection($budgets),
         ]);
     }
@@ -36,7 +35,6 @@ class BudgetController extends Controller
         $budget->status = $this->budgetService->statusFor($budget);
 
         return response()->json([
-            'success' => true,
             'message' => 'Bütçe başarıyla eklendi.',
             'data'    => new BudgetResource($budget),
         ], 201);
@@ -52,7 +50,7 @@ class BudgetController extends Controller
 
         $budget->status = $this->budgetService->statusFor($budget);
 
-        return response()->json(['success' => true, 'data' => new BudgetResource($budget)]);
+        return response()->json(['data' => new BudgetResource($budget)]);
     }
 
     public function update(UpdateBudgetRequest $request, int $id): JsonResponse
@@ -68,7 +66,6 @@ class BudgetController extends Controller
         $budget->status = $this->budgetService->statusFor($budget);
 
         return response()->json([
-            'success' => true,
             'message' => 'Bütçe güncellendi.',
             'data'    => new BudgetResource($budget),
         ]);
@@ -84,6 +81,6 @@ class BudgetController extends Controller
 
         $this->budgetService->deleteBudget($budget);
 
-        return response()->json(['success' => true, 'message' => 'Bütçe silindi.']);
+        return response()->json(['message' => 'Bütçe silindi.']);
     }
 }

@@ -23,11 +23,11 @@ class TransactionController extends Controller
         $transactions = $this->transactionService->getUserTransactions($filters);
 
         return response()->json([
-            'success' => true,
             'data'    => TransactionResource::collection($transactions),
             'meta'    => [
                 'current_page' => $transactions->currentPage(),
                 'last_page'    => $transactions->lastPage(),
+                'per_page'     => $transactions->perPage(),
                 'total'        => $transactions->total(),
             ],
         ]);
@@ -38,7 +38,6 @@ class TransactionController extends Controller
         $transaction = $this->transactionService->createTransaction($request->validated());
 
         return response()->json([
-            'success' => true,
             'message' => 'İşlem başarıyla eklendi.',
             'data'    => new TransactionResource($transaction->load('category')),
         ], 201);
@@ -52,7 +51,7 @@ class TransactionController extends Controller
         }
         Gate::authorize('view', $transaction);
 
-        return response()->json(['success' => true, 'data' => new TransactionResource($transaction)]);
+        return response()->json(['data' => new TransactionResource($transaction)]);
     }
 
     public function update(UpdateTransactionRequest $request, int $id): JsonResponse
@@ -66,7 +65,6 @@ class TransactionController extends Controller
         $this->transactionService->updateTransaction($transaction, $request->validated());
 
         return response()->json([
-            'success' => true,
             'message' => 'İşlem güncellendi.',
             'data'    => new TransactionResource($transaction->load('category')),
         ]);
@@ -82,6 +80,6 @@ class TransactionController extends Controller
 
         $this->transactionService->deleteTransaction($transaction);
 
-        return response()->json(['success' => true, 'message' => 'İşlem silindi.']);
+        return response()->json(['message' => 'İşlem silindi.']);
     }
 }
