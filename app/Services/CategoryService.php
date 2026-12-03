@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Interface\CategoryRepositoryInterface;
+use App\Models\Category;
 use Illuminate\Support\Facades\Auth;
 
 class CategoryService
@@ -16,36 +17,30 @@ class CategoryService
         return $this->categoryRepository->getByUserId(Auth::id(), $includeDefault);
     }
 
-    public function createCategory(array $data)
+    public function createCategory(array $data): Category
     {
         $data['user_id'] = Auth::id();
         return $this->categoryRepository->create($data);
     }
 
-    public function getCategory(int $id)
+    /** Kullanıcının kendi kategorisi veya varsayılan kategori. */
+    public function getCategory(int $id): ?Category
     {
-        $category = $this->categoryRepository->findById($id);
-        if ($category && ($category->user_id === Auth::id() || $category->is_default)) {
-            return $category;
-        }
-        return null;
+        return $this->categoryRepository->findAccessible(Auth::id(), $id);
     }
 
-    public function updateCategory(int $id, array $data): bool
+    public function updateCategory(Category $category, array $data): bool
     {
-        $category = $this->getCategory($id);
-        if (!$category || $category->is_default) {
-            return false;
-        }
-        return $this->categoryRepository->update($id, $data);
+        return $this->categoryRepository->update($category, $data);
     }
 
-    public function deleteCategory(int $id): bool
+    public function hasTransactions(Category $category): bool
     {
-        $category = $this->getCategory($id);
-        if (!$category || $category->is_default || $this->categoryRepository->hasTransactions($id)) {
-            return false;
-        }
-        return $this->categoryRepository->delete($id);
+        return $this->categoryRepository->hasTransactions($category);
+    }
+
+    public function deleteCategory(Category $category): bool
+    {
+        return $this->categoryRepository->delete($category);
     }
 }

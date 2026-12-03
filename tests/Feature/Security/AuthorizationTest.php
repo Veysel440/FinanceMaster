@@ -48,8 +48,9 @@ class AuthorizationTest extends TestCase
                              'end_date'      => '2030-01-01',
                          ]);
 
-        // GoalService.updateGoal returns false → controller returns 400
-        $response->assertStatus(400);
+        // Başkasının kaydı kullanıcı filtresine takılır: varlığı sızdırılmaz.
+        $response->assertStatus(404);
+        $this->assertNotSame('hack', $goal->fresh()->title);
     }
 
     public function test_cannot_delete_another_users_category(): void
@@ -61,11 +62,11 @@ class AuthorizationTest extends TestCase
             'is_default' => false,
         ]);
 
-        // CategoryService.deleteCategory → getCategory returns null for non-owner
-        // → service returns false → controller returns 400
+        // Başkasının kategorisi kullanıcı filtresine takılır → 404.
         $this->withToken($user1->createToken('t')->plainTextToken)
              ->deleteJson("/api/categories/{$category->id}")
-             ->assertStatus(400);
+             ->assertStatus(404);
+        $this->assertModelExists($category);
     }
 
     public function test_cannot_delete_default_category(): void
@@ -73,10 +74,10 @@ class AuthorizationTest extends TestCase
         $user            = User::factory()->create();
         $defaultCategory = Category::factory()->default()->create();
 
-        // Even the user themselves cannot delete a default category
-        // (CategoryService blocks is_default categories)
+        // Varsayılan kategori görünür ama CategoryPolicy silmeyi reddeder → 403.
         $this->withToken($user->createToken('t')->plainTextToken)
              ->deleteJson("/api/categories/{$defaultCategory->id}")
-             ->assertStatus(400);
+             ->assertStatus(403);
+        $this->assertModelExists($defaultCategory);
     }
 }

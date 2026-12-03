@@ -9,6 +9,7 @@ use App\Http\Resources\Transaction\TransactionResource;
 use App\Services\TransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class TransactionController extends Controller
 {
@@ -35,40 +36,52 @@ class TransactionController extends Controller
     public function store(StoreTransactionRequest $request): JsonResponse
     {
         $transaction = $this->transactionService->createTransaction($request->validated());
+
         return response()->json([
             'success' => true,
             'message' => 'İşlem başarıyla eklendi.',
-            'data'    => new TransactionResource($transaction),
+            'data'    => new TransactionResource($transaction->load('category')),
         ], 201);
     }
 
-    public function show($id): JsonResponse
+    public function show(int $id): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
         if (!$transaction) {
-            return response()->json(['success' => false, 'message' => 'İşlem bulunamadı.'], 404);
+            return $this->notFound('İşlem bulunamadı.');
         }
+        Gate::authorize('view', $transaction);
+
+        return response()->json(['success' => true, 'data' => new TransactionResource($transaction)]);
+    }
+
+    public function update(UpdateTransactionRequest $request, int $id): JsonResponse
+    {
+        $transaction = $this->transactionService->getTransaction($id);
+        if (!$transaction) {
+            return $this->notFound('İşlem bulunamadı.');
+        }
+        Gate::authorize('update', $transaction);
+
+        $this->transactionService->updateTransaction($transaction, $request->validated());
+
         return response()->json([
             'success' => true,
-            'data'    => new TransactionResource($transaction),
+            'message' => 'İşlem güncellendi.',
+            'data'    => new TransactionResource($transaction->load('category')),
         ]);
     }
 
-    public function update(UpdateTransactionRequest $request, $id): JsonResponse
+    public function destroy(int $id): JsonResponse
     {
-        $updated = $this->transactionService->updateTransaction($id, $request->validated());
-        if ($updated) {
-            return response()->json(['success' => true, 'message' => 'İşlem güncellendi.']);
+        $transaction = $this->transactionService->getTransaction($id);
+        if (!$transaction) {
+            return $this->notFound('İşlem bulunamadı.');
         }
-        return response()->json(['success' => false, 'message' => 'İşlem güncellenemedi.'], 400);
-    }
+        Gate::authorize('delete', $transaction);
 
-    public function destroy($id): JsonResponse
-    {
-        $deleted = $this->transactionService->deleteTransaction($id);
-        if ($deleted) {
-            return response()->json(['success' => true, 'message' => 'İşlem silindi.']);
-        }
-        return response()->json(['success' => false, 'message' => 'İşlem silinemedi.'], 400);
+        $this->transactionService->deleteTransaction($transaction);
+
+        return response()->json(['success' => true, 'message' => 'İşlem silindi.']);
     }
 }

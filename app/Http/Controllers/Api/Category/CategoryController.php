@@ -8,6 +8,7 @@ use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\Category\CategoryResource;
 use App\Services\CategoryService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 class CategoryController extends Controller
 {
@@ -17,16 +18,16 @@ class CategoryController extends Controller
 
     public function index(): JsonResponse
     {
-        $categories = $this->categoryService->getUserCategories();
         return response()->json([
             'success' => true,
-            'data' => CategoryResource::collection($categories),
+            'data'    => CategoryResource::collection($this->categoryService->getUserCategories()),
         ]);
     }
 
     public function store(StoreCategoryRequest $request): JsonResponse
     {
         $category = $this->categoryService->createCategory($request->validated());
+
         return response()->json([
             'success' => true,
             'message' => 'Kategori başarıyla eklendi.',
@@ -34,33 +35,51 @@ class CategoryController extends Controller
         ], 201);
     }
 
-    public function show($id): JsonResponse
+    public function show(int $id): JsonResponse
     {
         $category = $this->categoryService->getCategory($id);
         if (!$category) {
-            return response()->json(['success' => false, 'message' => 'Kategori bulunamadı.'], 404);
+            return $this->notFound('Kategori bulunamadı.');
         }
+        Gate::authorize('view', $category);
+
+        return response()->json(['success' => true, 'data' => new CategoryResource($category)]);
+    }
+
+    public function update(UpdateCategoryRequest $request, int $id): JsonResponse
+    {
+        $category = $this->categoryService->getCategory($id);
+        if (!$category) {
+            return $this->notFound('Kategori bulunamadı.');
+        }
+        Gate::authorize('update', $category);
+
+        $this->categoryService->updateCategory($category, $request->validated());
+
         return response()->json([
             'success' => true,
+            'message' => 'Kategori güncellendi.',
             'data'    => new CategoryResource($category),
         ]);
     }
 
-    public function update(UpdateCategoryRequest $request, $id): JsonResponse
+    public function destroy(int $id): JsonResponse
     {
-        $updated = $this->categoryService->updateCategory($id, $request->validated());
-        if ($updated) {
-            return response()->json(['success' => true, 'message' => 'Kategori güncellendi.']);
+        $category = $this->categoryService->getCategory($id);
+        if (!$category) {
+            return $this->notFound('Kategori bulunamadı.');
         }
-        return response()->json(['success' => false, 'message' => 'Kategori güncellenemedi.'], 400);
-    }
+        Gate::authorize('delete', $category);
 
-    public function destroy($id): JsonResponse
-    {
-        $deleted = $this->categoryService->deleteCategory($id);
-        if ($deleted) {
-            return response()->json(['success' => true, 'message' => 'Kategori silindi.']);
+        if ($this->categoryService->hasTransactions($category)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bu kategoride işlemler var; önce işlemleri başka kategoriye taşı veya sil.',
+            ], 409);
         }
-        return response()->json(['success' => false, 'message' => 'Kategori silinemedi. Varsayılan veya ilişkili kategoriler silinemez.'], 400);
+
+        $this->categoryService->deleteCategory($category);
+
+        return response()->json(['success' => true, 'message' => 'Kategori silindi.']);
     }
 }
