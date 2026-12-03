@@ -26,6 +26,10 @@ export type BudgetStatus = NonNullable<Budget["status"]>;
 export type Goal = Schemas["GoalResource"];
 export type AppNotification = Schemas["NotificationResource"];
 export type UserProfile = Schemas["UserResource"];
+export type Account = Schemas["AccountResource"];
+export type AccountType = Account["type"];
+export type Transfer = Schemas["TransferResource"];
+export type AuditEntry = Schemas["AuditLogResource"];
 
 export type Summary = Schemas["ReportSummaryResource"];
 export type Trend = DataOf<"/reports/trend">;

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
-import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
-import api, { errorMessage, unwrap } from "../api/axios";
-import type { Category, Transaction } from "../api/types";
+import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "../api/axios";
+import type { Account, Category, Transaction } from "../api/types";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { Amount, Button, PageHeader, fieldClass, labelClass } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
@@ -12,7 +13,7 @@ import { formatDate, isoDate } from "../utils/format";
 
 type Meta = { current_page: number; last_page: number; total: number };
 
-const emptyForm = () => ({ category_id: "", type: "expense", amount: "", date: isoDate(new Date()), description: "" });
+const emptyForm = (account_id = "") => ({ account_id, category_id: "", type: "expense", amount: "", date: isoDate(new Date()), description: "" });
 
 const Transactions = () => {
     const { user } = useAuth();
@@ -24,14 +25,34 @@ const Transactions = () => {
     const [form, setForm] = useState(emptyForm());
     const [editId, setEditId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
+    // Aynı fişin yeniden denenmesi (ör. ağ hatası) sunucuda ikinci kayıt açmasın.
+    const submitKey = useRef(newIdempotencyKey());
     const amountRef = useRef<HTMLInputElement | null>(null);
     const formRef = useRef<HTMLFormElement | null>(null);
 
+    const accountFilter = typeof router.query.hesap === "string" ? Number(router.query.hesap) : null;
+
     const categories = useApi(async () => unwrap<Category[]>(await api.get("/categories")));
+    const accounts = useApi(async () => unwrap<Account[]>(await api.get("/accounts")));
     const list = useApi(async () => {
-        const res = await api.get<{ data: Transaction[]; meta: Meta }>("/transactions", { params: { page } });
+        const res = await api.get<{ data: Transaction[]; meta: Meta }>("/transactions", {
+            params: { page, account_id: accountFilter ?? undefined },
+        });
         return res.data;
-    }, [page]);
+    }, [page, accountFilter]);
+
+    const accountList = accounts.data ?? [];
+    const filteredAccount = accountList.find((a) => a.id === accountFilter);
+    const defaultAccountId = String(filteredAccount?.id ?? accountList[0]?.id ?? "");
+    const selectedAccount = accountList.find((a) => String(a.id) === form.account_id);
+    const formCurrency = selectedAccount?.currency ?? currency;
+
+    // Hesaplar yüklenince fiş varsayılan hesapla açılır.
+    useEffect(() => {
+        if (!form.account_id && defaultAccountId) setForm((f) => ({ ...f, account_id: defaultAccountId }));
+    }, [defaultAccountId, form.account_id]);
+
+    useEffect(() => setPage(1), [accountFilter]);
 
     // "Yeni kayıt" kısayolundan gelindiyse tutar alanına odaklan.
     useEffect(() => {
@@ -44,22 +65,29 @@ const Transactions = () => {
     const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
-    const reset = () => { setForm(emptyForm()); setEditId(null); };
+    const reset = () => { setForm(emptyForm(defaultAccountId)); setEditId(null); };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
-        const payload = { ...form, amount: Number(form.amount), category_id: Number(form.category_id) };
+        // Tutar metin olarak gider: "0.1" kayan noktaya çevrilip bozulmaz.
+        const payload = {
+            ...form,
+            amount: form.amount.trim(),
+            category_id: Number(form.category_id),
+            account_id: form.account_id ? Number(form.account_id) : undefined,
+        };
         try {
             if (editId) {
                 await api.put(`/transactions/${editId}`, payload);
                 toast.success("İşlem güncellendi.");
             } else {
-                await api.post("/transactions", payload);
+                await api.post("/transactions", payload, idempotent(submitKey.current));
+                submitKey.current = newIdempotencyKey();
                 toast.success("İşlem eklendi.");
             }
             reset();
-            await list.reload();
+            await Promise.all([list.reload(), accounts.reload()]);
         } catch (err) {
             toast.error(errorMessage(err, editId ? "İşlem güncellenemedi." : "İşlem eklenemedi."));
         } finally {
@@ -81,6 +109,7 @@ const Transactions = () => {
 
     const startEdit = (t: Transaction) => {
         setForm({
+            account_id: String(t.account_id),
             category_id: String(t.category_id),
             type: t.type,
             amount: String(t.amount),
@@ -98,7 +127,16 @@ const Transactions = () => {
         <div className="settle">
             <PageHeader
                 title="İşlemler"
-                note={meta ? `Defterde ${meta.total} kayıt var. En yenisi en üstte.` : "Gelir ve giderlerinin defteri."}
+                note={
+                    filteredAccount ? (
+                        <>
+                            Yalnızca <strong className="font-semibold text-ink">{filteredAccount.name}</strong> kayıtları gösteriliyor.{" "}
+                            <Link href="/transactions" className="inline-flex items-center gap-0.5 underline decoration-rule-strong underline-offset-2 hover:text-ink">
+                                <X size={13} aria-hidden /> Filtreyi kaldır
+                            </Link>
+                        </>
+                    ) : meta ? `Defterde ${meta.total} kayıt var. En yenisi en üstte.` : "Gelir ve giderlerinin defteri."
+                }
             />
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -136,17 +174,17 @@ const Transactions = () => {
                                                         <span className="block truncate text-ink">{t.description || t.category || "-"}</span>
                                                         <span className="block truncate text-xs text-ink-3">
                                                             <span className="figures sm:hidden">{formatDate(t.date, locale).replace(/ \d{4}$/, "")}{t.description ? " · " : ""}</span>
-                                                            {t.description && t.category}
+                                                            {[t.description && t.category, !filteredAccount && accountList.length > 1 && t.account].filter(Boolean).join(" · ")}
                                                         </span>
                                                     </td>
                                                     <td className="hidden py-2.5 pr-3 text-right align-top sm:table-cell">
-                                                        {t.type === "income" && <Amount value={t.amount} kind="income" currency={currency} locale={locale} />}
+                                                        {t.type === "income" && <Amount value={t.amount} kind="income" currency={t.currency} locale={locale} />}
                                                     </td>
                                                     <td className="hidden py-2.5 pr-3 text-right align-top sm:table-cell">
-                                                        {t.type === "expense" && <Amount value={t.amount} kind="expense" currency={currency} locale={locale} />}
+                                                        {t.type === "expense" && <Amount value={t.amount} kind="expense" currency={t.currency} locale={locale} />}
                                                     </td>
                                                     <td className="py-2.5 pr-3 text-right align-top sm:hidden">
-                                                        <Amount value={t.amount} kind={t.type} currency={currency} locale={locale} />
+                                                        <Amount value={t.amount} kind={t.type} currency={t.currency} locale={locale} />
                                                     </td>
                                                     <td className="py-1.5 pr-2 text-right align-top whitespace-nowrap">
                                                         <button
@@ -211,7 +249,14 @@ const Transactions = () => {
                                 </label>
                             ))}
                         </fieldset>
-                        <label className={labelClass}>Tutar ({currency})
+                        {accountList.length > 1 && (
+                            <label className={labelClass}>Hesap
+                                <select name="account_id" value={form.account_id} onChange={change} required className={fieldClass}>
+                                    {accountList.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}
+                                </select>
+                            </label>
+                        )}
+                        <label className={labelClass}>Tutar ({formCurrency})
                             <input
                                 ref={amountRef}
                                 name="amount"
