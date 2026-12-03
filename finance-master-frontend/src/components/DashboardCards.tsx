@@ -1,22 +1,27 @@
 import React from "react";
+import { formatMoney } from "../utils/format";
+import type { Summary } from "../api/types";
 
-export default function DashboardCards({
-                                           income, expense, balance,
-                                       }: { income: number; expense: number; balance: number }) {
+type Props = { summary: Summary; currency: string; locale: string };
+
+export default function DashboardCards({ summary, currency, locale }: Props) {
+    const cards = [
+        { label: "Gelir", value: summary.income, sign: "+", className: "text-green-700 dark:text-green-400" },
+        { label: "Gider", value: summary.expense, sign: "−", className: "text-red-700 dark:text-red-400" },
+        { label: "Bakiye", value: summary.balance, sign: "", className: "text-blue-700 dark:text-blue-400" },
+    ];
+
     return (
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 rounded shadow-sm bg-white dark:bg-gray-800">
-                <div className="text-sm opacity-70">Gelir</div>
-                <div className="text-2xl font-bold text-green-600 dark:text-green-400">{income}₺</div>
-            </div>
-            <div className="p-4 rounded shadow-sm bg-white dark:bg-gray-800">
-                <div className="text-sm opacity-70">Gider</div>
-                <div className="text-2xl font-bold text-red-600 dark:text-red-400">{expense}₺</div>
-            </div>
-            <div className="p-4 rounded shadow-sm bg-white dark:bg-gray-800">
-                <div className="text-sm opacity-70">Bakiye</div>
-                <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{balance}₺</div>
-            </div>
+        <section aria-label="Bu ayın özeti" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {cards.map((c) => (
+                <div key={c.label} className="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+                    <div className="text-sm opacity-70">{c.label}</div>
+                    <div className={`tabular-nums text-2xl font-bold ${c.className}`}>
+                        {c.sign && <span aria-hidden>{c.sign} </span>}
+                        {formatMoney(c.value, currency, locale)}
+                    </div>
+                </div>
+            ))}
         </section>
     );
 }

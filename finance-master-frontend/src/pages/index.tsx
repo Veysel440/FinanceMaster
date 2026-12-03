@@ -1,48 +1,53 @@
-import React, { useEffect, useState } from "react";
-import api from "../api/axios";
-import ProtectedRoute from "../components/ProtectedRoute";
+import React from "react";
+import Link from "next/link";
 import DashboardCards from "../components/DashboardCards";
-import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { CategoryPie, TrendChart } from "../components/Charts";
+import { ErrorState, LoadingState } from "../components/StateViews";
+import { useAuth } from "../context/AuthContext";
+import { useApi } from "../hooks/useApi";
+import { breakdownRows, reportApi, trendRows } from "../api/reports";
 
 export default function Dashboard() {
-    const [summary, setSummary] = useState({ income: 0, expense: 0, balance: 0 });
-    const [trend, setTrend] = useState<{ month: string; income: number; expense: number }[]>([]);
-    const [loading, setLoading] = useState(true);
+    const { user } = useAuth();
+    const currency = user?.currency ?? "TRY";
+    const locale = user?.locale ?? "tr";
 
-    useEffect(() => {
-        (async () => {
-            const s = await api.get("/reports?period=monthly");
-            const t = await api.get("/reports?period=monthly&trend=1");
-            setSummary(s.data.summary ?? s.data.data?.summary ?? { income:0, expense:0, balance:0 });
-            const labels = t.data.trendData?.labels ?? [];
-            setTrend(labels.map((m: string, i: number) => ({
-                month: m, income: t.data.trendData.income[i], expense: t.data.trendData.expense[i],
-            })));
-            setLoading(false);
-        })();
-    }, []);
-
-    if (loading) return <div>Yükleniyor…</div>;
+    const { data, loading, error, reload } = useApi(async () => {
+        const [summary, trend, breakdown] = await Promise.all([
+            reportApi.summary("monthly"),
+            reportApi.trend(12),
+            reportApi.categoryBreakdown("monthly"),
+        ]);
+        return { summary, trend: trendRows(trend), breakdown: breakdownRows(breakdown) };
+    });
 
     return (
-        <ProtectedRoute>
-            <main className="max-w-5xl mx-auto p-4 space-y-6">
-                <h2 className="text-2xl font-bold">Dashboard</h2>
-                <DashboardCards income={summary.income} expense={summary.expense} balance={summary.balance} />
-                <section>
-                    <h3 className="font-semibold mb-2">Aylık Trend</h3>
-                    <ResponsiveContainer width="100%" height={320}>
-                        <LineChart data={trend}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="month" />
-                            <YAxis />
-                            <Tooltip />
-                            <Line type="monotone" dataKey="income" stroke="#22c55e" name="Gelir" />
-                            <Line type="monotone" dataKey="expense" stroke="#ef4444" name="Gider" />
-                        </LineChart>
-                    </ResponsiveContainer>
-                </section>
-            </main>
-        </ProtectedRoute>
+        <div className="mx-auto max-w-5xl space-y-6 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="text-2xl font-bold">Genel Bakış</h1>
+                <Link href="/transactions" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                    + Yeni işlem
+                </Link>
+            </div>
+
+            {loading && <LoadingState />}
+            {error && <ErrorState message={error} onRetry={reload} />}
+
+            {data && (
+                <>
+                    <DashboardCards summary={data.summary} currency={currency} locale={locale} />
+                    <div className="grid gap-6 lg:grid-cols-3">
+                        <section className="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800 lg:col-span-2">
+                            <h2 className="mb-2 font-semibold">Son 12 ay</h2>
+                            <TrendChart rows={data.trend} currency={currency} locale={locale} />
+                        </section>
+                        <section className="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+                            <h2 className="mb-2 font-semibold">Bu ayın giderleri</h2>
+                            <CategoryPie rows={data.breakdown} currency={currency} locale={locale} />
+                        </section>
+                    </div>
+                </>
+            )}
+        </div>
     );
 }

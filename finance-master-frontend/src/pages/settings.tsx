@@ -1,98 +1,70 @@
-import React, { useEffect } from "react";
-import ProtectedRoute from "../components/ProtectedRoute";
-import { useForm } from "react-hook-form";
+import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import api from "../api/axios";
+import api, { errorMessage } from "../api/axios";
+import { applyTheme, savedTheme } from "../components/ThemeSwitch";
 import { useAuth } from "../context/AuthContext";
 
-type SettingsForm = {
-    currency: "TRY" | "USD" | "EUR";
-    locale: "tr" | "en";
-    email_reports: boolean;
-    theme: "light" | "dark" | "system";
-};
+type Theme = "light" | "dark" | "system";
+const field = "w-full rounded border p-2 dark:border-gray-600 dark:bg-gray-900";
 
 export default function Settings() {
-    const { user, setUser } = useAuth() as any;
-    const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<SettingsForm>({
-        defaultValues: { currency: "TRY", locale: "tr", email_reports: true, theme: "system" }
-    });
+    const { user, refreshUser } = useAuth();
+    const [currency, setCurrency] = useState("TRY");
+    const [locale, setLocale] = useState("tr");
+    const [theme, setTheme] = useState<Theme>("system");
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         if (user) {
-            reset({
-                currency: user.currency ?? "TRY",
-                locale: user.locale ?? "tr",
-                email_reports: !!user.email_reports,
-                theme: (localStorage.getItem("theme") as SettingsForm["theme"]) ?? "system",
-            });
+            setCurrency(user.currency ?? "TRY");
+            setLocale(user.locale ?? "tr");
         }
-    }, [user, reset]);
+        setTheme(savedTheme());
+    }, [user]);
 
-    const applyTheme = (theme: SettingsForm["theme"]) => {
-        const root = document.documentElement;
-        if (theme === "system") {
-            const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-            root.classList.toggle("dark", prefersDark);
-            localStorage.setItem("theme", "system");
-        } else {
-            root.classList.toggle("dark", theme === "dark");
-            localStorage.setItem("theme", theme);
-        }
-    };
-
-    const onSubmit = async (data: SettingsForm) => {
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSaving(true);
         try {
-            await api.post("/settings", { currency: data.currency, locale: data.locale, email_reports: data.email_reports });
-            setUser && setUser({ ...user, currency: data.currency, locale: data.locale, email_reports: data.email_reports });
-            applyTheme(data.theme);
-            toast.success("Ayarlar güncellendi");
-        } catch {
-            toast.error("Ayarlar kaydedilemedi");
+            await api.put("/settings", { currency, locale });
+            await refreshUser();
+            applyTheme(theme);
+            toast.success("Ayarlar kaydedildi.");
+        } catch (err) {
+            toast.error(errorMessage(err, "Ayarlar kaydedilemedi."));
+        } finally {
+            setSaving(false);
         }
     };
 
     return (
-        <ProtectedRoute>
-            <main className="max-w-lg mx-auto p-4 space-y-4">
-                <h2 className="text-xl font-bold">Ayarlar</h2>
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-                    <div>
-                        <label className="block text-sm mb-1">Para Birimi</label>
-                        <select {...register("currency")} className="border rounded p-2 w-full">
-                            <option value="TRY">TRY</option>
-                            <option value="USD">USD</option>
-                            <option value="EUR">EUR</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm mb-1">Dil</label>
-                        <select {...register("locale")} className="border rounded p-2 w-full">
-                            <option value="tr">Türkçe</option>
-                            <option value="en">English</option>
-                        </select>
-                    </div>
-
-                    <label className="flex items-center gap-2">
-                        <input type="checkbox" {...register("email_reports")} />
-                        Aylık e-posta özeti al
-                    </label>
-
-                    <div>
-                        <label className="block text-sm mb-1">Tema</label>
-                        <select {...register("theme")} className="border rounded p-2 w-full">
-                            <option value="system">Sistem</option>
-                            <option value="light">Açık</option>
-                            <option value="dark">Koyu</option>
-                        </select>
-                    </div>
-
-                    <button disabled={isSubmitting} className="px-4 py-2 rounded bg-blue-600 text-white">
-                        {isSubmitting ? "Kaydediliyor…" : "Kaydet"}
-                    </button>
-                </form>
-            </main>
-        </ProtectedRoute>
+        <div className="mx-auto max-w-lg space-y-4 p-4">
+            <h1 className="text-2xl font-bold">Ayarlar</h1>
+            <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+                <label className="block text-sm">Para birimi
+                    <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={field}>
+                        <option value="TRY">Türk lirası (TRY)</option>
+                        <option value="USD">ABD doları (USD)</option>
+                        <option value="EUR">Euro (EUR)</option>
+                    </select>
+                </label>
+                <label className="block text-sm">Sayı ve tarih biçimi
+                    <select value={locale} onChange={(e) => setLocale(e.target.value)} className={field}>
+                        <option value="tr">Türkçe</option>
+                        <option value="en">English</option>
+                    </select>
+                </label>
+                <label className="block text-sm">Tema
+                    <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)} className={field}>
+                        <option value="system">Sistem</option>
+                        <option value="light">Açık</option>
+                        <option value="dark">Koyu</option>
+                    </select>
+                </label>
+                <button type="submit" disabled={saving} className="w-full rounded bg-blue-600 p-2 text-white disabled:opacity-60">
+                    {saving ? "Kaydediliyor…" : "Kaydet"}
+                </button>
+            </form>
+        </div>
     );
 }
