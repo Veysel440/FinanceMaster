@@ -4,7 +4,8 @@
         "filtered": "Yalnızca <b>{name}</b> kayıtları gösteriliyor.",
         "clearFilter": "Filtreyi kaldır",
         "total": "Defterde {total} kayıt var. En yenisi en üstte.",
-        "default": "Gelir ve giderlerinin defteri."
+        "default": "Gelir ve giderlerinin defteri.",
+        "found": "Filtreye uyan {total} kayıt."
     },
     "ledger": {
         "label": "İşlem defteri",
@@ -47,7 +48,8 @@
         "saving": "Kaydediliyor…",
         "update": "Güncelle",
         "submit": "Deftere yaz",
-        "cancel": "Vazgeç"
+        "cancel": "Vazgeç",
+        "shortcutHint": "Her sayfadan N tuşuyla yeni kayıt açılır"
     },
     "toast": {
         "updated": "İşlem güncellendi.",
@@ -57,5 +59,23 @@
         "addFailed": "İşlem eklenemedi.",
         "deleteFailed": "İşlem silinemedi.",
         "confirmDelete": "Bu işlemi silmek istediğine emin misin?"
+    },
+    "filters": {
+        "search": "İşlemlerde ara",
+        "searchPlaceholder": "Açıklama ya da kategori ara…  ( / )",
+        "type": "Tür",
+        "allTypes": "Tüm türler",
+        "from": "Başlangıç",
+        "to": "Bitiş",
+        "clear": "Filtreleri temizle",
+        "searching": "Aranıyor…",
+        "results": "{total} sonuç",
+        "noResultsTitle": "Eşleşen kayıt yok",
+        "noResultsHint": "Aramayı kısalt ya da tarih aralığını genişlet."
+    },
+    "panel": {
+        "title": "Yeni kayıt",
+        "hint": "N ile her sayfadan açılır · Esc ile kapanır",
+        "close": "Kapat"
     }
 }

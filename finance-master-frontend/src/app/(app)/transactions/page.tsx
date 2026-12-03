@@ -3,110 +3,89 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Search, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
-import type { Account, Category, Transaction } from "@/api/types";
+import api, { errorMessage, unwrap } from "@/api/axios";
+import type { Account, Transaction } from "@/api/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
-import { Amount, Button, PageHeader, fieldClass, labelClass } from "@/components/ui";
+import { SEARCH_INPUT_ID } from "@/components/QuickEntry";
+import TransactionForm from "@/components/TransactionForm";
+import { Amount, Button, PageHeader, fieldClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
-import { formatDate, isoDate } from "@/utils/format";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { formatDate } from "@/utils/format";
+import { scrollBehavior } from "@/utils/motion";
 
 type Meta = { current_page: number; last_page: number; total: number };
 
-const emptyForm = (account_id = "") => ({ account_id, category_id: "", type: "expense", amount: "", date: isoDate(new Date()), description: "" });
+const emptyFilters = { q: "", type: "", from: "", to: "" };
 
 const Transactions = () => {
     const t = useTranslations("transactions");
     const { user } = useAuth();
     const searchParams = useSearchParams();
     const invalidate = useInvalidate();
-    const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
 
-    // Sayfa numarası hesap filtresine bağlı tutulur; filtre değişince 1. sayfaya dönülür.
-    const [pager, setPager] = useState<{ account: number | null; page: number }>({ account: null, page: 1 });
-    const [form, setForm] = useState(emptyForm());
-    const [editId, setEditId] = useState<number | null>(null);
-    const [saving, setSaving] = useState(false);
-    // Aynı fişin yeniden denenmesi (ör. ağ hatası) sunucuda ikinci kayıt açmasın.
-    const submitKey = useRef(newIdempotencyKey());
+    const [filters, setFilters] = useState(emptyFilters);
+    const q = useDebouncedValue(filters.q.trim(), 300);
+    const [editing, setEditing] = useState<Transaction | null>(null);
     const amountRef = useRef<HTMLInputElement | null>(null);
-    const formRef = useRef<HTMLFormElement | null>(null);
+    const formRef = useRef<HTMLDivElement | null>(null);
+    const searchRef = useRef<HTMLInputElement | null>(null);
 
     const wantsNew = searchParams.has("yeni");
+    const wantsSearch = searchParams.has("ara");
     const accountFilter = searchParams.get("hesap") ? Number(searchParams.get("hesap")) : null;
-    const page = pager.account === accountFilter ? pager.page : 1;
-    const setPage = (p: number) => setPager({ account: accountFilter, page: p });
 
-    const categories = useApi(["categories"], async () => unwrap<Category[]>(await api.get("/categories")));
+    // Sayfa numarası filtrelere bağlı tutulur; herhangi bir filtre değişince 1. sayfaya dönülür.
+    const query = { account: accountFilter, q, type: filters.type, from: filters.from, to: filters.to };
+    const querySignature = JSON.stringify(query);
+    const [pager, setPager] = useState({ signature: querySignature, page: 1 });
+    const page = pager.signature === querySignature ? pager.page : 1;
+    const setPage = (p: number) => setPager({ signature: querySignature, page: p });
+    const filtering = Boolean(q || filters.type || filters.from || filters.to);
+
     const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
-    const list = useApi(["ledger", "transactions", { page, account: accountFilter }], async () => {
+    const list = useApi(["ledger", "transactions", { ...query, page }], async () => {
         const res = await api.get<{ data: Transaction[]; meta: Meta }>("/transactions", {
-            params: { page, account_id: accountFilter ?? undefined },
+            params: {
+                page,
+                account_id: accountFilter ?? undefined,
+                q: q || undefined,
+                type: filters.type || undefined,
+                from: filters.from || undefined,
+                to: filters.to || undefined,
+            },
         });
         return res.data;
     }, { keepPrevious: true });
 
     const accountList = accounts.data ?? [];
     const filteredAccount = accountList.find((a) => a.id === accountFilter);
-    const defaultAccountId = String(filteredAccount?.id ?? accountList[0]?.id ?? "");
-    // Fişte hesap seçilmediyse varsayılan hesap kullanılır.
-    const formAccountId = form.account_id || defaultAccountId;
-    const selectedAccount = accountList.find((a) => String(a.id) === formAccountId);
-    const formCurrency = selectedAccount?.currency ?? currency;
 
-    // Hesaplar yüklenince fiş varsayılan hesapla açılır.
-
-    // "Yeni kayıt" kısayolundan gelindiyse tutar alanına odaklan.
+    // Kısayoldan gelindiyse ilgili alana odaklan: "yeni" → tutar, "ara" → arama.
     useEffect(() => {
         if (wantsNew) {
-            formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
             amountRef.current?.focus({ preventScroll: true });
         }
     }, [wantsNew]);
+    useEffect(() => {
+        if (wantsSearch) searchRef.current?.focus();
+    }, [wantsSearch]);
 
-    const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-        setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
-
-    const reset = () => { setForm(emptyForm(defaultAccountId)); setEditId(null); };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setSaving(true);
-        // Tutar metin olarak gider: "0.1" kayan noktaya çevrilip bozulmaz.
-        const payload = {
-            ...form,
-            amount: form.amount.trim(),
-            category_id: Number(form.category_id),
-            account_id: formAccountId ? Number(formAccountId) : undefined,
-        };
-        try {
-            if (editId) {
-                await api.put(`/transactions/${editId}`, payload);
-                toast.success(t("toast.updated"));
-            } else {
-                await api.post("/transactions", payload, idempotent(submitKey.current));
-                submitKey.current = newIdempotencyKey();
-                toast.success(t("toast.added"));
-            }
-            reset();
-            await invalidate("ledger");
-        } catch (err) {
-            toast.error(errorMessage(err, editId ? t("toast.updateFailed") : t("toast.addFailed")));
-        } finally {
-            setSaving(false);
-        }
-    };
+    const changeFilter = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+        setFilters((f) => ({ ...f, [e.target.name]: e.target.value }));
 
     const handleDelete = async (id: number) => {
         if (!window.confirm(t("toast.confirmDelete"))) return;
         try {
             await api.delete(`/transactions/${id}`);
             toast.success(t("toast.deleted"));
-            if (editId === id) reset();
+            if (editing?.id === id) setEditing(null);
             await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, t("toast.deleteFailed")));
@@ -114,17 +93,10 @@ const Transactions = () => {
     };
 
     const startEdit = (tx: Transaction) => {
-        setForm({
-            account_id: String(tx.account_id),
-            category_id: String(tx.category_id),
-            type: tx.type,
-            amount: String(tx.amount),
-            date: tx.date.slice(0, 10),
-            description: tx.description ?? "",
-        });
-        setEditId(tx.id);
-        formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-        amountRef.current?.focus({ preventScroll: true });
+        setEditing(tx);
+        formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        // Form yeniden kurulduktan sonra odaklan.
+        requestAnimationFrame(() => amountRef.current?.focus({ preventScroll: true }));
     };
 
     const meta = list.data?.meta;
@@ -144,17 +116,60 @@ const Transactions = () => {
                                 <X size={13} aria-hidden /> {t("note.clearFilter")}
                             </Link>
                         </>
-                    ) : meta ? t("note.total", { total: meta.total }) : t("note.default")
+                    ) : meta ? (filtering ? t("note.found", { total: meta.total }) : t("note.total", { total: meta.total })) : t("note.default")
                 }
             />
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 <section aria-label={t("ledger.label")} className="order-2 lg:order-1">
+                    <search className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
+                        <label className="relative block">
+                            <span className="sr-only">{t("filters.search")}</span>
+                            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" aria-hidden />
+                            <input
+                                ref={searchRef}
+                                id={SEARCH_INPUT_ID}
+                                name="q"
+                                type="search"
+                                value={filters.q}
+                                onChange={changeFilter}
+                                placeholder={t("filters.searchPlaceholder")}
+                                aria-keyshortcuts="/"
+                                className={`${fieldClass} mt-0 pl-9`}
+                            />
+                        </label>
+                        <label className="block">
+                            <span className="sr-only">{t("filters.type")}</span>
+                            <select name="type" value={filters.type} onChange={changeFilter} className={`${fieldClass} mt-0`}>
+                                <option value="">{t("filters.allTypes")}</option>
+                                <option value="expense">{t("form.expense")}</option>
+                                <option value="income">{t("form.income")}</option>
+                            </select>
+                        </label>
+                        <label className="block text-xs text-ink-3">{t("filters.from")}
+                            <input name="from" type="date" value={filters.from} onChange={changeFilter} max={filters.to || undefined} className={`${fieldClass} mt-0.5 py-1.5`} />
+                        </label>
+                        <label className="block text-xs text-ink-3">{t("filters.to")}
+                            <input name="to" type="date" value={filters.to} onChange={changeFilter} min={filters.from || undefined} className={`${fieldClass} mt-0.5 py-1.5`} />
+                        </label>
+                        {filtering && (
+                            <p className="flex items-center gap-2 text-xs text-ink-3 sm:col-span-4" aria-live="polite">
+                                {list.fetching ? t("filters.searching") : meta ? t("filters.results", { total: meta.total }) : null}
+                                <button type="button" onClick={() => setFilters(emptyFilters)} className="inline-flex items-center gap-0.5 underline decoration-rule-strong underline-offset-2 hover:text-ink">
+                                    <X size={12} aria-hidden /> {t("filters.clear")}
+                                </button>
+                            </p>
+                        )}
+                    </search>
                     {list.loading && <LoadingState rows={8} />}
                     {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
                     {list.data && !list.loading && (
                         list.data.data.length === 0 ? (
-                            <EmptyState title={t("ledger.emptyTitle")} hint={t("ledger.emptyHint")} />
+                            filtering ? (
+                                <EmptyState title={t("filters.noResultsTitle")} hint={t("filters.noResultsHint")} />
+                            ) : (
+                                <EmptyState title={t("ledger.emptyTitle")} hint={t("ledger.emptyHint")} />
+                            )
                         ) : (
                             <>
                                 <div className="overflow-hidden rounded-[4px] border border-rule bg-sheet">
@@ -174,7 +189,7 @@ const Transactions = () => {
                                             {list.data.data.map((tx) => (
                                                 <tr
                                                     key={tx.id}
-                                                    className={`group border-b border-rule last:border-0 transition-colors hover:bg-paper ${editId === tx.id ? "bg-accent-wash" : ""}`}
+                                                    className={`group border-b border-rule last:border-0 transition-colors hover:bg-paper ${editing?.id === tx.id ? "bg-accent-wash" : ""}`}
                                                 >
                                                     <td className="figures hidden py-2.5 pl-6 align-top whitespace-nowrap text-ink-2 sm:table-cell">
                                                         {formatDate(tx.date, locale).replace(/ \d{4}$/, "")}
@@ -233,73 +248,29 @@ const Transactions = () => {
                 </section>
 
                 {/* Kayıt fişi */}
-                <form
+                <div
                     ref={formRef}
-                    onSubmit={handleSubmit}
-                    aria-labelledby="fis-baslik"
                     className="order-1 h-fit scroll-mt-20 rounded-[4px] border border-rule-strong bg-sheet shadow-[0_10px_30px_-18px_rgb(0_0_0/0.35)] lg:sticky lg:top-10 lg:order-2"
                 >
                     <div className="flex items-baseline justify-between border-b border-dashed border-rule-strong px-4 py-3">
-                        <h2 id="fis-baslik" className="font-serif text-lg font-semibold">{editId ? t("form.editTitle") : t("form.title")}</h2>
-                        {editId && <span className="figures text-xs text-ink-3">{t("form.number", { id: editId })}</span>}
-                    </div>
-                    <div className="space-y-4 p-4">
-                        <fieldset className="grid grid-cols-2 rounded-[3px] border border-rule-strong p-0.5">
-                            <legend className="sr-only">{t("form.typeLegend")}</legend>
-                            {[{ v: "expense", l: t("form.expense") }, { v: "income", l: t("form.income") }].map((o) => (
-                                <label
-                                    key={o.v}
-                                    className={`cursor-pointer rounded-[2px] py-1.5 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
-                                        form.type === o.v ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:text-ink"
-                                    }`}
-                                >
-                                    <input type="radio" name="type" value={o.v} checked={form.type === o.v} onChange={change} className="sr-only" />
-                                    {o.l}
-                                </label>
-                            ))}
-                        </fieldset>
-                        {accountList.length > 1 && (
-                            <label className={labelClass}>{t("form.account")}
-                                <select name="account_id" value={formAccountId} onChange={change} required className={fieldClass}>
-                                    {accountList.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}
-                                </select>
-                            </label>
+                        <h2 className="font-serif text-lg font-semibold">{editing ? t("form.editTitle") : t("form.title")}</h2>
+                        {editing ? (
+                            <span className="figures text-xs text-ink-3">{t("form.number", { id: editing.id })}</span>
+                        ) : (
+                            <kbd className="rounded-[2px] border border-rule-strong px-1.5 text-[0.7rem] text-ink-3" title={t("form.shortcutHint")}>N</kbd>
                         )}
-                        <label className={labelClass}>{t("form.amount", { currency: formCurrency })}
-                            <input
-                                ref={amountRef}
-                                name="amount"
-                                value={form.amount}
-                                onChange={change}
-                                type="number"
-                                inputMode="decimal"
-                                min={0.01}
-                                step={0.01}
-                                required
-                                placeholder={t("form.amountPlaceholder")}
-                                className={`${fieldClass} figures font-serif text-2xl font-semibold`}
-                            />
-                        </label>
-                        <label className={labelClass}>{t("form.category")}
-                            <select name="category_id" value={form.category_id} onChange={change} required className={fieldClass}>
-                                <option value="">{t("form.categoryPlaceholder")}</option>
-                                {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                            </select>
-                        </label>
-                        <label className={labelClass}>{t("form.date")}
-                            <input name="date" value={form.date} onChange={change} type="date" required className={fieldClass} />
-                        </label>
-                        <label className={labelClass}>{t("form.description")} <span className="font-normal text-ink-3">{t("form.optional")}</span>
-                            <input name="description" value={form.description} onChange={change} maxLength={255} placeholder={t("form.descriptionPlaceholder")} className={fieldClass} />
-                        </label>
-                        <div className="flex gap-2 pt-1">
-                            <Button type="submit" disabled={saving} className="flex-1">
-                                {saving ? t("form.saving") : editId ? t("form.update") : t("form.submit")}
-                            </Button>
-                            {editId && <Button type="button" variant="quiet" onClick={reset}>{t("form.cancel")}</Button>}
-                        </div>
                     </div>
-                </form>
+                    <div className="p-4">
+                        <TransactionForm
+                            key={editing?.id ?? "yeni"}
+                            editing={editing}
+                            preferredAccountId={accountFilter}
+                            amountRef={amountRef}
+                            onDone={() => setEditing(null)}
+                            onCancel={editing ? () => setEditing(null) : undefined}
+                        />
+                    </div>
+                </div>
             </div>
         </div>
     );

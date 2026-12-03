@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import api, { unwrap } from "@/api/axios";
 import type { Budget, Transaction } from "@/api/types";
 import { BudgetBar, CategoryBars, MonthHeatmap, TrendChart } from "@/components/Charts";
-import { NEW_ENTRY_HREF } from "@/components/Navbar";
+import { useQuickEntry } from "@/components/QuickEntry";
 import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Amount, Sheet } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -24,6 +24,7 @@ function monthProgress(now = new Date()) {
 export default function Dashboard() {
     const t = useTranslations("dashboard");
     const tOnboarding = useTranslations("onboarding");
+    const quickEntry = useQuickEntry();
     const { user } = useAuth();
     const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
@@ -60,12 +61,14 @@ export default function Dashboard() {
                 <h1 className="font-serif text-[2.25rem] leading-none font-semibold tracking-[-0.015em] sm:text-[3rem]">
                     {formatMonth(thisMonth, locale)}
                 </h1>
-                <Link
-                    href={NEW_ENTRY_HREF}
+                <button
+                    type="button"
+                    onClick={quickEntry.open}
+                    aria-keyshortcuts="N"
                     className="hidden items-center gap-1.5 rounded-[3px] bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover sm:inline-flex"
                 >
                     <Plus size={16} aria-hidden /> {t("newEntry")}
-                </Link>
+                </button>
             </header>
 
             {loading && <div className="mt-8"><LoadingState rows={6} /></div>}

@@ -10,6 +10,7 @@ import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
 import { useAuth } from "../context/AuthContext";
 import ProfileAvatar from "./ProfileAvatar";
+import { useQuickEntry } from "./QuickEntry";
 import ThemeSwitch from "./ThemeSwitch";
 
 type NavKey = "overview" | "transactions" | "accounts" | "budgets" | "goals" | "reports" | "categories" | "notifications" | "settings" | "profile";
@@ -34,7 +35,6 @@ const secondary: NavLink[] = [
 /** Mobil alt çubukta zaten görünen bölümler; menü sayfasında tekrarlanmaz. */
 const BOTTOM_BAR = ["/", "/transactions", "/budgets"];
 
-export const NEW_ENTRY_HREF = "/transactions?yeni=1";
 
 /** Defter kapağının (sol ray) marka satırı. */
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -78,6 +78,7 @@ const Navbar: React.FC = () => {
     const { user, logout } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
+    const quickEntry = useQuickEntry();
     const t = useTranslations("common.nav");
 
     // Menü hangi sayfada açıldıysa o sayfada açık kalır; sayfa değişince kendiliğinden kapanır.
@@ -111,12 +112,15 @@ const Navbar: React.FC = () => {
             >
                 <div className="pr-4"><Brand /></div>
 
-                <Link
-                    href={NEW_ENTRY_HREF}
+                <button
+                    type="button"
+                    onClick={quickEntry.open}
+                    aria-keyshortcuts="N"
                     className="mt-6 mr-4 inline-flex items-center justify-center gap-2 rounded-[3px] bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
                 >
                     <Plus size={16} aria-hidden /> {t("newEntry")}
-                </Link>
+                    <kbd className="ml-auto rounded-[2px] border border-accent-ink/40 px-1 text-[0.65rem] font-normal opacity-80" aria-hidden>N</kbd>
+                </button>
 
                 <ul className="mt-6 space-y-0.5">
                     {primary.map((l) => <RailLink key={l.href} link={l} current={isCurrent(l.href)} />)}
@@ -177,13 +181,14 @@ const Navbar: React.FC = () => {
                         </li>
                     ))}
                     <li className="flex justify-center">
-                        <Link
-                            href={NEW_ENTRY_HREF}
+                        <button
+                            type="button"
+                            onClick={quickEntry.open}
                             className="-mt-5 mb-1.5 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-accent text-accent-ink shadow-[0_6px_16px_-6px_rgb(0_0_0/0.45)] ring-4 ring-paper"
                         >
                             <Plus size={24} aria-hidden />
                             <span className="sr-only">{t("newEntry")}</span>
-                        </Link>
+                        </button>
                     </li>
                     <li>
                         <Link
