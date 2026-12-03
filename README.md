@@ -141,6 +141,55 @@ sözleşmeler PR-09'da eklenecektir.
   ile sabitlenir; modelin internal yapısı dışarı sızmaz.
 - **Driver-agnostik raporlar** — `ReportRepository::yearMonthExpression()`
   helper'ı MySQL/MariaDB/SQLite/PostgreSQL için uygun SQL üretir.
+- **Para yazan işlemler Action'dadır** — işlem ve transfer yazımı
+  `app/Actions/` altındaki tek amaçlı sınıflarda, tek bir DB işlemi içinde
+  yapılır; denetim kaydı ve bütçe uyarısı aynı işleme girer.
+
+### 2.5 Finansal alan
+
+**Para birimi ve alt birim.** Tutarlar veritabanında `decimal` değil, alt birim
+(kuruş/sent) cinsinden `bigint` olarak tutulur (`amount_minor`,
+`target_amount_minor` …) ve her satır kendi `currency` sütununu taşır.
+Kodda tutar her zaman `App\Domain\Money\Money` değer nesnesidir: tamsayı alt
+birim + `Currency` enum'u (TRY, USD, EUR). Farklı birimdeki iki tutar
+toplanamaz (`CurrencyMismatch`); kayan nokta hiç kullanılmaz. Eloquent tarafında
+`AsMoney` cast'i sanal `amount` özniteliğini iki sütuna eşler. API tutarları
+ondalık **metin** olarak döndürür (`"1250.00"`) ve hem metin hem sayı kabul eder;
+istemcinin `"0.1"` gibi değerleri metin göndermesi önerilir.
+
+**Hesaplar.** Her işlem bir hesaba (`bank`, `cash`, `credit_card`, `savings`)
+bağlıdır ve hesabın para birimini alır. Bakiye saklanmaz, hesaplanır:
+açılış + gelir − gider ± transferler. Kredi kartında eksi bakiye borçtur.
+`account_id` verilmezse işlem en eski aktif hesaba yazılır; kullanıcının hiç
+hesabı yoksa "Ana hesap" kendiliğinden açılır. Hareketi olan hesap silinmez,
+arşivlenir.
+
+**Transferler.** Aynı para birimindeki iki aktif hesap arasında yapılır;
+gelir/gider sayılmaz, raporlara girmez. Eşzamanlı transferlerde kilitlenme
+olmasın diye hesaplar kimlik sırasıyla kilitlenir. Düzenleme yoktur: yanlış
+transfer silinip yenisi girilir.
+
+**Tekrar güvenliği (idempotency).** `POST /transactions`, `/transfers` ve
+`/accounts` isteğe bağlı `Idempotency-Key` başlığını kabul eder. Aynı anahtarla
+aynı gövde tekrar gelirse ilk yanıt `Idempotent-Replayed: true` başlığıyla
+yeniden verilir, ikinci kayıt açılmaz. Aynı anahtar farklı gövdeyle gelirse
+`422 idempotency_key_reused`, ilk istek hâlâ sürüyorsa
+`409 idempotency_in_progress` döner. Başarısız yanıtlar saklanmaz; anahtarlar
+24 saat tutulur (`model:prune` saatlik temizler). Ön yüz her fiş için bir
+anahtar üretir, başarıdan sonra yeniler.
+
+**Bütçe uyarıları (outbox).** Bir gider bütçenin %80 ya da %100 eşiğini
+geçtiğinde `budget_alerts` tablosuna işlemle **aynı DB işlemi içinde** `pending`
+satır yazılır. Bildirim işlem tamamlandıktan sonra (`afterCommit`) gönderilir;
+geri alınan işlem bildirim üretmez. Gönderilemeyenleri her dakika çalışan
+`finance:deliver-budget-alerts` komutu yeniden dener (en çok 5 deneme). Satır
+koşullu UPDATE ile sahiplenildiğinden aynı uyarı iki kez gönderilmez.
+
+**Denetim kaydı.** İşlem, transfer, hesap, bütçe ve hedef üzerindeki her
+oluşturma/değişiklik/silme `audit_logs` tablosuna önceki ve sonraki değerlerle
+(yalnızca değişen alanlar) yazılır. Kayıt değişiklikle aynı DB işlemindedir ve
+yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
+(`request_id`) de saklanır; hata yanıtlarındaki kimlikle eşleştirilebilir.
 
 ---
 
@@ -332,6 +381,13 @@ yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
 php artisan queue:work --tries=3
 ```
 
+Bütçe uyarısı yeniden denemeleri ve süresi dolan tekrar anahtarlarının
+temizliği zamanlayıcıyla çalışır; geliştirmede:
+
+```bash
+php artisan schedule:work
+```
+
 ### 5.6 SQLite alternatifi
 
 `pdo_sqlite` PHP extension'ı yüklü ise MySQL yerine SQLite kullanılabilir:
@@ -352,6 +408,9 @@ Extension Windows'ta `php.ini` içinde `;extension=pdo_sqlite` satırından
 ```
 FinanceMaster/
 ├── app/
+│   ├── Actions/                      # para yazan işlemler (Transactions/, Transfers/)
+│   ├── Casts/                        # AsMoney
+│   ├── Domain/Money/                 # Money değer nesnesi, Currency enum'u
 │   ├── Http/
 │   │   ├── Controllers/
 │   │   │   ├── Api/
@@ -430,11 +489,25 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id filtre; 10/sayfa) |
-| `POST`   | `/api/v1/transactions`         | `auth:sanctum` | Yeni işlem; expense ise bütçe kontrolü tetiklenir |
+| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id, account_id filtre; 10/sayfa) |
+| `POST`   | `/api/v1/transactions`         | `auth:sanctum` | Yeni işlem (`account_id` isteğe bağlı); gider ise bütçe eşikleri denetlenir. `Idempotency-Key` desteklenir |
 | `GET`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Tek işlem detayı |
 | `PUT`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Güncelle |
 | `DELETE` | `/api/v1/transactions/{id}`    | `auth:sanctum` | Sil |
+
+### 7.2.1 Accounts, Transfers, Audit log
+
+| Method | URI | Middleware | Açıklama |
+|--------|-----|-----------|----------|
+| `GET`    | `/api/v1/accounts`          | `auth:sanctum` | Hesaplar ve hesaplanmış bakiyeler (`?archived=1` arşivdekiler) |
+| `POST`   | `/api/v1/accounts`          | `auth:sanctum` | Yeni hesap (ad, tür, para birimi, açılış bakiyesi). `Idempotency-Key` desteklenir |
+| `GET`    | `/api/v1/accounts/{id}`     | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/accounts/{id}`     | `auth:sanctum` | Ad, tür, açılış bakiyesi; para birimi değiştirilemez |
+| `DELETE` | `/api/v1/accounts/{id}`     | `auth:sanctum` | Hareket varsa arşivler, yoksa siler; yanıtta `result: archived\|deleted` |
+| `GET`    | `/api/v1/transfers`         | `auth:sanctum` | Transfer listesi (20/sayfa) |
+| `POST`   | `/api/v1/transfers`         | `auth:sanctum` | Aynı birimdeki iki aktif hesap arasında transfer. `Idempotency-Key` desteklenir |
+| `DELETE` | `/api/v1/transfers/{id}`    | `auth:sanctum` | Transferi sil (iki bakiye de geri döner) |
+| `GET`    | `/api/v1/audit-log`         | `auth:sanctum` | Kullanıcının denetim kaydı (`subject_type`, `subject_id` filtre) |
 
 ### 7.3 Budgets
 
@@ -678,7 +751,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 3 | PR-11 | `BaseApiController` + `ApiResponse` trait — JsonResponse boilerplate tekrarını yok et | 🔄 Planlandı |
 | Faz 3 | PR-12 | Larastan level 6+ statik analiz; CI'da enforce | 🔄 Planlandı |
 | Faz 3 | PR-13 | Domain test paketi (Transaction/Budget/Goal/Report/Auth/IDOR) — hedef %60 coverage | 🔄 Planlandı |
-| **Faz 4 — Özellikler** | PR-14 | Çoklu hesap (banka / kart / nakit) — `accounts` tablosu, `Transaction.account_id`, transfer | 🔄 Planlandı |
+| **Faz 4 — Özellikler** | PR-14 | Çoklu hesap (banka / kart / nakit) — `accounts` tablosu, `Transaction.account_id`, transfer; alt birimde tutar, idempotency, outbox, denetim kaydı | ✅ Tamamlandı |
 | Faz 4 | PR-15 | Yatırım takibi — hisse/fon/kripto portföyü, gerçek-zamanlı değerleme | 🔄 Planlandı |
 | Faz 4 | PR-16 | Döviz ve emtia takibi (TRY/USD/EUR/altın/gümüş) — günlük kurla çoklu para birimi | 🔄 Planlandı |
 | Faz 4 | PR-17 | Tekrarlayan işlemler (recurring) — kira, abonelik, fatura | 🔄 Planlandı |
