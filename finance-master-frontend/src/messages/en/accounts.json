@@ -1,0 +1,70 @@
+{
+    "title": "Accounts",
+    "note": "Where your money sits. Balances are calculated from the opening amount plus income, expenses and transfers; they are never typed in by hand.",
+    "types": {
+        "bank": "Bank",
+        "cash": "Cash",
+        "creditCard": "Credit card",
+        "savings": "Savings"
+    },
+    "balances": {
+        "title": "Balances",
+        "emptyTitle": "No accounts yet",
+        "emptyHint": "A main account opens automatically when you add your first entry; you can also open one yourself now.",
+        "debt": "Debt",
+        "edit": "Edit",
+        "editItem": "Edit: {name}",
+        "remove": "Remove",
+        "removeItem": "Remove: {name}"
+    },
+    "transfers": {
+        "title": "Recent transfers",
+        "empty": "No transfers yet. Moving money between accounts does not count as income or expense.",
+        "delete": "Delete",
+        "deleteItem": "Delete transfer"
+    },
+    "transferForm": {
+        "title": "Make a transfer",
+        "needTwo": "You need at least two accounts to make a transfer.",
+        "from": "From",
+        "to": "To",
+        "chooseAccount": "Choose an account",
+        "chooseFromFirst": "Choose the source account first",
+        "noTargets": "No other account in {currency}; transfers between different currencies are not supported.",
+        "amount": "Amount",
+        "amountWithCurrency": "Amount ({currency})",
+        "date": "Date",
+        "note": "Note",
+        "optional": "(optional)",
+        "submitting": "Transferring…",
+        "submit": "Make a transfer"
+    },
+    "accountForm": {
+        "createTitle": "Open an account",
+        "editTitle": "Edit account",
+        "name": "Name",
+        "namePlaceholder": "e.g. Salary account",
+        "type": "Type",
+        "currency": "Currency",
+        "currencyLocked": "Past entries are recorded in this currency; it cannot be changed.",
+        "openingBalance": "Opening balance",
+        "openingBalanceHint": "Enter a negative amount for credit card debt.",
+        "saving": "Saving…",
+        "save": "Save",
+        "create": "Open account",
+        "cancel": "Cancel"
+    },
+    "toast": {
+        "accountUpdated": "Account updated.",
+        "accountCreated": "Account opened.",
+        "accountUpdateFailed": "Could not update the account.",
+        "accountCreateFailed": "Could not open the account.",
+        "confirmRemoveAccount": "Are you sure you want to remove \"{name}\"? If it has activity, it will be archived instead of deleted.",
+        "accountRemoveFailed": "Could not remove the account.",
+        "transferDone": "Transfer completed.",
+        "transferFailed": "Could not complete the transfer.",
+        "confirmDeleteTransfer": "Are you sure you want to delete this transfer? Both account balances will be restored.",
+        "transferDeleted": "Transfer deleted.",
+        "transferDeleteFailed": "Could not delete the transfer."
+    }
+}

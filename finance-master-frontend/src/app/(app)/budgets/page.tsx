@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, unwrap } from "@/api/axios";
 import type { Budget, Category } from "@/api/types";
@@ -25,6 +26,7 @@ function progressFor(month: string) {
 }
 
 const Budgets = () => {
+    const t = useTranslations("budgets");
     const { user } = useAuth();
     const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
@@ -60,29 +62,29 @@ const Budgets = () => {
         try {
             if (editId) {
                 await api.put(`/budgets/${editId}`, payload);
-                toast.success("Bütçe güncellendi.");
+                toast.success(t("toast.updated"));
             } else {
                 await api.post("/budgets", payload);
-                toast.success("Bütçe eklendi.");
+                toast.success(t("toast.created"));
             }
             reset();
             await invalidate("ledger");
         } catch (err) {
-            toast.error(errorMessage(err, editId ? "Bütçe güncellenemedi." : "Bütçe eklenemedi."));
+            toast.error(errorMessage(err, editId ? t("toast.updateFailed") : t("toast.createFailed")));
         } finally {
             setSaving(false);
         }
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Bu bütçeyi silmek istediğine emin misin?")) return;
+        if (!window.confirm(t("toast.deleteConfirm"))) return;
         try {
             await api.delete(`/budgets/${id}`);
-            toast.success("Bütçe silindi.");
+            toast.success(t("toast.deleted"));
             if (editId === id) reset();
             await invalidate("ledger");
         } catch (err) {
-            toast.error(errorMessage(err, "Bütçe silinemedi."));
+            toast.error(errorMessage(err, t("toast.deleteFailed")));
         }
     };
 
@@ -94,17 +96,17 @@ const Budgets = () => {
     return (
         <div className="settle">
             <PageHeader
-                title="Bütçeler"
-                note="Her kategori için aylık sınır. Kesik turuncu çizgi ayın geçen kısmını gösterir; mürekkep onu geçtiyse harcama hızlı gidiyor. %80 ve %100'de bildirim gönderilir."
+                title={t("header.title")}
+                note={t("header.note")}
             />
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <section aria-label="Bütçe listesi">
+                <section aria-label={t("list.ariaLabel")}>
                     {budgets.loading && <LoadingState rows={5} />}
                     {budgets.error && <ErrorState message={budgets.error} onRetry={budgets.reload} />}
                     {budgets.data && !budgets.loading && (
                         groups.length === 0 ? (
-                            <EmptyState title="Henüz bütçe yok" hint="Market veya eğlence gibi sık harcadığın bir kategori seç, aylık sınır koy. Sınıra yaklaşınca haber veririz." />
+                            <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />
                         ) : (
                             <div className="space-y-8">
                                 {groups.map(([month, items]) => {
@@ -129,41 +131,45 @@ const Budgets = () => {
                                                         <li key={b.id} className={`border-b border-rule py-4 ${editId === b.id ? "bg-accent-wash/60" : ""}`}>
                                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                                                 <span className="font-medium text-ink">{b.category ?? "-"}</span>
-                                                                {exceeded && <Tag tone="bad">Aşıldı</Tag>}
-                                                                {near && <Tag tone="accent">%80 geçti</Tag>}
+                                                                {exceeded && <Tag tone="bad">{t("list.exceededTag")}</Tag>}
+                                                                {near && <Tag tone="accent">{t("list.nearTag")}</Tag>}
                                                                 <span className="ml-auto flex gap-0.5">
                                                                     <button
                                                                         onClick={() => startEdit(b)}
                                                                         className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink"
-                                                                        title="Düzenle"
+                                                                        title={t("list.edit")}
                                                                     >
-                                                                        <Pencil size={15} aria-hidden /><span className="sr-only">Düzenle: {b.category}</span>
+                                                                        <Pencil size={15} aria-hidden /><span className="sr-only">{t("list.editSr", { name: b.category ?? "" })}</span>
                                                                     </button>
                                                                     <button
                                                                         onClick={() => handleDelete(b.id)}
                                                                         className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger"
-                                                                        title="Sil"
+                                                                        title={t("list.delete")}
                                                                     >
-                                                                        <Trash2 size={15} aria-hidden /><span className="sr-only">Sil: {b.category}</span>
+                                                                        <Trash2 size={15} aria-hidden /><span className="sr-only">{t("list.deleteSr", { name: b.category ?? "" })}</span>
                                                                     </button>
                                                                 </span>
                                                             </div>
                                                             {b.status ? (
                                                                 <>
                                                                     <div className="mt-2.5">
-                                                                        <BudgetBar spent={spent} limit={limit} monthProgress={progress < 1 ? progress : undefined} label={`${b.category ?? "Bütçe"} kullanımı`} />
+                                                                        <BudgetBar spent={spent} limit={limit} monthProgress={progress < 1 ? progress : undefined} label={t("list.usageLabel", { name: b.category ?? t("list.budgetFallback") })} />
                                                                     </div>
                                                                     <div className="figures mt-2 flex flex-wrap justify-between gap-2 text-sm">
                                                                         <span className="text-ink-2">
-                                                                            <span className="text-ink">{money(spent)}</span> harcandı · sınır {money(limit)}
+                                                                            {t.rich("list.spentOfLimit", {
+                                                                                spent: money(spent),
+                                                                                limit: money(limit),
+                                                                                ink: (c) => <span className="text-ink">{c}</span>,
+                                                                            })}
                                                                         </span>
                                                                         <span className={exceeded ? "font-semibold text-danger" : "text-ink-2"}>
-                                                                            {exceeded ? `${money(b.status.remaining)} aşıldı` : `${money(b.status.remaining)} kaldı`}
+                                                                            {exceeded ? t("list.exceededBy", { amount: money(b.status.remaining) }) : t("list.remaining", { amount: money(b.status.remaining) })}
                                                                         </span>
                                                                     </div>
                                                                 </>
                                                             ) : (
-                                                                <p className="figures mt-2 text-sm text-ink-2">Sınır: {money(limit)}</p>
+                                                                <p className="figures mt-2 text-sm text-ink-2">{t("list.limitOnly", { limit: money(limit) })}</p>
                                                             )}
                                                         </li>
                                                     );
@@ -183,26 +189,26 @@ const Budgets = () => {
                     className="h-fit rounded-[4px] border border-rule-strong bg-sheet lg:sticky lg:top-10"
                 >
                     <h2 id="butce-form-baslik" className="border-b border-dashed border-rule-strong px-4 py-3 font-serif text-lg font-semibold">
-                        {editId ? "Bütçeyi düzelt" : "Yeni bütçe"}
+                        {editId ? t("form.titleEdit") : t("form.titleNew")}
                     </h2>
                     <div className="space-y-4 p-4">
-                        <label className={labelClass}>Kategori
+                        <label className={labelClass}>{t("form.category")}
                             <select name="category_id" value={form.category_id} onChange={change} required className={fieldClass}>
-                                <option value="">Kategori seç…</option>
+                                <option value="">{t("form.categoryPlaceholder")}</option>
                                 {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
                         </label>
-                        <label className={labelClass}>Aylık sınır ({currency})
-                            <input name="amount" type="number" inputMode="decimal" min={0.01} step={0.01} value={form.amount} onChange={change} required placeholder="0,00" className={`${fieldClass} figures`} />
+                        <label className={labelClass}>{t("form.amount", { currency })}
+                            <input name="amount" type="number" inputMode="decimal" min={0.01} step={0.01} value={form.amount} onChange={change} required placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
                         </label>
-                        <label className={labelClass}>Ay
+                        <label className={labelClass}>{t("form.month")}
                             <input name="month" type="month" value={form.month} onChange={change} required className={fieldClass} />
                         </label>
                         <div className="flex gap-2 pt-1">
                             <Button type="submit" disabled={saving} className="flex-1">
-                                {saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Bütçe koy"}
+                                {saving ? t("form.saving") : editId ? t("form.update") : t("form.create")}
                             </Button>
-                            {editId && <Button type="button" variant="quiet" onClick={reset}>Vazgeç</Button>}
+                            {editId && <Button type="button" variant="quiet" onClick={reset}>{t("form.cancel")}</Button>}
                         </div>
                     </div>
                 </form>

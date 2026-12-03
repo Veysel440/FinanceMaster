@@ -1,0 +1,70 @@
+{
+    "title": "Hesaplar",
+    "note": "Paranın durduğu yerler. Bakiye açılış tutarına gelir, gider ve transferler eklenerek hesaplanır; elle yazılmaz.",
+    "types": {
+        "bank": "Banka",
+        "cash": "Nakit",
+        "creditCard": "Kredi kartı",
+        "savings": "Birikim"
+    },
+    "balances": {
+        "title": "Bakiye defteri",
+        "emptyTitle": "Henüz hesap yok",
+        "emptyHint": "İlk kaydını yazdığında bir ana hesap kendiliğinden açılır; istersen şimdi kendin aç.",
+        "debt": "Borç",
+        "edit": "Düzenle",
+        "editItem": "Düzenle: {name}",
+        "remove": "Kaldır",
+        "removeItem": "Kaldır: {name}"
+    },
+    "transfers": {
+        "title": "Son transferler",
+        "empty": "Henüz transfer yok. Hesaplar arası para aktarımı gelir ya da gider sayılmaz.",
+        "delete": "Sil",
+        "deleteItem": "Transferi sil"
+    },
+    "transferForm": {
+        "title": "Transfer yap",
+        "needTwo": "Transfer için en az iki hesap gerekir.",
+        "from": "Nereden",
+        "to": "Nereye",
+        "chooseAccount": "Hesap seç",
+        "chooseFromFirst": "Önce gönderen hesabı seç",
+        "noTargets": "{currency} cinsinden başka hesap yok; farklı para birimleri arasında transfer yapılmaz.",
+        "amount": "Tutar",
+        "amountWithCurrency": "Tutar ({currency})",
+        "date": "Tarih",
+        "note": "Not",
+        "optional": "(isteğe bağlı)",
+        "submitting": "Aktarılıyor…",
+        "submit": "Transfer yap"
+    },
+    "accountForm": {
+        "createTitle": "Hesap aç",
+        "editTitle": "Hesabı düzenle",
+        "name": "Ad",
+        "namePlaceholder": "Örn. Maaş hesabı",
+        "type": "Tür",
+        "currency": "Para birimi",
+        "currencyLocked": "Geçmiş hareketler bu birimde kayıtlı; değiştirilemez.",
+        "openingBalance": "Açılış bakiyesi",
+        "openingBalanceHint": "Kredi kartı borcu için eksi yaz.",
+        "saving": "Kaydediliyor…",
+        "save": "Kaydet",
+        "create": "Hesap aç",
+        "cancel": "Vazgeç"
+    },
+    "toast": {
+        "accountUpdated": "Hesap güncellendi.",
+        "accountCreated": "Hesap açıldı.",
+        "accountUpdateFailed": "Hesap güncellenemedi.",
+        "accountCreateFailed": "Hesap açılamadı.",
+        "confirmRemoveAccount": "\"{name}\" hesabını kaldırmak istediğine emin misin? Hareketi varsa silinmez, arşivlenir.",
+        "accountRemoveFailed": "Hesap kaldırılamadı.",
+        "transferDone": "Transfer yapıldı.",
+        "transferFailed": "Transfer yapılamadı.",
+        "confirmDeleteTransfer": "Bu transferi silmek istediğine emin misin? İki hesabın bakiyesi de geri döner.",
+        "transferDeleted": "Transfer silindi.",
+        "transferDeleteFailed": "Transfer silinemedi."
+    }
+}

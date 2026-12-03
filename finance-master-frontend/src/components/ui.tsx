@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { formatMoney } from "../utils/format";
 
 /** Ortak form denetimi sınıfı: kâğıt üzerinde alt çizgili alan. */
@@ -89,13 +90,14 @@ export function Amount({
     kind?: "income" | "expense";
     className?: string;
 }) {
+    const t = useTranslations("common.amount");
     const sign = kind === "income" ? "+" : kind === "expense" ? "−" : "";
     const color = kind === "income" ? "text-income" : "text-ink";
     return (
         <span className={`figures whitespace-nowrap ${color} ${className}`}>
             {sign && <span aria-hidden>{sign}</span>}
             {formatMoney(Math.abs(Number(value)), currency, locale)}
-            {kind && <span className="sr-only">{kind === "income" ? " gelir" : " gider"}</span>}
+            {kind && <span className="sr-only">{kind === "income" ? t("income") : t("expense")}</span>}
         </span>
     );
 }

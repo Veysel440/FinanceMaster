@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "@/api/axios";
 import { applyTheme, savedTheme } from "@/components/ThemeSwitch";
@@ -10,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 type Theme = "light" | "dark" | "system";
 
 export default function Settings() {
+    const t = useTranslations("settings");
     const { user, refreshUser } = useAuth();
     // Sayfa yalnız oturum doğrulandıktan sonra bağlanır; başlangıç değerleri kullanıcıdan alınır.
     const [currency, setCurrency] = useState<string>(user?.currency ?? "TRY");
@@ -24,9 +26,9 @@ export default function Settings() {
             await api.put("/settings", { currency, locale });
             await refreshUser();
             applyTheme(theme);
-            toast.success("Ayarlar kaydedildi.");
+            toast.success(t("saved"));
         } catch (err) {
-            toast.error(errorMessage(err, "Ayarlar kaydedilemedi."));
+            toast.error(errorMessage(err, t("saveFailed")));
         } finally {
             setSaving(false);
         }
@@ -34,44 +36,40 @@ export default function Settings() {
 
     return (
         <div className="settle max-w-xl">
-            <PageHeader title="Ayarlar" note="Tutarların ve tarihlerin nasıl yazılacağını seç." />
+            <PageHeader title={t("header.title")} note={t("header.note")} />
             <form onSubmit={handleSubmit} className="space-y-5">
-                <label className={labelClass}>Para birimi
+                <label className={labelClass}>{t("currency.label")}
                     <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={fieldClass}>
-                        <option value="TRY">Türk lirası (TRY)</option>
-                        <option value="USD">ABD doları (USD)</option>
-                        <option value="EUR">Euro (EUR)</option>
+                        <option value="TRY">{t("currency.TRY")}</option>
+                        <option value="USD">{t("currency.USD")}</option>
+                        <option value="EUR">{t("currency.EUR")}</option>
                     </select>
                 </label>
-                <label className={labelClass}>Sayı ve tarih biçimi
+                <label className={labelClass}>{t("locale.label")}
                     <select value={locale} onChange={(e) => setLocale(e.target.value)} className={fieldClass}>
-                        <option value="tr">Türkçe (1.299,99 ₺ · 3 Ara 2026)</option>
-                        <option value="en">English (₺1,299.99 · Dec 3, 2026)</option>
+                        <option value="tr">{t("locale.tr")}</option>
+                        <option value="en">{t("locale.en")}</option>
                     </select>
                 </label>
                 <fieldset>
-                    <legend className={labelClass}>Tema</legend>
+                    <legend className={labelClass}>{t("theme.legend")}</legend>
                     <div className="mt-1 grid grid-cols-3 gap-2">
-                        {([
-                            { v: "light", l: "Açık", note: "Kâğıt" },
-                            { v: "dark", l: "Koyu", note: "Gece defteri" },
-                            { v: "system", l: "Sistem", note: "Cihaza uy" },
-                        ] as const).map((o) => (
+                        {(["light", "dark", "system"] as const).map((v) => (
                             <label
-                                key={o.v}
+                                key={v}
                                 className={`cursor-pointer rounded-[3px] border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
-                                    theme === o.v ? "border-ink bg-sheet font-semibold text-ink" : "border-rule-strong text-ink-2 hover:border-ink-3"
+                                    theme === v ? "border-ink bg-sheet font-semibold text-ink" : "border-rule-strong text-ink-2 hover:border-ink-3"
                                 }`}
                             >
-                                <input type="radio" name="theme" value={o.v} checked={theme === o.v} onChange={() => setTheme(o.v)} className="sr-only" />
-                                <span className="block">{o.l}</span>
-                                <span className="block text-xs font-normal text-ink-3">{o.note}</span>
+                                <input type="radio" name="theme" value={v} checked={theme === v} onChange={() => setTheme(v)} className="sr-only" />
+                                <span className="block">{t(`theme.${v}.label`)}</span>
+                                <span className="block text-xs font-normal text-ink-3">{t(`theme.${v}.note`)}</span>
                             </label>
                         ))}
                     </div>
                 </fieldset>
                 <div className="border-t border-rule pt-5">
-                    <Button type="submit" disabled={saving}>{saving ? "Kaydediliyor…" : "Ayarları kaydet"}</Button>
+                    <Button type="submit" disabled={saving}>{saving ? t("saving") : t("save")}</Button>
                 </div>
             </form>
         </div>

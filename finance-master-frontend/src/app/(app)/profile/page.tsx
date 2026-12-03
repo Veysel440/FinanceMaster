@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "@/api/axios";
 import ProfileAvatar from "@/components/ProfileAvatar";
@@ -12,6 +13,7 @@ const MAX_PHOTO_BYTES = 2048 * 1024;
 const emptyPassword = { current_password: "", password: "", password_confirmation: "" };
 
 const Profile = () => {
+    const t = useTranslations("profile");
     const { user, refreshUser } = useAuth();
     // Sayfa yalnız oturum doğrulandıktan sonra bağlanır; başlangıç değerleri kullanıcıdan alınır.
     const [form, setForm] = useState({ name: user?.name ?? "", email: user?.email ?? "", current_password: "" });
@@ -34,9 +36,9 @@ const Profile = () => {
         try {
             await api.put("/profile", payload);
             await refreshUser();
-            toast.success("Profil güncellendi.");
+            toast.success(t("account.updated"));
         } catch (err) {
-            toast.error(errorMessage(err, "Profil güncellenemedi."));
+            toast.error(errorMessage(err, t("account.updateFailed")));
         } finally {
             setSaving(false);
             setForm((f) => ({ ...f, current_password: "" }));
@@ -46,16 +48,16 @@ const Profile = () => {
     const handlePassword = async (e: React.FormEvent) => {
         e.preventDefault();
         if (pw.password !== pw.password_confirmation) {
-            toast.error("Yeni şifreler eşleşmiyor.");
+            toast.error(t("password.mismatch"));
             return;
         }
         setSavingPw(true);
         try {
             await api.put("/profile/password", pw);
             setPw(emptyPassword);
-            toast.success("Şifren değiştirildi.");
+            toast.success(t("password.changed"));
         } catch (err) {
-            toast.error(errorMessage(err, "Şifre değiştirilemedi."));
+            toast.error(errorMessage(err, t("password.changeFailed")));
         } finally {
             setSavingPw(false);
         }
@@ -63,11 +65,11 @@ const Profile = () => {
 
     const uploadPhoto = async (file: File) => {
         if (!["image/jpeg", "image/png"].includes(file.type)) {
-            toast.error("Yalnızca JPG veya PNG yükleyebilirsin.");
+            toast.error(t("photo.invalidType"));
             return;
         }
         if (file.size > MAX_PHOTO_BYTES) {
-            toast.error("Fotoğraf en fazla 2 MB olabilir.");
+            toast.error(t("photo.tooLarge"));
             return;
         }
         const data = new FormData();
@@ -76,9 +78,9 @@ const Profile = () => {
         try {
             await api.post("/profile/photo", data);
             await refreshUser();
-            toast.success("Profil fotoğrafı güncellendi.");
+            toast.success(t("photo.updated"));
         } catch (err) {
-            toast.error(errorMessage(err, "Fotoğraf yüklenemedi."));
+            toast.error(errorMessage(err, t("photo.uploadFailed")));
         } finally {
             setUploading(false);
             if (fileRef.current) fileRef.current.value = "";
@@ -89,24 +91,24 @@ const Profile = () => {
         try {
             await api.delete("/profile/photo");
             await refreshUser();
-            toast.success("Profil fotoğrafı kaldırıldı.");
+            toast.success(t("photo.removed"));
         } catch (err) {
-            toast.error(errorMessage(err, "Fotoğraf kaldırılamadı."));
+            toast.error(errorMessage(err, t("photo.removeFailed")));
         }
     };
 
     return (
         <div className="settle max-w-3xl">
-            <PageHeader title="Profil" note={user?.email} />
+            <PageHeader title={t("header.title")} note={user?.email} />
 
-            <section aria-label="Profil fotoğrafı" className="mb-10 flex flex-wrap items-center gap-5">
+            <section aria-label={t("photo.ariaLabel")} className="mb-10 flex flex-wrap items-center gap-5">
                 <span className="rounded-full bg-cloth text-cloth-ink ring-1 ring-rule-strong">
                     <ProfileAvatar user={user} size={80} />
                 </span>
                 <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                         <label className="inline-flex cursor-pointer items-center rounded-[3px] border border-rule-strong px-3 py-2 text-sm text-ink transition-colors hover:border-ink-3 hover:bg-paper-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
-                            {uploading ? "Yükleniyor…" : "Fotoğraf yükle"}
+                            {uploading ? t("photo.uploading") : t("photo.upload")}
                             <input
                                 ref={fileRef}
                                 type="file"
@@ -120,43 +122,43 @@ const Profile = () => {
                             />
                         </label>
                         {user?.profile_photo_url && (
-                            <Button variant="danger" onClick={removePhoto}>Kaldır</Button>
+                            <Button variant="danger" onClick={removePhoto}>{t("photo.remove")}</Button>
                         )}
                     </div>
-                    <p className="text-xs text-ink-3">JPG veya PNG, en fazla 2 MB.</p>
+                    <p className="text-xs text-ink-3">{t("photo.hint")}</p>
                 </div>
             </section>
 
             <div className="grid gap-10 md:grid-cols-2">
                 <form onSubmit={handleSubmit} aria-labelledby="hesap-baslik" className="space-y-4">
-                    <h2 id="hesap-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">Hesap bilgileri</h2>
-                    <label className={labelClass}>Ad Soyad
+                    <h2 id="hesap-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">{t("account.title")}</h2>
+                    <label className={labelClass}>{t("account.name")}
                         <input name="name" autoComplete="name" value={form.name} onChange={change} required maxLength={255} className={fieldClass} />
                     </label>
-                    <label className={labelClass}>E-posta
+                    <label className={labelClass}>{t("account.email")}
                         <input name="email" type="email" autoComplete="email" value={form.email} onChange={change} required className={fieldClass} />
                     </label>
                     {emailChanging && (
-                        <label className={labelClass}>Mevcut şifre <span className="font-normal text-ink-3">(e-posta değişikliği için)</span>
+                        <label className={labelClass}>{t("account.currentPassword")} <span className="font-normal text-ink-3">{t("account.currentPasswordHint")}</span>
                             <input name="current_password" type="password" autoComplete="current-password" value={form.current_password} onChange={change} required className={fieldClass} />
                         </label>
                     )}
-                    <Button type="submit" disabled={saving}>{saving ? "Kaydediliyor…" : "Kaydet"}</Button>
+                    <Button type="submit" disabled={saving}>{saving ? t("account.saving") : t("account.save")}</Button>
                 </form>
 
                 <form onSubmit={handlePassword} aria-labelledby="sifre-baslik" className="space-y-4">
-                    <h2 id="sifre-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">Şifre değiştir</h2>
-                    <label className={labelClass}>Mevcut şifre
+                    <h2 id="sifre-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">{t("password.title")}</h2>
+                    <label className={labelClass}>{t("password.current")}
                         <input name="current_password" type="password" autoComplete="current-password" value={pw.current_password} onChange={changePw} required className={fieldClass} />
                     </label>
-                    <label className={labelClass}>Yeni şifre <span className="font-normal text-ink-3">(en az 8 karakter)</span>
+                    <label className={labelClass}>{t("password.new")} <span className="font-normal text-ink-3">{t("password.newHint")}</span>
                         <input name="password" type="password" autoComplete="new-password" minLength={8} value={pw.password} onChange={changePw} required className={fieldClass} />
                     </label>
-                    <label className={labelClass}>Yeni şifre (tekrar)
+                    <label className={labelClass}>{t("password.confirm")}
                         <input name="password_confirmation" type="password" autoComplete="new-password" value={pw.password_confirmation} onChange={changePw} required className={fieldClass} />
                     </label>
-                    <p className="text-xs text-ink-3">Şifren değişince diğer cihazlardaki oturumların kapanır.</p>
-                    <Button type="submit" disabled={savingPw}>{savingPw ? "Değiştiriliyor…" : "Şifreyi değiştir"}</Button>
+                    <p className="text-xs text-ink-3">{t("password.note")}</p>
+                    <Button type="submit" disabled={savingPw}>{savingPw ? t("password.changing") : t("password.submit")}</Button>
                 </form>
             </div>
         </div>

@@ -7,25 +7,28 @@ import {
     Bell, BookOpen, ChartColumn, Landmark, LogOut, Menu, PiggyBank, Plus, ReceiptText, Settings, Tags, UserRound, Wallet, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { useTranslations } from "next-intl";
 import { useAuth } from "../context/AuthContext";
 import ProfileAvatar from "./ProfileAvatar";
 import ThemeSwitch from "./ThemeSwitch";
 
-type NavLink = { href: string; label: string; Icon: typeof Bell };
+type NavKey = "overview" | "transactions" | "accounts" | "budgets" | "goals" | "reports" | "categories" | "notifications" | "settings" | "profile";
+
+type NavLink = { href: string; labelKey: NavKey; Icon: typeof Bell };
 
 const primary: NavLink[] = [
-    { href: "/", label: "Genel Bakış", Icon: BookOpen },
-    { href: "/transactions", label: "İşlemler", Icon: ReceiptText },
-    { href: "/accounts", label: "Hesaplar", Icon: Landmark },
-    { href: "/budgets", label: "Bütçeler", Icon: Wallet },
-    { href: "/goals", label: "Hedefler", Icon: PiggyBank },
-    { href: "/reports", label: "Raporlar", Icon: ChartColumn },
+    { href: "/", labelKey: "overview", Icon: BookOpen },
+    { href: "/transactions", labelKey: "transactions", Icon: ReceiptText },
+    { href: "/accounts", labelKey: "accounts", Icon: Landmark },
+    { href: "/budgets", labelKey: "budgets", Icon: Wallet },
+    { href: "/goals", labelKey: "goals", Icon: PiggyBank },
+    { href: "/reports", labelKey: "reports", Icon: ChartColumn },
 ];
 
 const secondary: NavLink[] = [
-    { href: "/categories", label: "Kategoriler", Icon: Tags },
-    { href: "/notifications", label: "Bildirimler", Icon: Bell },
-    { href: "/settings", label: "Ayarlar", Icon: Settings },
+    { href: "/categories", labelKey: "categories", Icon: Tags },
+    { href: "/notifications", labelKey: "notifications", Icon: Bell },
+    { href: "/settings", labelKey: "settings", Icon: Settings },
 ];
 
 /** Mobil alt çubukta zaten görünen bölümler; menü sayfasında tekrarlanmaz. */
@@ -35,16 +38,18 @@ export const NEW_ENTRY_HREF = "/transactions?yeni=1";
 
 /** Defter kapağının (sol ray) marka satırı. */
 function Brand({ compact = false }: { compact?: boolean }) {
+    const t = useTranslations("common");
     return (
         <Link href="/" className="group inline-flex items-baseline gap-2 text-cloth-ink">
-            <span className="font-serif text-xl font-semibold tracking-[-0.01em]">Finance Master</span>
-            {!compact && <span className="sr-only">ana sayfa</span>}
+            <span className="font-serif text-xl font-semibold tracking-[-0.01em]">{t("brand")}</span>
+            {!compact && <span className="sr-only">{t("nav.home")}</span>}
         </Link>
     );
 }
 
 function RailLink({ link, current }: { link: NavLink; current: boolean }) {
-    const { href, label, Icon } = link;
+    const t = useTranslations("common.nav");
+    const { href, labelKey, Icon } = link;
     return (
         <li>
             <Link
@@ -58,7 +63,7 @@ function RailLink({ link, current }: { link: NavLink; current: boolean }) {
                 }
             >
                 <Icon size={18} aria-hidden className={current ? "text-accent" : ""} />
-                {label}
+                {t(labelKey)}
             </Link>
         </li>
     );
@@ -73,6 +78,7 @@ const Navbar: React.FC = () => {
     const { user, logout } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
+    const t = useTranslations("common.nav");
 
     // Menü hangi sayfada açıldıysa o sayfada açık kalır; sayfa değişince kendiliğinden kapanır.
     const [sheetPath, setSheetPath] = useState<string | null>(null);
@@ -92,7 +98,7 @@ const Navbar: React.FC = () => {
 
     const handleLogout = async () => {
         await logout();
-        toast.success("Çıkış yapıldı.");
+        toast.success(t("loggedOut"));
         router.replace("/login");
     };
 
@@ -100,7 +106,7 @@ const Navbar: React.FC = () => {
         <>
             {/* Geniş ekran: sol ray */}
             <nav
-                aria-label="Ana menü"
+                aria-label={t("mainMenu")}
                 className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-cloth pt-6 pb-4 pl-4 lg:flex"
             >
                 <div className="pr-4"><Brand /></div>
@@ -109,7 +115,7 @@ const Navbar: React.FC = () => {
                     href={NEW_ENTRY_HREF}
                     className="mt-6 mr-4 inline-flex items-center justify-center gap-2 rounded-[3px] bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
                 >
-                    <Plus size={16} aria-hidden /> Yeni kayıt
+                    <Plus size={16} aria-hidden /> {t("newEntry")}
                 </Link>
 
                 <ul className="mt-6 space-y-0.5">
@@ -129,16 +135,16 @@ const Navbar: React.FC = () => {
                             </span>
                             <span className="min-w-0">
                                 <span className="block truncate text-sm font-medium">{user.name}</span>
-                                <span className={`block text-xs ${isCurrent("/profile") ? "text-accent" : "text-cloth-muted"}`}>Profil</span>
+                                <span className={`block text-xs ${isCurrent("/profile") ? "text-accent" : "text-cloth-muted"}`}>{t("profile")}</span>
                             </span>
                         </Link>
                         <button
                             onClick={handleLogout}
-                            title="Çıkış"
+                            title={t("logout")}
                             className="rounded-[3px] p-2 text-cloth-muted transition-colors hover:bg-cloth-2 hover:text-cloth-ink"
                         >
                             <LogOut size={17} aria-hidden />
-                            <span className="sr-only">Çıkış</span>
+                            <span className="sr-only">{t("logout")}</span>
                         </button>
                     </div>
                 </div>
@@ -147,18 +153,18 @@ const Navbar: React.FC = () => {
             {/* Mobil: üst başlık */}
             <header className="sticky top-0 z-30 flex items-center justify-between bg-cloth px-4 py-2.5 lg:hidden">
                 <Brand compact />
-                <Link href="/profile" aria-label="Profil" className="rounded-full bg-cloth-2 text-cloth-ink">
+                <Link href="/profile" aria-label={t("profile")} className="rounded-full bg-cloth-2 text-cloth-ink">
                     <ProfileAvatar user={user} size={32} />
                 </Link>
             </header>
 
             {/* Mobil: alt sekme çubuğu */}
             <nav
-                aria-label="Alt menü"
+                aria-label={t("bottomMenu")}
                 className="fixed inset-x-0 bottom-0 z-40 border-t border-rule-strong bg-sheet/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
             >
                 <ul className="grid grid-cols-5 items-end">
-                    {[primary[0], primary[1]].map(({ href, label, Icon }) => (
+                    {[primary[0], primary[1]].map(({ href, labelKey, Icon }) => (
                         <li key={href}>
                             <Link
                                 href={href}
@@ -166,7 +172,7 @@ const Navbar: React.FC = () => {
                                 className={`flex flex-col items-center gap-0.5 py-2 text-[0.7rem] ${isCurrent(href) ? "font-semibold text-ink" : "text-ink-3"}`}
                             >
                                 <Icon size={20} aria-hidden className={isCurrent(href) ? "text-accent" : ""} />
-                                {label === "Genel Bakış" ? "Özet" : label}
+                                {labelKey === "overview" ? t("overviewShort") : t(labelKey)}
                             </Link>
                         </li>
                     ))}
@@ -176,7 +182,7 @@ const Navbar: React.FC = () => {
                             className="-mt-5 mb-1.5 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-accent text-accent-ink shadow-[0_6px_16px_-6px_rgb(0_0_0/0.45)] ring-4 ring-paper"
                         >
                             <Plus size={24} aria-hidden />
-                            <span className="sr-only">Yeni kayıt</span>
+                            <span className="sr-only">{t("newEntry")}</span>
                         </Link>
                     </li>
                     <li>
@@ -186,7 +192,7 @@ const Navbar: React.FC = () => {
                             className={`flex flex-col items-center gap-0.5 py-2 text-[0.7rem] ${isCurrent("/budgets") ? "font-semibold text-ink" : "text-ink-3"}`}
                         >
                             <Wallet size={20} aria-hidden className={isCurrent("/budgets") ? "text-accent" : ""} />
-                            Bütçeler
+                            {t("budgets")}
                         </Link>
                     </li>
                     <li>
@@ -197,7 +203,7 @@ const Navbar: React.FC = () => {
                             className="flex w-full flex-col items-center gap-0.5 py-2 text-[0.7rem] text-ink-3"
                         >
                             <Menu size={20} aria-hidden />
-                            Menü
+                            {t("menu")}
                         </button>
                     </li>
                 </ul>
@@ -206,23 +212,23 @@ const Navbar: React.FC = () => {
             {/* Mobil: tüm bölümler */}
             {sheetOpen && (
                 <div className="fixed inset-0 z-50 lg:hidden">
-                    <button aria-label="Menüyü kapat" className="absolute inset-0 bg-ink/40" onClick={() => setSheetOpen(false)} />
+                    <button aria-label={t("closeMenu")} className="absolute inset-0 bg-ink/40" onClick={() => setSheetOpen(false)} />
                     <div
                         id="mobil-menu"
                         role="dialog"
                         aria-modal="true"
-                        aria-label="Menü"
+                        aria-label={t("menu")}
                         className="settle absolute inset-x-0 bottom-0 rounded-t-[10px] bg-cloth px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-cloth-ink"
                     >
                         <div className="mb-3 flex items-center justify-between">
-                            <span className="font-serif text-lg font-semibold">Bölümler</span>
+                            <span className="font-serif text-lg font-semibold">{t("sections")}</span>
                             <button onClick={() => setSheetOpen(false)} className="rounded-[3px] p-2 text-cloth-muted hover:text-cloth-ink" autoFocus>
                                 <X size={20} aria-hidden />
-                                <span className="sr-only">Kapat</span>
+                                <span className="sr-only">{t("close")}</span>
                             </button>
                         </div>
                         <ul className="grid grid-cols-2 gap-1">
-                            {[...primary.filter((l) => !BOTTOM_BAR.includes(l.href)), ...secondary, { href: "/profile", label: "Profil", Icon: UserRound }].map(({ href, label, Icon }) => (
+                            {[...primary.filter((l) => !BOTTOM_BAR.includes(l.href)), ...secondary, { href: "/profile", labelKey: "profile" as const, Icon: UserRound }].map(({ href, labelKey, Icon }) => (
                                 <li key={href}>
                                     <Link
                                         href={href}
@@ -230,7 +236,7 @@ const Navbar: React.FC = () => {
                                         className={`flex items-center gap-3 rounded-[4px] px-3 py-3 ${isCurrent(href) ? "bg-paper font-semibold text-ink" : "hover:bg-cloth-2"}`}
                                     >
                                         <Icon size={18} aria-hidden className={isCurrent(href) ? "text-accent" : "text-cloth-muted"} />
-                                        {label}
+                                        {t(labelKey)}
                                     </Link>
                                 </li>
                             ))}
@@ -238,7 +244,7 @@ const Navbar: React.FC = () => {
                         <div className="mt-4 flex items-center justify-between border-t border-cloth-ink/15 pt-4">
                             <ThemeSwitch />
                             <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-[3px] px-3 py-2 text-sm text-cloth-muted hover:text-cloth-ink">
-                                <LogOut size={16} aria-hidden /> Çıkış
+                                <LogOut size={16} aria-hidden /> {t("logout")}
                             </button>
                         </div>
                     </div>

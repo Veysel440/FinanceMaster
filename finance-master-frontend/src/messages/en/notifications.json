@@ -1,0 +1,17 @@
+{
+    "title": "Notifications",
+    "unreadNote": "{count, plural, one {You have # unread notification.} other {You have # unread notifications.}}",
+    "note": "Budget alerts and monthly summaries collect here.",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "unreadPrefix": "Unread: ",
+    "empty": {
+        "title": "No notifications",
+        "hint": "We'll leave a note here when a budget reaches 80% or a month closes."
+    },
+    "toast": {
+        "allRead": "All notifications marked as read.",
+        "updateFailed": "Couldn't update the notification.",
+        "actionFailed": "Something went wrong."
+    }
+}

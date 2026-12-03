@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, unwrap } from "@/api/axios";
 import type { Goal } from "@/api/types";
@@ -28,6 +29,7 @@ function monthsLeft(endDate: string) {
 }
 
 const Goals = () => {
+    const t = useTranslations("goals");
     const { user } = useAuth();
     const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
@@ -55,29 +57,29 @@ const Goals = () => {
         try {
             if (editId) {
                 await api.put(`/goals/${editId}`, payload);
-                toast.success("Hedef güncellendi.");
+                toast.success(t("toast.updated"));
             } else {
                 await api.post("/goals", payload);
-                toast.success("Hedef eklendi.");
+                toast.success(t("toast.created"));
             }
             reset();
             await invalidate("goals");
         } catch (err) {
-            toast.error(errorMessage(err, editId ? "Hedef güncellenemedi." : "Hedef eklenemedi."));
+            toast.error(errorMessage(err, editId ? t("toast.updateFailed") : t("toast.createFailed")));
         } finally {
             setSaving(false);
         }
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Bu hedefi silmek istediğine emin misin?")) return;
+        if (!window.confirm(t("toast.deleteConfirm"))) return;
         try {
             await api.delete(`/goals/${id}`);
-            toast.success("Hedef silindi.");
+            toast.success(t("toast.deleted"));
             if (editId === id) reset();
             await invalidate("goals");
         } catch (err) {
-            toast.error(errorMessage(err, "Hedef silinemedi."));
+            toast.error(errorMessage(err, t("toast.deleteFailed")));
         }
     };
 
@@ -93,15 +95,15 @@ const Goals = () => {
 
     return (
         <div className="settle">
-            <PageHeader title="Hedefler" note="Biriktirmek istediğin tutarlar. Kalan süreye göre ayda ne kadar ayırman gerektiğini hesaplarız." />
+            <PageHeader title={t("header.title")} note={t("header.note")} />
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <section aria-label="Hedef listesi">
+                <section aria-label={t("list.ariaLabel")}>
                     {goals.loading && <LoadingState rows={4} />}
                     {goals.error && <ErrorState message={goals.error} onRetry={goals.reload} />}
                     {goals.data && !goals.loading && (
                         goals.data.length === 0 ? (
-                            <EmptyState title="Henüz hedef yok" hint="Acil durum fonu, bir seyahat ya da yeni bir cihaz: tutarı ve tarihi yaz, ilerlemeyi burada izle." />
+                            <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />
                         ) : (
                             <ul className="space-y-4">
                                 {goals.data.map((g) => {
@@ -113,13 +115,13 @@ const Goals = () => {
                                         <li key={g.id} className={`rounded-[4px] border border-rule bg-sheet p-5 ${editId === g.id ? "ring-2 ring-accent" : ""}`}>
                                             <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
                                                 <h2 className="font-serif text-xl font-semibold text-ink">{g.title}</h2>
-                                                {done && <Tag tone="good">Tamamlandı</Tag>}
+                                                {done && <Tag tone="good">{t("list.completedTag")}</Tag>}
                                                 <span className="ml-auto flex gap-0.5">
-                                                    <button onClick={() => startEdit(g)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title="Düzenle">
-                                                        <Pencil size={15} aria-hidden /><span className="sr-only">Düzenle: {g.title}</span>
+                                                    <button onClick={() => startEdit(g)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("list.edit")}>
+                                                        <Pencil size={15} aria-hidden /><span className="sr-only">{t("list.editSr", { name: g.title })}</span>
                                                     </button>
-                                                    <button onClick={() => handleDelete(g.id)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" title="Sil">
-                                                        <Trash2 size={15} aria-hidden /><span className="sr-only">Sil: {g.title}</span>
+                                                    <button onClick={() => handleDelete(g.id)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("list.delete")}>
+                                                        <Trash2 size={15} aria-hidden /><span className="sr-only">{t("list.deleteSr", { name: g.title })}</span>
                                                     </button>
                                                 </span>
                                             </div>
@@ -129,7 +131,7 @@ const Goals = () => {
                                                     {money(g.current_amount)}
                                                     <span className="ml-2 font-sans text-sm font-normal text-ink-3">/ {money(g.target_amount)}</span>
                                                 </p>
-                                                <span className="figures text-sm font-semibold text-ink-2">%{Math.round(pct)}</span>
+                                                <span className="figures text-sm font-semibold text-ink-2">{t("list.percent", { value: Math.round(pct) })}</span>
                                             </div>
 
                                             <div
@@ -138,19 +140,22 @@ const Goals = () => {
                                                 aria-valuemin={0}
                                                 aria-valuemax={100}
                                                 aria-valuenow={Math.round(pct)}
-                                                aria-label={`${g.title} ilerlemesi`}
+                                                aria-label={t("list.progressLabel", { name: g.title })}
                                             >
                                                 <div className={`h-full ${done ? "bg-income" : "bg-ink"}`} style={{ width: `${pct}%` }} />
                                             </div>
 
                                             <p className="figures mt-3 text-sm text-ink-2">
                                                 {done ? (
-                                                    <>Hedefe ulaştın. Son tarih {formatDate(g.end_date, locale)} idi.</>
+                                                    t("list.reached", { date: formatDate(g.end_date, locale) })
                                                 ) : (
-                                                    <>
-                                                        <span className="text-ink">{money(left)}</span> kaldı · son tarih {formatDate(g.end_date, locale)} ·{" "}
-                                                        ayda <span className="font-semibold text-ink">{money(left / months)}</span> ayırırsan yetişir
-                                                    </>
+                                                    t.rich("list.remaining", {
+                                                        left: money(left),
+                                                        date: formatDate(g.end_date, locale),
+                                                        monthly: money(left / months),
+                                                        ink: (c) => <span className="text-ink">{c}</span>,
+                                                        b: (c) => <span className="font-semibold text-ink">{c}</span>,
+                                                    })
                                                 )}
                                             </p>
                                         </li>
@@ -163,26 +168,26 @@ const Goals = () => {
 
                 <form onSubmit={handleSubmit} aria-labelledby="hedef-form-baslik" className="h-fit rounded-[4px] border border-rule-strong bg-sheet lg:sticky lg:top-10">
                     <h2 id="hedef-form-baslik" className="border-b border-dashed border-rule-strong px-4 py-3 font-serif text-lg font-semibold">
-                        {editId ? "Hedefi düzelt" : "Yeni hedef"}
+                        {editId ? t("form.titleEdit") : t("form.titleNew")}
                     </h2>
                     <div className="space-y-4 p-4">
-                        <label className={labelClass}>Başlık
-                            <input name="title" value={form.title} onChange={change} maxLength={255} required placeholder="ör. Acil durum fonu" className={fieldClass} />
+                        <label className={labelClass}>{t("form.title")}
+                            <input name="title" value={form.title} onChange={change} maxLength={255} required placeholder={t("form.titlePlaceholder")} className={fieldClass} />
                         </label>
-                        <label className={labelClass}>Hedef tutar ({currency})
-                            <input name="target_amount" type="number" inputMode="decimal" min={0.01} step={0.01} value={form.target_amount} onChange={change} required placeholder="0,00" className={`${fieldClass} figures`} />
+                        <label className={labelClass}>{t("form.target", { currency })}
+                            <input name="target_amount" type="number" inputMode="decimal" min={0.01} step={0.01} value={form.target_amount} onChange={change} required placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
                         </label>
-                        <label className={labelClass}>Şu ana kadar biriken
-                            <input name="current_amount" type="number" inputMode="decimal" min={0} step={0.01} value={form.current_amount} onChange={change} placeholder="0,00" className={`${fieldClass} figures`} />
+                        <label className={labelClass}>{t("form.current")}
+                            <input name="current_amount" type="number" inputMode="decimal" min={0} step={0.01} value={form.current_amount} onChange={change} placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
                         </label>
-                        <label className={labelClass}>Son tarih
+                        <label className={labelClass}>{t("form.endDate")}
                             <input name="end_date" type="date" min={tomorrow()} value={form.end_date} onChange={change} required className={fieldClass} />
                         </label>
                         <div className="flex gap-2 pt-1">
                             <Button type="submit" disabled={saving} className="flex-1">
-                                {saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Hedef ekle"}
+                                {saving ? t("form.saving") : editId ? t("form.update") : t("form.create")}
                             </Button>
-                            {editId && <Button type="button" variant="quiet" onClick={reset}>Vazgeç</Button>}
+                            {editId && <Button type="button" variant="quiet" onClick={reset}>{t("form.cancel")}</Button>}
                         </div>
                     </div>
                 </form>

@@ -1,0 +1,61 @@
+{
+    "title": "Transactions",
+    "note": {
+        "filtered": "Showing entries for <b>{name}</b> only.",
+        "clearFilter": "Clear filter",
+        "total": "{total, plural, one {# entry} other {# entries}} in the ledger. Newest first.",
+        "default": "Your ledger of income and expenses."
+    },
+    "ledger": {
+        "label": "Transaction ledger",
+        "emptyTitle": "The ledger is empty",
+        "emptyHint": "Add your first income or expense from the entry slip; regular items like salary or rent are a good place to start.",
+        "caption": "Transactions, page {page}",
+        "date": "Date",
+        "description": "Description",
+        "income": "Income",
+        "expense": "Expense",
+        "amount": "Amount",
+        "actions": "Actions",
+        "edit": "Edit",
+        "editItem": "Edit: {item}",
+        "delete": "Delete",
+        "deleteItem": "Delete: {item}"
+    },
+    "pagination": {
+        "label": "Pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {current} of {last}"
+    },
+    "form": {
+        "title": "Entry slip",
+        "editTitle": "Edit entry",
+        "number": "No. {id}",
+        "typeLegend": "Transaction type",
+        "expense": "Expense",
+        "income": "Income",
+        "account": "Account",
+        "amount": "Amount ({currency})",
+        "amountPlaceholder": "0.00",
+        "category": "Category",
+        "categoryPlaceholder": "Choose a category…",
+        "date": "Date",
+        "description": "Description",
+        "optional": "(optional)",
+        "descriptionPlaceholder": "e.g. Weekly groceries",
+        "saving": "Saving…",
+        "update": "Update",
+        "submit": "Add to ledger",
+        "cancel": "Cancel"
+    },
+    "toast": {
+        "updated": "Transaction updated.",
+        "added": "Transaction added.",
+        "deleted": "Transaction deleted.",
+        "updateFailed": "Could not update the transaction.",
+        "addFailed": "Could not add the transaction.",
+        "deleteFailed": "Could not delete the transaction.",
+        "confirmDelete": "Are you sure you want to delete this transaction?"
+    }
+}

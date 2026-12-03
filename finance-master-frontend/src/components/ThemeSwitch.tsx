@@ -2,6 +2,7 @@
 
 import React, { useEffect, useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export type ThemeMode = "light" | "dark" | "system";
 
@@ -33,15 +34,17 @@ export function useThemeMode(): ThemeMode {
     return useSyncExternalStore(subscribe, savedTheme, () => "system");
 }
 
-const OPTIONS: { value: ThemeMode; label: string; Icon: typeof Sun }[] = [
-    { value: "light", label: "Açık", Icon: Sun },
-    { value: "dark", label: "Koyu", Icon: Moon },
-    { value: "system", label: "Sistem", Icon: Monitor },
+// Seçenek değeri, common.theme altındaki ileti anahtarıyla aynıdır.
+const OPTIONS: { value: ThemeMode; Icon: typeof Sun }[] = [
+    { value: "light", Icon: Sun },
+    { value: "dark", Icon: Moon },
+    { value: "system", Icon: Monitor },
 ];
 
 /** Üç konumlu tema anahtarı (kapak üzerinde). */
 export default function ThemeSwitch({ tone = "cloth" }: { tone?: "cloth" | "paper" }) {
     const mode = useThemeMode();
+    const t = useTranslations("common.theme");
 
     // "Sistem" seçiliyken işletim sistemi teması değişirse takip et.
     useEffect(() => {
@@ -56,19 +59,19 @@ export default function ThemeSwitch({ tone = "cloth" }: { tone?: "cloth" | "pape
     const active = tone === "cloth" ? "bg-cloth-ink/15 text-cloth-ink" : "bg-paper-2 text-ink";
 
     return (
-        <div role="radiogroup" aria-label="Tema" className={`inline-flex rounded-[3px] border p-0.5 ${base}`}>
-            {OPTIONS.map(({ value, label, Icon }) => (
+        <div role="radiogroup" aria-label={t("label")} className={`inline-flex rounded-[3px] border p-0.5 ${base}`}>
+            {OPTIONS.map(({ value, Icon }) => (
                 <button
                     key={value}
                     type="button"
                     role="radio"
                     aria-checked={mode === value}
-                    title={label}
+                    title={t(value)}
                     onClick={() => applyTheme(value)}
                     className={`inline-flex h-7 w-8 items-center justify-center rounded-[2px] transition-colors ${mode === value ? active : "hover:text-current"}`}
                 >
                     <Icon size={15} aria-hidden />
-                    <span className="sr-only">{label}</span>
+                    <span className="sr-only">{t(value)}</span>
                 </button>
             ))}
         </div>

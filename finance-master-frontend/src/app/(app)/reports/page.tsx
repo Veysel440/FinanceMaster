@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import DashboardCards from "@/components/DashboardCards";
 import { CategoryBars, TrendChart } from "@/components/Charts";
 import { ErrorState, LoadingState } from "@/components/StateViews";
@@ -9,14 +10,10 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi } from "@/hooks/useApi";
 import { breakdownRows, Period, reportApi, trendRows } from "@/api/reports";
 
-const PERIODS: { value: Period; label: string }[] = [
-    { value: "daily", label: "Bugün" },
-    { value: "weekly", label: "Bu hafta" },
-    { value: "monthly", label: "Bu ay" },
-    { value: "yearly", label: "Bu yıl" },
-];
+const PERIODS: Period[] = ["daily", "weekly", "monthly", "yearly"];
 
 export default function Reports() {
+    const t = useTranslations("reports");
     const { user } = useAuth();
     const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
@@ -31,24 +28,24 @@ export default function Reports() {
         return { summary, trend: trendRows(trend), breakdown: breakdownRows(breakdown) };
     }, { keepPrevious: true });
 
-    const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? "";
+    const periodLabel = t(`periods.${period}`);
 
     return (
         <div className="settle">
             <PageHeader
-                title="Raporlar"
+                title={t("title")}
                 action={
-                    <div role="radiogroup" aria-label="Dönem" className="inline-flex rounded-[3px] border border-rule-strong bg-sheet p-0.5">
+                    <div role="radiogroup" aria-label={t("periodGroup")} className="inline-flex rounded-[3px] border border-rule-strong bg-sheet p-0.5">
                         {PERIODS.map((p) => (
                             <button
-                                key={p.value}
+                                key={p}
                                 type="button"
                                 role="radio"
-                                aria-checked={period === p.value}
-                                onClick={() => setPeriod(p.value)}
-                                className={`rounded-[2px] px-3 py-1.5 text-sm transition-colors ${period === p.value ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:text-ink"}`}
+                                aria-checked={period === p}
+                                onClick={() => setPeriod(p)}
+                                className={`rounded-[2px] px-3 py-1.5 text-sm transition-colors ${period === p ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:text-ink"}`}
                             >
-                                {p.label}
+                                {t(`periods.${p}`)}
                             </button>
                         ))}
                     </div>
@@ -63,16 +60,16 @@ export default function Reports() {
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
                         <Sheet title={periodLabel} id="ozet">
                             <div className="px-4 pt-1 pb-4">
-                                <DashboardCards summary={data.summary} currency={currency} locale={locale} title={`${periodLabel} özeti`} />
+                                <DashboardCards summary={data.summary} currency={currency} locale={locale} title={t("summaryTitle", { period: periodLabel })} />
                             </div>
                         </Sheet>
-                        <Sheet title="Kategoriye göre giderler" id="kategori" aside={<span className="text-xs text-ink-3">{periodLabel}</span>}>
+                        <Sheet title={t("byCategory")} id="kategori" aside={<span className="text-xs text-ink-3">{periodLabel}</span>}>
                             <div className="px-4 py-2">
                                 <CategoryBars rows={data.breakdown} currency={currency} locale={locale} />
                             </div>
                         </Sheet>
                     </div>
-                    <Sheet title="Aylık gelir ve gider" id="trend" aside={<span className="text-xs text-ink-3">Son 12 ay</span>}>
+                    <Sheet title={t("monthlyTrend")} id="trend" aside={<span className="text-xs text-ink-3">{t("last12Months")}</span>}>
                         <div className="p-4">
                             <TrendChart rows={data.trend} currency={currency} locale={locale} />
                         </div>

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
 import type { Account, Category, Transaction } from "@/api/types";
@@ -18,6 +19,7 @@ type Meta = { current_page: number; last_page: number; total: number };
 const emptyForm = (account_id = "") => ({ account_id, category_id: "", type: "expense", amount: "", date: isoDate(new Date()), description: "" });
 
 const Transactions = () => {
+    const t = useTranslations("transactions");
     const { user } = useAuth();
     const searchParams = useSearchParams();
     const invalidate = useInvalidate();
@@ -84,43 +86,43 @@ const Transactions = () => {
         try {
             if (editId) {
                 await api.put(`/transactions/${editId}`, payload);
-                toast.success("İşlem güncellendi.");
+                toast.success(t("toast.updated"));
             } else {
                 await api.post("/transactions", payload, idempotent(submitKey.current));
                 submitKey.current = newIdempotencyKey();
-                toast.success("İşlem eklendi.");
+                toast.success(t("toast.added"));
             }
             reset();
             await invalidate("ledger");
         } catch (err) {
-            toast.error(errorMessage(err, editId ? "İşlem güncellenemedi." : "İşlem eklenemedi."));
+            toast.error(errorMessage(err, editId ? t("toast.updateFailed") : t("toast.addFailed")));
         } finally {
             setSaving(false);
         }
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm("Bu işlemi silmek istediğine emin misin?")) return;
+        if (!window.confirm(t("toast.confirmDelete"))) return;
         try {
             await api.delete(`/transactions/${id}`);
-            toast.success("İşlem silindi.");
+            toast.success(t("toast.deleted"));
             if (editId === id) reset();
             await invalidate("ledger");
         } catch (err) {
-            toast.error(errorMessage(err, "İşlem silinemedi."));
+            toast.error(errorMessage(err, t("toast.deleteFailed")));
         }
     };
 
-    const startEdit = (t: Transaction) => {
+    const startEdit = (tx: Transaction) => {
         setForm({
-            account_id: String(t.account_id),
-            category_id: String(t.category_id),
-            type: t.type,
-            amount: String(t.amount),
-            date: t.date.slice(0, 10),
-            description: t.description ?? "",
+            account_id: String(tx.account_id),
+            category_id: String(tx.category_id),
+            type: tx.type,
+            amount: String(tx.amount),
+            date: tx.date.slice(0, 10),
+            description: tx.description ?? "",
         });
-        setEditId(t.id);
+        setEditId(tx.id);
         formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         amountRef.current?.focus({ preventScroll: true });
     };
@@ -130,80 +132,83 @@ const Transactions = () => {
     return (
         <div className="settle">
             <PageHeader
-                title="İşlemler"
+                title={t("title")}
                 note={
                     filteredAccount ? (
                         <>
-                            Yalnızca <strong className="font-semibold text-ink">{filteredAccount.name}</strong> kayıtları gösteriliyor.{" "}
+                            {t.rich("note.filtered", {
+                                name: filteredAccount.name,
+                                b: (c) => <strong className="font-semibold text-ink">{c}</strong>,
+                            })}{" "}
                             <Link href="/transactions" className="inline-flex items-center gap-0.5 underline decoration-rule-strong underline-offset-2 hover:text-ink">
-                                <X size={13} aria-hidden /> Filtreyi kaldır
+                                <X size={13} aria-hidden /> {t("note.clearFilter")}
                             </Link>
                         </>
-                    ) : meta ? `Defterde ${meta.total} kayıt var. En yenisi en üstte.` : "Gelir ve giderlerinin defteri."
+                    ) : meta ? t("note.total", { total: meta.total }) : t("note.default")
                 }
             />
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <section aria-label="İşlem defteri" className="order-2 lg:order-1">
+                <section aria-label={t("ledger.label")} className="order-2 lg:order-1">
                     {list.loading && <LoadingState rows={8} />}
                     {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
                     {list.data && !list.loading && (
                         list.data.data.length === 0 ? (
-                            <EmptyState title="Defter henüz boş" hint="Kayıt fişinden ilk gelir veya giderini yaz; maaş, kira gibi düzenli kalemlerle başlamak iyi bir başlangıç." />
+                            <EmptyState title={t("ledger.emptyTitle")} hint={t("ledger.emptyHint")} />
                         ) : (
                             <>
                                 <div className="overflow-hidden rounded-[4px] border border-rule bg-sheet">
                                     <table className="w-full text-sm">
-                                        <caption className="sr-only">İşlemler, sayfa {meta?.current_page}</caption>
+                                        <caption className="sr-only">{t("ledger.caption", { page: meta?.current_page ?? 1 })}</caption>
                                         <thead>
                                             <tr className="border-b border-ink text-left text-xs font-semibold text-ink-2">
-                                                <th scope="col" className="hidden w-24 py-2.5 pl-6 font-semibold sm:table-cell">Tarih</th>
-                                                <th scope="col" className="py-2.5 pr-3 pl-5 font-semibold sm:pl-0">Açıklama</th>
-                                                <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">Gelir</th>
-                                                <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">Gider</th>
-                                                <th scope="col" className="py-2.5 pr-3 text-right font-semibold sm:hidden">Tutar</th>
-                                                <th scope="col" className="w-[4.5rem] py-2.5 pr-2"><span className="sr-only">Eylemler</span></th>
+                                                <th scope="col" className="hidden w-24 py-2.5 pl-6 font-semibold sm:table-cell">{t("ledger.date")}</th>
+                                                <th scope="col" className="py-2.5 pr-3 pl-5 font-semibold sm:pl-0">{t("ledger.description")}</th>
+                                                <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">{t("ledger.income")}</th>
+                                                <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">{t("ledger.expense")}</th>
+                                                <th scope="col" className="py-2.5 pr-3 text-right font-semibold sm:hidden">{t("ledger.amount")}</th>
+                                                <th scope="col" className="w-[4.5rem] py-2.5 pr-2"><span className="sr-only">{t("ledger.actions")}</span></th>
                                             </tr>
                                         </thead>
                                         <tbody className="margin-rule">
-                                            {list.data.data.map((t) => (
+                                            {list.data.data.map((tx) => (
                                                 <tr
-                                                    key={t.id}
-                                                    className={`group border-b border-rule last:border-0 transition-colors hover:bg-paper ${editId === t.id ? "bg-accent-wash" : ""}`}
+                                                    key={tx.id}
+                                                    className={`group border-b border-rule last:border-0 transition-colors hover:bg-paper ${editId === tx.id ? "bg-accent-wash" : ""}`}
                                                 >
                                                     <td className="figures hidden py-2.5 pl-6 align-top whitespace-nowrap text-ink-2 sm:table-cell">
-                                                        {formatDate(t.date, locale).replace(/ \d{4}$/, "")}
+                                                        {formatDate(tx.date, locale).replace(/ \d{4}$/, "")}
                                                     </td>
                                                     <td className="max-w-0 py-2.5 pr-3 pl-5 align-top sm:pl-0">
-                                                        <span className="block truncate text-ink">{t.description || t.category || "-"}</span>
+                                                        <span className="block truncate text-ink">{tx.description || tx.category || "-"}</span>
                                                         <span className="block truncate text-xs text-ink-3">
-                                                            <span className="figures sm:hidden">{formatDate(t.date, locale).replace(/ \d{4}$/, "")}{t.description ? " · " : ""}</span>
-                                                            {[t.description && t.category, !filteredAccount && accountList.length > 1 && t.account].filter(Boolean).join(" · ")}
+                                                            <span className="figures sm:hidden">{formatDate(tx.date, locale).replace(/ \d{4}$/, "")}{tx.description ? " · " : ""}</span>
+                                                            {[tx.description && tx.category, !filteredAccount && accountList.length > 1 && tx.account].filter(Boolean).join(" · ")}
                                                         </span>
                                                     </td>
                                                     <td className="hidden py-2.5 pr-3 text-right align-top sm:table-cell">
-                                                        {t.type === "income" && <Amount value={t.amount} kind="income" currency={t.currency} locale={locale} />}
+                                                        {tx.type === "income" && <Amount value={tx.amount} kind="income" currency={tx.currency} locale={locale} />}
                                                     </td>
                                                     <td className="hidden py-2.5 pr-3 text-right align-top sm:table-cell">
-                                                        {t.type === "expense" && <Amount value={t.amount} kind="expense" currency={t.currency} locale={locale} />}
+                                                        {tx.type === "expense" && <Amount value={tx.amount} kind="expense" currency={tx.currency} locale={locale} />}
                                                     </td>
                                                     <td className="py-2.5 pr-3 text-right align-top sm:hidden">
-                                                        <Amount value={t.amount} kind={t.type} currency={t.currency} locale={locale} />
+                                                        <Amount value={tx.amount} kind={tx.type} currency={tx.currency} locale={locale} />
                                                     </td>
                                                     <td className="py-1.5 pr-2 text-right align-top whitespace-nowrap">
                                                         <button
-                                                            onClick={() => startEdit(t)}
+                                                            onClick={() => startEdit(tx)}
                                                             className="rounded-[3px] p-1.5 text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
-                                                            title="Düzenle"
+                                                            title={t("ledger.edit")}
                                                         >
-                                                            <Pencil size={15} aria-hidden /><span className="sr-only">Düzenle: {t.description || t.category}</span>
+                                                            <Pencil size={15} aria-hidden /><span className="sr-only">{t("ledger.editItem", { item: tx.description || tx.category || "" })}</span>
                                                         </button>
                                                         <button
-                                                            onClick={() => handleDelete(t.id)}
+                                                            onClick={() => handleDelete(tx.id)}
                                                             className="rounded-[3px] p-1.5 text-ink-3 transition-colors hover:bg-danger-wash hover:text-danger"
-                                                            title="Sil"
+                                                            title={t("ledger.delete")}
                                                         >
-                                                            <Trash2 size={15} aria-hidden /><span className="sr-only">Sil: {t.description || t.category}</span>
+                                                            <Trash2 size={15} aria-hidden /><span className="sr-only">{t("ledger.deleteItem", { item: tx.description || tx.category || "" })}</span>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -212,13 +217,13 @@ const Transactions = () => {
                                     </table>
                                 </div>
                                 {meta && meta.last_page > 1 && (
-                                    <nav aria-label="Sayfalama" className="mt-4 flex items-center justify-between gap-3 text-sm">
+                                    <nav aria-label={t("pagination.label")} className="mt-4 flex items-center justify-between gap-3 text-sm">
                                         <Button variant="quiet" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                                            <ChevronLeft size={16} aria-hidden /> Önceki
+                                            <ChevronLeft size={16} aria-hidden /> {t("pagination.previous")}
                                         </Button>
-                                        <span className="figures text-ink-2">Sayfa {meta.current_page} / {meta.last_page}</span>
+                                        <span className="figures text-ink-2">{t("pagination.pageOf", { current: meta.current_page, last: meta.last_page })}</span>
                                         <Button variant="quiet" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>
-                                            Sonraki <ChevronRight size={16} aria-hidden />
+                                            {t("pagination.next")} <ChevronRight size={16} aria-hidden />
                                         </Button>
                                     </nav>
                                 )}
@@ -235,13 +240,13 @@ const Transactions = () => {
                     className="order-1 h-fit scroll-mt-20 rounded-[4px] border border-rule-strong bg-sheet shadow-[0_10px_30px_-18px_rgb(0_0_0/0.35)] lg:sticky lg:top-10 lg:order-2"
                 >
                     <div className="flex items-baseline justify-between border-b border-dashed border-rule-strong px-4 py-3">
-                        <h2 id="fis-baslik" className="font-serif text-lg font-semibold">{editId ? "Kaydı düzelt" : "Kayıt fişi"}</h2>
-                        {editId && <span className="figures text-xs text-ink-3">No. {editId}</span>}
+                        <h2 id="fis-baslik" className="font-serif text-lg font-semibold">{editId ? t("form.editTitle") : t("form.title")}</h2>
+                        {editId && <span className="figures text-xs text-ink-3">{t("form.number", { id: editId })}</span>}
                     </div>
                     <div className="space-y-4 p-4">
                         <fieldset className="grid grid-cols-2 rounded-[3px] border border-rule-strong p-0.5">
-                            <legend className="sr-only">İşlem türü</legend>
-                            {[{ v: "expense", l: "Gider" }, { v: "income", l: "Gelir" }].map((o) => (
+                            <legend className="sr-only">{t("form.typeLegend")}</legend>
+                            {[{ v: "expense", l: t("form.expense") }, { v: "income", l: t("form.income") }].map((o) => (
                                 <label
                                     key={o.v}
                                     className={`cursor-pointer rounded-[2px] py-1.5 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
@@ -254,13 +259,13 @@ const Transactions = () => {
                             ))}
                         </fieldset>
                         {accountList.length > 1 && (
-                            <label className={labelClass}>Hesap
+                            <label className={labelClass}>{t("form.account")}
                                 <select name="account_id" value={formAccountId} onChange={change} required className={fieldClass}>
                                     {accountList.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}
                                 </select>
                             </label>
                         )}
-                        <label className={labelClass}>Tutar ({formCurrency})
+                        <label className={labelClass}>{t("form.amount", { currency: formCurrency })}
                             <input
                                 ref={amountRef}
                                 name="amount"
@@ -271,27 +276,27 @@ const Transactions = () => {
                                 min={0.01}
                                 step={0.01}
                                 required
-                                placeholder="0,00"
+                                placeholder={t("form.amountPlaceholder")}
                                 className={`${fieldClass} figures font-serif text-2xl font-semibold`}
                             />
                         </label>
-                        <label className={labelClass}>Kategori
+                        <label className={labelClass}>{t("form.category")}
                             <select name="category_id" value={form.category_id} onChange={change} required className={fieldClass}>
-                                <option value="">Kategori seç…</option>
+                                <option value="">{t("form.categoryPlaceholder")}</option>
                                 {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
                         </label>
-                        <label className={labelClass}>Tarih
+                        <label className={labelClass}>{t("form.date")}
                             <input name="date" value={form.date} onChange={change} type="date" required className={fieldClass} />
                         </label>
-                        <label className={labelClass}>Açıklama <span className="font-normal text-ink-3">(isteğe bağlı)</span>
-                            <input name="description" value={form.description} onChange={change} maxLength={255} placeholder="ör. Haftalık alışveriş" className={fieldClass} />
+                        <label className={labelClass}>{t("form.description")} <span className="font-normal text-ink-3">{t("form.optional")}</span>
+                            <input name="description" value={form.description} onChange={change} maxLength={255} placeholder={t("form.descriptionPlaceholder")} className={fieldClass} />
                         </label>
                         <div className="flex gap-2 pt-1">
                             <Button type="submit" disabled={saving} className="flex-1">
-                                {saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Deftere yaz"}
+                                {saving ? t("form.saving") : editId ? t("form.update") : t("form.submit")}
                             </Button>
-                            {editId && <Button type="button" variant="quiet" onClick={reset}>Vazgeç</Button>}
+                            {editId && <Button type="button" variant="quiet" onClick={reset}>{t("form.cancel")}</Button>}
                         </div>
                     </div>
                 </form>

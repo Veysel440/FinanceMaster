@@ -1,0 +1,17 @@
+{
+    "title": "Bildirimler",
+    "unreadNote": "{count} okunmamış bildirimin var.",
+    "note": "Bütçe uyarıları ve aylık özetler burada birikir.",
+    "markAllRead": "Tümünü okundu say",
+    "markRead": "Okundu say",
+    "unreadPrefix": "Okunmamış: ",
+    "empty": {
+        "title": "Bildirim yok",
+        "hint": "Bir bütçenin %80'ine ulaştığında ya da ay kapandığında buraya not düşeriz."
+    },
+    "toast": {
+        "allRead": "Tüm bildirimler okundu olarak işaretlendi.",
+        "updateFailed": "Bildirim güncellenemedi.",
+        "actionFailed": "İşlem başarısız."
+    }
+}

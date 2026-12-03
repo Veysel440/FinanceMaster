@@ -1,0 +1,88 @@
+{
+    "brand": "Finance Master",
+    "nav": {
+        "overview": "Overview",
+        "overviewShort": "Overview",
+        "transactions": "Transactions",
+        "accounts": "Accounts",
+        "budgets": "Budgets",
+        "goals": "Goals",
+        "reports": "Reports",
+        "categories": "Categories",
+        "notifications": "Notifications",
+        "settings": "Settings",
+        "profile": "Profile",
+        "home": "home",
+        "newEntry": "New entry",
+        "mainMenu": "Main menu",
+        "bottomMenu": "Bottom menu",
+        "menu": "Menu",
+        "closeMenu": "Close menu",
+        "sections": "Sections",
+        "close": "Close",
+        "logout": "Log out",
+        "loggedOut": "Logged out."
+    },
+    "theme": {
+        "label": "Theme",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+    },
+    "language": {
+        "label": "Language",
+        "tr": "Türkçe",
+        "en": "English"
+    },
+    "state": {
+        "loading": "Loading…",
+        "retry": "Try again",
+        "loadFailed": "Couldn't load data. Check your connection and try again."
+    },
+    "amount": {
+        "income": " income",
+        "expense": " expense"
+    },
+    "summary": {
+        "title": "Period summary",
+        "income": "Income",
+        "expense": "Expenses",
+        "net": "Net"
+    },
+    "charts": {
+        "trendEmptyTitle": "No trend data yet",
+        "trendEmptyHint": "Monthly bars appear here as you add transactions.",
+        "incomeTitle": "{month} income: {amount}",
+        "expenseTitle": "{month} expenses: {amount}",
+        "income": "Income",
+        "expense": "Expenses",
+        "trendCaption": "Monthly income and expenses",
+        "month": "Month",
+        "categoryEmptyTitle": "No expenses this period",
+        "categoryEmptyHint": "Category shares are listed here as you add expenses.",
+        "other": "Other",
+        "categoryCaption": "Expenses by category",
+        "category": "Category",
+        "amount": "Amount",
+        "share": "Share",
+        "sharePercent": "{value}%",
+        "dailySpending": "Daily spending",
+        "dayNotYet": "{date}: not yet",
+        "dayAmount": "{date}: {amount}",
+        "less": "Less",
+        "more": "More",
+        "budgetUsed": "{percent}% used",
+        "monthElapsed": "Elapsed part of the month"
+    },
+    "avatar": {
+        "photoAlt": "Profile photo",
+        "label": "Profile",
+        "cancel": "Cancel",
+        "save": "Save"
+    },
+    "notFound": {
+        "title": "This page isn't in the ledger",
+        "body": "The address may be mistyped, or the page may have been removed.",
+        "back": "Back to overview"
+    }
+}

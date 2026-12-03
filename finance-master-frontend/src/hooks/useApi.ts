@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
 /**
  * Önbellek grupları. Para hareketini etkileyen her yazma işleminden sonra
@@ -19,6 +20,7 @@ export type CacheGroup = "ledger" | "categories" | "goals" | "notifications";
  */
 export function useApi<T>(key: QueryKey, fetcher: () => Promise<T>, options: { keepPrevious?: boolean } = {}) {
     const client = useQueryClient();
+    const t = useTranslations("common.state");
     const query = useQuery({
         queryKey: key,
         queryFn: fetcher,
@@ -29,7 +31,7 @@ export function useApi<T>(key: QueryKey, fetcher: () => Promise<T>, options: { k
         data: query.data ?? null,
         loading: query.isPending,
         fetching: query.isFetching,
-        error: query.isError ? "Veriler alınamadı. Bağlantını kontrol edip tekrar dene." : null,
+        error: query.isError ? t("loadFailed") : null,
         reload: async () => {
             await query.refetch();
         },

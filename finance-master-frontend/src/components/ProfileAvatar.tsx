@@ -1,3 +1,7 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
 type ProfileAvatarProps = {
     user?: { name?: string; profile_photo_url?: string | null } | null;
     size?: number;
@@ -5,6 +9,7 @@ type ProfileAvatarProps = {
 
 /** Fotoğraf yoksa ismin baş harflerini gösterir. */
 const ProfileAvatar = ({ user, size = 64 }: ProfileAvatarProps) => {
+    const t = useTranslations("common.avatar");
     const initials = (user?.name ?? "?")
         .split(" ")
         .filter(Boolean)
@@ -19,7 +24,7 @@ const ProfileAvatar = ({ user, size = 64 }: ProfileAvatarProps) => {
                 src={user.profile_photo_url}
                 width={size}
                 height={size}
-                alt="Profil fotoğrafı"
+                alt={t("photoAlt")}
                 className="rounded-full object-cover"
                 style={{ width: size, height: size }}
             />
@@ -28,7 +33,7 @@ const ProfileAvatar = ({ user, size = 64 }: ProfileAvatarProps) => {
 
     return (
         <span
-            aria-label="Profil"
+            aria-label={t("label")}
             className="inline-flex items-center justify-center rounded-full font-serif font-semibold"
             style={{ width: size, height: size, fontSize: size / 2.6 }}
         >

@@ -4,8 +4,9 @@ import React, { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "@/context/AuthContext";
+import I18nProvider from "@/i18n/I18nProvider";
 
-/** İstemci tarafı sağlayıcılar: sorgu önbelleği, oturum ve bildirim balonları. */
+/** İstemci tarafı sağlayıcılar: sorgu önbelleği, oturum, dil ve bildirim balonları. */
 export default function Providers({ children }: { children: React.ReactNode }) {
     // Her tarayıcı oturumu kendi önbelleğini alır; sunucuda paylaşılmaz.
     const [queryClient] = useState(
@@ -26,7 +27,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     return (
         <QueryClientProvider client={queryClient}>
             <AuthProvider>
-                {children}
+                <I18nProvider>{children}</I18nProvider>
                 <Toaster
                     position="top-center"
                     toastOptions={{
