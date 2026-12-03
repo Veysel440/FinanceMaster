@@ -14,6 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Next.js SPA, SANCTUM_STATEFUL_DOMAINS içindeki origin'den gelen
+        // isteklerde session cookie + CSRF ile kimlik doğrular.
+        $middleware->statefulApi();
+
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
         ]);
