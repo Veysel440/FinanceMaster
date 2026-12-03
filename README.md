@@ -507,116 +507,109 @@ Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 | `GET`    | `/api/v1/settings`        | `auth:sanctum` | currency + locale |
 | `PUT`    | `/api/v1/settings`        | `auth:sanctum` | currency / locale güncelle |
 
-### 7.8 Standart response zarfı
+### 7.8 Standart yanıt zarfı
 
-**Liste response (paginated):**
+Tüm uçlar `/api/v1` altındadır. Eski `/api/...` yolları artık 404 döner.
+
+**Başarılı yanıt:** `{ data, meta?, message? }`
 
 ```json
 {
-  "success": true,
-  "data": [ ... ],
-  "meta": {
-    "current_page": 1,
-    "last_page": 1,
-    "total": 0
+  "data": [ { "id": 1, "amount": "450.00", "type": "expense", "...": "..." } ],
+  "meta": { "current_page": 1, "last_page": 3, "per_page": 15, "total": 42 }
+}
+```
+
+- Tek kayıt: `{ "data": { ... } }`
+- Değişiklik (oluştur/güncelle/sil): `{ "data": { ... }, "message": "İşlem güncellendi." }` ya da yalnızca `message`
+- Para tutarları kayıpsız ondalık metin olarak gelir (`"450.00"`).
+
+**Hata yanıtı:** her hatada aynı biçim (`App\Exceptions\ApiExceptionRenderer`)
+
+```json
+{
+  "message": "Kayıt bulunamadı.",
+  "code": "not_found",
+  "request_id": "9f1c..."
+}
+```
+
+| HTTP | `code` | Not |
+|------|--------|-----|
+| 401 | `unauthenticated` | Oturum ya da token yok |
+| 403 | `forbidden` | Policy reddetti |
+| 404 | `not_found` | Başka kullanıcının kaydı da 404 döner |
+| 405 | `method_not_allowed` | |
+| 409 | `category_in_use` | İşlemi olan kategori silinemez |
+| 419 | `csrf_mismatch` | SPA oturumunda CSRF çerezi eksik |
+| 422 | `validation_failed` | Ek olarak `errors: { alan: [mesajlar] }` |
+| 429 | `too_many_requests` | Hız sınırı |
+| 500 | `server_error` | Ayrıntı yalnızca `APP_DEBUG=true` iken |
+
+`request_id`, `X-Request-Id` başlığıyla aynıdır; günlüklerde aramak için kullanılır.
+
+**Token ile giriş (login/register):**
+
+```json
+{
+  "data": {
+    "token": "1|...",
+    "token_type": "Bearer",
+    "user": { "id": 1, "name": "...", "email": "...", "currency": "TRY", "locale": "tr" }
   }
 }
 ```
 
-**Tek kayıt:**
+### 7.9 OpenAPI belgesi ve TypeScript tipleri
 
-```json
-{
-  "success": true,
-  "data": { "id": 1, "name": "...", "...": "..." }
-}
+Belge koddan üretilir ([Scramble](https://scramble.dedoc.co)); elle yazılmaz.
+
+```bash
+php artisan api:openapi           # docs/openapi.json yazar
+php artisan api:openapi --check   # belge güncel değilse hata verir (CI)
 ```
 
-**Mutation (create/update/delete):**
+- Etkileşimli belge: `http://localhost:8000/docs/api` (yalnızca yerel ortamda).
+- Komut, tüm 4xx/5xx yanıtlarını tek `ApiError` şemasına bağlar.
+- Ön yüz tipleri bu belgeden üretilir:
 
-```json
-{
-  "success": true,
-  "message": "İşlem güncellendi."
-}
+```bash
+cd finance-master-frontend
+npm run api:types   # src/api/schema.d.ts
 ```
 
-**Validation hatası (HTTP 422):**
-
-```json
-{
-  "message": "The email field is required. (and 1 more error)",
-  "errors": {
-    "email":    ["The email field is required."],
-    "password": ["The password field is required."]
-  }
-}
-```
-
-**Auth gereken çağrıda token yok (HTTP 401):**
-
-```json
-{ "message": "Unauthenticated." }
-```
-
-**Auth başarılı (login/register, HTTP 200/201):**
-
-```json
-{
-  "token": "1|47z0437Qxa8PEPgsm06cXJKpcQvSFme7IKY3lOnw...",
-  "token_type": "Bearer",
-  "user": { "id": 1, "name": "Test", "email": "test@example.com" }
-}
-```
+`src/api/types.ts` elle tip yazmaz, `schema.d.ts` içinden türetir. Arka uçta bir
+yanıt değişirse önce `api:openapi`, sonra `api:types` çalıştırılır; tip denetimi
+ön yüzdeki uyumsuzluğu hemen gösterir.
 
 ---
 
 ## 8. Test Altyapısı
 
-`tests/` altındaki mevcut dosyalar:
+Testler MySQL üzerinde, ayrı `finance_test` veritabanında çalışır (`phpunit.xml`).
 
 ```
 tests/
 ├── Feature/
-│   ├── Auth/
-│   │   ├── AuthenticationTest.php
-│   │   ├── EmailVerificationTest.php
-│   │   ├── PasswordConfirmationTest.php
-│   │   ├── PasswordResetTest.php
-│   │   ├── PasswordUpdateTest.php
-│   │   └── RegistrationTest.php
-│   ├── ExampleTest.php
-│   └── ProfileTest.php
-├── Unit/
-│   └── ExampleTest.php
+│   ├── Api/
+│   │   ├── BudgetIntegrityTest.php
+│   │   ├── NotificationApiTest.php
+│   │   ├── PasswordAndProfileTest.php
+│   │   ├── ReportApiTest.php
+│   │   ├── ResponseEnvelopeTest.php     # yanıt/hata zarfı, /api/v1
+│   │   └── TransactionApiTest.php
+│   ├── Auth/ApiAuthControllerTest.php
+│   ├── Console/MonthlySummaryTest.php
+│   └── Security/AuthorizationTest.php   # IDOR, Policy
+├── Unit/BudgetServiceTest.php
 └── TestCase.php
 ```
-
-### Mevcut durum
-
-- **Yalnızca Breeze hazır testleri ve `ExampleTest` boilerplate'i bulunur.**
-- Tüm domain mantığı (`TransactionService`, `BudgetService`, `GoalService`,
-  `ReportRepository`, IDOR senaryoları, token akışı) **test edilmemiştir**.
-- PR-05 sonrası tahmini coverage: **~%8** (yalnızca framework hazır parçaları).
-- Hedef: **%60** (PR-13 — Domain test paketi).
 
 ### Çalıştırma
 
 ```bash
 php artisan test
-# veya
-vendor/bin/phpunit
-# veya composer script:
-composer test
 ```
-
-### Eklenecek test ailesi (PR-13 kapsamında)
-
-- `TransactionServiceTest` — IDOR, bütçe tetikleme, filtre, pagination
-- `BudgetServiceTest` — `checkBudgetStatus` `exceeded` durumu, notify
-- `ReportRepositoryTest` — `yearMonthExpression` MySQL/SQLite/PgSQL doğrulama
-- `ApiAuthControllerTest` — login/register/logout token akışı
-- `AuthorizationTest` — başka kullanıcının kaynağına erişim engellenir mi
 
 ---
 
@@ -649,21 +642,29 @@ Mesaj gövdesi **ne** yapıldığından çok **neden** yapıldığını anlatmal
 hangi sorun çözüldü, hangi alternatif düşünüldü, hangi davranışsal
 sonuçları olduğu.
 
-### 9.3 Kod kalite kontrolleri
+### 9.3 Kod kalite kontrolleri ve CI
 
-Mevcut:
+Her push ve PR'da `.github/workflows/ci.yml` iki iş çalıştırır. Aynı denetimler
+yerelde de çalıştırılabilir:
+
+**Arka uç** (PHP 8.4, MySQL 8):
 
 ```bash
-php artisan test          # PHPUnit
-vendor/bin/pint           # PSR-12 + Laravel kuralları (kurulu, devre dışı değil)
+vendor/bin/pint --test              # biçim (laravel ön ayarı, pint.json)
+vendor/bin/phpstan analyse          # Larastan seviye 5, baseline yok
+php artisan test                    # testler
+php artisan api:openapi --check     # OpenAPI belgesi güncel mi
+composer audit                      # bilinen güvenlik açıkları
 ```
 
-İlerleyen PR'larda eklenecek:
+**Ön yüz** (Node 22, `finance-master-frontend/` içinde):
 
 ```bash
-vendor/bin/phpstan analyse --level=6   # statik analiz (PR-12 adayı)
-npm run lint                            # frontend ESLint
-npm run typecheck                       # frontend TS
+npm run lint                        # ESLint
+npm run typecheck                   # tsc --noEmit
+npm run api:types && git diff --exit-code src/api/schema.d.ts
+npm run build                       # Next üretim derlemesi
+npm audit --omit=dev --audit-level=high
 ```
 
 ### 9.4 PR akışı
