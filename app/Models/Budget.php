@@ -4,10 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Budget extends Model
 {
     use HasFactory;
+
+    /**
+     * Bu ayın harcama durumu (BudgetService::statusFor). Veritabanına yazılmaz;
+     * yanıt üretmeden önce denetleyici doldurur.
+     *
+     * @var array{status: string, spent: string, remaining: string, percent: string, message: string}|null
+     */
+    public ?array $status = null;
 
     protected $fillable = [
         'user_id', 'category_id', 'amount', 'month',
@@ -18,17 +28,20 @@ class Budget extends Model
         'month' => 'date:Y-m-01',
     ];
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function category()
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    public function alerts()
+    /** @return HasMany<BudgetAlert, $this> */
+    public function alerts(): HasMany
     {
         return $this->hasMany(BudgetAlert::class);
     }

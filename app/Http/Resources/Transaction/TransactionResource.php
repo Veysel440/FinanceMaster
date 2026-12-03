@@ -17,7 +17,7 @@ class TransactionResource extends JsonResource
             /** @var 'income'|'expense' */
             'type' => $this->type,
             'amount' => $this->amount,
-            'date' => $this->date?->format('Y-m-d'),
+            'date' => $this->date->format('Y-m-d'),
             'description' => $this->description,
         ];
     }

@@ -36,7 +36,7 @@ class ReportRepository implements ReportRepositoryInterface
 
         // Ada göre gruplamak, varsayılan "Market" ile kullanıcının kendi "Market"
         // kategorisini birleştirirdi; kimliğe göre gruplanır.
-        return $query->groupBy('categories.id', 'categories.name')->orderByDesc('total')->get()->map(function ($item) {
+        return $query->groupBy('categories.id', 'categories.name')->orderByDesc('total')->toBase()->get()->map(function (object $item) {
             return [
                 'category' => $item->name,
                 'total' => (float) $item->total,

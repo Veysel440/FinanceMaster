@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * İki istemci türünü destekler:
@@ -73,10 +72,9 @@ class ApiAuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $user = $request->user();
-        $token = $user->currentAccessToken();
-
-        if ($token instanceof PersonalAccessToken) {
-            $token->delete();
+        // Bearer isteğinde gerçek token silinir; SPA oturumunda token yoktur.
+        if ($request->bearerToken() !== null) {
+            $user->currentAccessToken()->delete();
         }
 
         if ($request->hasSession()) {

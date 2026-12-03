@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 
 class BudgetRepository implements BudgetRepositoryInterface
 {
+    /** @return Collection<int, Budget> */
     public function getByUserId(int $userId): Collection
     {
         return Budget::where('user_id', $userId)->with('category')->orderByDesc('month')->get();

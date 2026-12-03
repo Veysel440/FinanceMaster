@@ -19,7 +19,7 @@ class GoalResource extends JsonResource
             'title' => $this->title,
             'target_amount' => $this->target_amount,
             'current_amount' => $this->current_amount,
-            'end_date' => $this->end_date?->format('Y-m-d'),
+            'end_date' => $this->end_date->format('Y-m-d'),
             'progress' => $progress,
             'status' => $progress >= 100 ? 'completed' : 'ongoing',
         ];

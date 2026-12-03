@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 interface BudgetRepositoryInterface
 {
+    /** @return Collection<int, Budget> */
     public function getByUserId(int $userId): Collection;
 
     public function create(array $data): Budget;

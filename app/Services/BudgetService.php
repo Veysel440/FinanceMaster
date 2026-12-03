@@ -21,6 +21,7 @@ class BudgetService
         protected FinancialLogger $financialLogger
     ) {}
 
+    /** @return Collection<int, Budget> */
     public function getUserBudgets(): Collection
     {
         return $this->budgetRepository->getByUserId(Auth::id());

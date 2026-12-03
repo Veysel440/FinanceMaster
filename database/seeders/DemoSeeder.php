@@ -29,7 +29,7 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         if (app()->environment('production')) {
-            $this->command?->warn('DemoSeeder canlı ortamda çalıştırılmaz.');
+            $this->command->warn('DemoSeeder canlı ortamda çalıştırılmaz.');
 
             return;
         }
@@ -132,6 +132,6 @@ class DemoSeeder extends Seeder
 
         BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->pluck('id'))->delete();
 
-        $this->command?->info('Demo hesabı hazır: '.self::EMAIL);
+        $this->command->info('Demo hesabı hazır: '.self::EMAIL);
     }
 }
