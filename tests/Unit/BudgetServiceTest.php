@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Actions\Transactions\CreateTransaction;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -21,13 +22,11 @@ class BudgetServiceTest extends TestCase
         Notification::fake();
 
         $user = User::factory()->create();
-        $transaction = Transaction::factory()->income()->make([
+        $transaction = Transaction::factory()->income()->create([
             'user_id' => $user->id,
         ]);
 
-        $this->actingAs($user);
-        app(BudgetService::class)->checkBudgetsForTransaction($user->id, $transaction);
-
+        $this->assertSame([], app(BudgetService::class)->recordCrossedThresholds($transaction));
         Notification::assertNothingSent();
     }
 
@@ -55,16 +54,11 @@ class BudgetServiceTest extends TestCase
             'date' => now()->format('Y-m-d'),
         ]);
 
-        $newTx = Transaction::factory()->expense()->make([
-            'user_id' => $user->id,
-            'category_id' => $category->id,
-            'date' => now()->format('Y-m-d'),
+        app(CreateTransaction::class)->handle($user->id, [
+            'category_id' => $category->id, 'type' => 'expense', 'amount' => '10', 'date' => now()->format('Y-m-d'),
         ]);
 
-        $this->actingAs($user);
-        app(BudgetService::class)->checkBudgetsForTransaction($user->id, $newTx);
-
-        Notification::assertSentTo($user, BudgetLimitExceededNotification::class);
+        Notification::assertSentTo($user, BudgetLimitExceededNotification::class, fn ($n) => $n->threshold === 100);
     }
 
     public function test_viewing_budget_status_does_not_send_notification(): void
@@ -118,13 +112,9 @@ class BudgetServiceTest extends TestCase
             'date' => now()->format('Y-m-d'),
         ]);
 
-        $newTx = Transaction::factory()->expense()->make([
-            'user_id' => $user->id,
-            'category_id' => $category->id,
+        app(CreateTransaction::class)->handle($user->id, [
+            'category_id' => $category->id, 'type' => 'expense', 'amount' => '100', 'date' => now()->format('Y-m-d'),
         ]);
-
-        $this->actingAs($user);
-        app(BudgetService::class)->checkBudgetsForTransaction($user->id, $newTx);
 
         Notification::assertNothingSent();
     }

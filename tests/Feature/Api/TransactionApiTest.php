@@ -37,9 +37,11 @@ class TransactionApiTest extends TestCase
             ])
             ->assertStatus(201);
 
+        // Tutar kuruş cinsinden tam sayı saklanır; para birimi kullanıcının ana hesabından gelir.
         $this->assertDatabaseHas('transactions', [
             'user_id' => $user->id,
-            'amount' => 150.50,
+            'amount_minor' => 15050,
+            'currency' => 'TRY',
             'type' => 'expense',
         ]);
     }

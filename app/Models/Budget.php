@@ -2,11 +2,19 @@
 
 namespace App\Models;
 
+use App\Casts\AsMoney;
+use App\Domain\Money\Money;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Bir kategorinin aylık harcama limiti, kullanıcının para biriminde.
+ *
+ * @property Money $amount
+ * @property string $currency ISO 4217 kodu.
+ */
 class Budget extends Model
 {
     use HasFactory;
@@ -24,9 +32,16 @@ class Budget extends Model
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'amount' => AsMoney::class.':amount_minor',
         'month' => 'date:Y-m-01',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Budget $budget) {
+            $budget->currency ??= User::whereKey($budget->user_id)->value('currency');
+        });
+    }
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo

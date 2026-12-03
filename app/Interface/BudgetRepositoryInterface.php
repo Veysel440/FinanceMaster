@@ -20,8 +20,8 @@ interface BudgetRepositoryInterface
 
     public function delete(Budget $budget): bool;
 
-    /** Kullanıcının o kategori ve aydaki toplam gideri (ondalık metin, ör. "450.00"). */
-    public function getSpentAmount(int $userId, int $categoryId, DateTimeInterface|string $month): string;
+    /** Kullanıcının o kategori, ay ve para birimindeki toplam gideri, alt birim (kuruş) cinsinden. */
+    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency): int;
 
     public function existsForMonth(int $userId, int $categoryId, string $month, ?int $ignoreId = null): bool;
 }

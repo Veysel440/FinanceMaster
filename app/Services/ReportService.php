@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Money\Money;
 use App\Interface\ReportRepositoryInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -12,15 +13,22 @@ class ReportService
         protected ReportRepositoryInterface $reportRepository
     ) {}
 
+    /** Raporlar kullanıcının seçtiği para biriminde; diğer birimlerdeki hesaplar ayrı görünür. */
+    public function currency(): string
+    {
+        return (string) Auth::user()->currency;
+    }
+
+    /** @return array{income: Money, expense: Money, balance: Money} */
     public function getSummary(string $period, ?string $startDate = null, ?string $endDate = null): array
     {
-        return $this->reportRepository->getSummary(Auth::id(), $period, $startDate, $endDate);
+        return $this->reportRepository->getSummary(Auth::id(), $this->currency(), $period, $startDate, $endDate);
     }
 
     /** @return array{labels: list<string>, data: list<float>} */
     public function getCategoryBreakdown(string $period, ?string $startDate = null, ?string $endDate = null): array
     {
-        $data = $this->reportRepository->getCategoryBreakdown(Auth::id(), $period, $startDate, $endDate);
+        $data = $this->reportRepository->getCategoryBreakdown(Auth::id(), $this->currency(), $period, $startDate, $endDate);
 
         return [
             'labels' => array_column($data, 'category'),
@@ -40,13 +48,13 @@ class ReportService
 
         return [
             'month' => $start->format('Y-m'),
-            'days' => $this->reportRepository->getDailyExpenses(Auth::id(), $start->toDateString(), $end->toDateString()),
+            'days' => $this->reportRepository->getDailyExpenses(Auth::id(), $this->currency(), $start->toDateString(), $end->toDateString()),
         ];
     }
 
     /** @return array{labels: list<string>, income: list<float>, expense: list<float>} Aylık (YYYY-MM) gelir ve gider. */
     public function getTrendData(string $period, ?string $startDate = null, ?string $endDate = null): array
     {
-        return $this->reportRepository->getTrendData(Auth::id(), $period, $startDate, $endDate);
+        return $this->reportRepository->getTrendData(Auth::id(), $this->currency(), $period, $startDate, $endDate);
     }
 }

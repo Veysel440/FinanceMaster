@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\Transaction;
 
+use App\Actions\Transactions\CreateTransaction;
+use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\UpdateTransaction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
 use App\Http\Requests\Transaction\UpdateTransactionRequest;
@@ -19,7 +22,7 @@ class TransactionController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['type', 'category_id']);
+        $filters = $request->only(['type', 'category_id', 'account_id']);
         $transactions = $this->transactionService->getUserTransactions($filters);
 
         return response()->json([
@@ -33,13 +36,17 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function store(StoreTransactionRequest $request): JsonResponse
+    /**
+     * `account_id` verilmezse işlem kullanıcının varsayılan (en eski aktif) hesabına yazılır.
+     * Aynı isteğin tekrarına karşı isteğe bağlı `Idempotency-Key` başlığı desteklenir.
+     */
+    public function store(StoreTransactionRequest $request, CreateTransaction $create): JsonResponse
     {
-        $transaction = $this->transactionService->createTransaction($request->validated());
+        $transaction = $create->handle($request->user()->id, $request->validated());
 
         return response()->json([
             'message' => 'İşlem başarıyla eklendi.',
-            'data' => new TransactionResource($transaction->load('category')),
+            'data' => new TransactionResource($transaction->load('category', 'account')),
         ], 201);
     }
 
@@ -54,7 +61,7 @@ class TransactionController extends Controller
         return response()->json(['data' => new TransactionResource($transaction)]);
     }
 
-    public function update(UpdateTransactionRequest $request, int $id): JsonResponse
+    public function update(UpdateTransactionRequest $request, int $id, UpdateTransaction $update): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
         if (! $transaction) {
@@ -62,15 +69,15 @@ class TransactionController extends Controller
         }
         Gate::authorize('update', $transaction);
 
-        $this->transactionService->updateTransaction($transaction, $request->validated());
+        $update->handle($transaction, $request->validated());
 
         return response()->json([
             'message' => 'İşlem güncellendi.',
-            'data' => new TransactionResource($transaction->load('category')),
+            'data' => new TransactionResource($transaction->load('category', 'account')),
         ]);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(int $id, DeleteTransaction $delete): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
         if (! $transaction) {
@@ -78,7 +85,7 @@ class TransactionController extends Controller
         }
         Gate::authorize('delete', $transaction);
 
-        $this->transactionService->deleteTransaction($transaction);
+        $delete->handle($transaction);
 
         return response()->json(['message' => 'İşlem silindi.']);
     }

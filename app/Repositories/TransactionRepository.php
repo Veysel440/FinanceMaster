@@ -10,7 +10,7 @@ class TransactionRepository implements TransactionRepositoryInterface
 {
     public function getByUserId(int $userId, array $filters = []): LengthAwarePaginator
     {
-        $query = Transaction::with('category')->where('user_id', $userId);
+        $query = Transaction::with('category', 'account')->where('user_id', $userId);
 
         if (! empty($filters['type'])) {
             $query->where('type', $filters['type']);
@@ -20,26 +20,15 @@ class TransactionRepository implements TransactionRepositoryInterface
             $query->where('category_id', $filters['category_id']);
         }
 
-        return $query->latest('date')->latest('id')->paginate(10);
-    }
+        if (! empty($filters['account_id'])) {
+            $query->where('account_id', $filters['account_id']);
+        }
 
-    public function create(array $data): Transaction
-    {
-        return Transaction::create($data);
+        return $query->latest('date')->latest('id')->paginate(10);
     }
 
     public function findForUser(int $userId, int $id): ?Transaction
     {
-        return Transaction::with('category')->where('user_id', $userId)->find($id);
-    }
-
-    public function update(Transaction $transaction, array $data): bool
-    {
-        return $transaction->update($data);
-    }
-
-    public function delete(Transaction $transaction): bool
-    {
-        return (bool) $transaction->delete();
+        return Transaction::with('category', 'account')->where('user_id', $userId)->find($id);
     }
 }

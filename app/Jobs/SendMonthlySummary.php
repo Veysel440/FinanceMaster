@@ -34,13 +34,13 @@ class SendMonthlySummary implements ShouldQueue
             return;
         }
 
-        $summary = $reports->getSummary($user->id, 'custom', $this->startDate, $this->endDate);
+        $summary = $reports->getSummary($user->id, (string) $user->currency, 'custom', $this->startDate, $this->endDate);
 
         // Hiç hareket olmayan ay için e-posta gönderilmez.
-        if ((float) $summary['income'] === 0.0 && (float) $summary['expense'] === 0.0) {
+        if ($summary['income']->isZero() && $summary['expense']->isZero()) {
             return;
         }
 
-        $user->notify(new MonthlySummaryNotification($summary));
+        $user->notify(new MonthlySummaryNotification(array_map(fn ($m) => $m->toDecimal(), $summary)));
     }
 }

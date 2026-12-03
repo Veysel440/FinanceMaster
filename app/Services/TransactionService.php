@@ -4,64 +4,28 @@ namespace App\Services;
 
 use App\Interface\TransactionRepositoryInterface;
 use App\Models\Transaction;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * İşlem okumaları. Yazmalar (oluştur/güncelle/sil) App\Actions\Transactions
+ * altındadır: her biri tek veritabanı işlemi içinde denetim kaydı ve bütçe
+ * uyarısıyla birlikte çalışır.
+ */
 class TransactionService
 {
     public function __construct(
         protected TransactionRepositoryInterface $transactionRepository,
-        protected BudgetService $budgetService,
-        protected FinancialLogger $financialLogger
     ) {}
 
-    public function getUserTransactions(array $filters = [])
+    /** @param  array{type?: string, category_id?: int|string, account_id?: int|string}  $filters */
+    public function getUserTransactions(array $filters = []): LengthAwarePaginator
     {
         return $this->transactionRepository->getByUserId(Auth::id(), $filters);
-    }
-
-    public function createTransaction(array $data): Transaction
-    {
-        $data['user_id'] = Auth::id();
-        $transaction = $this->transactionRepository->create($data);
-
-        $this->financialLogger->transactionCreated(
-            $transaction->user_id,
-            $transaction->id,
-            $transaction->type,
-            (float) $transaction->amount,
-            $transaction->category_id,
-        );
-
-        $this->budgetService->checkBudgetsForTransaction($transaction->user_id, $transaction);
-
-        return $transaction;
     }
 
     public function getTransaction(int $id): ?Transaction
     {
         return $this->transactionRepository->findForUser(Auth::id(), $id);
-    }
-
-    public function updateTransaction(Transaction $transaction, array $data): bool
-    {
-        $updated = $this->transactionRepository->update($transaction, $data);
-
-        if ($updated) {
-            $this->financialLogger->transactionUpdated($transaction->user_id, $transaction->id, $data);
-            $this->budgetService->checkBudgetsForTransaction($transaction->user_id, $transaction->refresh());
-        }
-
-        return $updated;
-    }
-
-    public function deleteTransaction(Transaction $transaction): bool
-    {
-        $deleted = $this->transactionRepository->delete($transaction);
-
-        if ($deleted) {
-            $this->financialLogger->transactionDeleted($transaction->user_id, $transaction->id);
-        }
-
-        return $deleted;
     }
 }

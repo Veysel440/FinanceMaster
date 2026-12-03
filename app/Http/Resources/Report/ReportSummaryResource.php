@@ -2,26 +2,25 @@
 
 namespace App\Http\Resources\Report;
 
+use App\Domain\Money\Money;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Dönem özeti; tutarlar diğer kaynaklarla aynı biçimde ondalık metindir ("1250.50").
+ * Yalnızca kullanıcının para birimindeki işlemler sayılır; transferler dahil değildir.
  *
- * @property array{income: float|int|string, expense: float|int|string, balance: float|int|string} $resource
+ * @property array{income: Money, expense: Money, balance: Money} $resource
  */
 class ReportSummaryResource extends JsonResource
 {
-    private static function money(float|int|string $value): string
-    {
-        return number_format((float) $value, 2, '.', '');
-    }
-
     public function toArray($request)
     {
         return [
-            'income' => self::money($this->resource['income']),
-            'expense' => self::money($this->resource['expense']),
-            'balance' => self::money($this->resource['balance']),
+            'income' => $this->resource['income']->toDecimal(),
+            'expense' => $this->resource['expense']->toDecimal(),
+            'balance' => $this->resource['balance']->toDecimal(),
+            /** @var 'TRY'|'USD'|'EUR' */
+            'currency' => $this->resource['income']->currency->value,
         ];
     }
 }

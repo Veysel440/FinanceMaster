@@ -12,6 +12,339 @@
         }
     ],
     "paths": {
+        "/accounts": {
+            "post": {
+                "operationId": "accounts.store",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Hesap eklendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "accounts.index",
+                "summary": "Hesaplar ve hesaplanmış bakiyeleri. Arşivlenenler için `?archived=1`",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "archived",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AccountResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounts/{id}": {
+            "get": {
+                "operationId": "accounts.show",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "accounts.update",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Hesap güncellendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "accounts.destroy",
+                "summary": "Hareketi olan hesap silinmez, arşivlenir; yanıttaki `result` hangisinin olduğunu söyler",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "enum": [
+                                                "Hesapta hareket olduğu için silinmedi, arşivlendi.",
+                                                "Hesap silindi."
+                                            ]
+                                        },
+                                        "result": {
+                                            "type": "string",
+                                            "enum": [
+                                                "archived",
+                                                "deleted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "result"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "operationId": "apiAuth.login",
@@ -256,6 +589,108 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/audit-log": {
+            "get": {
+                "operationId": "auditLog.index",
+                "summary": "En yeni önce. `?subject_type=transaction&subject_id=12` ile tek kaydın geçmişi",
+                "tags": [
+                    "AuditLog"
+                ],
+                "parameters": [
+                    {
+                        "name": "subject_type",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "transaction",
+                                "transfer",
+                                "account",
+                                "budget",
+                                "goal",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "subject_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AuditLogResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "per_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1830,6 +2265,67 @@
             }
         },
         "/transactions": {
+            "post": {
+                "operationId": "transactions.store",
+                "summary": "`account_id` verilmezse işlem kullanıcının varsayılan (en eski aktif) hesabına yazılır.\nAynı isteğin tekrarına karşı isteğe bağlı `Idempotency-Key` başlığı desteklenir",
+                "tags": [
+                    "Transaction"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreTransactionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "İşlem başarıyla eklendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TransactionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
             "get": {
                 "operationId": "transactions.index",
                 "tags": [
@@ -1893,66 +2389,6 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "post": {
-                "operationId": "transactions.store",
-                "tags": [
-                    "Transaction"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/StoreTransactionRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "İşlem başarıyla eklendi."
-                                        },
-                                        "data": {
-                                            "$ref": "#/components/schemas/TransactionResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             }
@@ -2126,6 +2562,200 @@
                                         "message": {
                                             "type": "string",
                                             "const": "İşlem silindi."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/transfers": {
+            "post": {
+                "operationId": "transfers.store",
+                "summary": "Aynı para birimindeki iki aktif hesap arasında. İsteğe bağlı `Idempotency-Key` başlığı desteklenir",
+                "tags": [
+                    "Transfer"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreTransferRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Transfer yapıldı."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TransferResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "transfers.index",
+                "tags": [
+                    "Transfer"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/TransferResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "per_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/transfers/{id}": {
+            "delete": {
+                "operationId": "transfers.destroy",
+                "tags": [
+                    "Transfer"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Transfer silindi."
                                         }
                                     },
                                     "required": [
@@ -2586,6 +3216,115 @@
     },
     "components": {
         "schemas": {
+            "AccountResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "cash",
+                            "bank",
+                            "credit_card",
+                            "savings"
+                        ]
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "opening_balance": {
+                        "type": "string",
+                        "description": "Ondalık metin (\"1250.00\")."
+                    },
+                    "balance": {
+                        "type": "string",
+                        "description": "Açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur."
+                    },
+                    "archived": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "type",
+                    "currency",
+                    "opening_balance",
+                    "balance",
+                    "archived"
+                ],
+                "title": "AccountResource"
+            },
+            "AuditLogResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "action": {
+                        "type": "string",
+                        "description": "Örn. transaction.created, transfer.deleted, account.archived."
+                    },
+                    "subject_type": {
+                        "type": "string",
+                        "enum": [
+                            "transaction",
+                            "transfer",
+                            "account",
+                            "budget",
+                            "goal"
+                        ]
+                    },
+                    "subject_id": {
+                        "type": "integer"
+                    },
+                    "before": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Değişen alanların önceki değerleri. Tutarlar alt birim (`*_minor`, kuruş) cinsindendir.",
+                        "additionalProperties": []
+                    },
+                    "after": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": []
+                    },
+                    "request_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "action",
+                    "subject_type",
+                    "subject_id",
+                    "before",
+                    "after",
+                    "request_id",
+                    "created_at"
+                ],
+                "title": "AuditLogResource"
+            },
             "BudgetResource": {
                 "type": "object",
                 "properties": {
@@ -2602,7 +3341,16 @@
                         "type": "integer"
                     },
                     "amount": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Aylık limit, ondalık metin (\"5000.00\")."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
                     },
                     "month": {
                         "type": "string"
@@ -2618,8 +3366,7 @@
                                 "type": "string",
                                 "enum": [
                                     "ok",
-                                    "exceeded",
-                                    "error"
+                                    "exceeded"
                                 ]
                             },
                             "spent": {
@@ -2649,6 +3396,7 @@
                     "category",
                     "category_id",
                     "amount",
+                    "currency",
                     "month",
                     "status"
                 ],
@@ -2684,16 +3432,26 @@
                         "type": "string"
                     },
                     "target_amount": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Ondalık metin (\"120000.00\")."
                     },
                     "current_amount": {
                         "type": "string"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
                     },
                     "end_date": {
                         "type": "string"
                     },
                     "progress": {
-                        "type": "number"
+                        "type": "string",
+                        "description": "Yüzde, iki basamak (\"65.42\")."
                     },
                     "status": {
                         "type": "string",
@@ -2708,6 +3466,7 @@
                     "title",
                     "target_amount",
                     "current_amount",
+                    "currency",
                     "end_date",
                     "progress",
                     "status"
@@ -2756,14 +3515,68 @@
                     },
                     "balance": {
                         "type": "string"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
                     }
                 },
                 "required": [
                     "income",
                     "expense",
-                    "balance"
+                    "balance",
+                    "currency"
                 ],
                 "title": "ReportSummaryResource"
+            },
+            "StoreAccountRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "cash",
+                            "bank",
+                            "credit_card",
+                            "savings"
+                        ]
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Verilmezse kullanıcının para birimi. Sonradan değiştirilemez.",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR",
+                            null
+                        ]
+                    },
+                    "opening_balance": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Kredi kartı borcu için negatif olabilir.",
+                        "minimum": -999999999.99,
+                        "maximum": 999999999.99
+                    }
+                },
+                "required": [
+                    "name",
+                    "type"
+                ],
+                "title": "StoreAccountRequest"
             },
             "StoreBudgetRequest": {
                 "type": "object",
@@ -2773,7 +3586,8 @@
                     },
                     "amount": {
                         "type": "number",
-                        "minimum": 0.01
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
                     },
                     "month": {
                         "type": "string"
@@ -2808,14 +3622,16 @@
                     },
                     "target_amount": {
                         "type": "number",
-                        "minimum": 0.01
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
                     },
                     "current_amount": {
                         "type": [
                             "number",
                             "null"
                         ],
-                        "minimum": 0
+                        "minimum": 0,
+                        "maximum": 999999999.99
                     },
                     "end_date": {
                         "type": "string",
@@ -2832,6 +3648,12 @@
             "StoreTransactionRequest": {
                 "type": "object",
                 "properties": {
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "category_id": {
                         "type": "integer"
                     },
@@ -2844,7 +3666,8 @@
                     },
                     "amount": {
                         "type": "number",
-                        "minimum": 0.01
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
                     },
                     "date": {
                         "type": "string",
@@ -2866,11 +3689,52 @@
                 ],
                 "title": "StoreTransactionRequest"
             },
+            "StoreTransferRequest": {
+                "type": "object",
+                "properties": {
+                    "from_account_id": {
+                        "type": "integer"
+                    },
+                    "to_account_id": {
+                        "type": "integer"
+                    },
+                    "amount": {
+                        "type": "number",
+                        "description": "Gönderen hesabın para biriminde.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "from_account_id",
+                    "to_account_id",
+                    "amount",
+                    "date"
+                ],
+                "title": "StoreTransferRequest"
+            },
             "TransactionResource": {
                 "type": "object",
                 "properties": {
                     "id": {
                         "type": "integer"
+                    },
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "account": {
+                        "type": "string"
                     },
                     "category": {
                         "type": [
@@ -2889,7 +3753,16 @@
                         ]
                     },
                     "amount": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Ondalık metin (\"150.50\"), hesabın para biriminde."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
                     },
                     "date": {
                         "type": "string"
@@ -2903,14 +3776,98 @@
                 },
                 "required": [
                     "id",
+                    "account_id",
+                    "account",
                     "category",
                     "category_id",
                     "type",
                     "amount",
+                    "currency",
                     "date",
                     "description"
                 ],
                 "title": "TransactionResource"
+            },
+            "TransferResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "from_account_id": {
+                        "type": "integer"
+                    },
+                    "from_account": {
+                        "type": "string"
+                    },
+                    "to_account_id": {
+                        "type": "integer"
+                    },
+                    "to_account": {
+                        "type": "string"
+                    },
+                    "amount": {
+                        "type": "string",
+                        "description": "Ondalık metin (\"250.00\")."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "date": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "from_account_id",
+                    "from_account",
+                    "to_account_id",
+                    "to_account",
+                    "amount",
+                    "currency",
+                    "date",
+                    "description"
+                ],
+                "title": "TransferResource"
+            },
+            "UpdateAccountRequest": {
+                "type": "object",
+                "description": "Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "cash",
+                            "bank",
+                            "credit_card",
+                            "savings"
+                        ]
+                    },
+                    "opening_balance": {
+                        "type": "number",
+                        "minimum": -999999999.99,
+                        "maximum": 999999999.99
+                    },
+                    "currency": {
+                        "type": "string"
+                    }
+                },
+                "title": "UpdateAccountRequest"
             },
             "UpdateBudgetRequest": {
                 "type": "object",
@@ -2920,7 +3877,8 @@
                     },
                     "amount": {
                         "type": "number",
-                        "minimum": 0.01
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
                     },
                     "month": {
                         "type": "string"
@@ -2955,14 +3913,16 @@
                     },
                     "target_amount": {
                         "type": "number",
-                        "minimum": 0.01
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
                     },
                     "current_amount": {
                         "type": [
                             "number",
                             "null"
                         ],
-                        "minimum": 0
+                        "minimum": 0,
+                        "maximum": 999999999.99
                     },
                     "end_date": {
                         "type": "string",
@@ -3062,6 +4022,9 @@
             "UpdateTransactionRequest": {
                 "type": "object",
                 "properties": {
+                    "account_id": {
+                        "type": "integer"
+                    },
                     "category_id": {
                         "type": "integer"
                     },
@@ -3074,7 +4037,8 @@
                     },
                     "amount": {
                         "type": "number",
-                        "minimum": 0.01
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
                     },
                     "date": {
                         "type": "string",

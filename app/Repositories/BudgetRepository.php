@@ -37,7 +37,7 @@ class BudgetRepository implements BudgetRepositoryInterface
         return (bool) $budget->delete();
     }
 
-    public function getSpentAmount(int $userId, int $categoryId, DateTimeInterface|string $month): string
+    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency): int
     {
         $start = Carbon::parse($month)->startOfMonth();
         $end = $start->copy()->endOfMonth();
@@ -47,10 +47,11 @@ class BudgetRepository implements BudgetRepositoryInterface
         $sum = Transaction::where('user_id', $userId)
             ->where('category_id', $categoryId)
             ->where('type', 'expense')
+            ->where('currency', $currency)
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->sum('amount');
+            ->sum('amount_minor');
 
-        return number_format((float) $sum, 2, '.', '');
+        return (int) $sum;
     }
 
     public function existsForMonth(int $userId, int $categoryId, string $month, ?int $ignoreId = null): bool
