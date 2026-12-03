@@ -1,10 +1,17 @@
 import React from "react";
+import { AlertTriangle, RotateCw } from "lucide-react";
 
-export function LoadingState({ label = "Yükleniyor…" }: { label?: string }) {
+/** Yükleniyor: dönen simge yerine defter satırı iskeleti. */
+export function LoadingState({ label = "Yükleniyor…", rows = 4 }: { label?: string; rows?: number }) {
     return (
-        <div role="status" aria-live="polite" className="flex items-center justify-center gap-3 py-16 text-sm opacity-70">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
-            {label}
+        <div role="status" aria-live="polite" className="space-y-3 py-4">
+            <span className="sr-only">{label}</span>
+            {Array.from({ length: rows }).map((_, i) => (
+                <div key={i} className="flex items-center gap-4" aria-hidden>
+                    <div className="skeleton h-3" style={{ width: `${38 + ((i * 17) % 40)}%` }} />
+                    <div className="skeleton ml-auto h-3 w-20" />
+                </div>
+            ))}
         </div>
     );
 }
@@ -15,22 +22,28 @@ export function LoadingState({ label = "Yükleniyor…" }: { label?: string }) {
  */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
     return (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-            <p>{message}</p>
+        <div role="alert" className="flex flex-wrap items-start gap-3 rounded-[4px] border border-danger/40 bg-danger-wash p-4 text-sm text-ink">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-danger" aria-hidden />
+            <p className="min-w-0 flex-1">{message}</p>
             {onRetry && (
-                <button onClick={onRetry} className="mt-3 rounded-md border border-current px-3 py-1 font-medium">
-                    Tekrar dene
+                <button
+                    onClick={onRetry}
+                    className="inline-flex items-center gap-1.5 rounded-[3px] border border-ink/30 px-3 py-1 font-medium hover:bg-paper"
+                >
+                    <RotateCw size={14} aria-hidden /> Tekrar dene
                 </button>
             )}
         </div>
     );
 }
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+/** Boş durum: ne olduğunu ve ilk adımı söyler. */
+export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {
     return (
-        <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm dark:border-gray-700">
-            <p className="font-medium">{title}</p>
-            {hint && <p className="mt-1 opacity-70">{hint}</p>}
+        <div className="ruled rounded-[4px] border border-dashed border-rule-strong px-6 py-10 text-center">
+            <p className="font-serif text-lg font-semibold text-ink">{title}</p>
+            {hint && <p className="mx-auto mt-1 max-w-[46ch] text-sm text-ink-2">{hint}</p>}
+            {action && <div className="mt-4">{action}</div>}
         </div>
     );
 }

@@ -1,67 +1,219 @@
 import React from "react";
-import {
-    CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
-import { formatMoney, formatMonth } from "../utils/format";
+import { formatMoney, formatMonth, isoDate } from "../utils/format";
 import { EmptyState } from "./StateViews";
-
-const COLORS = ["#2563eb", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b"];
 
 type Fmt = { currency: string; locale: string };
 
-// İpucu kutusu açık/koyu temada sayfa renklerini izler.
-const tooltipStyle: React.CSSProperties = {
-    background: "var(--background)",
-    color: "var(--foreground)",
-    border: "1px solid rgb(148 163 184 / 0.4)",
-    borderRadius: 6,
-};
+const intlLocale = (locale: string) => (locale === "en" ? "en-US" : "tr-TR");
 
-export function TrendChart({ rows, currency, locale }: { rows: { month: string; income: number; expense: number }[] } & Fmt) {
-    if (rows.length === 0) return <EmptyState title="Henüz trend verisi yok" hint="İşlem ekledikçe aylık grafik oluşur." />;
-    const money = (v: number) => formatMoney(v, currency, locale);
-
-    return (
-        <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={rows}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" tickFormatter={(m) => formatMonth(m, locale)} />
-                <YAxis width={90} tickFormatter={money} />
-                <Tooltip contentStyle={tooltipStyle} formatter={(v) => money(Number(v))} labelFormatter={(m) => formatMonth(String(m), locale)} />
-                <Legend />
-                <Line type="monotone" dataKey="income" stroke="#16a34a" name="Gelir" strokeWidth={2} />
-                <Line type="monotone" dataKey="expense" stroke="#dc2626" name="Gider" strokeWidth={2} />
-            </LineChart>
-        </ResponsiveContainer>
-    );
+/** Eksen etiketleri için kısa tutar: 62 B, 1,2 Mn */
+function compactMoney(v: number, locale: string) {
+    return new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 }).format(v);
 }
 
-export function CategoryPie({ rows, currency, locale }: { rows: { category: string; total: number }[] } & Fmt) {
-    if (rows.length === 0) return <EmptyState title="Bu dönemde gider yok" />;
+/**
+ * Son 12 ay: her ay için yan yana iki sütun (gelir yeşil mürekkep, gider siyah mürekkep).
+ * Ekran okuyucular için aynı veri tablo olarak da verilir.
+ */
+export function TrendChart({ rows, currency, locale }: { rows: { month: string; income: number; expense: number }[] } & Fmt) {
+    if (rows.length === 0) return <EmptyState title="Henüz trend verisi yok" hint="İşlem ekledikçe aylık sütunlar burada oluşur." />;
+    const max = Math.max(...rows.flatMap((r) => [r.income, r.expense]), 1);
+    const ticks = [1, 0.5, 0];
+    const shortMonth = (m: string) => {
+        const [y, mo] = m.split("-").map(Number);
+        return new Intl.DateTimeFormat(intlLocale(locale), { month: "short" }).format(new Date(y, mo - 1, 1));
+    };
 
     return (
-        <>
-            <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                    <Pie data={rows} dataKey="total" nameKey="category" cx="50%" cy="50%" outerRadius={100}>
-                        {rows.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: "var(--foreground)" }} formatter={(v) => formatMoney(Number(v), currency, locale)} />
-                    <Legend />
-                </PieChart>
-            </ResponsiveContainer>
-            {/* Ekran okuyucular ve kesin değerler için tablo özeti */}
-            <table className="mt-2 w-full text-sm">
-                <caption className="sr-only">Kategoriye göre giderler</caption>
+        <figure>
+            <div className="flex gap-3" aria-hidden>
+                <div className="figures flex h-48 flex-col justify-between pb-6 text-right text-[0.7rem] text-ink-3">
+                    {ticks.map((t) => <span key={t}>{compactMoney(max * t, locale)}</span>)}
+                </div>
+                <div className="relative flex-1">
+                    <div className="absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                        {ticks.map((t) => <div key={t} className="border-t border-rule" />)}
+                    </div>
+                    <div className="relative flex h-48 items-end gap-1 sm:gap-2">
+                        {rows.map((r) => (
+                            <div key={r.month} className="group flex h-full min-w-0 flex-1 flex-col justify-end">
+                                <div className="flex flex-1 items-end justify-center gap-[3px] pb-0">
+                                    <div
+                                        className="w-full max-w-3 rounded-t-[1px] bg-income/85 transition-opacity group-hover:opacity-100"
+                                        style={{ height: `${(r.income / max) * 100}%` }}
+                                        title={`${formatMonth(r.month, locale)} gelir: ${formatMoney(r.income, currency, locale)}`}
+                                    />
+                                    <div
+                                        className="w-full max-w-3 rounded-t-[1px] bg-ink/85"
+                                        style={{ height: `${(r.expense / max) * 100}%` }}
+                                        title={`${formatMonth(r.month, locale)} gider: ${formatMoney(r.expense, currency, locale)}`}
+                                    />
+                                </div>
+                                <div className="h-6 truncate pt-1.5 text-center text-[0.68rem] text-ink-3">{shortMonth(r.month)}</div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+            <figcaption className="mt-3 flex gap-5 text-xs text-ink-2" aria-hidden>
+                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-income/85" /> Gelir</span>
+                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-ink/85" /> Gider</span>
+            </figcaption>
+            <table className="sr-only">
+                <caption>Aylık gelir ve gider</caption>
+                <thead><tr><th>Ay</th><th>Gelir</th><th>Gider</th></tr></thead>
                 <tbody>
                     {rows.map((r) => (
-                        <tr key={r.category} className="border-b border-gray-200 dark:border-gray-700">
-                            <th scope="row" className="py-1 text-left font-normal">{r.category}</th>
-                            <td className="tabular-nums py-1 text-right">{formatMoney(r.total, currency, locale)}</td>
+                        <tr key={r.month}>
+                            <th scope="row">{formatMonth(r.month, locale)}</th>
+                            <td>{formatMoney(r.income, currency, locale)}</td>
+                            <td>{formatMoney(r.expense, currency, locale)}</td>
                         </tr>
                     ))}
                 </tbody>
             </table>
-        </>
+        </figure>
+    );
+}
+
+/** Kategoriye göre giderler: defter satırı + oransal mürekkep çizgisi. */
+export function CategoryBars({ rows, currency, locale, limit }: { rows: { category: string; total: number }[]; limit?: number } & Fmt) {
+    if (rows.length === 0) return <EmptyState title="Bu dönemde gider yok" hint="Gider ekledikçe kategorilerin payı burada sıralanır." />;
+    const total = rows.reduce((s, r) => s + r.total, 0) || 1;
+    const shown = limit ? rows.slice(0, limit) : rows;
+    const rest = limit ? rows.slice(limit).reduce((s, r) => s + r.total, 0) : 0;
+    const list = rest > 0 ? [...shown, { category: "Diğer", total: rest }] : shown;
+    const max = Math.max(...list.map((r) => r.total), 1);
+
+    return (
+        <table className="w-full text-sm">
+            <caption className="sr-only">Kategoriye göre giderler</caption>
+            <thead className="sr-only">
+                <tr><th>Kategori</th><th>Tutar</th><th>Pay</th></tr>
+            </thead>
+            <tbody>
+                {list.map((r) => {
+                    const share = (r.total / total) * 100;
+                    return (
+                        <tr key={r.category} className="border-b border-rule last:border-0">
+                            <th scope="row" className="w-[38%] py-2.5 pr-3 text-left font-normal">
+                                <span className="block truncate text-ink">{r.category}</span>
+                                <span className="mt-1.5 block h-1.5 rounded-[1px] bg-paper-2" aria-hidden>
+                                    <span className="block h-full rounded-[1px] bg-ink" style={{ width: `${(r.total / max) * 100}%` }} />
+                                </span>
+                            </th>
+                            <td className="figures py-2.5 text-right text-ink">{formatMoney(r.total, currency, locale)}</td>
+                            <td className="figures w-14 py-2.5 text-right text-ink-3">%{share.toLocaleString(intlLocale(locale), { maximumFractionDigits: share < 10 ? 1 : 0 })}</td>
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+}
+
+/** Geriye dönük uyumluluk: eski adla da kullanılabilsin. */
+export const CategoryPie = CategoryBars;
+
+/**
+ * Günlük harcama ısı haritası: ayın günleri haftalara dizilir (Pzt başlar),
+ * mürekkep yoğunluğu harcamayla artar. Gelecek günler noktalı çerçeveyle boş bırakılır.
+ */
+export function MonthHeatmap({ month, days, currency, locale }: { month: string; days: Record<string, number> } & Fmt) {
+    const [y, m] = month.split("-").map(Number);
+    const first = new Date(y, m - 1, 1);
+    const count = new Date(y, m, 0).getDate();
+    const offset = (first.getDay() + 6) % 7; // Pazartesi = 0
+    const today = isoDate(new Date());
+    const values = Object.values(days);
+    const max = Math.max(...values, 1);
+    const level = (v: number) => (v <= 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
+    const weekdays = Array.from({ length: 7 }, (_, i) =>
+        new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short" }).format(new Date(2024, 0, 1 + i)),
+    );
+    const cells: (null | { date: string; day: number; value: number; future: boolean })[] = [
+        ...Array.from({ length: offset }, () => null),
+        ...Array.from({ length: count }, (_, i) => {
+            const date = isoDate(new Date(y, m - 1, i + 1));
+            return { date, day: i + 1, value: days[date] ?? 0, future: date > today };
+        }),
+    ];
+    const longDate = (d: string) =>
+        new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "long", weekday: "long" }).format(new Date(d));
+
+    return (
+        <div className="mx-auto max-w-[24rem]">
+            <div className="grid grid-cols-7 gap-1.5 text-center text-[0.68rem] font-medium text-ink-3" aria-hidden>
+                {weekdays.map((d, i) => <span key={i}>{d}</span>)}
+            </div>
+            <ol className="mt-1.5 grid grid-cols-7 gap-1.5" aria-label="Günlük harcamalar">
+                {cells.map((c, i) =>
+                    c === null ? (
+                        <li key={`b${i}`} aria-hidden />
+                    ) : (
+                        <li
+                            key={c.date}
+                            title={c.future ? undefined : `${longDate(c.date)}: ${formatMoney(c.value, currency, locale)}`}
+                            className={
+                                "relative flex aspect-square items-start justify-start rounded-[3px] p-1 text-[0.65rem] leading-none figures " +
+                                (c.future ? "border border-dashed border-rule-strong text-ink-3" : "") +
+                                (c.date === today ? " ring-2 ring-accent ring-offset-1 ring-offset-sheet" : "")
+                            }
+                            style={c.future ? undefined : { background: `var(--heat-${level(c.value)})` }}
+                        >
+                            <span className={!c.future && level(c.value) >= 3 ? "text-paper" : "text-ink-2"}>{c.day}</span>
+                            <span className="sr-only">
+                                {c.future ? `${longDate(c.date)}: henüz gelmedi` : `${longDate(c.date)}: ${formatMoney(c.value, currency, locale)}`}
+                            </span>
+                        </li>
+                    ),
+                )}
+            </ol>
+            <div className="mt-3 flex items-center justify-end gap-1.5 text-[0.68rem] text-ink-3" aria-hidden>
+                Az
+                {[0, 1, 2, 3, 4].map((l) => <i key={l} className="h-2.5 w-2.5 rounded-[2px]" style={{ background: `var(--heat-${l})` }} />)}
+                Çok
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Bütçe çubuğu: harcanan kısım mürekkep, limit aşımı eğik tarama.
+ * İnce dikey çizgi ayın ne kadarının geçtiğini gösterir; mürekkep çizgiyi geçtiyse harcama hızlı demektir.
+ */
+export function BudgetBar({ spent, limit, monthProgress, label }: { spent: number; limit: number; monthProgress?: number; label: string }) {
+    const ratio = limit > 0 ? spent / limit : 0;
+    const scale = Math.max(1, ratio); // aşım varsa ölçek büyür, limit çizgisi sola kayar
+    const filled = (Math.min(ratio, 1) / scale) * 100;
+    const over = ratio > 1 ? ((ratio - 1) / scale) * 100 : 0;
+    const limitAt = (1 / scale) * 100;
+    const ahead = monthProgress !== undefined && ratio <= 1 && ratio > monthProgress + 0.05;
+
+    return (
+        <div
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(Math.min(ratio, 1) * 100)}
+            aria-valuetext={`%${Math.round(ratio * 100)} kullanıldı`}
+            className="relative h-3 rounded-[2px] bg-paper-2"
+        >
+            <div
+                className={`absolute inset-y-0 left-0 rounded-l-[2px] ${ratio > 1 ? "bg-danger" : ahead ? "bg-warn" : "bg-ink"}`}
+                style={{ width: `${filled}%` }}
+            />
+            {over > 0 && <div className="hatch absolute inset-y-0 rounded-r-[2px]" style={{ left: `${limitAt}%`, width: `${over}%` }} />}
+            {ratio > 1 && <div className="absolute -inset-y-1 w-[2px] bg-ink" style={{ left: `calc(${limitAt}% - 1px)` }} aria-hidden />}
+            {monthProgress !== undefined && (
+                <div
+                    className="absolute -top-1.5 -bottom-1.5 w-px border-l border-dashed border-accent"
+                    style={{ left: `${(Math.min(monthProgress, 1) / scale) * 100}%` }}
+                    title="Ayın geçen kısmı"
+                    aria-hidden
+                />
+            )}
+        </div>
     );
 }
