@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // API (Bearer) token'larının ömrü, dakika. SPA çerez oturumunu etkilemez.
+    'expiration' => env('SANCTUM_TOKEN_EXPIRATION', 60 * 24 * 30),
 
     /*
     |--------------------------------------------------------------------------

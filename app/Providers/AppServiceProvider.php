@@ -16,7 +16,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Telescope yalnızca geliştirme bağımlılığıdır; canlıda (composer install --no-dev)
+        // sınıfları bulunmaz, bu yüzden yalnızca yerelde ve paket kuruluysa yüklenir.
+        if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
+            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
+        }
     }
 
     /**
