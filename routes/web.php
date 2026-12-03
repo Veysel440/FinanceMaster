@@ -9,5 +9,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => response()->json([
     'app' => config('app.name'),
     'frontend' => 'https://github.com/Veysel440/FinanceMaster (see finance-master-frontend/)',
-    'api' => url('/api'),
+    'api' => url('/api/v1'),
+    'docs' => app()->isLocal() ? url('/docs/api') : null,
 ]))->name('welcome');
