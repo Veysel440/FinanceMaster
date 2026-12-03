@@ -31,6 +31,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::get('summary', [ReportController::class, 'summary']);
         Route::get('category-breakdown', [ReportController::class, 'categoryBreakdown']);
         Route::get('trend', [ReportController::class, 'trend']);
+        Route::get('daily', [ReportController::class, 'daily']);
     });
 
     Route::get('notifications', [NotificationController::class, 'index']);

@@ -104,4 +104,25 @@ class ReportApiTest extends TestCase
         $this->assertEquals(250, $totals['Market']);
         $this->assertEquals(1000, $totals['Kira']);
     }
+    public function test_daily_returns_only_own_expenses_grouped_by_day(): void
+    {
+        $user     = User::factory()->create();
+        $other    = User::factory()->create();
+        $category = Category::factory()->create(['user_id' => $user->id]);
+
+        foreach ([[$user, 'expense', 100, '2026-11-03'], [$user, 'expense', 50.5, '2026-11-03'],
+                  [$user, 'income', 9000, '2026-11-03'], [$user, 'expense', 20, '2026-11-30'],
+                  [$user, 'expense', 999, '2026-12-01'], [$other, 'expense', 777, '2026-11-03']] as [$u, $type, $amount, $date]) {
+            Transaction::factory()->create([
+                'user_id' => $u->id, 'category_id' => $category->id, 'type' => $type, 'amount' => $amount, 'date' => $date,
+            ]);
+        }
+
+        $this->actingAs($user)->getJson('/api/reports/daily?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.month', '2026-11')
+            ->assertJsonPath('data.days', ['2026-11-03' => 150.5, '2026-11-30' => 20]);
+
+        $this->actingAs($user)->getJson('/api/reports/daily?month=11-2026')->assertUnprocessable();
+    }
 }
