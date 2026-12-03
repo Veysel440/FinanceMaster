@@ -42,7 +42,7 @@ class ApiAuthController extends Controller
             $this->authLogger->loginFailed($credentials['email']);
 
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'email' => 'E-posta veya şifre hatalı.',
             ]);
         }
 
