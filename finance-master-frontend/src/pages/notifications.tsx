@@ -68,7 +68,11 @@ export default function Notifications() {
                     <ol className="relative">
                         {data.data.map((n) => (
                             <li key={n.id} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-rule py-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                                <time dateTime={n.created_at} className="figures pt-0.5 text-xs text-ink-3">{stamp(n.created_at)}</time>
+                                {n.created_at ? (
+                                    <time dateTime={n.created_at} className="figures pt-0.5 text-xs text-ink-3">{stamp(n.created_at)}</time>
+                                ) : (
+                                    <span aria-hidden />
+                                )}
                                 <div className="min-w-0">
                                     <div className="flex items-start gap-2">
                                         {!n.read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}

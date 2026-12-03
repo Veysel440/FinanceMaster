@@ -4,6 +4,7 @@ namespace App\Http\Resources\Goal;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** @mixin \App\Models\Goal */
 class GoalResource extends JsonResource
 {
     public function toArray($request)

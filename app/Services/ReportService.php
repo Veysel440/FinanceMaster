@@ -17,6 +17,7 @@ class ReportService
         return $this->reportRepository->getSummary(Auth::id(), $period, $startDate, $endDate);
     }
 
+    /** @return array{labels: list<string>, data: list<float>} */
     public function getCategoryBreakdown(string $period, ?string $startDate = null, ?string $endDate = null): array
     {
         $data = $this->reportRepository->getCategoryBreakdown(Auth::id(), $period, $startDate, $endDate);
@@ -26,7 +27,11 @@ class ReportService
         ];
     }
 
-    /** "2026-12" ayının günlük giderleri; ay verilmezse bu ay. */
+    /**
+     * "2026-12" ayının günlük giderleri; ay verilmezse bu ay.
+     *
+     * @return array{month: string, days: array<string, float>} days: tarih (YYYY-MM-DD) → gider toplamı, yalnızca hareketli günler.
+     */
     public function getDailyExpenses(?string $month = null): array
     {
         $start = $month ? Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth() : now()->startOfMonth();
@@ -38,6 +43,7 @@ class ReportService
         ];
     }
 
+    /** @return array{labels: list<string>, income: list<float>, expense: list<float>} Aylık (YYYY-MM) gelir ve gider. */
     public function getTrendData(string $period, ?string $startDate = null, ?string $endDate = null): array
     {
         return $this->reportRepository->getTrendData(Auth::id(), $period, $startDate, $endDate);

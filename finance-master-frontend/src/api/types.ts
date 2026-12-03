@@ -1,57 +1,35 @@
-/** Backend API Resource'larının frontend karşılıkları. */
+/**
+ * API tipleri. Elle yazılmaz: `docs/openapi.json` belgesinden üretilen `schema.d.ts`
+ * dosyasından türetilir. Arka uç değişince:
+ *
+ *   php artisan api:openapi   (kökte)
+ *   npm run api:types         (finance-master-frontend içinde)
+ */
+import type { components, paths } from "./schema";
+
+type Schemas = components["schemas"];
+
+/** Bir GET ucunun 200 yanıtındaki `data` alanının tipi. */
+type DataOf<P extends keyof paths> = paths[P] extends {
+    get: { responses: { 200: { content: { "application/json": { data: infer D } } } } };
+}
+    ? D
+    : never;
 
 /** Para tutarları kayıpsız ondalık metin olarak gelir, ör. "450.00". */
 export type Money = string;
 
-export type Category = { id: number; name: string; is_default: boolean };
+export type Category = Schemas["CategoryResource"];
+export type Transaction = Schemas["TransactionResource"];
+export type Budget = Schemas["BudgetResource"];
+export type BudgetStatus = NonNullable<Budget["status"]>;
+export type Goal = Schemas["GoalResource"];
+export type AppNotification = Schemas["NotificationResource"];
+export type UserProfile = Schemas["UserResource"];
 
-export type Transaction = {
-    id: number;
-    category: string | null;
-    category_id: number;
-    type: "income" | "expense";
-    amount: Money;
-    date: string;
-    description: string | null;
-};
+export type Summary = Schemas["ReportSummaryResource"];
+export type Trend = DataOf<"/reports/trend">;
+export type CategoryBreakdown = DataOf<"/reports/category-breakdown">;
+export type DailyExpenses = DataOf<"/reports/daily">;
 
-export type BudgetStatus = {
-    status: "ok" | "exceeded" | "error";
-    spent: Money;
-    remaining: Money;
-    percent: string;
-    message: string;
-};
-
-export type Budget = {
-    id: number;
-    category: string | null;
-    category_id: number;
-    amount: Money;
-    month: string; // YYYY-MM
-    status: BudgetStatus | null;
-};
-
-export type Goal = {
-    id: number;
-    title: string;
-    target_amount: Money;
-    current_amount: Money;
-    end_date: string;
-    progress: number;
-    status: "completed" | "ongoing";
-};
-
-export type Summary = { income: number; expense: number; balance: number };
-
-export type Trend = { labels: string[]; income: number[]; expense: number[] };
-
-export type CategoryBreakdown = { labels: string[]; data: number[] };
-
-export type AppNotification = {
-    id: string;
-    title: string;
-    body: string;
-    read: boolean;
-    created_at: string;
-};
+export type { ApiError } from "./axios";

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Budget;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** @mixin \App\Models\Budget */
 class BudgetResource extends JsonResource
 {
     public function toArray($request)
@@ -14,6 +15,11 @@ class BudgetResource extends JsonResource
             'category_id'=> $this->category_id,
             'amount'     => $this->amount,
             'month'      => $this->month->format('Y-m'),
+            /**
+             * Bu ayın harcama durumu; tutarlar ondalık metin ("450.00").
+             *
+             * @var array{status: 'ok'|'exceeded'|'error', spent: string, remaining: string, percent: string, message: string}|null
+             */
             'status'     => $this->status ?? null,
         ];
     }
