@@ -1,7 +1,12 @@
-import { useAuth } from "../context/AuthContext";
 import { useRouter } from "next/router";
 import React, { useEffect } from "react";
+import { useAuth } from "../context/AuthContext";
+import { LoadingState } from "./StateViews";
 
+/**
+ * Oturum yoksa /login'e yönlendirir. Sayfa bileşeni yalnızca kullanıcı
+ * doğrulandıktan sonra bağlanır; böylece sayfalar oturumsuz istek atmaz.
+ */
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { user, loading } = useAuth();
     const router = useRouter();
@@ -12,7 +17,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
         }
     }, [user, loading, router]);
 
-    if (loading || !user) return <div>Yükleniyor...</div>;
+    if (loading || !user) return <LoadingState />;
     return <>{children}</>;
 };
+
 export default ProtectedRoute;
