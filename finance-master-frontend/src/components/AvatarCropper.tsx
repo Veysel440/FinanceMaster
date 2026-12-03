@@ -63,6 +63,7 @@ const AvatarCropper: React.FC<Props> = ({ file, onCancel, onCropped }) => {
                 <div className="flex items-center justify-between mt-3">
                     <input
                         type="range"
+                        aria-label={t("zoom")}
                         min={1}
                         max={3}
                         step={0.01}

@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "../context/AuthContext";
 import ProfileAvatar from "./ProfileAvatar";
 import { useQuickEntry } from "./QuickEntry";
+import PrivacyToggle from "./PrivacyToggle";
 import ThemeSwitch from "./ThemeSwitch";
 
 type NavKey = "overview" | "transactions" | "accounts" | "budgets" | "goals" | "reports" | "categories" | "notifications" | "settings" | "profile";
@@ -131,7 +132,10 @@ const Navbar: React.FC = () => {
                 </ul>
 
                 <div className="mt-auto space-y-4 pr-4">
-                    <ThemeSwitch />
+                    <div className="flex items-center justify-between gap-2">
+                        <ThemeSwitch />
+                        <PrivacyToggle />
+                    </div>
                     <div className="flex items-center gap-3 border-t border-cloth-ink/15 pt-4">
                         <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-3 rounded-[3px] text-cloth-ink hover:text-white">
                             <span className="shrink-0 rounded-full bg-cloth-2 text-cloth-ink">
@@ -157,9 +161,12 @@ const Navbar: React.FC = () => {
             {/* Mobil: üst başlık */}
             <header className="sticky top-0 z-30 flex items-center justify-between bg-cloth px-4 py-2.5 lg:hidden">
                 <Brand compact />
+                <span className="flex items-center gap-2">
+                <PrivacyToggle />
                 <Link href="/profile" aria-label={t("profile")} className="rounded-full bg-cloth-2 text-cloth-ink">
                     <ProfileAvatar user={user} size={32} />
                 </Link>
+                </span>
             </header>
 
             {/* Mobil: alt sekme çubuğu */}

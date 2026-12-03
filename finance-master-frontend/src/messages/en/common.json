@@ -78,11 +78,18 @@
         "photoAlt": "Profile photo",
         "label": "Profile",
         "cancel": "Cancel",
-        "save": "Save"
+        "save": "Save",
+        "zoom": "Zoom"
     },
     "notFound": {
         "title": "This page isn't in the ledger",
         "body": "The address may be mistyped, or the page may have been removed.",
         "back": "Back to overview"
-    }
+    },
+    "privacy": {
+        "label": "Hide amounts",
+        "hide": "Hide amounts (privacy mode)",
+        "show": "Show amounts"
+    },
+    "skipLink": "Skip to content"
 }

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "@/context/AuthContext";
 import I18nProvider from "@/i18n/I18nProvider";
+import SkipLink from "@/components/SkipLink";
 
 /** İstemci tarafı sağlayıcılar: sorgu önbelleği, oturum, dil ve bildirim balonları. */
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -27,7 +28,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     return (
         <QueryClientProvider client={queryClient}>
             <AuthProvider>
-                <I18nProvider>{children}</I18nProvider>
+                <I18nProvider>
+                    <SkipLink />
+                    {children}
+                </I18nProvider>
                 <Toaster
                     position="top-center"
                     toastOptions={{

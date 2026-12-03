@@ -3,6 +3,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { formatMoney, formatMonth, isoDate } from "../utils/format";
+import { isMoneyHidden, maskParts } from "../utils/privacy";
 import { EmptyState } from "./StateViews";
 
 type Fmt = { currency: string; locale: string };
@@ -11,7 +12,8 @@ const intlLocale = (locale: string) => (locale === "en" ? "en-US" : "tr-TR");
 
 /** Eksen etiketleri için kısa tutar: 62 B, 1,2 Mn */
 function compactMoney(v: number, locale: string) {
-    return new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 }).format(v);
+    const format = new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 });
+    return isMoneyHidden() ? maskParts(format.formatToParts(v)) : format.format(v);
 }
 
 /**

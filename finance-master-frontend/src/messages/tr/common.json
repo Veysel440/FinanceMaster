@@ -78,11 +78,18 @@
         "photoAlt": "Profil fotoğrafı",
         "label": "Profil",
         "cancel": "İptal",
-        "save": "Kaydet"
+        "save": "Kaydet",
+        "zoom": "Yakınlaştırma"
     },
     "notFound": {
         "title": "Bu sayfa defterde yok",
         "body": "Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir.",
         "back": "Genel bakışa dön"
-    }
+    },
+    "privacy": {
+        "label": "Tutarları gizle",
+        "hide": "Tutarları gizle (gizlilik modu)",
+        "show": "Tutarları göster"
+    },
+    "skipLink": "İçeriğe geç"
 }

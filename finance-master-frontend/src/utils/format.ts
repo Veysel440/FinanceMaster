@@ -1,10 +1,14 @@
-/** Tutarı kullanıcının para birimi ve diline göre biçimlendirir: 1.299,99 ₺ */
+import { isMoneyHidden, maskParts } from "./privacy";
+
+/**
+ * Tutarı kullanıcının para birimi ve diline göre biçimlendirir: 1.299,99 ₺.
+ * Gizlilik modunda rakamlar "•••" olur: ₺•••
+ */
 export function formatMoney(amount: number | string, currency = "TRY", locale = "tr"): string {
     const value = typeof amount === "string" ? Number(amount) : amount;
-    return new Intl.NumberFormat(locale === "en" ? "en-US" : "tr-TR", {
-        style: "currency",
-        currency,
-    }).format(Number.isFinite(value) ? value : 0);
+    const format = new Intl.NumberFormat(locale === "en" ? "en-US" : "tr-TR", { style: "currency", currency });
+    const safe = Number.isFinite(value) ? value : 0;
+    return isMoneyHidden() ? maskParts(format.formatToParts(safe)) : format.format(safe);
 }
 
 /** "2026-12" → "Aralık 2026" */
