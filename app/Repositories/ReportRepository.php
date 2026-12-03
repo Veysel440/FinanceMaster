@@ -26,12 +26,13 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getCategoryBreakdown(int $userId, string $period, ?string $startDate = null, ?string $endDate = null): array
     {
-        $query = Transaction::where('user_id', $userId)
-            ->where('type', 'expense')
+        // categories tablosunda da user_id olduğu için sütunlar tablo adıyla nitelenir.
+        $query = Transaction::where('transactions.user_id', $userId)
+            ->where('transactions.type', 'expense')
             ->join('categories', 'transactions.category_id', '=', 'categories.id')
             ->select('categories.name', DB::raw('SUM(transactions.amount) as total'));
 
-        $this->applyDateFilter($query, $period, $startDate, $endDate);
+        $this->applyDateFilter($query, $period, $startDate, $endDate, 'transactions.date');
 
         return $query->groupBy('categories.name')->get()->map(function ($item) {
             return [
@@ -77,20 +78,20 @@ class ReportRepository implements ReportRepositoryInterface
         };
     }
 
-    protected function applyDateFilter($query, string $period, ?string $startDate, ?string $endDate): void
+    protected function applyDateFilter($query, string $period, ?string $startDate, ?string $endDate, string $column = 'date'): void
     {
         if ($startDate && $endDate) {
-            $query->whereBetween('date', [$startDate, $endDate]);
+            $query->whereBetween($column, [$startDate, $endDate]);
         } elseif ($period === 'monthly') {
-            $query->whereMonth('date', now()->month)->whereYear('date', now()->year);
+            $query->whereMonth($column, now()->month)->whereYear($column, now()->year);
         } elseif ($period === 'yearly') {
-            $query->whereYear('date', now()->year);
+            $query->whereYear($column, now()->year);
         } elseif ($period === 'weekly') {
-            $query->whereBetween('date', [
+            $query->whereBetween($column, [
                 now()->startOfWeek(), now()->endOfWeek()
             ]);
         } elseif ($period === 'daily') {
-            $query->whereDate('date', now());
+            $query->whereDate($column, now());
         }
     }
 }
