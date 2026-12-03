@@ -24,6 +24,22 @@ class TransactionRepository implements TransactionRepositoryInterface
             $query->where('account_id', $filters['account_id']);
         }
 
+        if (! empty($filters['q'])) {
+            // LIKE joker karakterleri aranan metnin parçası sayılır.
+            $term = '%'.addcslashes(trim($filters['q']), '\%_').'%';
+            $query->where(fn ($q) => $q
+                ->where('description', 'like', $term)
+                ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $term)));
+        }
+
+        if (! empty($filters['from'])) {
+            $query->whereDate('date', '>=', $filters['from']);
+        }
+
+        if (! empty($filters['to'])) {
+            $query->whereDate('date', '<=', $filters['to']);
+        }
+
         return $query->latest('date')->latest('id')->paginate(10);
     }
 
