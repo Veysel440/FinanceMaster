@@ -2,19 +2,19 @@
 
 <p align="center">
   <strong>Kişisel ve kurumsal finansı tek yerden yönet.</strong><br/>
-  Laravel 12 REST API · Next.js 15 SPA · MySQL · Sanctum · PHP 8.2
+  Laravel 13 REST API · Next.js 15 SPA · MySQL · Sanctum · PHP 8.4
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/PHP-%5E8.2-777BB4?logo=php&logoColor=white" alt="PHP 8.2">
-  <img src="https://img.shields.io/badge/Laravel-%5E12.0-FF2D20?logo=laravel&logoColor=white" alt="Laravel 12">
+  <img src="https://img.shields.io/badge/PHP-%5E8.4-777BB4?logo=php&logoColor=white" alt="PHP 8.4">
+  <img src="https://img.shields.io/badge/Laravel-%5E13.0-FF2D20?logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/Sanctum-%5E4.3-FF2D20" alt="Sanctum 4.3">
   <img src="https://img.shields.io/badge/Next.js-15.4.5-000?logo=next.js&logoColor=white" alt="Next.js 15">
   <img src="https://img.shields.io/badge/React-19.1-61DAFB?logo=react&logoColor=white" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-%5E5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
   <img src="https://img.shields.io/badge/Tailwind-%5E4.1-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind 4">
   <img src="https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white" alt="MySQL 8+">
-  <img src="https://img.shields.io/badge/PHPUnit-%5E11.5-3776AB" alt="PHPUnit 11.5">
+  <img src="https://img.shields.io/badge/PHPUnit-%5E12.0-3776AB" alt="PHPUnit 12">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="License MIT">
 </p>
 
@@ -66,7 +66,7 @@ Proje iki bağımsız bileşenden oluşur:
 
 | Bileşen | Konum | Sorumluluk |
 |---------|-------|------------|
-| **Backend** | repo kökü (Laravel 12) | REST API, iş kuralları, persistence, kimlik doğrulama |
+| **Backend** | repo kökü (Laravel 13) | REST API, iş kuralları, persistence, kimlik doğrulama |
 | **Frontend SPA** | `finance-master-frontend/` (Next.js 15) | Kullanıcı arayüzü, grafikler, form akışları |
 
 API-first yaklaşımı sayesinde aynı backend; web SPA, gelecek mobil
@@ -150,14 +150,15 @@ sözleşmeler PR-09'da eklenecektir.
 
 | Katman | Teknoloji | Sürüm |
 |--------|-----------|-------|
-| Dil | PHP | `^8.2` |
-| Framework | Laravel | `^12.0` |
-| API Auth | Laravel Sanctum | `^4.3` |
-| Auth Scaffold | Laravel Breeze (Blade) | `^2.3` (dev) |
-| REPL | Laravel Tinker | `^2.10` |
+| Dil | PHP | `^8.4` |
+| Framework | Laravel | `^13.0` |
+| API Auth | Laravel Sanctum | `^4.5` |
+| API belgesi | dedoc/scramble (OpenAPI) | `^0.13` |
+| REPL | Laravel Tinker | `^3.0` |
 | Logs (dev) | Laravel Pail | `^1.2` |
-| Code Style | Laravel Pint | `^1.13` |
-| UI scaffold yardımcısı | Laravel UI | `^4.6` |
+| Hata ayıklama (yalnız yerel) | Laravel Telescope | `^5.20` |
+| Kod biçimi | Laravel Pint | `^1.13` |
+| Statik analiz | Larastan | `^3.15` (seviye 5) |
 
 ### Frontend SPA (`finance-master-frontend/`)
 
@@ -180,7 +181,7 @@ sözleşmeler PR-09'da eklenecektir.
 
 | Katman | Teknoloji | Sürüm |
 |--------|-----------|-------|
-| Test runner | PHPUnit | `^11.5.3` |
+| Test runner | PHPUnit | `^12.0` |
 | Mock | Mockery | `^1.6` |
 | Faker | fakerphp/faker | `^1.23` |
 | Hata raporu | Collision (dev) | `^8.6` |
@@ -194,18 +195,9 @@ sözleşmeler PR-09'da eklenecektir.
 | Cache / Session / Queue driver | `database` | `cache`, `sessions`, `jobs` tabloları |
 | Local container (opsiyonel) | Laravel Sail | `^1.41` |
 
-### Build & araç (Laravel root)
-
-| Araç | Sürüm |
-|------|-------|
-| Vite | `^6.2.4` |
-| `laravel-vite-plugin` | `^1.2` |
-| Tailwind (Blade tarafı) | `^3.1` |
-| Alpine.js (Blade tarafı) | `^3.4` |
-
-> Root `package.json`'daki Vite/Alpine/Tailwind 3 yığını, Breeze'in Blade
-> sayfaları (`/login`, `/register`, `/dashboard`) için kullanılır;
-> SPA tarafı bunlardan bağımsızdır.
+> Repo kökünde Blade/Vite arayüzü yoktur; tüm arayüz `finance-master-frontend/`
+> içindeki Next.js uygulamasıdır. `composer dev` API sunucusu, kuyruk, günlük
+> izleme ve Next geliştirme sunucusunu birlikte başlatır.
 
 ---
 
@@ -218,12 +210,12 @@ sözleşmeler PR-09'da eklenecektir.
   korunan endpoint'ler `Authorization: Bearer <token>` header'ı bekler.
 - **Route-level `auth:sanctum` middleware** — kimlik kontrolü
   `routes/api.php` içindeki grup seviyesinde uygulanır; controller
-  constructor'larında middleware çağrısı bulunmaz (Laravel 12 uyumu).
+  constructor'larında middleware çağrısı bulunmaz (Laravel 11+ yapısı).
 - **FormRequest validation** — `app/Http/Requests/*` altında her
   endpoint için kurallar tanımlanır; controller validation'ı görmez.
 - **Brute-force throttle** — `POST /api/v1/login` için `throttle:5,1`
   (dakikada 5 deneme), `POST /api/v1/register` için `throttle:10,1`.
-- **CSRF** — Laravel 12 default `web` grubunda otomatik etkin
+- **CSRF** — Laravel 13 `PreventRequestForgery`, default `web` grubunda otomatik etkin
   (Blade login akışı için).
 - **Hash::check + ValidationException** — yanlış kimlik bilgilerinde
   generic "These credentials do not match our records." mesajı,
@@ -258,7 +250,7 @@ sözleşmeler PR-09'da eklenecektir.
 
 ### 5.1 Gereksinimler
 
-- **PHP 8.2+** (`pdo_mysql` extension yüklü; SQLite kullanılacaksa
+- **PHP 8.4+** (`pdo_mysql` extension yüklü; SQLite kullanılacaksa
   `pdo_sqlite` da gereklidir)
 - **Composer 2.x**
 - **Node.js 18+** (frontend SPA için)
@@ -367,11 +359,10 @@ FinanceMaster/
 │   │   │   │   ├── Budget/           # BudgetController
 │   │   │   │   ├── Category/         # CategoryController
 │   │   │   │   ├── Goal/             # GoalController
-│   │   │   │   ├── Profile/          # ProfileController (Blade artığı, kullanılmıyor)
+│   │   │   │   ├── Notification/     # NotificationController
 │   │   │   │   ├── Report/           # ReportController (summary/breakdown/trend)
 │   │   │   │   ├── Transaction/      # TransactionController
 │   │   │   │   └── User/             # UserController (profile, settings, photo)
-│   │   │   ├── Auth/                 # Breeze controller'ları (Blade)
 │   │   │   └── Controller.php        # base
 │   │   ├── Middleware/
 │   │   │   └── SetLocale.php         # Auth::user()->locale ile App::setLocale
@@ -393,40 +384,30 @@ FinanceMaster/
 │   ├── migrations/                   # 9 migration
 │   └── seeders/                      # DatabaseSeeder, CategorySeeder
 ├── routes/
-│   ├── api.php                       # API endpoint'leri (29 route)
-│   ├── auth.php                      # Breeze web auth route'ları
-│   ├── console.php                   # Artisan komutları
-│   └── web.php                       # Blade dashboard + duplikasyon route'ları
+│   ├── api.php                       # /api/v1 uçları
+│   ├── console.php                   # zamanlanmış görevler
+│   └── web.php                       # kök bilgi yanıtı (JSON)
 ├── resources/
-│   ├── css/                          # Vite Tailwind 3 (Blade)
-│   ├── js/                           # Alpine.js bootstrap
-│   ├── lang/                         # en.json, tr.json
-│   └── views/                        # Blade template'ler (Breeze)
-├── tests/
-│   ├── Feature/
-│   │   ├── Auth/                     # 6 Breeze testi
-│   │   ├── ExampleTest.php
-│   │   └── ProfileTest.php
-│   ├── Unit/
-│   │   └── ExampleTest.php
-│   └── TestCase.php
+│   └── lang/                         # en.json, tr.json
+├── docs/
+│   └── openapi.json                  # üretilen API belgesi
+├── tests/                            # bkz. §8
 ├── finance-master-frontend/          # Next.js 15 + React 19 + TS 5 SPA
 │   ├── src/
-│   │   ├── api/                      # axios client
-│   │   ├── app/                      # Next App Router
+│   │   ├── api/                      # axios istemcisi, OpenAPI'den üretilen tipler
 │   │   ├── components/
 │   │   ├── context/                  # React Context provider'ları
-│   │   ├── pages/                    # opsiyonel Pages Router
-│   │   ├── types/                    # TS tipleri
+│   │   ├── hooks/
+│   │   ├── pages/                    # Pages Router
+│   │   ├── styles/
 │   │   └── utils/
 │   ├── public/
 │   ├── package.json
 │   ├── next.config.ts
-│   ├── tailwind.config.js
+│   ├── postcss.config.mjs
 │   ├── tsconfig.json
 │   └── eslint.config.mjs
 ├── composer.json
-├── package.json                      # Laravel root (Vite/Tailwind/Alpine)
 ├── phpunit.xml
 └── README.md
 ```
