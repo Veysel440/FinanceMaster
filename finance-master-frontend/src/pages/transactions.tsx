@@ -1,19 +1,22 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/router";
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { errorMessage, unwrap } from "../api/axios";
 import type { Category, Transaction } from "../api/types";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { Amount, Button, PageHeader, fieldClass, labelClass } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useApi } from "../hooks/useApi";
-import { formatDate, formatMoney, isoDate } from "../utils/format";
+import { formatDate, isoDate } from "../utils/format";
 
 type Meta = { current_page: number; last_page: number; total: number };
 
 const emptyForm = () => ({ category_id: "", type: "expense", amount: "", date: isoDate(new Date()), description: "" });
-const field = "rounded border p-2 dark:border-gray-600 dark:bg-gray-900";
 
 const Transactions = () => {
     const { user } = useAuth();
+    const router = useRouter();
     const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
 
@@ -21,12 +24,22 @@ const Transactions = () => {
     const [form, setForm] = useState(emptyForm());
     const [editId, setEditId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
+    const amountRef = useRef<HTMLInputElement | null>(null);
+    const formRef = useRef<HTMLFormElement | null>(null);
 
     const categories = useApi(async () => unwrap<Category[]>(await api.get("/categories")));
     const list = useApi(async () => {
         const res = await api.get<{ data: Transaction[]; meta: Meta }>("/transactions", { params: { page } });
         return res.data;
     }, [page]);
+
+    // "Yeni kayıt" kısayolundan gelindiyse tutar alanına odaklan.
+    useEffect(() => {
+        if (router.isReady && router.query.yeni) {
+            formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            amountRef.current?.focus({ preventScroll: true });
+        }
+    }, [router.isReady, router.query.yeni]);
 
     const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -59,6 +72,7 @@ const Transactions = () => {
         try {
             await api.delete(`/transactions/${id}`);
             toast.success("İşlem silindi.");
+            if (editId === id) reset();
             await list.reload();
         } catch (err) {
             toast.error(errorMessage(err, "İşlem silinemedi."));
@@ -74,84 +88,165 @@ const Transactions = () => {
             description: t.description ?? "",
         });
         setEditId(t.id);
+        formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        amountRef.current?.focus({ preventScroll: true });
     };
 
-    return (
-        <div className="mx-auto grid max-w-5xl gap-6 p-4 lg:grid-cols-[1fr_320px]">
-            <section>
-                <h1 className="mb-3 text-2xl font-bold">İşlemler</h1>
-                {list.loading && <LoadingState />}
-                {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
-                {list.data && !list.loading && (
-                    list.data.data.length === 0 ? (
-                        <EmptyState title="Henüz işlem yok" hint="Sağdaki formdan ilk gelir veya giderini ekle." />
-                    ) : (
-                        <>
-                            <ul className="divide-y rounded-lg bg-white shadow-sm dark:divide-gray-700 dark:bg-gray-800">
-                                {list.data.data.map((t) => (
-                                    <li key={t.id} className="flex items-center justify-between gap-3 p-3">
-                                        <div className="min-w-0">
-                                            <div className="font-medium">{t.category ?? "-"}</div>
-                                            <div className="truncate text-sm opacity-70">
-                                                {formatDate(t.date, locale)}{t.description ? ` · ${t.description}` : ""}
-                                            </div>
-                                        </div>
-                                        <div className="flex shrink-0 items-center gap-3">
-                                            <span className={`tabular-nums font-semibold ${t.type === "income" ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>
-                                                {t.type === "income" ? "+" : "−"} {formatMoney(t.amount, currency, locale)}
-                                                <span className="sr-only">{t.type === "income" ? " gelir" : " gider"}</span>
-                                            </span>
-                                            <button className="text-sm text-blue-600 dark:text-blue-400" onClick={() => startEdit(t)}>Düzenle</button>
-                                            <button className="text-sm text-red-600 dark:text-red-400" onClick={() => handleDelete(t.id)}>Sil</button>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                            {list.data.meta.last_page > 1 && (
-                                <nav aria-label="Sayfalama" className="mt-3 flex items-center justify-between text-sm">
-                                    <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border px-3 py-1 disabled:opacity-40">Önceki</button>
-                                    <span>Sayfa {list.data.meta.current_page} / {list.data.meta.last_page} · {list.data.meta.total} işlem</span>
-                                    <button disabled={page >= list.data.meta.last_page} onClick={() => setPage((p) => p + 1)} className="rounded border px-3 py-1 disabled:opacity-40">Sonraki</button>
-                                </nav>
-                            )}
-                        </>
-                    )
-                )}
-            </section>
+    const meta = list.data?.meta;
 
-            <form onSubmit={handleSubmit} className="flex h-fit flex-col gap-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-                <h2 className="font-semibold">{editId ? "İşlemi düzenle" : "Yeni işlem"}</h2>
-                <fieldset className="grid grid-cols-2 gap-2">
-                    <legend className="sr-only">İşlem türü</legend>
-                    {[{ v: "expense", l: "Gider" }, { v: "income", l: "Gelir" }].map((o) => (
-                        <label key={o.v} className={`cursor-pointer rounded border p-2 text-center text-sm ${form.type === o.v ? "border-blue-600 bg-blue-50 font-semibold dark:bg-blue-950/40" : "dark:border-gray-600"}`}>
-                            <input type="radio" name="type" value={o.v} checked={form.type === o.v} onChange={change} className="sr-only" />
-                            {o.l}
+    return (
+        <div className="settle">
+            <PageHeader
+                title="İşlemler"
+                note={meta ? `Defterde ${meta.total} kayıt var. En yenisi en üstte.` : "Gelir ve giderlerinin defteri."}
+            />
+
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <section aria-label="İşlem defteri" className="order-2 lg:order-1">
+                    {list.loading && <LoadingState rows={8} />}
+                    {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
+                    {list.data && !list.loading && (
+                        list.data.data.length === 0 ? (
+                            <EmptyState title="Defter henüz boş" hint="Kayıt fişinden ilk gelir veya giderini yaz; maaş, kira gibi düzenli kalemlerle başlamak iyi bir başlangıç." />
+                        ) : (
+                            <>
+                                <div className="overflow-hidden rounded-[4px] border border-rule bg-sheet">
+                                    <table className="w-full text-sm">
+                                        <caption className="sr-only">İşlemler, sayfa {meta?.current_page}</caption>
+                                        <thead>
+                                            <tr className="border-b border-ink text-left text-xs font-semibold text-ink-2">
+                                                <th scope="col" className="hidden w-24 py-2.5 pl-6 font-semibold sm:table-cell">Tarih</th>
+                                                <th scope="col" className="py-2.5 pr-3 pl-5 font-semibold sm:pl-0">Açıklama</th>
+                                                <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">Gelir</th>
+                                                <th scope="col" className="hidden py-2.5 pr-3 text-right font-semibold sm:table-cell">Gider</th>
+                                                <th scope="col" className="py-2.5 pr-3 text-right font-semibold sm:hidden">Tutar</th>
+                                                <th scope="col" className="w-[4.5rem] py-2.5 pr-2"><span className="sr-only">Eylemler</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="margin-rule">
+                                            {list.data.data.map((t) => (
+                                                <tr
+                                                    key={t.id}
+                                                    className={`group border-b border-rule last:border-0 transition-colors hover:bg-paper ${editId === t.id ? "bg-accent-wash" : ""}`}
+                                                >
+                                                    <td className="figures hidden py-2.5 pl-6 align-top whitespace-nowrap text-ink-2 sm:table-cell">
+                                                        {formatDate(t.date, locale).replace(/ \d{4}$/, "")}
+                                                    </td>
+                                                    <td className="max-w-0 py-2.5 pr-3 pl-5 align-top sm:pl-0">
+                                                        <span className="block truncate text-ink">{t.description || t.category || "-"}</span>
+                                                        <span className="block truncate text-xs text-ink-3">
+                                                            <span className="figures sm:hidden">{formatDate(t.date, locale).replace(/ \d{4}$/, "")}{t.description ? " · " : ""}</span>
+                                                            {t.description && t.category}
+                                                        </span>
+                                                    </td>
+                                                    <td className="hidden py-2.5 pr-3 text-right align-top sm:table-cell">
+                                                        {t.type === "income" && <Amount value={t.amount} kind="income" currency={currency} locale={locale} />}
+                                                    </td>
+                                                    <td className="hidden py-2.5 pr-3 text-right align-top sm:table-cell">
+                                                        {t.type === "expense" && <Amount value={t.amount} kind="expense" currency={currency} locale={locale} />}
+                                                    </td>
+                                                    <td className="py-2.5 pr-3 text-right align-top sm:hidden">
+                                                        <Amount value={t.amount} kind={t.type} currency={currency} locale={locale} />
+                                                    </td>
+                                                    <td className="py-1.5 pr-2 text-right align-top whitespace-nowrap">
+                                                        <button
+                                                            onClick={() => startEdit(t)}
+                                                            className="rounded-[3px] p-1.5 text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+                                                            title="Düzenle"
+                                                        >
+                                                            <Pencil size={15} aria-hidden /><span className="sr-only">Düzenle: {t.description || t.category}</span>
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDelete(t.id)}
+                                                            className="rounded-[3px] p-1.5 text-ink-3 transition-colors hover:bg-danger-wash hover:text-danger"
+                                                            title="Sil"
+                                                        >
+                                                            <Trash2 size={15} aria-hidden /><span className="sr-only">Sil: {t.description || t.category}</span>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {meta && meta.last_page > 1 && (
+                                    <nav aria-label="Sayfalama" className="mt-4 flex items-center justify-between gap-3 text-sm">
+                                        <Button variant="quiet" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                                            <ChevronLeft size={16} aria-hidden /> Önceki
+                                        </Button>
+                                        <span className="figures text-ink-2">Sayfa {meta.current_page} / {meta.last_page}</span>
+                                        <Button variant="quiet" disabled={page >= meta.last_page} onClick={() => setPage((p) => p + 1)}>
+                                            Sonraki <ChevronRight size={16} aria-hidden />
+                                        </Button>
+                                    </nav>
+                                )}
+                            </>
+                        )
+                    )}
+                </section>
+
+                {/* Kayıt fişi */}
+                <form
+                    ref={formRef}
+                    onSubmit={handleSubmit}
+                    aria-labelledby="fis-baslik"
+                    className="order-1 h-fit scroll-mt-20 rounded-[4px] border border-rule-strong bg-sheet shadow-[0_10px_30px_-18px_rgb(0_0_0/0.35)] lg:sticky lg:top-10 lg:order-2"
+                >
+                    <div className="flex items-baseline justify-between border-b border-dashed border-rule-strong px-4 py-3">
+                        <h2 id="fis-baslik" className="font-serif text-lg font-semibold">{editId ? "Kaydı düzelt" : "Kayıt fişi"}</h2>
+                        {editId && <span className="figures text-xs text-ink-3">No. {editId}</span>}
+                    </div>
+                    <div className="space-y-4 p-4">
+                        <fieldset className="grid grid-cols-2 rounded-[3px] border border-rule-strong p-0.5">
+                            <legend className="sr-only">İşlem türü</legend>
+                            {[{ v: "expense", l: "Gider" }, { v: "income", l: "Gelir" }].map((o) => (
+                                <label
+                                    key={o.v}
+                                    className={`cursor-pointer rounded-[2px] py-1.5 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                                        form.type === o.v ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:text-ink"
+                                    }`}
+                                >
+                                    <input type="radio" name="type" value={o.v} checked={form.type === o.v} onChange={change} className="sr-only" />
+                                    {o.l}
+                                </label>
+                            ))}
+                        </fieldset>
+                        <label className={labelClass}>Tutar ({currency})
+                            <input
+                                ref={amountRef}
+                                name="amount"
+                                value={form.amount}
+                                onChange={change}
+                                type="number"
+                                inputMode="decimal"
+                                min={0.01}
+                                step={0.01}
+                                required
+                                placeholder="0,00"
+                                className={`${fieldClass} figures font-serif text-2xl font-semibold`}
+                            />
                         </label>
-                    ))}
-                </fieldset>
-                <label className="text-sm">Tutar ({currency})
-                    <input name="amount" value={form.amount} onChange={change} type="number" min={0.01} step={0.01} required className={`${field} w-full text-lg`} />
-                </label>
-                <label className="text-sm">Kategori
-                    <select name="category_id" value={form.category_id} onChange={change} required className={`${field} w-full`}>
-                        <option value="">Kategori seç…</option>
-                        {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                </label>
-                <label className="text-sm">Tarih
-                    <input name="date" value={form.date} onChange={change} type="date" required className={`${field} w-full`} />
-                </label>
-                <label className="text-sm">Açıklama (isteğe bağlı)
-                    <input name="description" value={form.description} onChange={change} maxLength={255} className={`${field} w-full`} />
-                </label>
-                <div className="flex gap-2">
-                    <button type="submit" disabled={saving} className="flex-1 rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-60">
-                        {saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Ekle"}
-                    </button>
-                    {editId && <button type="button" onClick={reset} className="rounded border px-3 dark:border-gray-600">İptal</button>}
-                </div>
-            </form>
+                        <label className={labelClass}>Kategori
+                            <select name="category_id" value={form.category_id} onChange={change} required className={fieldClass}>
+                                <option value="">Kategori seç…</option>
+                                {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                            </select>
+                        </label>
+                        <label className={labelClass}>Tarih
+                            <input name="date" value={form.date} onChange={change} type="date" required className={fieldClass} />
+                        </label>
+                        <label className={labelClass}>Açıklama <span className="font-normal text-ink-3">(isteğe bağlı)</span>
+                            <input name="description" value={form.description} onChange={change} maxLength={255} placeholder="ör. Haftalık alışveriş" className={fieldClass} />
+                        </label>
+                        <div className="flex gap-2 pt-1">
+                            <Button type="submit" disabled={saving} className="flex-1">
+                                {saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Deftere yaz"}
+                            </Button>
+                            {editId && <Button type="button" variant="quiet" onClick={reset}>Vazgeç</Button>}
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>
     );
 };

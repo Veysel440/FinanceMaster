@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import { Lock, Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { errorMessage, unwrap } from "../api/axios";
 import type { Category } from "../api/types";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { Button, PageHeader, fieldClass } from "../components/ui";
 import { useApi } from "../hooks/useApi";
 
 const Categories = () => {
@@ -40,57 +42,82 @@ const Categories = () => {
         try {
             await api.delete(`/categories/${id}`);
             toast.success("Kategori silindi.");
+            if (editId === id) reset();
             await categories.reload();
         } catch (err) {
             toast.error(errorMessage(err, "Kategori silinemedi."));
         }
     };
 
-    return (
-        <div className="mx-auto max-w-2xl space-y-4 p-4">
-            <h1 className="text-2xl font-bold">Kategoriler</h1>
+    const own = (categories.data ?? []).filter((c) => !c.is_default);
+    const defaults = (categories.data ?? []).filter((c) => c.is_default);
 
-            <form onSubmit={handleSubmit} className="flex gap-2 rounded-lg bg-white p-3 shadow-sm dark:bg-gray-800">
-                <label className="sr-only" htmlFor="category-name">Kategori adı</label>
-                <input
-                    id="category-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={editId ? "Yeni ad" : "Yeni kategori adı"}
-                    maxLength={255}
-                    required
-                    className="flex-1 rounded border p-2 dark:border-gray-600 dark:bg-gray-900"
-                />
-                <button type="submit" disabled={saving} className="rounded bg-blue-600 px-4 text-white disabled:opacity-60">
-                    {editId ? "Güncelle" : "Ekle"}
-                </button>
-                {editId && <button type="button" onClick={reset} className="rounded border px-3 dark:border-gray-600">İptal</button>}
+    return (
+        <div className="settle max-w-3xl">
+            <PageHeader title="Kategoriler" note="Hazır kategoriler herkes için ortaktır. Kendi kategorilerini ekleyebilir, işlemi olmayanları silebilirsin." />
+
+            <form onSubmit={handleSubmit} className="mb-8 flex flex-wrap items-end gap-2">
+                <label className="min-w-[14rem] flex-1 text-sm font-medium text-ink-2" htmlFor="category-name">
+                    {editId ? "Kategorinin yeni adı" : "Yeni kategori"}
+                    <input
+                        id="category-name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="ör. Spor salonu"
+                        maxLength={255}
+                        required
+                        className={fieldClass}
+                    />
+                </label>
+                <Button type="submit" disabled={saving}>{saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Ekle"}</Button>
+                {editId && <Button type="button" variant="quiet" onClick={reset}>Vazgeç</Button>}
             </form>
 
-            {categories.loading && <LoadingState />}
+            {categories.loading && <LoadingState rows={6} />}
             {categories.error && <ErrorState message={categories.error} onRetry={categories.reload} />}
             {categories.data && !categories.loading && (
                 categories.data.length === 0 ? (
                     <EmptyState title="Kategori yok" hint="Yukarıdan ilk kategorini ekle." />
                 ) : (
-                    <ul className="divide-y rounded-lg bg-white shadow-sm dark:divide-gray-700 dark:bg-gray-800">
-                        {categories.data.map((c) => (
-                            <li key={c.id} className="flex items-center justify-between p-3">
-                                <span>
-                                    {c.name}
-                                    {c.is_default && (
-                                        <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs opacity-80 dark:bg-gray-700">Varsayılan</span>
-                                    )}
-                                </span>
-                                {!c.is_default && (
-                                    <div className="flex gap-3 text-sm">
-                                        <button className="text-blue-600 dark:text-blue-400" onClick={() => { setName(c.name); setEditId(c.id); }}>Düzenle</button>
-                                        <button className="text-red-600 dark:text-red-400" onClick={() => handleDelete(c.id)}>Sil</button>
-                                    </div>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="grid gap-8 sm:grid-cols-2">
+                        <section aria-labelledby="kendi">
+                            <h2 id="kendi" className="mb-1 border-b border-ink pb-1.5 font-serif text-lg font-semibold">Senin kategorilerin</h2>
+                            {own.length === 0 ? (
+                                <p className="py-3 text-sm text-ink-2">Henüz eklemedin.</p>
+                            ) : (
+                                <ul>
+                                    {own.map((c) => (
+                                        <li key={c.id} className={`flex items-center justify-between border-b border-rule py-2 ${editId === c.id ? "bg-accent-wash/60" : ""}`}>
+                                            <span className="text-ink">{c.name}</span>
+                                            <span className="flex gap-0.5">
+                                                <button
+                                                    className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink"
+                                                    onClick={() => { setName(c.name); setEditId(c.id); }}
+                                                    title="Düzenle"
+                                                >
+                                                    <Pencil size={15} aria-hidden /><span className="sr-only">Düzenle: {c.name}</span>
+                                                </button>
+                                                <button className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" onClick={() => handleDelete(c.id)} title="Sil">
+                                                    <Trash2 size={15} aria-hidden /><span className="sr-only">Sil: {c.name}</span>
+                                                </button>
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
+                        <section aria-labelledby="hazir">
+                            <h2 id="hazir" className="mb-1 border-b border-ink pb-1.5 font-serif text-lg font-semibold">Hazır kategoriler</h2>
+                            <ul>
+                                {defaults.map((c) => (
+                                    <li key={c.id} className="flex items-center justify-between border-b border-rule py-2 text-ink-2">
+                                        {c.name}
+                                        <Lock size={14} className="text-ink-3" aria-label="Değiştirilemez" />
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    </div>
                 )
             )}
         </div>
