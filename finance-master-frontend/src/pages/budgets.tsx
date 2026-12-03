@@ -77,7 +77,7 @@ const Budgets = () => {
                         <ul className="space-y-3">
                             {budgets.data.map((b) => {
                                 const limit = Number(b.amount);
-                                const spent = b.status?.spent ?? 0;
+                                const spent = Number(b.status?.spent ?? 0);
                                 const ratio = limit > 0 ? Math.min(spent / limit, 1) : 0;
                                 const exceeded = b.status?.status === "exceeded";
                                 return (
@@ -111,7 +111,7 @@ const Budgets = () => {
                                                     <span>{formatMoney(spent, currency, locale)} / {formatMoney(limit, currency, locale)}</span>
                                                     <span className={exceeded ? "font-semibold text-red-700 dark:text-red-400" : "opacity-80"}>
                                                         {exceeded
-                                                            ? `${formatMoney(Math.abs(b.status.remaining), currency, locale)} aşıldı`
+                                                            ? `${formatMoney(Math.abs(Number(b.status.remaining)), currency, locale)} aşıldı`
                                                             : `${formatMoney(b.status.remaining, currency, locale)} kaldı`}
                                                     </span>
                                                 </div>

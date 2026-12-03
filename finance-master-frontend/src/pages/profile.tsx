@@ -7,40 +7,58 @@ import { useAuth } from "../context/AuthContext";
 const field = "w-full rounded border p-2 dark:border-gray-600 dark:bg-gray-900";
 const MAX_PHOTO_BYTES = 2048 * 1024;
 
+const emptyPassword = { current_password: "", password: "", password_confirmation: "" };
+
 const Profile = () => {
     const { user, refreshUser } = useAuth();
-    const [form, setForm] = useState({ name: "", email: "", password: "", password_confirmation: "" });
+    const [form, setForm] = useState({ name: "", email: "", current_password: "" });
+    const [pw, setPw] = useState(emptyPassword);
     const [saving, setSaving] = useState(false);
+    const [savingPw, setSavingPw] = useState(false);
     const [uploading, setUploading] = useState(false);
     const fileRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
-        if (user) setForm((f) => ({ ...f, name: user.name, email: user.email }));
+        if (user) setForm({ name: user.name, email: user.email, current_password: "" });
     }, [user]);
 
+    const emailChanging = !!user && form.email.trim().toLowerCase() !== user.email.toLowerCase();
+
     const change = (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    const changePw = (e: React.ChangeEvent<HTMLInputElement>) => setPw((f) => ({ ...f, [e.target.name]: e.target.value }));
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (form.password && form.password !== form.password_confirmation) {
-            toast.error("Şifreler eşleşmiyor.");
-            return;
-        }
         setSaving(true);
         const payload: Record<string, string> = { name: form.name, email: form.email };
-        if (form.password) {
-            payload.password = form.password;
-            payload.password_confirmation = form.password_confirmation;
-        }
+        if (emailChanging) payload.current_password = form.current_password;
         try {
             await api.put("/profile", payload);
             await refreshUser();
-            setForm((f) => ({ ...f, password: "", password_confirmation: "" }));
             toast.success("Profil güncellendi.");
         } catch (err) {
             toast.error(errorMessage(err, "Profil güncellenemedi."));
         } finally {
             setSaving(false);
+            setForm((f) => ({ ...f, current_password: "" }));
+        }
+    };
+
+    const handlePassword = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (pw.password !== pw.password_confirmation) {
+            toast.error("Yeni şifreler eşleşmiyor.");
+            return;
+        }
+        setSavingPw(true);
+        try {
+            await api.put("/profile/password", pw);
+            setPw(emptyPassword);
+            toast.success("Şifren değiştirildi.");
+        } catch (err) {
+            toast.error(errorMessage(err, "Şifre değiştirilemedi."));
+        } finally {
+            setSavingPw(false);
         }
     };
 
@@ -111,23 +129,37 @@ const Profile = () => {
             </section>
 
             <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+                <h2 className="font-semibold">Hesap bilgileri</h2>
                 <label className="block text-sm">Ad Soyad
                     <input name="name" autoComplete="name" value={form.name} onChange={change} required maxLength={255} className={field} />
                 </label>
                 <label className="block text-sm">E-posta
                     <input name="email" type="email" autoComplete="email" value={form.email} onChange={change} required className={field} />
                 </label>
-                <fieldset className="space-y-3 border-t pt-3 dark:border-gray-700">
-                    <legend className="text-sm font-medium">Şifre değiştir (isteğe bağlı)</legend>
-                    <label className="block text-sm">Yeni şifre
-                        <input name="password" type="password" autoComplete="new-password" minLength={8} value={form.password} onChange={change} className={field} />
+                {emailChanging && (
+                    <label className="block text-sm">Mevcut şifre (e-posta değişikliği için)
+                        <input name="current_password" type="password" autoComplete="current-password" value={form.current_password} onChange={change} required className={field} />
                     </label>
-                    <label className="block text-sm">Yeni şifre (tekrar)
-                        <input name="password_confirmation" type="password" autoComplete="new-password" value={form.password_confirmation} onChange={change} className={field} />
-                    </label>
-                </fieldset>
+                )}
                 <button type="submit" disabled={saving} className="w-full rounded bg-blue-600 p-2 text-white disabled:opacity-60">
                     {saving ? "Kaydediliyor…" : "Kaydet"}
+                </button>
+            </form>
+
+            <form onSubmit={handlePassword} className="space-y-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+                <h2 className="font-semibold">Şifre değiştir</h2>
+                <label className="block text-sm">Mevcut şifre
+                    <input name="current_password" type="password" autoComplete="current-password" value={pw.current_password} onChange={changePw} required className={field} />
+                </label>
+                <label className="block text-sm">Yeni şifre (en az 8 karakter)
+                    <input name="password" type="password" autoComplete="new-password" minLength={8} value={pw.password} onChange={changePw} required className={field} />
+                </label>
+                <label className="block text-sm">Yeni şifre (tekrar)
+                    <input name="password_confirmation" type="password" autoComplete="new-password" value={pw.password_confirmation} onChange={changePw} required className={field} />
+                </label>
+                <p className="text-xs opacity-70">Şifren değişince diğer cihazlardaki oturumların kapanır.</p>
+                <button type="submit" disabled={savingPw} className="w-full rounded bg-blue-600 p-2 text-white disabled:opacity-60">
+                    {savingPw ? "Değiştiriliyor…" : "Şifreyi değiştir"}
                 </button>
             </form>
         </div>
