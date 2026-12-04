@@ -199,6 +199,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir */
+        post: operations["imports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dosyayı çözer; sütun eşlemesini, her satırın tarih/tutar/türünü, hatalarını,
+         *     hesapta zaten var olup olmadığını (`duplicate`) ve önerilen kategoriyi döner
+         * @description Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
+         */
+        post: operations["import.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -242,6 +280,42 @@ export interface paths {
         put?: never;
         post: operations["notification.markAsRead"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre */
+        get: operations["recurring-rules.index"];
+        put?: never;
+        /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır */
+        post: operations["recurring-rules.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recurring-rules.show"];
+        /** Takvim (sıklık, aralık, başlangıç) değiştirilemez. `paused: true/false` durdurur ya da sürdürür */
+        put: operations["recurring-rules.update"];
+        post?: never;
+        /** Kural silinir; daha önce yazılmış işlemler yerinde kalır */
+        delete: operations["recurring-rules.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -539,6 +613,48 @@ export interface components {
             read: boolean;
             created_at: string | null;
         };
+        /** PreviewImportRequest */
+        PreviewImportRequest: {
+            account_id: number;
+            /**
+             * Format: binary
+             * @description CSV (noktalı virgül, virgül ya da sekme ayraçlı), en fazla 2 MB.
+             */
+            file: string;
+            /** @description Sütun eşlemesi (0'dan başlayan sütun sırası). Verilmezse başlıktan tahmin edilir. */
+            date_column?: number | null;
+            description_column?: number | null;
+            amount_column?: number | null;
+            debit_column?: number | null;
+            credit_column?: number | null;
+            /** @description Kredi kartı ekstresi gibi harcamaların artı yazıldığı dosyalar için işaretleri çevirir. */
+            invert?: boolean;
+        };
+        /** RecurringRuleResource */
+        RecurringRuleResource: {
+            id: number;
+            account_id: number;
+            account: string;
+            category_id: number;
+            category: string;
+            /** @enum {string} */
+            type: "income" | "expense";
+            /** @description Ondalık metin ("150.50"), hesabın para biriminde. */
+            amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            description: string | null;
+            /** @enum {string} */
+            frequency: "weekly" | "monthly" | "yearly";
+            interval: number;
+            start_date: string;
+            end_date: string | null;
+            /** @description Sıradaki tekrar; kural bittiyse null. */
+            next_run_on: string | null;
+            paused: boolean;
+            /** @description Şimdiye kadar yazılan tekrar sayısı. */
+            occurrence_count: number;
+        };
         /** ReportSummaryResource */
         ReportSummaryResource: {
             income: string;
@@ -577,6 +693,43 @@ export interface components {
             current_amount?: number | null;
             /** Format: date-time */
             end_date: string;
+        };
+        /** StoreImportRequest */
+        StoreImportRequest: {
+            account_id: number;
+            /** @description Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
+            rows: {
+                /** Format: date */
+                date: string;
+                /** @enum {string} */
+                type: "income" | "expense";
+                amount: number;
+                description?: string | null;
+                category_id: number;
+            }[];
+        };
+        /** StoreRecurringRuleRequest */
+        StoreRecurringRuleRequest: {
+            account_id: number;
+            category_id: number;
+            /** @enum {string} */
+            type: "income" | "expense";
+            amount: number;
+            description?: string | null;
+            /**
+             * @description Haftalık, aylık ya da yıllık.
+             * @enum {string}
+             */
+            frequency: "weekly" | "monthly" | "yearly";
+            /** @description Her kaç birimde bir (2 + monthly = iki ayda bir). */
+            interval?: number;
+            /**
+             * Format: date
+             * @description İlk tekrar. En fazla bir yıl geriye gidebilir; geçmişteki tekrarlar hemen yazılır.
+             */
+            start_date: string;
+            /** Format: date */
+            end_date?: string | null;
         };
         /** StoreTransactionRequest */
         StoreTransactionRequest: {
@@ -682,6 +835,25 @@ export interface components {
             /** Format: email */
             email: string;
             current_password?: string;
+        };
+        /**
+         * UpdateRecurringRuleRequest
+         * @description Takvim alanları (sıklık, aralık, başlangıç) güncellenemez; yalnızca
+         *     tutar, hesap, kategori, açıklama, bitiş tarihi ve durdurma.
+         */
+        UpdateRecurringRuleRequest: {
+            account_id?: number;
+            category_id?: number;
+            /** @enum {string} */
+            type?: "income" | "expense";
+            amount?: number;
+            description?: string | null;
+            /**
+             * Format: date
+             * @description Kuralın başlangıcından önce olamaz.
+             */
+            end_date?: string | null;
+            paused?: boolean;
         };
         /** UpdateSettingsRequest */
         UpdateSettingsRequest: {
@@ -1786,6 +1958,106 @@ export interface operations {
             };
         };
     };
+    "imports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreImportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            imported: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "import.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PreviewImportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            headers: [
+                            ];
+                            mapping: {
+                                date_column: number | null;
+                                description_column: number | null;
+                                amount_column: number | null;
+                                debit_column: {
+                                    date_column: number | null;
+                                    description_column: number | null;
+                                    amount_column: number | null;
+                                    debit_column: number | null;
+                                    credit_column: null;
+                                    invert: boolean;
+                                };
+                                credit_column: null;
+                                invert: boolean;
+                            };
+                            date_format: string | null;
+                            truncated: boolean;
+                            currency: string;
+                            rows: [
+                            ];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "notification.index": {
         parameters: {
             query?: never;
@@ -1879,6 +2151,212 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurring-rules.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecurringRuleResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurring-rules.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreRecurringRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Düzenli işlem eklendi.";
+                        data: components["schemas"]["RecurringRuleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurring-rules.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecurringRuleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurring-rules.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateRecurringRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Düzenli işlem güncellendi.";
+                        data: components["schemas"]["RecurringRuleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurring-rules.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Düzenli işlem silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {

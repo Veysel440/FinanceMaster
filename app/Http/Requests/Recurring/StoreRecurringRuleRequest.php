@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Requests\Recurring;
+
+use App\Http\Requests\Concerns\MoneyRules;
+use App\Models\RecurringRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
+
+class StoreRecurringRuleRequest extends FormRequest
+{
+    use MoneyRules;
+
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'account_id' => ['required', 'integer', $this->ownActiveAccount()],
+            'category_id' => ['required', 'integer', $this->usableCategory()],
+            'type' => ['required', 'in:income,expense'],
+            'amount' => $this->positiveAmount(),
+            'description' => ['nullable', 'string', 'max:255'],
+            /** Haftalık, aylık ya da yıllık. */
+            'frequency' => ['required', Rule::in(RecurringRule::FREQUENCIES)],
+            /** Her kaç birimde bir (2 + monthly = iki ayda bir). */
+            'interval' => ['sometimes', 'integer', 'min:1', 'max:52'],
+            /** İlk tekrar. En fazla bir yıl geriye gidebilir; geçmişteki tekrarlar hemen yazılır. */
+            'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(5)->toDateString()],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+        ];
+    }
+
+    protected function usableCategory(): Exists
+    {
+        return Rule::exists('categories', 'id')->where(function ($query) {
+            $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
+        });
+    }
+}

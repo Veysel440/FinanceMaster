@@ -55,6 +55,7 @@ class Account extends Model
     public function hasMovements(): bool
     {
         return $this->transactions()->exists()
+            || RecurringRule::where('account_id', $this->id)->exists()
             || Transfer::where('from_account_id', $this->id)->orWhere('to_account_id', $this->id)->exists();
     }
 

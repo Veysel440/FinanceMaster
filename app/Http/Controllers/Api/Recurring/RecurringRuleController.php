@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Http\Controllers\Api\Recurring;
+
+use App\Actions\Recurring\SaveRecurringRule;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Recurring\StoreRecurringRuleRequest;
+use App\Http\Requests\Recurring\UpdateRecurringRuleRequest;
+use App\Http\Resources\Recurring\RecurringRuleResource;
+use App\Models\RecurringRule;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Tekrarlayan gelir/gider kuralları. Tekrarlar her gün zamanlayıcıyla
+ * (`finance:generate-recurring`) işlem olarak yazılır.
+ */
+class RecurringRuleController extends Controller
+{
+    /** Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre. */
+    public function index(Request $request): JsonResponse
+    {
+        $rules = RecurringRule::with('account', 'category')
+            ->where('user_id', $request->user()->id)
+            ->orderByRaw('paused_at IS NOT NULL')
+            ->orderByRaw('next_run_on IS NULL')
+            ->orderBy('next_run_on')
+            ->get();
+
+        return response()->json(['data' => RecurringRuleResource::collection($rules)]);
+    }
+
+    /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır. */
+    public function store(StoreRecurringRuleRequest $request, SaveRecurringRule $save): JsonResponse
+    {
+        $rule = $save->create($request->user()->id, $request->validated());
+
+        return response()->json([
+            'message' => 'Düzenli işlem eklendi.',
+            'data' => new RecurringRuleResource($rule->load('account', 'category')),
+        ], 201);
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $rule = $this->find($id);
+        if (! $rule) {
+            return $this->notFound('Düzenli işlem bulunamadı.');
+        }
+
+        return response()->json(['data' => new RecurringRuleResource($rule->load('account', 'category'))]);
+    }
+
+    /** Takvim (sıklık, aralık, başlangıç) değiştirilemez. `paused: true/false` durdurur ya da sürdürür. */
+    public function update(UpdateRecurringRuleRequest $request, int $id, SaveRecurringRule $save): JsonResponse
+    {
+        $rule = $this->find($id);
+        if (! $rule) {
+            return $this->notFound('Düzenli işlem bulunamadı.');
+        }
+        Gate::authorize('update', $rule);
+
+        $rule = $save->update($rule, $request->validated());
+
+        return response()->json([
+            'message' => 'Düzenli işlem güncellendi.',
+            'data' => new RecurringRuleResource($rule->load('account', 'category')),
+        ]);
+    }
+
+    /** Kural silinir; daha önce yazılmış işlemler yerinde kalır. */
+    public function destroy(int $id, SaveRecurringRule $save): JsonResponse
+    {
+        $rule = $this->find($id);
+        if (! $rule) {
+            return $this->notFound('Düzenli işlem bulunamadı.');
+        }
+        Gate::authorize('delete', $rule);
+
+        $save->delete($rule);
+
+        return response()->json(['message' => 'Düzenli işlem silindi.']);
+    }
+
+    /** Başkasına ait kural da "bulunamadı" döner; varlığı sızdırılmaz. */
+    private function find(int $id): ?RecurringRule
+    {
+        return RecurringRule::whereKey($id)->where('user_id', auth()->id())->first();
+    }
+}

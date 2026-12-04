@@ -22,7 +22,7 @@ class CreateTransaction
         private FinancialLogger $log,
     ) {}
 
-    /** @param  array{account_id?: int|null, category_id: int, type: string, amount: string|int|float, date: string, description?: string|null}  $data */
+    /** @param  array{account_id?: int|null, category_id: int, type: string, amount: string|int|float, date: string, description?: string|null, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}  $data */
     public function handle(int $userId, array $data): Transaction
     {
         $transaction = DB::transaction(function () use ($userId, $data) {

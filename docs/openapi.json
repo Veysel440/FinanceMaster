@@ -1641,6 +1641,245 @@
                 }
             }
         },
+        "/imports": {
+            "post": {
+                "operationId": "imports.store",
+                "summary": "Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir",
+                "tags": [
+                    "Import"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreImportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "imported": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "imported"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/imports/preview": {
+            "post": {
+                "operationId": "import.preview",
+                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.",
+                "summary": "Dosyayı çözer; sütun eşlemesini, her satırın tarih/tutar/türünü, hatalarını,\nhesapta zaten var olup olmadığını (`duplicate`) ve önerilen kategoriyi döner",
+                "tags": [
+                    "Import"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PreviewImportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "headers": {
+                                                    "type": "array",
+                                                    "items": []
+                                                },
+                                                "mapping": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "date_column": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "description_column": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "amount_column": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "debit_column": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "date_column": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "description_column": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "amount_column": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "debit_column": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "credit_column": {
+                                                                    "type": "null"
+                                                                },
+                                                                "invert": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "date_column",
+                                                                "description_column",
+                                                                "amount_column",
+                                                                "debit_column",
+                                                                "credit_column",
+                                                                "invert"
+                                                            ]
+                                                        },
+                                                        "credit_column": {
+                                                            "type": "null"
+                                                        },
+                                                        "invert": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "date_column",
+                                                        "description_column",
+                                                        "amount_column",
+                                                        "debit_column",
+                                                        "credit_column",
+                                                        "invert"
+                                                    ]
+                                                },
+                                                "date_format": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "truncated": {
+                                                    "type": "boolean"
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": []
+                                                }
+                                            },
+                                            "required": [
+                                                "headers",
+                                                "mapping",
+                                                "date_format",
+                                                "truncated",
+                                                "currency",
+                                                "rows"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/notifications": {
             "get": {
                 "operationId": "notification.index",
@@ -1801,6 +2040,317 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/recurring-rules": {
+            "post": {
+                "operationId": "recurring-rules.store",
+                "summary": "Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreRecurringRuleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Düzenli işlem eklendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/RecurringRuleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "recurring-rules.index",
+                "summary": "Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/RecurringRuleResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/recurring-rules/{id}": {
+            "get": {
+                "operationId": "recurring-rules.show",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/RecurringRuleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "recurring-rules.update",
+                "summary": "Takvim (sıklık, aralık, başlangıç) değiştirilemez. `paused: true/false` durdurur ya da sürdürür",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateRecurringRuleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Düzenli işlem güncellendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/RecurringRuleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "recurring-rules.destroy",
+                "summary": "Kural silinir; daha önce yazılmış işlemler yerinde kalır",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Düzenli işlem silindi."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -3584,6 +4134,168 @@
                 ],
                 "title": "NotificationResource"
             },
+            "PreviewImportRequest": {
+                "type": "object",
+                "properties": {
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "CSV (noktalı virgül, virgül ya da sekme ayraçlı), en fazla 2 MB."
+                    },
+                    "date_column": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Sütun eşlemesi (0'dan başlayan sütun sırası). Verilmezse başlıktan tahmin edilir.",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "description_column": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "amount_column": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "debit_column": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "credit_column": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "invert": {
+                        "type": "boolean",
+                        "description": "Kredi kartı ekstresi gibi harcamaların artı yazıldığı dosyalar için işaretleri çevirir."
+                    }
+                },
+                "required": [
+                    "account_id",
+                    "file"
+                ],
+                "title": "PreviewImportRequest"
+            },
+            "RecurringRuleResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "account": {
+                        "type": "string"
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "amount": {
+                        "type": "string",
+                        "description": "Ondalık metin (\"150.50\"), hesabın para biriminde."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "frequency": {
+                        "type": "string",
+                        "enum": [
+                            "weekly",
+                            "monthly",
+                            "yearly"
+                        ]
+                    },
+                    "interval": {
+                        "type": "integer"
+                    },
+                    "start_date": {
+                        "type": "string"
+                    },
+                    "end_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "next_run_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Sıradaki tekrar; kural bittiyse null."
+                    },
+                    "paused": {
+                        "type": "boolean"
+                    },
+                    "occurrence_count": {
+                        "type": "integer",
+                        "description": "Şimdiye kadar yazılan tekrar sayısı."
+                    }
+                },
+                "required": [
+                    "id",
+                    "account_id",
+                    "account",
+                    "category_id",
+                    "category",
+                    "type",
+                    "amount",
+                    "currency",
+                    "description",
+                    "frequency",
+                    "interval",
+                    "start_date",
+                    "end_date",
+                    "next_run_on",
+                    "paused",
+                    "occurrence_count"
+                ],
+                "title": "RecurringRuleResource"
+            },
             "ReportSummaryResource": {
                 "type": "object",
                 "properties": {
@@ -3724,6 +4436,128 @@
                     "end_date"
                 ],
                 "title": "StoreGoalRequest"
+            },
+            "StoreImportRequest": {
+                "type": "object",
+                "properties": {
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "rows": {
+                        "type": "array",
+                        "description": "Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "date": {
+                                    "type": "string",
+                                    "format": "date"
+                                },
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "income",
+                                        "expense"
+                                    ]
+                                },
+                                "amount": {
+                                    "type": "number",
+                                    "minimum": 0.01,
+                                    "maximum": 999999999.99
+                                },
+                                "description": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 255
+                                },
+                                "category_id": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "date",
+                                "type",
+                                "amount",
+                                "category_id"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 2000
+                    }
+                },
+                "required": [
+                    "account_id",
+                    "rows"
+                ],
+                "title": "StoreImportRequest"
+            },
+            "StoreRecurringRuleRequest": {
+                "type": "object",
+                "properties": {
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "amount": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "frequency": {
+                        "type": "string",
+                        "description": "Haftalık, aylık ya da yıllık.",
+                        "enum": [
+                            "weekly",
+                            "monthly",
+                            "yearly"
+                        ]
+                    },
+                    "interval": {
+                        "type": "integer",
+                        "description": "Her kaç birimde bir (2 + monthly = iki ayda bir).",
+                        "minimum": 1,
+                        "maximum": 52
+                    },
+                    "start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "İlk tekrar. En fazla bir yıl geriye gidebilir; geçmişteki tekrarlar hemen yazılır."
+                    },
+                    "end_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "account_id",
+                    "category_id",
+                    "type",
+                    "amount",
+                    "frequency",
+                    "start_date"
+                ],
+                "title": "StoreRecurringRuleRequest"
             },
             "StoreTransactionRequest": {
                 "type": "object",
@@ -4073,6 +4907,49 @@
                     "email"
                 ],
                 "title": "UpdateProfileRequest"
+            },
+            "UpdateRecurringRuleRequest": {
+                "type": "object",
+                "description": "Takvim alanları (sıklık, aralık, başlangıç) güncellenemez; yalnızca\ntutar, hesap, kategori, açıklama, bitiş tarihi ve durdurma.",
+                "properties": {
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "amount": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "end_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Kuralın başlangıcından önce olamaz."
+                    },
+                    "paused": {
+                        "type": "boolean"
+                    }
+                },
+                "title": "UpdateRecurringRuleRequest"
             },
             "UpdateSettingsRequest": {
                 "type": "object",
