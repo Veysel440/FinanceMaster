@@ -77,4 +77,31 @@ class ReportApiTest extends TestCase
         $response->assertStatus(200);
         $this->assertEquals(500, $response->json('data.expense'));
     }
+
+    public function test_category_breakdown_groups_only_own_expenses(): void
+    {
+        $user      = User::factory()->create();
+        $other     = User::factory()->create();
+        $groceries = Category::factory()->create(['user_id' => $user->id, 'name' => 'Market']);
+        $rent      = Category::factory()->create(['user_id' => $user->id, 'name' => 'Kira']);
+
+        $today = now()->format('Y-m-d');
+        foreach ([[$groceries, 'expense', 200], [$groceries, 'expense', 50], [$rent, 'expense', 1000], [$rent, 'income', 999]] as [$cat, $type, $amount]) {
+            Transaction::factory()->create([
+                'user_id' => $user->id, 'category_id' => $cat->id, 'type' => $type, 'amount' => $amount, 'date' => $today,
+            ]);
+        }
+        Transaction::factory()->create([
+            'user_id' => $other->id, 'category_id' => $groceries->id, 'type' => 'expense', 'amount' => 777, 'date' => $today,
+        ]);
+
+        $response = $this->withToken($user->createToken('t')->plainTextToken)
+                         ->getJson('/api/reports/category-breakdown?period=monthly');
+
+        $response->assertStatus(200);
+        $totals = array_combine($response->json('data.labels'), $response->json('data.data'));
+        $this->assertCount(2, $totals);
+        $this->assertEquals(250, $totals['Market']);
+        $this->assertEquals(1000, $totals['Kira']);
+    }
 }

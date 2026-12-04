@@ -1,80 +1,65 @@
-import React, { useEffect, useState } from "react";
-import api from "../api/axios";
-import ProtectedRoute from "../components/ProtectedRoute";
-import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
-import toast from "react-hot-toast";
+import React, { useState } from "react";
+import DashboardCards from "../components/DashboardCards";
+import { CategoryPie, TrendChart } from "../components/Charts";
+import { ErrorState, LoadingState } from "../components/StateViews";
+import { useAuth } from "../context/AuthContext";
+import { useApi } from "../hooks/useApi";
+import { breakdownRows, Period, reportApi, trendRows } from "../api/reports";
 
-type Trend = { month: string; income: number; expense: number };
-
-const COLORS = ["#0088FE","#FFBB28","#00C49F","#FF8042","#A020F0","#FF6384"];
+const PERIODS: { value: Period; label: string }[] = [
+    { value: "daily", label: "Bugün" },
+    { value: "weekly", label: "Bu hafta" },
+    { value: "monthly", label: "Bu ay" },
+    { value: "yearly", label: "Bu yıl" },
+];
 
 export default function Reports() {
-    const [summary, setSummary] = useState({ income: 0, expense: 0, balance: 0 });
-    const [trend, setTrend] = useState<Trend[]>([]);
-    const [breakdown, setBreakdown] = useState<{ category: string; total: number }[]>([]);
-    const [loading, setLoading] = useState(true);
+    const { user } = useAuth();
+    const currency = user?.currency ?? "TRY";
+    const locale = user?.locale ?? "tr";
+    const [period, setPeriod] = useState<Period>("monthly");
 
-    useEffect(() => {
-        (async () => {
-            try {
-                const s = await api.get("/reports?period=monthly");
-                const t = await api.get("/reports?period=monthly&trend=1");
-                setSummary(s.data.summary ?? s.data.data?.summary ?? { income:0, expense:0, balance:0 });
-                const labels = t.data.trendData?.labels ?? [];
-                setTrend(labels.map((m: string, i: number) => ({
-                    month: m,
-                    income: t.data.trendData.income[i],
-                    expense: t.data.trendData.expense[i],
-                })));
-                setBreakdown(s.data.categoryBreakdown ?? s.data.data?.categoryBreakdown ?? []);
-            } catch {
-                toast.error("Raporlar alınamadı");
-            } finally {
-                setLoading(false);
-            }
-        })();
-    }, []);
-
-    if (loading) return <div>Yükleniyor…</div>;
+    const { data, loading, error, reload } = useApi(async () => {
+        const [summary, trend, breakdown] = await Promise.all([
+            reportApi.summary(period),
+            reportApi.trend(12),
+            reportApi.categoryBreakdown(period),
+        ]);
+        return { summary, trend: trendRows(trend), breakdown: breakdownRows(breakdown) };
+    }, [period]);
 
     return (
-        <ProtectedRoute>
-            <main className="max-w-5xl mx-auto p-4 space-y-6">
-                <h2 className="text-2xl font-bold">Raporlar</h2>
+        <div className="mx-auto max-w-5xl space-y-6 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="text-2xl font-bold">Raporlar</h1>
+                <label className="flex items-center gap-2 text-sm">
+                    Dönem
+                    <select
+                        value={period}
+                        onChange={(e) => setPeriod(e.target.value as Period)}
+                        className="rounded border bg-white p-1 dark:bg-gray-800"
+                    >
+                        {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                    </select>
+                </label>
+            </div>
 
-                <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div className="p-4 rounded bg-green-100 dark:bg-green-900/30">Gelir: <b>{summary.income}₺</b></div>
-                    <div className="p-4 rounded bg-red-100 dark:bg-red-900/30">Gider: <b>{summary.expense}₺</b></div>
-                    <div className="p-4 rounded bg-blue-100 dark:bg-blue-900/30">Bakiye: <b>{summary.balance}₺</b></div>
-                </section>
+            {loading && <LoadingState />}
+            {error && <ErrorState message={error} onRetry={reload} />}
 
-                <section>
-                    <h3 className="font-semibold mb-2">Aylık Trend</h3>
-                    <ResponsiveContainer width="100%" height={320}>
-                        <LineChart data={trend}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="month" />
-                            <YAxis />
-                            <Tooltip />
-                            <Line type="monotone" dataKey="income" stroke="#22c55e" name="Gelir" />
-                            <Line type="monotone" dataKey="expense" stroke="#ef4444" name="Gider" />
-                        </LineChart>
-                    </ResponsiveContainer>
-                </section>
-
-                <section>
-                    <h3 className="font-semibold mb-2">Kategori Dağılımı (Gider)</h3>
-                    <ResponsiveContainer width="100%" height={320}>
-                        <PieChart>
-                            <Pie data={breakdown} dataKey="total" nameKey="category" cx="50%" cy="50%" outerRadius={110}>
-                                {breakdown.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                            </Pie>
-                            <Tooltip />
-                            <Legend />
-                        </PieChart>
-                    </ResponsiveContainer>
-                </section>
-            </main>
-        </ProtectedRoute>
+            {data && !loading && (
+                <>
+                    <DashboardCards summary={data.summary} currency={currency} locale={locale} />
+                    <section className="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+                        <h2 className="mb-2 font-semibold">Aylık trend (son 12 ay)</h2>
+                        <TrendChart rows={data.trend} currency={currency} locale={locale} />
+                    </section>
+                    <section className="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+                        <h2 className="mb-2 font-semibold">Kategoriye göre giderler</h2>
+                        <CategoryPie rows={data.breakdown} currency={currency} locale={locale} />
+                    </section>
+                </>
+            )}
+        </div>
     );
 }

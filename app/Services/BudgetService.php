@@ -47,7 +47,12 @@ class BudgetService
         return $budget ? $this->budgetRepository->delete($id) : false;
     }
 
-    public function checkBudgetStatus(int $budgetId): array
+    /**
+     * Bütçenin harcama durumunu hesaplar. Varsayılan olarak yan etkisizdir
+     * (GET istekleri bildirim göndermez); bildirim yalnızca $notify true
+     * verildiğinde, yani bir gider işlemi kaydedildiğinde gönderilir.
+     */
+    public function checkBudgetStatus(int $budgetId, bool $notify = false): array
     {
         $budget = $this->getBudget($budgetId);
         if (!$budget) {
@@ -57,7 +62,7 @@ class BudgetService
         $spent = $this->budgetRepository->getSpentAmount($budget->category_id, $budget->month);
         $remaining = $budget->amount - $spent;
 
-        if ($remaining < 0) {
+        if ($remaining < 0 && $notify) {
             Auth::user()->notify(new BudgetLimitExceededNotification($budget, $spent, $remaining));
 
             $this->financialLogger->budgetExceeded(
@@ -90,8 +95,15 @@ class BudgetService
 
         $budgets = $this->budgetRepository->getByUserId($userId);
 
+        // Yalnızca işlemin kategorisi ve ayına ait bütçe etkilenir.
+        $transactionMonth = $transaction->date->format('Y-m');
+
         foreach ($budgets as $budget) {
-            $this->checkBudgetStatus($budget->id);
+            if ($budget->category_id !== $transaction->category_id
+                || $budget->month->format('Y-m') !== $transactionMonth) {
+                continue;
+            }
+            $this->checkBudgetStatus($budget->id, notify: true);
         }
     }
 }

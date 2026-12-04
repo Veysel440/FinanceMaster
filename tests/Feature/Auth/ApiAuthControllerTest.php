@@ -90,4 +90,35 @@ class ApiAuthControllerTest extends TestCase
         // once the row is deleted. Cross-request revocation is asserted by
         // the DB state above, which is the source of truth.
     }
+
+    public function test_spa_login_from_frontend_origin_uses_session_without_token(): void
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('Password123!'),
+        ]);
+
+        $this->withHeader('Origin', 'http://localhost:3000')
+             ->postJson('/api/login', [
+                 'email'    => $user->email,
+                 'password' => 'Password123!',
+             ])
+             ->assertOk()
+             ->assertJsonPath('data.email', $user->email)
+             ->assertJsonMissingPath('token');
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_spa_logout_ends_session(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user, 'web')
+             ->withHeader('Origin', 'http://localhost:3000')
+             ->postJson('/api/logout')
+             ->assertOk();
+
+        $this->assertGuest('web');
+    }
 }

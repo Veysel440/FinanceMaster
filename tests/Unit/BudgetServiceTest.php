@@ -58,12 +58,42 @@ class BudgetServiceTest extends TestCase
         $newTx = Transaction::factory()->expense()->make([
             'user_id'     => $user->id,
             'category_id' => $category->id,
+            'date'        => now()->format('Y-m-d'),
         ]);
 
         $this->actingAs($user);
         app(BudgetService::class)->checkBudgetsForTransaction($user->id, $newTx);
 
         Notification::assertSentTo($user, BudgetLimitExceededNotification::class);
+    }
+
+    public function test_viewing_budget_status_does_not_send_notification(): void
+    {
+        Notification::fake();
+
+        $user     = User::factory()->create();
+        $category = Category::factory()->create(['user_id' => $user->id]);
+
+        $budget = Budget::factory()->create([
+            'user_id'     => $user->id,
+            'category_id' => $category->id,
+            'amount'      => 100,
+            'month'       => now()->startOfMonth()->format('Y-m-d'),
+        ]);
+
+        Transaction::factory()->create([
+            'user_id'     => $user->id,
+            'category_id' => $category->id,
+            'type'        => 'expense',
+            'amount'      => 500,
+            'date'        => now()->format('Y-m-d'),
+        ]);
+
+        $this->actingAs($user);
+        $status = app(BudgetService::class)->checkBudgetStatus($budget->id);
+
+        $this->assertSame('exceeded', $status['status']);
+        Notification::assertNothingSent();
     }
 
     public function test_within_budget_does_not_send_notification(): void

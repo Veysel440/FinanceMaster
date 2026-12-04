@@ -1,8 +1,10 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
-const { i18n } = require("./next-i18next.config");
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Depo kökünde ayrı bir package-lock.json olduğu için Next.js'e bu
+  // klasörün kök olduğunu açıkça söylüyoruz.
+  outputFileTracingRoot: path.join(__dirname),
 };
-module.exports = { i18n };
+
 export default nextConfig;
