@@ -24,8 +24,7 @@ class BudgetController extends Controller
         );
 
         return response()->json([
-            'success' => true,
-            'data'    => BudgetResource::collection($budgets),
+            'data' => BudgetResource::collection($budgets),
         ]);
     }
 
@@ -36,29 +35,28 @@ class BudgetController extends Controller
         $budget->status = $this->budgetService->statusFor($budget);
 
         return response()->json([
-            'success' => true,
             'message' => 'Bütçe başarıyla eklendi.',
-            'data'    => new BudgetResource($budget),
+            'data' => new BudgetResource($budget),
         ], 201);
     }
 
     public function show(int $id): JsonResponse
     {
         $budget = $this->budgetService->getBudget($id);
-        if (!$budget) {
+        if (! $budget) {
             return $this->notFound('Bütçe bulunamadı.');
         }
         Gate::authorize('view', $budget);
 
         $budget->status = $this->budgetService->statusFor($budget);
 
-        return response()->json(['success' => true, 'data' => new BudgetResource($budget)]);
+        return response()->json(['data' => new BudgetResource($budget)]);
     }
 
     public function update(UpdateBudgetRequest $request, int $id): JsonResponse
     {
         $budget = $this->budgetService->getBudget($id);
-        if (!$budget) {
+        if (! $budget) {
             return $this->notFound('Bütçe bulunamadı.');
         }
         Gate::authorize('update', $budget);
@@ -68,22 +66,21 @@ class BudgetController extends Controller
         $budget->status = $this->budgetService->statusFor($budget);
 
         return response()->json([
-            'success' => true,
             'message' => 'Bütçe güncellendi.',
-            'data'    => new BudgetResource($budget),
+            'data' => new BudgetResource($budget),
         ]);
     }
 
     public function destroy(int $id): JsonResponse
     {
         $budget = $this->budgetService->getBudget($id);
-        if (!$budget) {
+        if (! $budget) {
             return $this->notFound('Bütçe bulunamadı.');
         }
         Gate::authorize('delete', $budget);
 
         $this->budgetService->deleteBudget($budget);
 
-        return response()->json(['success' => true, 'message' => 'Bütçe silindi.']);
+        return response()->json(['message' => 'Bütçe silindi.']);
     }
 }

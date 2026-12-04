@@ -11,6 +11,7 @@ interface UserServiceInterface
     public function updateProfile(int $id, array $data): bool;
 
     public function updatePassword(int $id, string $password): bool;
+
     public function updateSettings(int $id, array $data): bool;
 
     public function updateProfilePhoto(int $id, $file): bool;

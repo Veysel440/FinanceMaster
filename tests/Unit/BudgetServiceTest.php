@@ -20,7 +20,7 @@ class BudgetServiceTest extends TestCase
     {
         Notification::fake();
 
-        $user        = User::factory()->create();
+        $user = User::factory()->create();
         $transaction = Transaction::factory()->income()->make([
             'user_id' => $user->id,
         ]);
@@ -35,30 +35,30 @@ class BudgetServiceTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         // 1000 TL bütçe
         Budget::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'amount'      => 1000,
-            'month'       => now()->startOfMonth()->format('Y-m-d'),
+            'amount' => 1000,
+            'month' => now()->startOfMonth()->format('Y-m-d'),
         ]);
 
         // Toplam 1200 TL harcama -> 200 TL aşım
         Transaction::factory()->count(12)->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'type'        => 'expense',
-            'amount'      => 100,
-            'date'        => now()->format('Y-m-d'),
+            'type' => 'expense',
+            'amount' => 100,
+            'date' => now()->format('Y-m-d'),
         ]);
 
         $newTx = Transaction::factory()->expense()->make([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'date'        => now()->format('Y-m-d'),
+            'date' => now()->format('Y-m-d'),
         ]);
 
         $this->actingAs($user);
@@ -71,22 +71,22 @@ class BudgetServiceTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         $budget = Budget::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'amount'      => 100,
-            'month'       => now()->startOfMonth()->format('Y-m-d'),
+            'amount' => 100,
+            'month' => now()->startOfMonth()->format('Y-m-d'),
         ]);
 
         Transaction::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'type'        => 'expense',
-            'amount'      => 500,
-            'date'        => now()->format('Y-m-d'),
+            'type' => 'expense',
+            'amount' => 500,
+            'date' => now()->format('Y-m-d'),
         ]);
 
         $this->actingAs($user);
@@ -100,26 +100,26 @@ class BudgetServiceTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         Budget::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'amount'      => 5000,
-            'month'       => now()->startOfMonth()->format('Y-m-d'),
+            'amount' => 5000,
+            'month' => now()->startOfMonth()->format('Y-m-d'),
         ]);
 
         Transaction::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'type'        => 'expense',
-            'amount'      => 100,
-            'date'        => now()->format('Y-m-d'),
+            'type' => 'expense',
+            'amount' => 100,
+            'date' => now()->format('Y-m-d'),
         ]);
 
         $newTx = Transaction::factory()->expense()->make([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
         ]);
 

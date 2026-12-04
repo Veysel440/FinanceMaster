@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * İki istemci türünü destekler:
@@ -31,8 +30,8 @@ class ApiAuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
-            'email'       => ['required', 'email'],
-            'password'    => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -54,14 +53,14 @@ class ApiAuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
         $user = User::create([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
+            'name' => $validated['name'],
+            'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -72,11 +71,10 @@ class ApiAuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $user  = $request->user();
-        $token = $user->currentAccessToken();
-
-        if ($token instanceof PersonalAccessToken) {
-            $token->delete();
+        $user = $request->user();
+        // Bearer isteğinde gerçek token silinir; SPA oturumunda token yoktur.
+        if ($request->bearerToken() !== null) {
+            $user->currentAccessToken()->delete();
         }
 
         if ($request->hasSession()) {
@@ -87,7 +85,7 @@ class ApiAuthController extends Controller
 
         $this->authLogger->logout($user->id);
 
-        return response()->json(['message' => 'Logged out']);
+        return response()->json(['message' => 'Çıkış yapıldı.']);
     }
 
     private function authenticatedResponse(Request $request, User $user, string $tokenName, int $status = 200): JsonResponse
@@ -97,18 +95,15 @@ class ApiAuthController extends Controller
             $request->session()->regenerate();
 
             return response()->json([
-                'success' => true,
-                'data'    => new UserResource($user),
+                'data' => new UserResource($user),
             ], $status);
         }
 
         return response()->json([
-            'token'      => $user->createToken($tokenName)->plainTextToken,
-            'token_type' => 'Bearer',
-            'user'       => [
-                'id'    => $user->id,
-                'name'  => $user->name,
-                'email' => $user->email,
+            'data' => [
+                'token' => $user->createToken($tokenName)->plainTextToken,
+                'token_type' => 'Bearer',
+                'user' => new UserResource($user),
             ],
         ], $status);
     }

@@ -21,6 +21,7 @@ class BudgetService
         protected FinancialLogger $financialLogger
     ) {}
 
+    /** @return Collection<int, Budget> */
     public function getUserBudgets(): Collection
     {
         return $this->budgetRepository->getByUserId(Auth::id());
@@ -29,6 +30,7 @@ class BudgetService
     public function createBudget(array $data): Budget
     {
         $data['user_id'] = Auth::id();
+
         return $this->budgetRepository->create($data);
     }
 
@@ -60,17 +62,17 @@ class BudgetService
      */
     public function statusFor(Budget $budget): array
     {
-        $spent     = $this->budgetRepository->getSpentAmount($budget->user_id, $budget->category_id, $budget->month);
-        $limit     = (string) $budget->amount;
+        $spent = $this->budgetRepository->getSpentAmount($budget->user_id, $budget->category_id, $budget->month);
+        $limit = (string) $budget->amount;
         $remaining = bcsub($limit, $spent, 2);
-        $exceeded  = bccomp($remaining, '0', 2) < 0;
+        $exceeded = bccomp($remaining, '0', 2) < 0;
 
         return [
-            'status'    => $exceeded ? 'exceeded' : 'ok',
-            'spent'     => $spent,
+            'status' => $exceeded ? 'exceeded' : 'ok',
+            'spent' => $spent,
             'remaining' => $remaining,
-            'percent'   => $this->percent($spent, $limit),
-            'message'   => $exceeded ? 'Bütçe limitiniz aşıldı!' : 'Bütçe limitinizde.',
+            'percent' => $this->percent($spent, $limit),
+            'message' => $exceeded ? 'Bütçe limitiniz aşıldı!' : 'Bütçe limitinizde.',
         ];
     }
 
@@ -120,7 +122,7 @@ class BudgetService
         }
 
         $alreadySent = $budget->alerts()->pluck('threshold')->all();
-        $pending     = array_diff($crossed, $alreadySent);
+        $pending = array_diff($crossed, $alreadySent);
 
         if ($pending === []) {
             return;

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BudgetAlert extends Model
 {
@@ -10,7 +11,8 @@ class BudgetAlert extends Model
 
     protected $fillable = ['budget_id', 'threshold'];
 
-    public function budget()
+    /** @return BelongsTo<Budget, $this> */
+    public function budget(): BelongsTo
     {
         return $this->belongsTo(Budget::class);
     }

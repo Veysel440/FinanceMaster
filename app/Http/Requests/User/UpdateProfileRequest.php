@@ -22,8 +22,8 @@ class UpdateProfileRequest extends FormRequest
             && strcasecmp((string) $this->input('email'), (string) $this->user()?->email) !== 0;
 
         return [
-            'name'             => 'required|string|max:255',
-            'email'            => [
+            'name' => 'required|string|max:255',
+            'email' => [
                 'required', 'email', 'max:255',
                 Rule::unique('users', 'email')->ignore(auth()->id()),
             ],
@@ -34,7 +34,7 @@ class UpdateProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.required'   => 'E-posta adresini değiştirmek için mevcut şifreni gir.',
+            'current_password.required' => 'E-posta adresini değiştirmek için mevcut şifreni gir.',
             'current_password.prohibited' => 'Mevcut şifre yalnızca e-posta değişirken gönderilir.',
         ];
     }

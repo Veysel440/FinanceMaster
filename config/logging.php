@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -131,35 +132,35 @@ return [
 
         'api' => [
             'driver' => 'daily',
-            'path'   => storage_path('logs/api.log'),
-            'level'  => 'debug',
-            'days'   => 14,
-            'formatter' => \Monolog\Formatter\JsonFormatter::class,
+            'path' => storage_path('logs/api.log'),
+            'level' => 'debug',
+            'days' => 14,
+            'formatter' => JsonFormatter::class,
         ],
 
         // 'auth' is reserved by Laravel's auth manager namespace; use 'auth_log'.
         'auth_log' => [
             'driver' => 'daily',
-            'path'   => storage_path('logs/auth.log'),
-            'level'  => 'info',
-            'days'   => 30,
-            'formatter' => \Monolog\Formatter\JsonFormatter::class,
+            'path' => storage_path('logs/auth.log'),
+            'level' => 'info',
+            'days' => 30,
+            'formatter' => JsonFormatter::class,
         ],
 
         'financial' => [
             'driver' => 'daily',
-            'path'   => storage_path('logs/financial.log'),
-            'level'  => 'info',
-            'days'   => 90,
-            'formatter' => \Monolog\Formatter\JsonFormatter::class,
+            'path' => storage_path('logs/financial.log'),
+            'level' => 'info',
+            'days' => 90,
+            'formatter' => JsonFormatter::class,
         ],
 
         'error_log' => [
             'driver' => 'daily',
-            'path'   => storage_path('logs/error.log'),
-            'level'  => 'error',
-            'days'   => 30,
-            'formatter' => \Monolog\Formatter\JsonFormatter::class,
+            'path' => storage_path('logs/error.log'),
+            'level' => 'error',
+            'days' => 30,
+            'formatter' => JsonFormatter::class,
         ],
 
     ],

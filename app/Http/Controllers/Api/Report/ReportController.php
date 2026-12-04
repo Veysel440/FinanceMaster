@@ -21,12 +21,17 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
+
         return response()->json([
-            'success' => true,
-            'data' => new ReportSummaryResource($data)
+            'data' => new ReportSummaryResource($data),
         ]);
     }
 
+    /**
+     * Kategoriye göre gider dağılımı (büyükten küçüğe).
+     *
+     * @response array{data: array{labels: list<string>, data: list<float>}}
+     */
     public function categoryBreakdown(ReportFilterRequest $request): JsonResponse
     {
         $data = $this->reportService->getCategoryBreakdown(
@@ -34,12 +39,20 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
-        return response()->json(['success' => true, 'data' => $data]);
+
+        return response()->json(['data' => $data]);
     }
 
+    /**
+     * Bir ayın günlük gider toplamları; yalnızca hareketli günler, anahtar YYYY-MM-DD.
+     *
+     * @response array{data: array{month: string, days: array<string, float>}}
+     */
     public function daily(ReportFilterRequest $request): JsonResponse
     {
-        return response()->json(['success' => true, 'data' => $this->reportService->getDailyExpenses($request->input('month'))]);
+        $data = $this->reportService->getDailyExpenses($request->input('month'));
+
+        return response()->json(['data' => $data]);
     }
 
     public function trend(ReportFilterRequest $request): JsonResponse
@@ -49,6 +62,7 @@ class ReportController extends Controller
             $request->input('start_date'),
             $request->input('end_date')
         );
-        return response()->json(['success' => true, 'data' => $data]);
+
+        return response()->json(['data' => $data]);
     }
 }

@@ -20,16 +20,15 @@ use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
-
     public function register(): void
     {
         $repositories = [
             TransactionRepositoryInterface::class => TransactionRepository::class,
-            CategoryRepositoryInterface::class    => CategoryRepository::class,
-            BudgetRepositoryInterface::class      => BudgetRepository::class,
-            GoalRepositoryInterface::class        => GoalRepository::class,
-            ReportRepositoryInterface::class      => ReportRepository::class,
-            UserRepositoryInterface::class        => UserRepository::class,
+            CategoryRepositoryInterface::class => CategoryRepository::class,
+            BudgetRepositoryInterface::class => BudgetRepository::class,
+            GoalRepositoryInterface::class => GoalRepository::class,
+            ReportRepositoryInterface::class => ReportRepository::class,
+            UserRepositoryInterface::class => UserRepository::class,
         ];
 
         foreach ($repositories as $interface => $implementation) {
@@ -38,7 +37,6 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind(UserServiceInterface::class, UserService::class);
     }
-
 
     public function boot(): void
     {

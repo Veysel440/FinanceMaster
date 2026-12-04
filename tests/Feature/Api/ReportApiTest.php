@@ -14,33 +14,33 @@ class ReportApiTest extends TestCase
 
     public function test_report_requires_authentication(): void
     {
-        $this->getJson('/api/reports/summary')->assertStatus(401);
+        $this->getJson('/api/v1/reports/summary')->assertStatus(401);
     }
 
     public function test_summary_returns_correct_totals(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         Transaction::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'type'        => 'income',
-            'amount'      => 3000,
-            'date'        => now()->format('Y-m-d'),
+            'type' => 'income',
+            'amount' => 3000,
+            'date' => now()->format('Y-m-d'),
         ]);
         Transaction::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'type'        => 'expense',
-            'amount'      => 1200,
-            'date'        => now()->format('Y-m-d'),
+            'type' => 'expense',
+            'amount' => 1200,
+            'date' => now()->format('Y-m-d'),
         ]);
 
         $token = $user->createToken('t')->plainTextToken;
 
         $response = $this->withToken($token)
-                         ->getJson('/api/reports/summary?period=monthly');
+            ->getJson('/api/v1/reports/summary?period=monthly');
 
         $response->assertStatus(200);
         $this->assertEquals(3000, $response->json('data.income'));
@@ -50,29 +50,29 @@ class ReportApiTest extends TestCase
 
     public function test_date_filter_excludes_out_of_range_transactions(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         Transaction::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'type'        => 'expense',
-            'amount'      => 500,
-            'date'        => '2025-05-15',
+            'type' => 'expense',
+            'amount' => 500,
+            'date' => '2025-05-15',
         ]);
         // out of range
         Transaction::factory()->create([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'category_id' => $category->id,
-            'type'        => 'expense',
-            'amount'      => 999,
-            'date'        => '2025-06-01',
+            'type' => 'expense',
+            'amount' => 999,
+            'date' => '2025-06-01',
         ]);
 
         $token = $user->createToken('t')->plainTextToken;
 
         $response = $this->withToken($token)
-                         ->getJson('/api/reports/summary?period=custom&start_date=2025-05-01&end_date=2025-05-31');
+            ->getJson('/api/v1/reports/summary?period=custom&start_date=2025-05-01&end_date=2025-05-31');
 
         $response->assertStatus(200);
         $this->assertEquals(500, $response->json('data.expense'));
@@ -80,10 +80,10 @@ class ReportApiTest extends TestCase
 
     public function test_category_breakdown_groups_only_own_expenses(): void
     {
-        $user      = User::factory()->create();
-        $other     = User::factory()->create();
+        $user = User::factory()->create();
+        $other = User::factory()->create();
         $groceries = Category::factory()->create(['user_id' => $user->id, 'name' => 'Market']);
-        $rent      = Category::factory()->create(['user_id' => $user->id, 'name' => 'Kira']);
+        $rent = Category::factory()->create(['user_id' => $user->id, 'name' => 'Kira']);
 
         $today = now()->format('Y-m-d');
         foreach ([[$groceries, 'expense', 200], [$groceries, 'expense', 50], [$rent, 'expense', 1000], [$rent, 'income', 999]] as [$cat, $type, $amount]) {
@@ -96,7 +96,7 @@ class ReportApiTest extends TestCase
         ]);
 
         $response = $this->withToken($user->createToken('t')->plainTextToken)
-                         ->getJson('/api/reports/category-breakdown?period=monthly');
+            ->getJson('/api/v1/reports/category-breakdown?period=monthly');
 
         $response->assertStatus(200);
         $totals = array_combine($response->json('data.labels'), $response->json('data.data'));
@@ -104,25 +104,26 @@ class ReportApiTest extends TestCase
         $this->assertEquals(250, $totals['Market']);
         $this->assertEquals(1000, $totals['Kira']);
     }
+
     public function test_daily_returns_only_own_expenses_grouped_by_day(): void
     {
-        $user     = User::factory()->create();
-        $other    = User::factory()->create();
+        $user = User::factory()->create();
+        $other = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
 
         foreach ([[$user, 'expense', 100, '2026-11-03'], [$user, 'expense', 50.5, '2026-11-03'],
-                  [$user, 'income', 9000, '2026-11-03'], [$user, 'expense', 20, '2026-11-30'],
-                  [$user, 'expense', 999, '2026-12-01'], [$other, 'expense', 777, '2026-11-03']] as [$u, $type, $amount, $date]) {
+            [$user, 'income', 9000, '2026-11-03'], [$user, 'expense', 20, '2026-11-30'],
+            [$user, 'expense', 999, '2026-12-01'], [$other, 'expense', 777, '2026-11-03']] as [$u, $type, $amount, $date]) {
             Transaction::factory()->create([
                 'user_id' => $u->id, 'category_id' => $category->id, 'type' => $type, 'amount' => $amount, 'date' => $date,
             ]);
         }
 
-        $this->actingAs($user)->getJson('/api/reports/daily?month=2026-11')
+        $this->actingAs($user)->getJson('/api/v1/reports/daily?month=2026-11')
             ->assertOk()
             ->assertJsonPath('data.month', '2026-11')
             ->assertJsonPath('data.days', ['2026-11-03' => 150.5, '2026-11-30' => 20]);
 
-        $this->actingAs($user)->getJson('/api/reports/daily?month=11-2026')->assertUnprocessable();
+        $this->actingAs($user)->getJson('/api/v1/reports/daily?month=11-2026')->assertUnprocessable();
     }
 }

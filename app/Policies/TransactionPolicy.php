@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class TransactionPolicy extends OwnedResourcePolicy
-{
-}
+class TransactionPolicy extends OwnedResourcePolicy {}

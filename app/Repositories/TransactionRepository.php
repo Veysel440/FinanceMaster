@@ -12,11 +12,11 @@ class TransactionRepository implements TransactionRepositoryInterface
     {
         $query = Transaction::with('category')->where('user_id', $userId);
 
-        if (!empty($filters['type'])) {
+        if (! empty($filters['type'])) {
             $query->where('type', $filters['type']);
         }
 
-        if (!empty($filters['category_id'])) {
+        if (! empty($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);
         }
 

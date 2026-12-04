@@ -16,17 +16,26 @@ const common = {
 /** /sanctum/csrf-cookie gibi /api dışındaki uçlar için. */
 export const authClient = axios.create({ baseURL: API_ORIGIN, ...common });
 
-/** /api/* uçları için. */
-const api = axios.create({ baseURL: `${API_ORIGIN}/api`, ...common });
+/** API v1 uçları için. */
+export const API_BASE = `${API_ORIGIN}/api/v1`;
+const api = axios.create({ baseURL: API_BASE, ...common });
 
-/** Backend'in { success, data } zarfından veriyi çıkarır. */
+/** v1 yanıt zarfından ({ data, meta?, message? }) veriyi çıkarır. */
 export function unwrap<T>(response: { data: { data: T } }): T {
     return response.data.data;
 }
 
+/** v1 hata zarfı: her hata bu biçimde döner. */
+export type ApiError = {
+    message: string;
+    code: string;
+    errors?: Record<string, string[]>;
+    request_id?: string;
+};
+
 /** Hata yanıtından kullanıcıya gösterilecek mesajı üretir. */
 export function errorMessage(error: unknown, fallback: string): string {
-    const e = error as AxiosError<{ message?: string; errors?: Record<string, string[]> }>;
+    const e = error as AxiosError<ApiError>;
     const errors = e.response?.data?.errors;
     if (errors) {
         const first = Object.values(errors)[0]?.[0];

@@ -25,8 +25,8 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_budget_spending_counts_only_the_owners_expenses_on_shared_default_category(): void
     {
-        $alice  = User::factory()->create();
-        $bob    = User::factory()->create();
+        $alice = User::factory()->create();
+        $bob = User::factory()->create();
         $market = Category::factory()->default()->create(['name' => 'Market']);
 
         Budget::factory()->create([
@@ -37,7 +37,7 @@ class BudgetIntegrityTest extends TestCase
         $this->expense($alice, $market, 200);
         $this->expense($bob, $market, 5000); // Başka kullanıcının harcaması sayılmamalı.
 
-        $this->actingAs($alice)->getJson('/api/budgets')
+        $this->actingAs($alice)->getJson('/api/v1/budgets')
             ->assertOk()
             ->assertJsonPath('data.0.status.spent', '200.00')
             ->assertJsonPath('data.0.status.remaining', '800.00')
@@ -46,7 +46,7 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_money_is_exact_decimal_not_float(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
@@ -57,7 +57,7 @@ class BudgetIntegrityTest extends TestCase
         $this->expense($user, $category, '0.20');
 
         // float ile 0.1 + 0.2 = 0.30000000000000004 olur ve "aşıldı" görünürdü.
-        $this->actingAs($user)->getJson('/api/budgets')
+        $this->actingAs($user)->getJson('/api/v1/budgets')
             ->assertJsonPath('data.0.status.spent', '0.30')
             ->assertJsonPath('data.0.status.remaining', '0.00')
             ->assertJsonPath('data.0.status.status', 'ok');
@@ -65,12 +65,12 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_second_budget_for_same_category_and_month_is_rejected(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
-        $payload  = ['category_id' => $category->id, 'amount' => 500, 'month' => now()->format('Y-m')];
+        $payload = ['category_id' => $category->id, 'amount' => 500, 'month' => now()->format('Y-m')];
 
-        $this->actingAs($user)->postJson('/api/budgets', $payload)->assertCreated();
-        $this->actingAs($user)->postJson('/api/budgets', $payload)
+        $this->actingAs($user)->postJson('/api/v1/budgets', $payload)->assertCreated();
+        $this->actingAs($user)->postJson('/api/v1/budgets', $payload)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('month');
 
@@ -79,15 +79,15 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_updating_budget_with_unchanged_values_succeeds(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
-        $budget   = Budget::factory()->create([
+        $budget = Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
             'amount' => 500, 'month' => now()->startOfMonth()->toDateString(),
         ]);
 
         // Eskiden etkilenen satır 0 olduğu için 400 "güncellenemedi" dönüyordu.
-        $this->actingAs($user)->putJson("/api/budgets/{$budget->id}", [
+        $this->actingAs($user)->putJson("/api/v1/budgets/{$budget->id}", [
             'category_id' => $category->id, 'amount' => 500, 'month' => now()->format('Y-m'),
         ])->assertOk();
     }
@@ -96,14 +96,14 @@ class BudgetIntegrityTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
             'amount' => 1000, 'month' => now()->startOfMonth()->toDateString(),
         ]);
 
-        $add = fn (int $amount) => $this->actingAs($user)->postJson('/api/transactions', [
+        $add = fn (int $amount) => $this->actingAs($user)->postJson('/api/v1/transactions', [
             'category_id' => $category->id, 'type' => 'expense',
             'amount' => $amount, 'date' => now()->toDateString(),
         ])->assertCreated();
@@ -126,14 +126,14 @@ class BudgetIntegrityTest extends TestCase
     {
         Notification::fake();
 
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         Budget::factory()->create([
             'user_id' => $user->id, 'category_id' => $category->id,
             'amount' => 100, 'month' => now()->startOfMonth()->toDateString(),
         ]);
 
-        $this->actingAs($user)->postJson('/api/transactions', [
+        $this->actingAs($user)->postJson('/api/v1/transactions', [
             'category_id' => $category->id, 'type' => 'expense',
             'amount' => 150, 'date' => now()->toDateString(),
         ])->assertCreated();
@@ -144,21 +144,21 @@ class BudgetIntegrityTest extends TestCase
 
     public function test_category_can_be_renamed_to_its_own_name(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id, 'name' => 'Kira']);
 
         // Kural yanlış rota parametresini okuduğu için kendi adı "zaten var" sayılıyordu.
-        $this->actingAs($user)->putJson("/api/categories/{$category->id}", ['name' => 'Kira'])
+        $this->actingAs($user)->putJson("/api/v1/categories/{$category->id}", ['name' => 'Kira'])
             ->assertOk();
     }
 
     public function test_category_with_transactions_cannot_be_deleted(): void
     {
-        $user     = User::factory()->create();
+        $user = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $user->id]);
         $this->expense($user, $category, 10);
 
-        $this->actingAs($user)->deleteJson("/api/categories/{$category->id}")->assertStatus(409);
+        $this->actingAs($user)->deleteJson("/api/v1/categories/{$category->id}")->assertStatus(409);
         $this->assertModelExists($category);
     }
 
@@ -166,7 +166,7 @@ class BudgetIntegrityTest extends TestCase
     {
         $user = User::factory()->create(['locale' => 'tr']);
 
-        $this->actingAs($user)->postJson('/api/budgets', [])
+        $this->actingAs($user)->postJson('/api/v1/budgets', [])
             ->assertUnprocessable()
             ->assertJsonPath('errors.amount.0', 'Tutar zorunlu.');
     }

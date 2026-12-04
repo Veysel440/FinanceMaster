@@ -9,6 +9,6 @@ abstract class Controller
     /** Başkasına ait ya da olmayan kayıt: ikisi de aynı yanıtı alır, varlık sızdırılmaz. */
     protected function notFound(string $message): JsonResponse
     {
-        return response()->json(['success' => false, 'message' => $message], 404);
+        return response()->json(['message' => $message, 'code' => 'not_found'], 404);
     }
 }

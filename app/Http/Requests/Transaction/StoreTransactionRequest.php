@@ -7,7 +7,10 @@ use Illuminate\Validation\Rule;
 
 class StoreTransactionRequest extends FormRequest
 {
-    public function authorize() { return auth()->check(); }
+    public function authorize()
+    {
+        return auth()->check();
+    }
 
     public function rules()
     {
@@ -16,12 +19,12 @@ class StoreTransactionRequest extends FormRequest
                 'required',
                 Rule::exists('categories', 'id')->where(function ($query) {
                     $query->where('user_id', auth()->id())
-                          ->orWhere('is_default', true);
+                        ->orWhere('is_default', true);
                 }),
             ],
-            'type'        => 'required|in:income,expense',
-            'amount'      => 'required|numeric|min:0.01',
-            'date'        => 'required|date',
+            'type' => 'required|in:income,expense',
+            'amount' => 'required|numeric|min:0.01',
+            'date' => 'required|date',
             'description' => 'nullable|string|max:255',
         ];
     }

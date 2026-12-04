@@ -16,11 +16,11 @@ class GoalFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id'        => User::factory(),
-            'title'          => $this->faker->sentence(3),
-            'target_amount'  => $this->faker->randomFloat(2, 1000, 100000),
+            'user_id' => User::factory(),
+            'title' => $this->faker->sentence(3),
+            'target_amount' => $this->faker->randomFloat(2, 1000, 100000),
             'current_amount' => 0,
-            'end_date'       => $this->faker->dateTimeBetween('now', '+1 year')->format('Y-m-d'),
+            'end_date' => $this->faker->dateTimeBetween('now', '+1 year')->format('Y-m-d'),
         ];
     }
 }

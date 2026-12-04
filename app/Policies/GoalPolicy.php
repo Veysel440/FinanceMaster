@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class GoalPolicy extends OwnedResourcePolicy
-{
-}
+class GoalPolicy extends OwnedResourcePolicy {}

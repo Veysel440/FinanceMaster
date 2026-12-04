@@ -24,8 +24,8 @@ class UserController extends Controller
     public function profile(): JsonResponse
     {
         $user = Auth::user();
+
         return response()->json([
-            'success' => true,
             'data' => new UserResource($user),
         ]);
     }
@@ -39,9 +39,10 @@ class UserController extends Controller
         $result = $this->userService->updateProfile($userId, $request->profileData());
 
         if ($result) {
-            return response()->json(['success' => true, 'message' => 'Profil güncellendi.']);
+            return response()->json(['message' => 'Profil güncellendi.']);
         }
-        return response()->json(['success' => false, 'message' => 'Profil güncellenemedi.'], 400);
+
+        return response()->json(['message' => 'Profil güncellenemedi.', 'code' => 'profile_update_failed'], 400);
     }
 
     /**
@@ -55,10 +56,11 @@ class UserController extends Controller
             if ($request->hasSession()) {
                 $request->session()->regenerate();
             }
-            return response()->json(['success' => true, 'message' => 'Şifren değiştirildi.']);
+
+            return response()->json(['message' => 'Şifren değiştirildi.']);
         }
 
-        return response()->json(['success' => false, 'message' => 'Şifre değiştirilemedi.'], 400);
+        return response()->json(['message' => 'Şifre değiştirilemedi.', 'code' => 'password_update_failed'], 400);
     }
 
     /**
@@ -67,8 +69,8 @@ class UserController extends Controller
     public function settings(): JsonResponse
     {
         $user = Auth::user();
+
         return response()->json([
-            'success' => true,
             'data' => [
                 'currency' => $user->currency,
                 'locale' => $user->locale,
@@ -85,9 +87,10 @@ class UserController extends Controller
         $result = $this->userService->updateSettings($userId, $request->validated());
 
         if ($result) {
-            return response()->json(['success' => true, 'message' => 'Ayarlar güncellendi.']);
+            return response()->json(['message' => 'Ayarlar güncellendi.']);
         }
-        return response()->json(['success' => false, 'message' => 'Ayarlar güncellenemedi.'], 400);
+
+        return response()->json(['message' => 'Ayarlar güncellenemedi.', 'code' => 'settings_update_failed'], 400);
     }
 
     /**
@@ -101,9 +104,10 @@ class UserController extends Controller
         $result = $this->userService->updateProfilePhoto($userId, $file);
 
         if ($result) {
-            return response()->json(['success' => true, 'message' => 'Profil fotoğrafı güncellendi.']);
+            return response()->json(['message' => 'Profil fotoğrafı güncellendi.']);
         }
-        return response()->json(['success' => false, 'message' => 'Profil fotoğrafı güncellenemedi.'], 400);
+
+        return response()->json(['message' => 'Profil fotoğrafı güncellenemedi.', 'code' => 'photo_update_failed'], 400);
     }
 
     /**
@@ -115,8 +119,9 @@ class UserController extends Controller
         $result = $this->userService->deleteProfilePhoto($userId);
 
         if ($result) {
-            return response()->json(['success' => true, 'message' => 'Profil fotoğrafı silindi.']);
+            return response()->json(['message' => 'Profil fotoğrafı silindi.']);
         }
-        return response()->json(['success' => false, 'message' => 'Profil fotoğrafı silinemedi.'], 400);
+
+        return response()->json(['message' => 'Profil fotoğrafı silinemedi.', 'code' => 'photo_delete_failed'], 400);
     }
 }

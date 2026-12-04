@@ -11,13 +11,11 @@ use App\Http\Controllers\Api\User\UserController;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
-
 Route::post('login', [ApiAuthController::class, 'login'])
     ->middleware('throttle:5,1');
 
 Route::post('register', [ApiAuthController::class, 'register'])
     ->middleware('throttle:10,1');
-
 
 Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group(function () {
     Route::post('logout', [ApiAuthController::class, 'logout']);

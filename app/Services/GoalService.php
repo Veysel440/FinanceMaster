@@ -21,6 +21,7 @@ class GoalService
     {
         $data['user_id'] = Auth::id();
         $data['current_amount'] = $data['current_amount'] ?? 0;
+
         return $this->goalRepository->create($data);
     }
 
@@ -32,6 +33,7 @@ class GoalService
     public function updateGoal(Goal $goal, array $data): bool
     {
         $data['current_amount'] = $data['current_amount'] ?? 0;
+
         return $this->goalRepository->update($goal, $data);
     }
 

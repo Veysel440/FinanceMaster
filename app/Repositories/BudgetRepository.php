@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 
 class BudgetRepository implements BudgetRepositoryInterface
 {
+    /** @return Collection<int, Budget> */
     public function getByUserId(int $userId): Collection
     {
         return Budget::where('user_id', $userId)->with('category')->orderByDesc('month')->get();
@@ -39,7 +40,7 @@ class BudgetRepository implements BudgetRepositoryInterface
     public function getSpentAmount(int $userId, int $categoryId, DateTimeInterface|string $month): string
     {
         $start = Carbon::parse($month)->startOfMonth();
-        $end   = $start->copy()->endOfMonth();
+        $end = $start->copy()->endOfMonth();
 
         // Varsayılan kategoriler tüm kullanıcılarda ortaktır; user_id filtresi
         // olmadan başka kullanıcıların harcamaları da toplanırdı.

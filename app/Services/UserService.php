@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Interface\UserRepositoryInterface;
+use App\Models\User;
 use App\Services\Contracts\UserServiceInterface;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -13,9 +14,10 @@ class UserService implements UserServiceInterface
         protected UserRepositoryInterface $userRepository
     ) {}
 
-    public function getUser(int $id): ?\App\Models\User
+    public function getUser(int $id): ?User
     {
         $user = $this->userRepository->findById($id);
+
         return ($user && $user->id === Auth::id()) ? $user : null;
     }
 
@@ -23,7 +25,9 @@ class UserService implements UserServiceInterface
     public function updateProfile(int $id, array $data): bool
     {
         $user = $this->getUser($id);
-        if (!$user) return false;
+        if (! $user) {
+            return false;
+        }
 
         return $this->userRepository->update($id, array_intersect_key($data, array_flip(['name', 'email'])));
     }
@@ -32,7 +36,9 @@ class UserService implements UserServiceInterface
     public function updatePassword(int $id, string $password): bool
     {
         $user = $this->getUser($id);
-        if (!$user) return false;
+        if (! $user) {
+            return false;
+        }
 
         $updated = $this->userRepository->update($id, ['password' => $password]);
 
@@ -49,21 +55,26 @@ class UserService implements UserServiceInterface
     public function updateSettings(int $id, array $data): bool
     {
         $user = $this->getUser($id);
+
         return $user ? $this->userRepository->update($id, $data) : false;
     }
 
     public function updateProfilePhoto(int $id, $file): bool
     {
         $user = $this->getUser($id);
-        if (!$user) return false;
+        if (! $user) {
+            return false;
+        }
 
         $path = $file->store('profile-photos', 'public');
+
         return $this->userRepository->updateProfilePhoto($id, $path);
     }
 
     public function deleteProfilePhoto(int $id): bool
     {
         $user = $this->getUser($id);
+
         return $user ? $this->userRepository->deleteProfilePhoto($id) : false;
     }
 }

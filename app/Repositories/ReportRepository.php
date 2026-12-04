@@ -18,7 +18,7 @@ class ReportRepository implements ReportRepositoryInterface
         $expense = (clone $query)->where('type', 'expense')->sum('amount');
 
         return [
-            'income'  => $income,
+            'income' => $income,
             'expense' => $expense,
             'balance' => $income - $expense,
         ];
@@ -36,7 +36,7 @@ class ReportRepository implements ReportRepositoryInterface
 
         // Ada göre gruplamak, varsayılan "Market" ile kullanıcının kendi "Market"
         // kategorisini birleştirirdi; kimliğe göre gruplanır.
-        return $query->groupBy('categories.id', 'categories.name')->orderByDesc('total')->get()->map(function ($item) {
+        return $query->groupBy('categories.id', 'categories.name')->orderByDesc('total')->toBase()->get()->map(function (object $item) {
             return [
                 'category' => $item->name,
                 'total' => (float) $item->total,
@@ -61,8 +61,8 @@ class ReportRepository implements ReportRepositoryInterface
 
         return [
             'labels' => $results->pluck('period')->toArray(),
-            'income' => $results->pluck('income')->map(fn($v) => (float)$v)->toArray(),
-            'expense' => $results->pluck('expense')->map(fn($v) => (float)$v)->toArray(),
+            'income' => $results->pluck('income')->map(fn ($v) => (float) $v)->toArray(),
+            'expense' => $results->pluck('expense')->map(fn ($v) => (float) $v)->toArray(),
         ];
     }
 
@@ -87,9 +87,9 @@ class ReportRepository implements ReportRepositoryInterface
     {
         return match (config('database.default')) {
             'mysql', 'mariadb' => "DATE_FORMAT({$column}, '%Y-%m')",
-            'sqlite'           => "strftime('%Y-%m', {$column})",
-            'pgsql'            => "TO_CHAR({$column}, 'YYYY-MM')",
-            default            => "DATE_FORMAT({$column}, '%Y-%m')",
+            'sqlite' => "strftime('%Y-%m', {$column})",
+            'pgsql' => "TO_CHAR({$column}, 'YYYY-MM')",
+            default => "DATE_FORMAT({$column}, '%Y-%m')",
         };
     }
 
@@ -103,7 +103,7 @@ class ReportRepository implements ReportRepositoryInterface
             $query->whereYear($column, now()->year);
         } elseif ($period === 'weekly') {
             $query->whereBetween($column, [
-                now()->startOfWeek(), now()->endOfWeek()
+                now()->startOfWeek(), now()->endOfWeek(),
             ]);
         } elseif ($period === 'daily') {
             $query->whereDate($column, now());

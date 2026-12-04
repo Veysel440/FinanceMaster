@@ -213,16 +213,16 @@ sözleşmeler PR-09'da eklenecektir.
 
 ### Mevcut (PR-01..05 ile yerinde)
 
-- **Sanctum token tabanlı kimlik doğrulama** — `POST /api/login` ve
-  `POST /api/register` `1|...` formatında Bearer token üretir;
+- **Sanctum token tabanlı kimlik doğrulama** — `POST /api/v1/login` ve
+  `POST /api/v1/register` `1|...` formatında Bearer token üretir;
   korunan endpoint'ler `Authorization: Bearer <token>` header'ı bekler.
 - **Route-level `auth:sanctum` middleware** — kimlik kontrolü
   `routes/api.php` içindeki grup seviyesinde uygulanır; controller
   constructor'larında middleware çağrısı bulunmaz (Laravel 12 uyumu).
 - **FormRequest validation** — `app/Http/Requests/*` altında her
   endpoint için kurallar tanımlanır; controller validation'ı görmez.
-- **Brute-force throttle** — `POST /api/login` için `throttle:5,1`
-  (dakikada 5 deneme), `POST /api/register` için `throttle:10,1`.
+- **Brute-force throttle** — `POST /api/v1/login` için `throttle:5,1`
+  (dakikada 5 deneme), `POST /api/v1/register` için `throttle:10,1`.
 - **CSRF** — Laravel 12 default `web` grubunda otomatik etkin
   (Blade login akışı için).
 - **Hash::check + ValidationException** — yanlış kimlik bilgilerinde
@@ -293,7 +293,7 @@ npm run dev
 ```
 
 > SPA, Sanctum'un çerez tabanlı oturumunu kullanır: giriş öncesi
-> `/sanctum/csrf-cookie` çağrılır, sonra `/api/login` oturum açar; token
+> `/sanctum/csrf-cookie` çağrılır, sonra `/api/v1/login` oturum açar; token
 > saklanmaz. Bunun için SPA ile API aynı ana makinede olmalıdır
 > (`localhost:3000` ve `localhost:8000`; birini `127.0.0.1` diğerini
 > `localhost` ile açmayın). Farklı bir alan adı veya port kullanılacaksa
@@ -435,63 +435,63 @@ FinanceMaster/
 
 ## 7. API Yüzeyi
 
-Tüm endpoint'ler `/api` prefix'i altındadır. Base URL: `http://localhost:8000`.
+Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8000`.
 
 ### 7.1 Auth (public)
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `POST` | `/api/login` | `throttle:5,1` | Email + parola → Bearer token |
-| `POST` | `/api/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
-| `POST` | `/api/logout` | `auth:sanctum` | Mevcut token'ı revoke et |
+| `POST` | `/api/v1/login` | `throttle:5,1` | Email + parola → Bearer token |
+| `POST` | `/api/v1/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
+| `POST` | `/api/v1/logout` | `auth:sanctum` | Mevcut token'ı revoke et |
 
 ### 7.2 Transactions
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/transactions`         | `auth:sanctum` | Liste (type, category_id filtre; 10/sayfa) |
-| `POST`   | `/api/transactions`         | `auth:sanctum` | Yeni işlem; expense ise bütçe kontrolü tetiklenir |
-| `GET`    | `/api/transactions/{id}`    | `auth:sanctum` | Tek işlem detayı |
-| `PUT`    | `/api/transactions/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/transactions/{id}`    | `auth:sanctum` | Sil |
+| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id filtre; 10/sayfa) |
+| `POST`   | `/api/v1/transactions`         | `auth:sanctum` | Yeni işlem; expense ise bütçe kontrolü tetiklenir |
+| `GET`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Tek işlem detayı |
+| `PUT`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/transactions/{id}`    | `auth:sanctum` | Sil |
 
 ### 7.3 Budgets
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/budgets`         | `auth:sanctum` | Liste + her bütçe için anlık durum (spent/remaining) |
-| `POST`   | `/api/budgets`         | `auth:sanctum` | Yeni bütçe (kategori + ay + tutar) |
-| `GET`    | `/api/budgets/{id}`    | `auth:sanctum` | Detay |
-| `PUT`    | `/api/budgets/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/budgets/{id}`    | `auth:sanctum` | Sil |
+| `GET`    | `/api/v1/budgets`         | `auth:sanctum` | Liste + her bütçe için anlık durum (spent/remaining) |
+| `POST`   | `/api/v1/budgets`         | `auth:sanctum` | Yeni bütçe (kategori + ay + tutar) |
+| `GET`    | `/api/v1/budgets/{id}`    | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/budgets/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/budgets/{id}`    | `auth:sanctum` | Sil |
 
 ### 7.4 Categories
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/categories`         | `auth:sanctum` | Kullanıcı + varsayılan kategoriler |
-| `POST`   | `/api/categories`         | `auth:sanctum` | Yeni özel kategori |
-| `GET`    | `/api/categories/{id}`    | `auth:sanctum` | Detay |
-| `PUT`    | `/api/categories/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/categories/{id}`    | `auth:sanctum` | Sil (default veya bağlı kategoriler silinemez) |
+| `GET`    | `/api/v1/categories`         | `auth:sanctum` | Kullanıcı + varsayılan kategoriler |
+| `POST`   | `/api/v1/categories`         | `auth:sanctum` | Yeni özel kategori |
+| `GET`    | `/api/v1/categories/{id}`    | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/categories/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/categories/{id}`    | `auth:sanctum` | Sil (default veya bağlı kategoriler silinemez) |
 
 ### 7.5 Goals
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/goals`         | `auth:sanctum` | Liste |
-| `POST`   | `/api/goals`         | `auth:sanctum` | Yeni hedef (title, target_amount, end_date) |
-| `GET`    | `/api/goals/{id}`    | `auth:sanctum` | Detay |
-| `PUT`    | `/api/goals/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/goals/{id}`    | `auth:sanctum` | Sil |
+| `GET`    | `/api/v1/goals`         | `auth:sanctum` | Liste |
+| `POST`   | `/api/v1/goals`         | `auth:sanctum` | Yeni hedef (title, target_amount, end_date) |
+| `GET`    | `/api/v1/goals/{id}`    | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/goals/{id}`    | `auth:sanctum` | Güncelle |
+| `DELETE` | `/api/v1/goals/{id}`    | `auth:sanctum` | Sil |
 
 ### 7.6 Reports
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET` | `/api/reports/summary`             | `auth:sanctum` | Toplam gelir / gider / bakiye |
-| `GET` | `/api/reports/category-breakdown`  | `auth:sanctum` | Kategoriye göre gider kırılımı (chart-ready) |
-| `GET` | `/api/reports/trend`               | `auth:sanctum` | Aylık trend (driver-aware GROUP BY year-month) |
+| `GET` | `/api/v1/reports/summary`             | `auth:sanctum` | Toplam gelir / gider / bakiye |
+| `GET` | `/api/v1/reports/category-breakdown`  | `auth:sanctum` | Kategoriye göre gider kırılımı (chart-ready) |
+| `GET` | `/api/v1/reports/trend`               | `auth:sanctum` | Aylık trend (driver-aware GROUP BY year-month) |
 
 Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 `?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` query parametrelerini kabul eder.
@@ -500,123 +500,116 @@ Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/profile`         | `auth:sanctum` | Mevcut kullanıcı |
-| `PUT`    | `/api/profile`         | `auth:sanctum` | Profil güncelle (name, email) |
-| `POST`   | `/api/profile/photo`   | `auth:sanctum` | Profil fotoğrafı yükle (multipart) |
-| `DELETE` | `/api/profile/photo`   | `auth:sanctum` | Profil fotoğrafını sil |
-| `GET`    | `/api/settings`        | `auth:sanctum` | currency + locale |
-| `PUT`    | `/api/settings`        | `auth:sanctum` | currency / locale güncelle |
+| `GET`    | `/api/v1/profile`         | `auth:sanctum` | Mevcut kullanıcı |
+| `PUT`    | `/api/v1/profile`         | `auth:sanctum` | Profil güncelle (name, email) |
+| `POST`   | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafı yükle (multipart) |
+| `DELETE` | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafını sil |
+| `GET`    | `/api/v1/settings`        | `auth:sanctum` | currency + locale |
+| `PUT`    | `/api/v1/settings`        | `auth:sanctum` | currency / locale güncelle |
 
-### 7.8 Standart response zarfı
+### 7.8 Standart yanıt zarfı
 
-**Liste response (paginated):**
+Tüm uçlar `/api/v1` altındadır. Eski `/api/...` yolları artık 404 döner.
+
+**Başarılı yanıt:** `{ data, meta?, message? }`
 
 ```json
 {
-  "success": true,
-  "data": [ ... ],
-  "meta": {
-    "current_page": 1,
-    "last_page": 1,
-    "total": 0
+  "data": [ { "id": 1, "amount": "450.00", "type": "expense", "...": "..." } ],
+  "meta": { "current_page": 1, "last_page": 3, "per_page": 15, "total": 42 }
+}
+```
+
+- Tek kayıt: `{ "data": { ... } }`
+- Değişiklik (oluştur/güncelle/sil): `{ "data": { ... }, "message": "İşlem güncellendi." }` ya da yalnızca `message`
+- Para tutarları kayıpsız ondalık metin olarak gelir (`"450.00"`).
+
+**Hata yanıtı:** her hatada aynı biçim (`App\Exceptions\ApiExceptionRenderer`)
+
+```json
+{
+  "message": "Kayıt bulunamadı.",
+  "code": "not_found",
+  "request_id": "9f1c..."
+}
+```
+
+| HTTP | `code` | Not |
+|------|--------|-----|
+| 401 | `unauthenticated` | Oturum ya da token yok |
+| 403 | `forbidden` | Policy reddetti |
+| 404 | `not_found` | Başka kullanıcının kaydı da 404 döner |
+| 405 | `method_not_allowed` | |
+| 409 | `category_in_use` | İşlemi olan kategori silinemez |
+| 419 | `csrf_mismatch` | SPA oturumunda CSRF çerezi eksik |
+| 422 | `validation_failed` | Ek olarak `errors: { alan: [mesajlar] }` |
+| 429 | `too_many_requests` | Hız sınırı |
+| 500 | `server_error` | Ayrıntı yalnızca `APP_DEBUG=true` iken |
+
+`request_id`, `X-Request-Id` başlığıyla aynıdır; günlüklerde aramak için kullanılır.
+
+**Token ile giriş (login/register):**
+
+```json
+{
+  "data": {
+    "token": "1|...",
+    "token_type": "Bearer",
+    "user": { "id": 1, "name": "...", "email": "...", "currency": "TRY", "locale": "tr" }
   }
 }
 ```
 
-**Tek kayıt:**
+### 7.9 OpenAPI belgesi ve TypeScript tipleri
 
-```json
-{
-  "success": true,
-  "data": { "id": 1, "name": "...", "...": "..." }
-}
+Belge koddan üretilir ([Scramble](https://scramble.dedoc.co)); elle yazılmaz.
+
+```bash
+php artisan api:openapi           # docs/openapi.json yazar
+php artisan api:openapi --check   # belge güncel değilse hata verir (CI)
 ```
 
-**Mutation (create/update/delete):**
+- Etkileşimli belge: `http://localhost:8000/docs/api` (yalnızca yerel ortamda).
+- Komut, tüm 4xx/5xx yanıtlarını tek `ApiError` şemasına bağlar.
+- Ön yüz tipleri bu belgeden üretilir:
 
-```json
-{
-  "success": true,
-  "message": "İşlem güncellendi."
-}
+```bash
+cd finance-master-frontend
+npm run api:types   # src/api/schema.d.ts
 ```
 
-**Validation hatası (HTTP 422):**
-
-```json
-{
-  "message": "The email field is required. (and 1 more error)",
-  "errors": {
-    "email":    ["The email field is required."],
-    "password": ["The password field is required."]
-  }
-}
-```
-
-**Auth gereken çağrıda token yok (HTTP 401):**
-
-```json
-{ "message": "Unauthenticated." }
-```
-
-**Auth başarılı (login/register, HTTP 200/201):**
-
-```json
-{
-  "token": "1|47z0437Qxa8PEPgsm06cXJKpcQvSFme7IKY3lOnw...",
-  "token_type": "Bearer",
-  "user": { "id": 1, "name": "Test", "email": "test@example.com" }
-}
-```
+`src/api/types.ts` elle tip yazmaz, `schema.d.ts` içinden türetir. Arka uçta bir
+yanıt değişirse önce `api:openapi`, sonra `api:types` çalıştırılır; tip denetimi
+ön yüzdeki uyumsuzluğu hemen gösterir.
 
 ---
 
 ## 8. Test Altyapısı
 
-`tests/` altındaki mevcut dosyalar:
+Testler MySQL üzerinde, ayrı `finance_test` veritabanında çalışır (`phpunit.xml`).
 
 ```
 tests/
 ├── Feature/
-│   ├── Auth/
-│   │   ├── AuthenticationTest.php
-│   │   ├── EmailVerificationTest.php
-│   │   ├── PasswordConfirmationTest.php
-│   │   ├── PasswordResetTest.php
-│   │   ├── PasswordUpdateTest.php
-│   │   └── RegistrationTest.php
-│   ├── ExampleTest.php
-│   └── ProfileTest.php
-├── Unit/
-│   └── ExampleTest.php
+│   ├── Api/
+│   │   ├── BudgetIntegrityTest.php
+│   │   ├── NotificationApiTest.php
+│   │   ├── PasswordAndProfileTest.php
+│   │   ├── ReportApiTest.php
+│   │   ├── ResponseEnvelopeTest.php     # yanıt/hata zarfı, /api/v1
+│   │   └── TransactionApiTest.php
+│   ├── Auth/ApiAuthControllerTest.php
+│   ├── Console/MonthlySummaryTest.php
+│   └── Security/AuthorizationTest.php   # IDOR, Policy
+├── Unit/BudgetServiceTest.php
 └── TestCase.php
 ```
-
-### Mevcut durum
-
-- **Yalnızca Breeze hazır testleri ve `ExampleTest` boilerplate'i bulunur.**
-- Tüm domain mantığı (`TransactionService`, `BudgetService`, `GoalService`,
-  `ReportRepository`, IDOR senaryoları, token akışı) **test edilmemiştir**.
-- PR-05 sonrası tahmini coverage: **~%8** (yalnızca framework hazır parçaları).
-- Hedef: **%60** (PR-13 — Domain test paketi).
 
 ### Çalıştırma
 
 ```bash
 php artisan test
-# veya
-vendor/bin/phpunit
-# veya composer script:
-composer test
 ```
-
-### Eklenecek test ailesi (PR-13 kapsamında)
-
-- `TransactionServiceTest` — IDOR, bütçe tetikleme, filtre, pagination
-- `BudgetServiceTest` — `checkBudgetStatus` `exceeded` durumu, notify
-- `ReportRepositoryTest` — `yearMonthExpression` MySQL/SQLite/PgSQL doğrulama
-- `ApiAuthControllerTest` — login/register/logout token akışı
-- `AuthorizationTest` — başka kullanıcının kaynağına erişim engellenir mi
 
 ---
 
@@ -649,21 +642,29 @@ Mesaj gövdesi **ne** yapıldığından çok **neden** yapıldığını anlatmal
 hangi sorun çözüldü, hangi alternatif düşünüldü, hangi davranışsal
 sonuçları olduğu.
 
-### 9.3 Kod kalite kontrolleri
+### 9.3 Kod kalite kontrolleri ve CI
 
-Mevcut:
+Her push ve PR'da `.github/workflows/ci.yml` iki iş çalıştırır. Aynı denetimler
+yerelde de çalıştırılabilir:
+
+**Arka uç** (PHP 8.4, MySQL 8):
 
 ```bash
-php artisan test          # PHPUnit
-vendor/bin/pint           # PSR-12 + Laravel kuralları (kurulu, devre dışı değil)
+vendor/bin/pint --test              # biçim (laravel ön ayarı, pint.json)
+vendor/bin/phpstan analyse          # Larastan seviye 5, baseline yok
+php artisan test                    # testler
+php artisan api:openapi --check     # OpenAPI belgesi güncel mi
+composer audit                      # bilinen güvenlik açıkları
 ```
 
-İlerleyen PR'larda eklenecek:
+**Ön yüz** (Node 22, `finance-master-frontend/` içinde):
 
 ```bash
-vendor/bin/phpstan analyse --level=6   # statik analiz (PR-12 adayı)
-npm run lint                            # frontend ESLint
-npm run typecheck                       # frontend TS
+npm run lint                        # ESLint
+npm run typecheck                   # tsc --noEmit
+npm run api:types && git diff --exit-code src/api/schema.d.ts
+npm run build                       # Next üretim derlemesi
+npm audit --omit=dev --audit-level=high
 ```
 
 ### 9.4 PR akışı

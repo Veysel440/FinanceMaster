@@ -9,8 +9,8 @@ type Props = { summary: Summary; currency: string; locale: string; title?: strin
  * Kart dizisi yerine muhasebe defterindeki toplam bloğu.
  */
 export default function DashboardCards({ summary, currency, locale, title = "Dönem özeti" }: Props) {
-    const money = (v: number) => formatMoney(Math.abs(v), currency, locale);
-    const net = summary.balance;
+    const money = (v: number | string) => formatMoney(Math.abs(Number(v)), currency, locale);
+    const net = Number(summary.balance);
 
     return (
         <section aria-label={title} className="max-w-md">

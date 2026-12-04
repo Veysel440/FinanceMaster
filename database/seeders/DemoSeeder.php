@@ -22,13 +22,15 @@ use Illuminate\Support\Str;
  */
 class DemoSeeder extends Seeder
 {
-    public const EMAIL    = 'demo@financemaster.test';
+    public const EMAIL = 'demo@financemaster.test';
+
     public const PASSWORD = 'demo-hesap-2026';
 
     public function run(): void
     {
         if (app()->environment('production')) {
-            $this->command?->warn('DemoSeeder canlı ortamda çalıştırılmaz.');
+            $this->command->warn('DemoSeeder canlı ortamda çalıştırılmaz.');
+
             return;
         }
 
@@ -47,27 +49,27 @@ class DemoSeeder extends Seeder
         Category::where('user_id', $user->id)->delete();
 
         $default = fn (string $name) => Category::firstOrCreate(['name' => $name, 'is_default' => true, 'user_id' => null]);
-        $own     = fn (string $name) => Category::create(['name' => $name, 'user_id' => $user->id, 'is_default' => false]);
+        $own = fn (string $name) => Category::create(['name' => $name, 'user_id' => $user->id, 'is_default' => false]);
 
         $c = [
-            'maas'      => $default('Maaş'),
+            'maas' => $default('Maaş'),
             'freelance' => $default('Freelance'),
-            'market'    => $default('Market'),
-            'fatura'    => $default('Fatura'),
-            'eglence'   => $default('Eğlence'),
-            'kira'      => $own('Kira'),
-            'ulasim'    => $own('Ulaşım'),
-            'kafe'      => $own('Kafe'),
-            'saglik'    => $own('Sağlık'),
+            'market' => $default('Market'),
+            'fatura' => $default('Fatura'),
+            'eglence' => $default('Eğlence'),
+            'kira' => $own('Kira'),
+            'ulasim' => $own('Ulaşım'),
+            'kafe' => $own('Kafe'),
+            'saglik' => $own('Sağlık'),
         ];
 
         $today = now();
 
         for ($i = 5; $i >= 0; $i--) {
-            $month   = $today->copy()->subMonthsNoOverflow($i)->startOfMonth();
+            $month = $today->copy()->subMonthsNoOverflow($i)->startOfMonth();
             $lastDay = $i === 0 ? $today->day : $month->daysInMonth;
-            $day     = fn (int $d) => $month->copy()->day(min($d, $lastDay))->toDateString();
-            $add     = function (string $cat, string $type, float $amount, int $d, ?string $desc = null) use ($user, $c, $day) {
+            $day = fn (int $d) => $month->copy()->day(min($d, $lastDay))->toDateString();
+            $add = function (string $cat, string $type, float $amount, int $d, ?string $desc = null) use ($user, $c, $day) {
                 Transaction::create([
                     'user_id' => $user->id, 'category_id' => $c[$cat]->id, 'type' => $type,
                     'amount' => round($amount, 2), 'date' => $day($d), 'description' => $desc,
@@ -130,6 +132,6 @@ class DemoSeeder extends Seeder
 
         BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->pluck('id'))->delete();
 
-        $this->command?->info('Demo hesabı hazır: ' . self::EMAIL);
+        $this->command->info('Demo hesabı hazır: '.self::EMAIL);
     }
 }

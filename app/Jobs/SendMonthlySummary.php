@@ -30,7 +30,7 @@ class SendMonthlySummary implements ShouldQueue
     public function handle(ReportRepositoryInterface $reports): void
     {
         $user = User::find($this->userId);
-        if (!$user) {
+        if (! $user) {
             return;
         }
 

@@ -2,12 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
-
 /**
  * @property int $id
  * @property string $name
@@ -16,6 +14,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $currency
  * @property string $locale
  */
+use Laravel\Sanctum\HasApiTokens;
+
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
@@ -31,18 +31,37 @@ class User extends Authenticatable
     // 'hashed' düz metni hash'ler, zaten hash'lenmiş değeri olduğu gibi bırakır.
     protected $casts = [
         'email_verified_at' => 'datetime',
-        'password'          => 'hashed',
+        'password' => 'hashed',
     ];
 
     public function getProfilePhotoUrlAttribute(): ?string
     {
         return $this->profile_photo
-            ? url('storage/' . $this->profile_photo)
+            ? url('storage/'.$this->profile_photo)
             : null;
     }
 
-    public function transactions() { return $this->hasMany(Transaction::class); }
-    public function categories()    { return $this->hasMany(Category::class); }
-    public function budgets()       { return $this->hasMany(Budget::class); }
-    public function goals()         { return $this->hasMany(Goal::class); }
+    /** @return HasMany<Transaction, $this> */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    /** @return HasMany<Category, $this> */
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class);
+    }
+
+    /** @return HasMany<Budget, $this> */
+    public function budgets(): HasMany
+    {
+        return $this->hasMany(Budget::class);
+    }
+
+    /** @return HasMany<Goal, $this> */
+    public function goals(): HasMany
+    {
+        return $this->hasMany(Goal::class);
+    }
 }
