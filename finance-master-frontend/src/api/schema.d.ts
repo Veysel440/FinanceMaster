@@ -605,6 +605,45 @@ export interface components {
             /** @enum {string} */
             status: "completed" | "ongoing";
         };
+        /** ImportPreviewResource */
+        ImportPreviewResource: {
+            /** @description Başlık satırındaki sütun adları. */
+            headers: string[];
+            /** @description Kullanılan sütun eşlemesi (0'dan başlayan sütun sırası). */
+            mapping: {
+                date_column: number | null;
+                description_column: number | null;
+                amount_column: number | null;
+                debit_column: number | null;
+                credit_column: number | null;
+                invert: boolean;
+            };
+            /** @description Algılanan tarih biçimi (PHP biçimi, ör. "d.m.Y"). */
+            date_format: string | null;
+            /** @description Dosya satır sınırını aştı; yalnızca ilk satırlar gösterildi. */
+            truncated: boolean;
+            /** @description Hesabın para birimi. */
+            currency: string;
+            rows: components["schemas"]["ImportRowResource"][];
+        };
+        /** ImportRowResource */
+        ImportRowResource: {
+            /** @description Veri satırının sırası (1'den başlar; başlık ve banka bilgisi hariç). */
+            line: number;
+            /** @description Y-m-d; çözülemediyse null. */
+            date: string | null;
+            description: string | null;
+            /** @enum {string|null} */
+            type: "income" | "expense" | null;
+            /** @description İşaretsiz ondalık metin ("245.90"). */
+            amount: string | null;
+            /** @enum {string|null} */
+            error: "columns_missing" | "date_invalid" | "amount_invalid" | "amount_zero" | null;
+            /** @description Hesapta aynı gün, tür ve tutarda kayıt zaten var. */
+            duplicate: boolean;
+            /** @description Geçmiş kayıtlardan önerilen kategori. */
+            category_id: number | null;
+        };
         /** NotificationResource */
         NotificationResource: {
             id: string;
@@ -2017,30 +2056,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            headers: [
-                            ];
-                            mapping: {
-                                date_column: number | null;
-                                description_column: number | null;
-                                amount_column: number | null;
-                                debit_column: {
-                                    date_column: number | null;
-                                    description_column: number | null;
-                                    amount_column: number | null;
-                                    debit_column: number | null;
-                                    credit_column: null;
-                                    invert: boolean;
-                                };
-                                credit_column: null;
-                                invert: boolean;
-                            };
-                            date_format: string | null;
-                            truncated: boolean;
-                            currency: string;
-                            rows: [
-                            ];
-                        };
+                        data: components["schemas"]["ImportPreviewResource"];
                     };
                 };
             };

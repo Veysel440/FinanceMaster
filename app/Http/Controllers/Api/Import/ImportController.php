@@ -6,6 +6,7 @@ use App\Actions\Import\ImportTransactions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Import\PreviewImportRequest;
 use App\Http\Requests\Import\StoreImportRequest;
+use App\Http\Resources\Import\ImportPreviewResource;
 use App\Models\Account;
 use App\Services\Import\ImportPreview;
 use App\Services\Import\StatementParser;
@@ -30,14 +31,11 @@ class ImportController extends Controller
 
         $result = $parser->parse((string) file_get_contents($request->file('file')->getRealPath()), $mapping);
 
-        return response()->json(['data' => [
-            'headers' => $result['headers'],
-            'mapping' => $result['mapping'],
-            'date_format' => $result['date_format'],
-            'truncated' => $result['truncated'],
+        return response()->json(['data' => new ImportPreviewResource([
+            ...$result,
             'currency' => $account->currency,
             'rows' => $preview->annotate($account, $result['rows']),
-        ]]);
+        ])]);
     }
 
     /** Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir. */

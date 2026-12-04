@@ -204,7 +204,8 @@ class StatementParser
 
         // Tek tutar sütunu varsa borç/alacak tahmini kullanılmaz (aynı sütunu iki kez okumamak için).
         if ($mapping['amount_column'] !== null && ! array_key_exists('debit_column', $given) && ! array_key_exists('credit_column', $given)) {
-            $mapping['debit_column'] = $mapping['credit_column'] = null;
+            $mapping['debit_column'] = null;
+            $mapping['credit_column'] = null;
         }
 
         return $mapping;

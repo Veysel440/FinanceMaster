@@ -1738,117 +1738,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "headers": {
-                                                    "type": "array",
-                                                    "items": []
-                                                },
-                                                "mapping": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "date_column": {
-                                                            "type": [
-                                                                "integer",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "description_column": {
-                                                            "type": [
-                                                                "integer",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "amount_column": {
-                                                            "type": [
-                                                                "integer",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "debit_column": {
-                                                            "type": "object",
-                                                            "properties": {
-                                                                "date_column": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "description_column": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "amount_column": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "debit_column": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "credit_column": {
-                                                                    "type": "null"
-                                                                },
-                                                                "invert": {
-                                                                    "type": "boolean"
-                                                                }
-                                                            },
-                                                            "required": [
-                                                                "date_column",
-                                                                "description_column",
-                                                                "amount_column",
-                                                                "debit_column",
-                                                                "credit_column",
-                                                                "invert"
-                                                            ]
-                                                        },
-                                                        "credit_column": {
-                                                            "type": "null"
-                                                        },
-                                                        "invert": {
-                                                            "type": "boolean"
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "date_column",
-                                                        "description_column",
-                                                        "amount_column",
-                                                        "debit_column",
-                                                        "credit_column",
-                                                        "invert"
-                                                    ]
-                                                },
-                                                "date_format": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "truncated": {
-                                                    "type": "boolean"
-                                                },
-                                                "currency": {
-                                                    "type": "string"
-                                                },
-                                                "rows": {
-                                                    "type": "array",
-                                                    "items": []
-                                                }
-                                            },
-                                            "required": [
-                                                "headers",
-                                                "mapping",
-                                                "date_format",
-                                                "truncated",
-                                                "currency",
-                                                "rows"
-                                            ]
+                                            "$ref": "#/components/schemas/ImportPreviewResource"
                                         }
                                     },
                                     "required": [
@@ -4102,6 +3992,170 @@
                     "status"
                 ],
                 "title": "GoalResource"
+            },
+            "ImportPreviewResource": {
+                "type": "object",
+                "properties": {
+                    "headers": {
+                        "type": "array",
+                        "description": "Başlık satırındaki sütun adları.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "mapping": {
+                        "type": "object",
+                        "description": "Kullanılan sütun eşlemesi (0'dan başlayan sütun sırası).",
+                        "properties": {
+                            "date_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "description_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "amount_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "debit_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "credit_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "invert": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "date_column",
+                            "description_column",
+                            "amount_column",
+                            "debit_column",
+                            "credit_column",
+                            "invert"
+                        ]
+                    },
+                    "date_format": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Algılanan tarih biçimi (PHP biçimi, ör. \"d.m.Y\")."
+                    },
+                    "truncated": {
+                        "type": "boolean",
+                        "description": "Dosya satır sınırını aştı; yalnızca ilk satırlar gösterildi."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Hesabın para birimi."
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportRowResource"
+                        }
+                    }
+                },
+                "required": [
+                    "headers",
+                    "mapping",
+                    "date_format",
+                    "truncated",
+                    "currency",
+                    "rows"
+                ],
+                "title": "ImportPreviewResource"
+            },
+            "ImportRowResource": {
+                "type": "object",
+                "properties": {
+                    "line": {
+                        "type": "integer",
+                        "description": "Veri satırının sırası (1'den başlar; başlık ve banka bilgisi hariç)."
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Y-m-d; çözülemediyse null."
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "İşaretsiz ondalık metin (\"245.90\")."
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "columns_missing",
+                            "date_invalid",
+                            "amount_invalid",
+                            "amount_zero",
+                            null
+                        ]
+                    },
+                    "duplicate": {
+                        "type": "boolean",
+                        "description": "Hesapta aynı gün, tür ve tutarda kayıt zaten var."
+                    },
+                    "category_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Geçmiş kayıtlardan önerilen kategori."
+                    }
+                },
+                "required": [
+                    "line",
+                    "date",
+                    "description",
+                    "type",
+                    "amount",
+                    "error",
+                    "duplicate",
+                    "category_id"
+                ],
+                "title": "ImportRowResource"
             },
             "NotificationResource": {
                 "type": "object",
