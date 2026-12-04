@@ -16,5 +16,11 @@ Schedule::command('finance:deliver-budget-alerts')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Tekrarlayan gelir/giderler; kaçan günler bir sonraki çalıştırmada yazılır.
+Schedule::command('finance:generate-recurring')
+    ->dailyAt('00:10')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Süresi dolan idempotency anahtarları.
 Schedule::command('model:prune', ['--model' => [IdempotencyKey::class]])->hourly();

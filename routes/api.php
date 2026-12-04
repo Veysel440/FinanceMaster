@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\Auth\ApiAuthController;
 use App\Http\Controllers\Api\Budget\BudgetController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Goal\GoalController;
+use App\Http\Controllers\Api\Import\ImportController;
 use App\Http\Controllers\Api\Notification\NotificationController;
+use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transfer\TransferController;
@@ -29,12 +31,16 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('transactions', [TransactionController::class, 'store'])->name('transactions.store');
         Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
         Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
+        Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
+        Route::post('imports', [ImportController::class, 'store'])->name('imports.store');
     });
 
     Route::apiResource('transactions', TransactionController::class)->except('store');
     Route::apiResource('accounts', AccountController::class)->except('store');
     Route::apiResource('transfers', TransferController::class)->only(['index', 'destroy']);
+    Route::apiResource('recurring-rules', RecurringRuleController::class)->except('store');
     Route::get('audit-log', [AuditLogController::class, 'index']);
+    Route::post('imports/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1');
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('budgets', BudgetController::class);
     Route::apiResource('goals', GoalController::class);

@@ -1,0 +1,58 @@
+{
+    "title": "Import",
+    "note": "Bring the account statement (CSV) you downloaded from your online bank into the ledger.",
+    "upload": {
+        "title": "File",
+        "account": "Into which account?",
+        "file": "Statement file (CSV)",
+        "fileHint": "Semicolon or comma separated; Turkish-encoded files work too. Save Excel files as CSV first.",
+        "preview": "Preview",
+        "previewing": "Reading…",
+        "failed": "Couldn't read the file."
+    },
+    "mapping": {
+        "title": "Columns",
+        "hint": "Columns were guessed from the headers. Correct them if needed; the preview refreshes.",
+        "date": "Date",
+        "description": "Description",
+        "amount": "Amount (minus = expense)",
+        "debit": "Debit / out",
+        "credit": "Credit / in",
+        "none": "—",
+        "invert": "Flip signs (when a card statement lists spending as positive)",
+        "dateFormat": "Date format: {format}",
+        "truncated": "The file is very long; only the first {max} rows are shown."
+    },
+    "rows": {
+        "title": "Rows",
+        "defaultCategory": "For rows without a category",
+        "include": "Import",
+        "includeAll": "Select all",
+        "line": "Row",
+        "date": "Date",
+        "description": "Description",
+        "category": "Category",
+        "amount": "Amount",
+        "duplicate": "Already there",
+        "duplicateHint": "This account already has an entry on the same day for the same amount; skipped by default.",
+        "suggested": "Suggested",
+        "noDescription": "(no description)",
+        "error": {
+            "columns_missing": "Choose the date and amount columns",
+            "date_invalid": "Couldn't read the date",
+            "amount_invalid": "Couldn't read the amount",
+            "amount_zero": "Amount is zero"
+        }
+    },
+    "summary": {
+        "selected": "{count, plural, =0 {No rows to import} one {# row will be imported} other {# rows will be imported}}",
+        "skipped": "{count} rows skipped",
+        "missingCategory": "{count, plural, one {# row has no category} other {# rows have no category}}",
+        "import": "Import",
+        "importing": "Importing…",
+        "done": "{count, plural, one {# entry imported.} other {# entries imported.}}",
+        "failed": "Import failed; no rows were written.",
+        "seeTransactions": "Go to transactions",
+        "startOver": "New file"
+    }
+}

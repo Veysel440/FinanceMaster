@@ -77,5 +77,6 @@
         "title": "Yeni kayıt",
         "hint": "N ile her sayfadan açılır · Esc ile kapanır",
         "close": "Kapat"
-    }
+    },
+    "importAction": "Dosyadan aktar"
 }

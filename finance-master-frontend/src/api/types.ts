@@ -30,6 +30,10 @@ export type Account = Schemas["AccountResource"];
 export type AccountType = Account["type"];
 export type Transfer = Schemas["TransferResource"];
 export type AuditEntry = Schemas["AuditLogResource"];
+export type RecurringRule = Schemas["RecurringRuleResource"];
+export type RecurringFrequency = RecurringRule["frequency"];
+export type ImportPreview = Schemas["ImportPreviewResource"];
+export type ImportRow = Schemas["ImportRowResource"];
 
 export type Summary = Schemas["ReportSummaryResource"];
 export type Trend = DataOf<"/reports/trend">;

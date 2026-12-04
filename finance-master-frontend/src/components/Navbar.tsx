@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-    Bell, BookOpen, ChartColumn, Landmark, LogOut, Menu, PiggyBank, Plus, ReceiptText, Settings, Tags, UserRound, Wallet, X,
+    Bell, BookOpen, ChartColumn, FileUp, Landmark, LogOut, Menu, PiggyBank, Plus, ReceiptText, Repeat, Settings, Tags, UserRound, Wallet, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
@@ -14,13 +14,14 @@ import { useQuickEntry } from "./QuickEntry";
 import PrivacyToggle from "./PrivacyToggle";
 import ThemeSwitch from "./ThemeSwitch";
 
-type NavKey = "overview" | "transactions" | "accounts" | "budgets" | "goals" | "reports" | "categories" | "notifications" | "settings" | "profile";
+type NavKey = "overview" | "transactions" | "recurring" | "import" | "accounts" | "budgets" | "goals" | "reports" | "categories" | "notifications" | "settings" | "profile";
 
 type NavLink = { href: string; labelKey: NavKey; Icon: typeof Bell };
 
 const primary: NavLink[] = [
     { href: "/", labelKey: "overview", Icon: BookOpen },
     { href: "/transactions", labelKey: "transactions", Icon: ReceiptText },
+    { href: "/recurring", labelKey: "recurring", Icon: Repeat },
     { href: "/accounts", labelKey: "accounts", Icon: Landmark },
     { href: "/budgets", labelKey: "budgets", Icon: Wallet },
     { href: "/goals", labelKey: "goals", Icon: PiggyBank },
@@ -29,6 +30,7 @@ const primary: NavLink[] = [
 
 const secondary: NavLink[] = [
     { href: "/categories", labelKey: "categories", Icon: Tags },
+    { href: "/import", labelKey: "import", Icon: FileUp },
     { href: "/notifications", labelKey: "notifications", Icon: Bell },
     { href: "/settings", labelKey: "settings", Icon: Settings },
 ];

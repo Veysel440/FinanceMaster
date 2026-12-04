@@ -5,9 +5,11 @@ import trCategories from "@/messages/tr/categories.json";
 import trCommon from "@/messages/tr/common.json";
 import trDashboard from "@/messages/tr/dashboard.json";
 import trGoals from "@/messages/tr/goals.json";
+import trImport from "@/messages/tr/import.json";
 import trNotifications from "@/messages/tr/notifications.json";
 import trOnboarding from "@/messages/tr/onboarding.json";
 import trProfile from "@/messages/tr/profile.json";
+import trRecurring from "@/messages/tr/recurring.json";
 import trReports from "@/messages/tr/reports.json";
 import trSettings from "@/messages/tr/settings.json";
 import trTransactions from "@/messages/tr/transactions.json";
@@ -19,9 +21,11 @@ import enCategories from "@/messages/en/categories.json";
 import enCommon from "@/messages/en/common.json";
 import enDashboard from "@/messages/en/dashboard.json";
 import enGoals from "@/messages/en/goals.json";
+import enImport from "@/messages/en/import.json";
 import enNotifications from "@/messages/en/notifications.json";
 import enOnboarding from "@/messages/en/onboarding.json";
 import enProfile from "@/messages/en/profile.json";
+import enRecurring from "@/messages/en/recurring.json";
 import enReports from "@/messages/en/reports.json";
 import enSettings from "@/messages/en/settings.json";
 import enTransactions from "@/messages/en/transactions.json";
@@ -48,6 +52,8 @@ const tr = {
     profile: trProfile,
     settings: trSettings,
     onboarding: trOnboarding,
+    recurring: trRecurring,
+    import: trImport,
 };
 
 export type Messages = typeof tr;
@@ -66,6 +72,8 @@ const en: Messages = {
     profile: enProfile,
     settings: enSettings,
     onboarding: enOnboarding,
+    recurring: enRecurring,
+    import: enImport,
 } as Messages;
 
 export const MESSAGES: Record<Locale, Messages> = { tr, en };
