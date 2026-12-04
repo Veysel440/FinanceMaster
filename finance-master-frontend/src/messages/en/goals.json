@@ -15,7 +15,15 @@
         "percent": "{value}%",
         "progressLabel": "{name} progress",
         "reached": "You reached your goal. The deadline was {date}.",
-        "remaining": "<ink>{left}</ink> left · due {date} · set aside <b>{monthly}</b> a month to make it"
+        "remaining": "<ink>{left}</ink> left · due {date} · set aside <b>{monthly}</b> a month to make it",
+        "pace": {
+            "onTrack": "Over the last 3 months you set aside <b>{recent}</b> a month on average; at this pace you'll make it.",
+            "behind": "Over the last 3 months you set aside <b>{recent}</b> a month on average; you need {needed} a month to make it.",
+            "none": "No contributions in the last 3 months; you need {needed} a month to make it."
+        },
+        "addContribution": "Add contribution",
+        "history": "History",
+        "hideHistory": "Hide history"
     },
     "form": {
         "titleEdit": "Edit goal",
@@ -23,13 +31,14 @@
         "title": "Title",
         "titlePlaceholder": "e.g. Emergency fund",
         "target": "Target amount ({currency})",
-        "current": "Saved so far",
+        "current": "Saved so far (optional)",
         "amountPlaceholder": "0.00",
         "endDate": "Deadline",
         "saving": "Saving…",
         "update": "Update",
         "create": "Add goal",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "currentHint": "Recorded as the starting amount; add later savings as contributions."
     },
     "toast": {
         "updated": "Goal updated.",
@@ -39,5 +48,27 @@
         "deleteConfirm": "Are you sure you want to delete this goal?",
         "deleted": "Goal deleted.",
         "deleteFailed": "Couldn't delete the goal."
+    },
+    "contribution": {
+        "legend": "Contribution type",
+        "deposit": "Set aside",
+        "withdraw": "Take back",
+        "amount": "Amount ({currency})",
+        "date": "Date",
+        "note": "Note",
+        "optional": "(optional)",
+        "hint": "A contribution doesn't change account balances; if you actually move money to a savings account, also enter a transfer under Accounts.",
+        "submit": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "added": "Contribution added.",
+        "withdrawn": "Taken back from the goal.",
+        "failed": "Couldn't save the contribution.",
+        "empty": "No contributions yet.",
+        "opening": "Starting amount",
+        "delete": "Delete contribution",
+        "deleteConfirm": "Delete this contribution? The saved amount goes down accordingly.",
+        "deleted": "Contribution deleted.",
+        "deleteFailed": "Couldn't delete the contribution."
     }
 }

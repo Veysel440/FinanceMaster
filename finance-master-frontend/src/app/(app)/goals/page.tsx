@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { History, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import api, { errorMessage, unwrap } from "@/api/axios";
-import type { Goal } from "@/api/types";
+import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
+import type { Goal, GoalContribution } from "@/api/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader, Tag, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -20,12 +20,211 @@ const tomorrow = () => {
     return isoDate(d);
 };
 
-/** Bugünden son tarihe kalan ay sayısı (en az 1). */
-function monthsLeft(endDate: string) {
-    const end = new Date(endDate);
-    const now = new Date();
-    const months = (end.getFullYear() - now.getFullYear()) * 12 + (end.getMonth() - now.getMonth()) + (end.getDate() >= now.getDate() ? 0 : -1);
-    return Math.max(1, months);
+const contributionsKey = (goalId: number) => ["goals", goalId, "contributions"];
+
+/** Hedefe katkı (ayır / geri al) fişi. */
+function ContributionForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
+    const t = useTranslations("goals.contribution");
+    const invalidate = useInvalidate();
+    const [kind, setKind] = useState<"deposit" | "withdraw">("deposit");
+    const [form, setForm] = useState(() => ({ amount: "", date: isoDate(new Date()), note: "" }));
+    const [saving, setSaving] = useState(false);
+    const submitKey = useRef(newIdempotencyKey());
+
+    const change = (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+
+    const submit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSaving(true);
+        const amount = form.amount.trim().replace(",", ".");
+        try {
+            await api.post(
+                `/goals/${goal.id}/contributions`,
+                { amount: kind === "withdraw" ? `-${amount}` : amount, date: form.date, note: form.note.trim() || null },
+                idempotent(submitKey.current),
+            );
+            submitKey.current = newIdempotencyKey();
+            toast.success(kind === "withdraw" ? t("withdrawn") : t("added"));
+            await invalidate("goals");
+            onDone();
+        } catch (err) {
+            toast.error(errorMessage(err, t("failed")));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <form onSubmit={submit} className="mt-4 space-y-3 border-t border-dashed border-rule-strong pt-4" aria-label={t("legend")}>
+            <fieldset className="grid w-full grid-cols-2 rounded-[3px] border border-rule-strong p-0.5 sm:w-72">
+                <legend className="sr-only">{t("legend")}</legend>
+                {(["deposit", "withdraw"] as const).map((v) => (
+                    <label
+                        key={v}
+                        className={`cursor-pointer rounded-[2px] py-1.5 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                            kind === v ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:text-ink"
+                        }`}
+                    >
+                        <input type="radio" name="kind" value={v} checked={kind === v} onChange={() => setKind(v)} className="sr-only" />
+                        {t(v)}
+                    </label>
+                ))}
+            </fieldset>
+            <div className="grid gap-3 sm:grid-cols-[10rem_10rem_minmax(0,1fr)]">
+                <label className={labelClass}>{t("amount", { currency: goal.currency })}
+                    <input name="amount" value={form.amount} onChange={change} type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" autoComplete="off" required autoFocus placeholder="0.00" className={`${fieldClass} figures`} />
+                </label>
+                <label className={labelClass}>{t("date")}
+                    <input name="date" value={form.date} onChange={change} type="date" max={isoDate(new Date())} required className={fieldClass} />
+                </label>
+                <label className={labelClass}>{t("note")} <span className="font-normal text-ink-3">{t("optional")}</span>
+                    <input name="note" value={form.note} onChange={change} maxLength={255} className={fieldClass} />
+                </label>
+            </div>
+            <p className="text-xs text-ink-3">{t("hint")}</p>
+            <div className="flex gap-2">
+                <Button type="submit" disabled={saving}>{saving ? t("saving") : t("submit")}</Button>
+                <Button type="button" variant="quiet" onClick={onDone}>{t("cancel")}</Button>
+            </div>
+        </form>
+    );
+}
+
+/** Hedefin katkı geçmişi; yalnızca açıldığında yüklenir. */
+function ContributionHistory({ goal, locale }: { goal: Goal; locale: string }) {
+    const t = useTranslations("goals.contribution");
+    const invalidate = useInvalidate();
+    const items = useApi(contributionsKey(goal.id), async () => unwrap<GoalContribution[]>(await api.get(`/goals/${goal.id}/contributions`)));
+
+    const remove = async (c: GoalContribution) => {
+        if (!window.confirm(t("deleteConfirm"))) return;
+        try {
+            await api.delete(`/goals/${goal.id}/contributions/${c.id}`);
+            toast.success(t("deleted"));
+            await invalidate("goals");
+        } catch (err) {
+            toast.error(errorMessage(err, t("deleteFailed")));
+        }
+    };
+
+    return (
+        <div className="mt-4 border-t border-dashed border-rule-strong pt-3">
+            {items.loading && <LoadingState rows={2} />}
+            {items.error && <ErrorState message={items.error} onRetry={items.reload} />}
+            {items.data && !items.loading && (
+                items.data.length === 0 ? (
+                    <p className="text-sm text-ink-2">{t("empty")}</p>
+                ) : (
+                    <ul className="divide-y divide-rule">
+                        {items.data.map((c) => {
+                            const out = Number(c.amount) < 0;
+                            return (
+                                <li key={c.id} className="flex items-baseline gap-3 py-2">
+                                    <span className="figures w-24 shrink-0 text-xs text-ink-3">{formatDate(c.date, locale)}</span>
+                                    <span className="min-w-0 flex-1 text-sm break-words text-ink-2">{c.is_opening ? t("opening") : c.note ?? "—"}</span>
+                                    <span className={`figures text-sm font-medium ${out ? "text-danger" : "text-ink"}`}>
+                                        {out ? "−" : "+"}{formatMoney(Math.abs(Number(c.amount)), c.currency, locale)}
+                                    </span>
+                                    <button onClick={() => remove(c)} className="rounded-[3px] p-1 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("delete")}>
+                                        <Trash2 size={14} aria-hidden /><span className="sr-only">{t("delete")}</span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )
+            )}
+        </div>
+    );
+}
+
+function GoalCard({ goal: g, locale, editing, onEdit, onDelete }: {
+    goal: Goal;
+    locale: string;
+    editing: boolean;
+    onEdit: () => void;
+    onDelete: () => void;
+}) {
+    const t = useTranslations("goals");
+    const [panel, setPanel] = useState<"add" | "history" | null>(null);
+    const money = (v: number | string) => formatMoney(Math.abs(Number(v)), g.currency, locale);
+
+    const pct = Math.min(Math.max(Number(g.progress) || 0, 0), 100);
+    const done = g.status === "completed";
+    const bold = (c: React.ReactNode) => <span className="font-semibold text-ink">{c}</span>;
+
+    return (
+        <li className={`rounded-[4px] border border-rule bg-sheet p-5 ${editing ? "ring-2 ring-accent" : ""}`}>
+            <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                <h2 className="font-serif text-xl font-semibold text-ink">{g.title}</h2>
+                {done && <Tag tone="good">{t("list.completedTag")}</Tag>}
+                <span className="ml-auto flex gap-0.5">
+                    <button onClick={onEdit} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("list.edit")}>
+                        <Pencil size={15} aria-hidden /><span className="sr-only">{t("list.editSr", { name: g.title })}</span>
+                    </button>
+                    <button onClick={onDelete} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("list.delete")}>
+                        <Trash2 size={15} aria-hidden /><span className="sr-only">{t("list.deleteSr", { name: g.title })}</span>
+                    </button>
+                </span>
+            </div>
+
+            <div className="mt-4 flex items-end justify-between gap-4">
+                <p className="figures font-serif text-[1.75rem] leading-none font-semibold text-ink">
+                    {money(g.current_amount)}
+                    <span className="ml-2 font-sans text-sm font-normal text-ink-3">/ {money(g.target_amount)}</span>
+                </p>
+                <span className="figures text-sm font-semibold text-ink-2">{t("list.percent", { value: Math.round(pct) })}</span>
+            </div>
+
+            <div
+                className="mt-3 h-3 overflow-hidden rounded-[2px] bg-paper-2"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(pct)}
+                aria-label={t("list.progressLabel", { name: g.title })}
+            >
+                <div className={`h-full ${done ? "bg-income" : "bg-ink"}`} style={{ width: `${pct}%` }} />
+            </div>
+
+            <p className="figures mt-3 text-sm text-ink-2">
+                {done ? (
+                    t("list.reached", { date: formatDate(g.end_date, locale) })
+                ) : (
+                    t.rich("list.remaining", {
+                        left: money(g.remaining),
+                        date: formatDate(g.end_date, locale),
+                        monthly: money(g.monthly_needed),
+                        ink: (c) => <span className="text-ink">{c}</span>,
+                        b: bold,
+                    })
+                )}
+            </p>
+            {!done && (
+                <p className={`mt-1 text-sm ${g.on_track ? "text-income" : "text-ink-3"}`}>
+                    {Number(g.recent_monthly) <= 0
+                        ? t("list.pace.none", { needed: money(g.monthly_needed) })
+                        : t.rich(g.on_track ? "list.pace.onTrack" : "list.pace.behind", {
+                            recent: money(g.recent_monthly),
+                            needed: money(g.monthly_needed),
+                            b: bold,
+                        })}
+                </p>
+            )}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+                <Button variant="quiet" onClick={() => setPanel(panel === "add" ? null : "add")} aria-expanded={panel === "add"}>
+                    <Plus size={15} aria-hidden /> {t("list.addContribution")}
+                </Button>
+                <Button variant="quiet" onClick={() => setPanel(panel === "history" ? null : "history")} aria-expanded={panel === "history"}>
+                    <History size={15} aria-hidden /> {panel === "history" ? t("list.hideHistory") : t("list.history")}
+                </Button>
+            </div>
+
+            {panel === "add" && <ContributionForm goal={g} onDone={() => setPanel("history")} />}
+            {panel === "history" && <ContributionHistory goal={g} locale={locale} />}
+        </li>
+    );
 }
 
 const Goals = () => {
@@ -40,7 +239,6 @@ const Goals = () => {
 
     const goals = useApi(["goals"], async () => unwrap<Goal[]>(await api.get("/goals")));
     const invalidate = useInvalidate();
-    const money = (v: number | string) => formatMoney(Math.abs(Number(v)), currency, locale);
 
     const change = (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
     const reset = () => { setForm(emptyForm); setEditId(null); };
@@ -48,18 +246,18 @@ const Goals = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
-        const payload = {
+        const base = {
             title: form.title,
-            target_amount: Number(form.target_amount),
-            current_amount: form.current_amount === "" ? 0 : Number(form.current_amount),
+            target_amount: form.target_amount.trim().replace(",", "."),
             end_date: form.end_date,
         };
         try {
             if (editId) {
-                await api.put(`/goals/${editId}`, payload);
+                await api.put(`/goals/${editId}`, base);
                 toast.success(t("toast.updated"));
             } else {
-                await api.post("/goals", payload);
+                const opening = form.current_amount.trim().replace(",", ".");
+                await api.post("/goals", opening ? { ...base, current_amount: opening } : base);
                 toast.success(t("toast.created"));
             }
             reset();
@@ -84,12 +282,7 @@ const Goals = () => {
     };
 
     const startEdit = (g: Goal) => {
-        setForm({
-            title: g.title,
-            target_amount: String(g.target_amount),
-            current_amount: String(g.current_amount),
-            end_date: g.end_date.slice(0, 10),
-        });
+        setForm({ title: g.title, target_amount: String(g.target_amount), current_amount: "", end_date: g.end_date.slice(0, 10) });
         setEditId(g.id);
     };
 
@@ -106,61 +299,16 @@ const Goals = () => {
                             <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />
                         ) : (
                             <ul className="space-y-4">
-                                {goals.data.map((g) => {
-                                    const pct = Math.min(Math.max(Number(g.progress) || 0, 0), 100);
-                                    const done = g.status === "completed";
-                                    const left = Math.max(Number(g.target_amount) - Number(g.current_amount), 0);
-                                    const months = monthsLeft(g.end_date);
-                                    return (
-                                        <li key={g.id} className={`rounded-[4px] border border-rule bg-sheet p-5 ${editId === g.id ? "ring-2 ring-accent" : ""}`}>
-                                            <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                                                <h2 className="font-serif text-xl font-semibold text-ink">{g.title}</h2>
-                                                {done && <Tag tone="good">{t("list.completedTag")}</Tag>}
-                                                <span className="ml-auto flex gap-0.5">
-                                                    <button onClick={() => startEdit(g)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("list.edit")}>
-                                                        <Pencil size={15} aria-hidden /><span className="sr-only">{t("list.editSr", { name: g.title })}</span>
-                                                    </button>
-                                                    <button onClick={() => handleDelete(g.id)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("list.delete")}>
-                                                        <Trash2 size={15} aria-hidden /><span className="sr-only">{t("list.deleteSr", { name: g.title })}</span>
-                                                    </button>
-                                                </span>
-                                            </div>
-
-                                            <div className="mt-4 flex items-end justify-between gap-4">
-                                                <p className="figures font-serif text-[1.75rem] leading-none font-semibold text-ink">
-                                                    {money(g.current_amount)}
-                                                    <span className="ml-2 font-sans text-sm font-normal text-ink-3">/ {money(g.target_amount)}</span>
-                                                </p>
-                                                <span className="figures text-sm font-semibold text-ink-2">{t("list.percent", { value: Math.round(pct) })}</span>
-                                            </div>
-
-                                            <div
-                                                className="mt-3 h-3 overflow-hidden rounded-[2px] bg-paper-2"
-                                                role="progressbar"
-                                                aria-valuemin={0}
-                                                aria-valuemax={100}
-                                                aria-valuenow={Math.round(pct)}
-                                                aria-label={t("list.progressLabel", { name: g.title })}
-                                            >
-                                                <div className={`h-full ${done ? "bg-income" : "bg-ink"}`} style={{ width: `${pct}%` }} />
-                                            </div>
-
-                                            <p className="figures mt-3 text-sm text-ink-2">
-                                                {done ? (
-                                                    t("list.reached", { date: formatDate(g.end_date, locale) })
-                                                ) : (
-                                                    t.rich("list.remaining", {
-                                                        left: money(left),
-                                                        date: formatDate(g.end_date, locale),
-                                                        monthly: money(left / months),
-                                                        ink: (c) => <span className="text-ink">{c}</span>,
-                                                        b: (c) => <span className="font-semibold text-ink">{c}</span>,
-                                                    })
-                                                )}
-                                            </p>
-                                        </li>
-                                    );
-                                })}
+                                {goals.data.map((g) => (
+                                    <GoalCard
+                                        key={g.id}
+                                        goal={g}
+                                        locale={locale}
+                                        editing={editId === g.id}
+                                        onEdit={() => startEdit(g)}
+                                        onDelete={() => handleDelete(g.id)}
+                                    />
+                                ))}
                             </ul>
                         )
                     )}
@@ -175,11 +323,14 @@ const Goals = () => {
                             <input name="title" value={form.title} onChange={change} maxLength={255} required placeholder={t("form.titlePlaceholder")} className={fieldClass} />
                         </label>
                         <label className={labelClass}>{t("form.target", { currency })}
-                            <input name="target_amount" type="number" inputMode="decimal" min={0.01} step={0.01} value={form.target_amount} onChange={change} required placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
+                            <input name="target_amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={form.target_amount} onChange={change} required placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
                         </label>
-                        <label className={labelClass}>{t("form.current")}
-                            <input name="current_amount" type="number" inputMode="decimal" min={0} step={0.01} value={form.current_amount} onChange={change} placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
-                        </label>
+                        {!editId && (
+                            <label className={labelClass}>{t("form.current")}
+                                <input name="current_amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={form.current_amount} onChange={change} placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
+                                <span className="mt-1 block text-xs font-normal text-ink-3">{t("form.currentHint")}</span>
+                            </label>
+                        )}
                         <label className={labelClass}>{t("form.endDate")}
                             <input name="end_date" type="date" min={tomorrow()} value={form.end_date} onChange={change} required className={fieldClass} />
                         </label>
