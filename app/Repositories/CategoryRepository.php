@@ -10,10 +10,15 @@ class CategoryRepository implements CategoryRepositoryInterface
 {
     public function getByUserId(int $userId, bool $includeDefault = true): Collection
     {
-        return Category::when(!$includeDefault, fn($q) => $q->where('user_id', $userId))
-            ->when($includeDefault, fn($q) => $q->where(function($q2) use ($userId) {
-                $q2->where('user_id', $userId)->orWhere('is_default', true);
-            }))
+        return Category::query()
+            ->where(function ($q) use ($userId, $includeDefault) {
+                $q->where('user_id', $userId);
+                if ($includeDefault) {
+                    $q->orWhere('is_default', true);
+                }
+            })
+            ->orderByDesc('is_default')
+            ->orderBy('name')
             ->get();
     }
 
@@ -22,23 +27,25 @@ class CategoryRepository implements CategoryRepositoryInterface
         return Category::create($data);
     }
 
-    public function findById(int $id): ?Category
+    public function findAccessible(int $userId, int $id): ?Category
     {
-        return Category::find($id);
+        return Category::where(function ($q) use ($userId) {
+            $q->where('user_id', $userId)->orWhere('is_default', true);
+        })->find($id);
     }
 
-    public function update(int $id, array $data): bool
+    public function update(Category $category, array $data): bool
     {
-        return Category::where('id', $id)->update($data) > 0;
+        return $category->update($data);
     }
 
-    public function delete(int $id): bool
+    public function delete(Category $category): bool
     {
-        return Category::destroy($id) > 0;
+        return (bool) $category->delete();
     }
 
-    public function hasTransactions(int $id): bool
+    public function hasTransactions(Category $category): bool
     {
-        return Category::find($id)?->transactions()->exists() ?? false;
+        return $category->transactions()->exists();
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Requests\Goal\UpdateGoalRequest;
 use App\Http\Resources\Goal\GoalResource;
 use App\Services\GoalService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 class GoalController extends Controller
 {
@@ -17,16 +18,16 @@ class GoalController extends Controller
 
     public function index(): JsonResponse
     {
-        $goals = $this->goalService->getUserGoals();
         return response()->json([
             'success' => true,
-            'data'    => GoalResource::collection($goals),
+            'data'    => GoalResource::collection($this->goalService->getUserGoals()),
         ]);
     }
 
     public function store(StoreGoalRequest $request): JsonResponse
     {
         $goal = $this->goalService->createGoal($request->validated());
+
         return response()->json([
             'success' => true,
             'message' => 'Hedef başarıyla eklendi.',
@@ -34,33 +35,44 @@ class GoalController extends Controller
         ], 201);
     }
 
-    public function show($id): JsonResponse
+    public function show(int $id): JsonResponse
     {
         $goal = $this->goalService->getGoal($id);
         if (!$goal) {
-            return response()->json(['success' => false, 'message' => 'Hedef bulunamadı.'], 404);
+            return $this->notFound('Hedef bulunamadı.');
         }
+        Gate::authorize('view', $goal);
+
+        return response()->json(['success' => true, 'data' => new GoalResource($goal)]);
+    }
+
+    public function update(UpdateGoalRequest $request, int $id): JsonResponse
+    {
+        $goal = $this->goalService->getGoal($id);
+        if (!$goal) {
+            return $this->notFound('Hedef bulunamadı.');
+        }
+        Gate::authorize('update', $goal);
+
+        $this->goalService->updateGoal($goal, $request->validated());
+
         return response()->json([
             'success' => true,
+            'message' => 'Hedef başarıyla güncellendi.',
             'data'    => new GoalResource($goal),
         ]);
     }
 
-    public function update(UpdateGoalRequest $request, $id): JsonResponse
+    public function destroy(int $id): JsonResponse
     {
-        $updated = $this->goalService->updateGoal($id, $request->validated());
-        if ($updated) {
-            return response()->json(['success' => true, 'message' => 'Hedef başarıyla güncellendi.']);
+        $goal = $this->goalService->getGoal($id);
+        if (!$goal) {
+            return $this->notFound('Hedef bulunamadı.');
         }
-        return response()->json(['success' => false, 'message' => 'Hedef güncellenemedi.'], 400);
-    }
+        Gate::authorize('delete', $goal);
 
-    public function destroy($id): JsonResponse
-    {
-        $deleted = $this->goalService->deleteGoal($id);
-        if ($deleted) {
-            return response()->json(['success' => true, 'message' => 'Hedef başarıyla silindi.']);
-        }
-        return response()->json(['success' => false, 'message' => 'Hedef silinemedi.'], 400);
+        $this->goalService->deleteGoal($goal);
+
+        return response()->json(['success' => true, 'message' => 'Hedef başarıyla silindi.']);
     }
 }

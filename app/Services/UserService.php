@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Interface\UserRepositoryInterface;
 use App\Services\Contracts\UserServiceInterface;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService implements UserServiceInterface
 {
@@ -18,15 +19,31 @@ class UserService implements UserServiceInterface
         return ($user && $user->id === Auth::id()) ? $user : null;
     }
 
+    /** Yalnızca ad ve e-posta; şifre ayrı uçtan değişir. */
     public function updateProfile(int $id, array $data): bool
     {
         $user = $this->getUser($id);
         if (!$user) return false;
 
-        if (empty($data['password'])) {
-            unset($data['password']);
+        return $this->userRepository->update($id, array_intersect_key($data, array_flip(['name', 'email'])));
+    }
+
+    /** Şifreyi değiştirir ve diğer cihazlardaki API token'larını geçersiz kılar. */
+    public function updatePassword(int $id, string $password): bool
+    {
+        $user = $this->getUser($id);
+        if (!$user) return false;
+
+        $updated = $this->userRepository->update($id, ['password' => $password]);
+
+        if ($updated) {
+            // Çerez oturumunda geçici token döner; yalnızca gerçek API token'ı korunur.
+            $current = Auth::user()?->currentAccessToken();
+            $currentTokenId = $current instanceof PersonalAccessToken ? $current->id : null;
+            $user->tokens()->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))->delete();
         }
-        return $this->userRepository->update($id, $data);
+
+        return $updated;
     }
 
     public function updateSettings(int $id, array $data): bool

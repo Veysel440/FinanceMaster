@@ -1,0 +1,135 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Budget;
+use App\Models\BudgetAlert;
+use App\Models\Category;
+use App\Models\Goal;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * Arayüzü denemek için demo hesap ve 6 aylık örnek veri.
+ * Yalnızca yerel/demo ortam içindir; tekrar çalıştırılınca demo verisini sıfırlar.
+ *
+ *   php artisan db:seed --class=DemoSeeder
+ *
+ * Giriş: demo@financemaster.test / demo-hesap-2026
+ */
+class DemoSeeder extends Seeder
+{
+    public const EMAIL    = 'demo@financemaster.test';
+    public const PASSWORD = 'demo-hesap-2026';
+
+    public function run(): void
+    {
+        if (app()->environment('production')) {
+            $this->command?->warn('DemoSeeder canlı ortamda çalıştırılmaz.');
+            return;
+        }
+
+        mt_srand(2026); // Her çalıştırmada aynı veri.
+
+        $user = User::updateOrCreate(
+            ['email' => self::EMAIL],
+            ['name' => 'Deniz Yılmaz', 'password' => self::PASSWORD, 'currency' => 'TRY', 'locale' => 'tr'],
+        );
+
+        // Demo verisini temizle (sıra yabancı anahtarlara göre).
+        $user->notifications()->delete();
+        Budget::where('user_id', $user->id)->delete();
+        Transaction::where('user_id', $user->id)->delete();
+        Goal::where('user_id', $user->id)->delete();
+        Category::where('user_id', $user->id)->delete();
+
+        $default = fn (string $name) => Category::firstOrCreate(['name' => $name, 'is_default' => true, 'user_id' => null]);
+        $own     = fn (string $name) => Category::create(['name' => $name, 'user_id' => $user->id, 'is_default' => false]);
+
+        $c = [
+            'maas'      => $default('Maaş'),
+            'freelance' => $default('Freelance'),
+            'market'    => $default('Market'),
+            'fatura'    => $default('Fatura'),
+            'eglence'   => $default('Eğlence'),
+            'kira'      => $own('Kira'),
+            'ulasim'    => $own('Ulaşım'),
+            'kafe'      => $own('Kafe'),
+            'saglik'    => $own('Sağlık'),
+        ];
+
+        $today = now();
+
+        for ($i = 5; $i >= 0; $i--) {
+            $month   = $today->copy()->subMonthsNoOverflow($i)->startOfMonth();
+            $lastDay = $i === 0 ? $today->day : $month->daysInMonth;
+            $day     = fn (int $d) => $month->copy()->day(min($d, $lastDay))->toDateString();
+            $add     = function (string $cat, string $type, float $amount, int $d, ?string $desc = null) use ($user, $c, $day) {
+                Transaction::create([
+                    'user_id' => $user->id, 'category_id' => $c[$cat]->id, 'type' => $type,
+                    'amount' => round($amount, 2), 'date' => $day($d), 'description' => $desc,
+                ]);
+            };
+
+            $add('maas', 'income', 62000, 1, 'Aylık maaş');
+            if ($i % 2 === 0) {
+                $add('freelance', 'income', 8500 + mt_rand(0, 9000), 14, 'Web sitesi projesi');
+            }
+
+            $add('kira', 'expense', 18500, 2, 'Ev kirası');
+            $add('fatura', 'expense', 1450 + mt_rand(0, 900), 8, 'Elektrik');
+            $add('fatura', 'expense', 680 + mt_rand(0, 250), 9, 'Doğalgaz');
+            $add('fatura', 'expense', 449.90, 12, 'İnternet');
+
+            foreach ([3, 7, 11, 15, 19, 23, 27] as $d) {
+                if ($d <= $lastDay) {
+                    $add('market', 'expense', 900 + mt_rand(0, 1400) + mt_rand(0, 99) / 100, $d, 'Haftalık alışveriş');
+                }
+            }
+            foreach ([5, 12, 18, 26] as $d) {
+                if ($d <= $lastDay) {
+                    $add('kafe', 'expense', 160 + mt_rand(0, 240), $d, Str::of('Kahve ve tatlı')->toString());
+                }
+            }
+            $add('ulasim', 'expense', 1300, 1, 'Aylık kart');
+            $add('eglence', 'expense', 600 + mt_rand(0, 2600), 20, 'Sinema ve konser');
+            if ($i === 3) {
+                $add('saglik', 'expense', 3200, 16, 'Diş kontrolü');
+            }
+        }
+
+        $thisMonth = $today->copy()->startOfMonth()->toDateString();
+        $budgets = [
+            ['market', 9000], ['eglence', 1500], ['kafe', 900], ['fatura', 3500],
+        ];
+        foreach ($budgets as [$cat, $limit]) {
+            Budget::create(['user_id' => $user->id, 'category_id' => $c[$cat]->id, 'amount' => $limit, 'month' => $thisMonth]);
+        }
+        Budget::create([
+            'user_id' => $user->id, 'category_id' => $c['market']->id, 'amount' => 9000,
+            'month' => $today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
+        ]);
+
+        Goal::create(['user_id' => $user->id, 'title' => 'Acil durum fonu', 'target_amount' => 120000, 'current_amount' => 78500, 'end_date' => $today->copy()->addMonths(8)->toDateString()]);
+        Goal::create(['user_id' => $user->id, 'title' => 'Japonya seyahati', 'target_amount' => 85000, 'current_amount' => 23400, 'end_date' => $today->copy()->addYear()->toDateString()]);
+        Goal::create(['user_id' => $user->id, 'title' => 'Yeni dizüstü', 'target_amount' => 45000, 'current_amount' => 45000, 'end_date' => $today->copy()->addMonths(2)->toDateString()]);
+
+        $notify = function (string $title, string $body, Carbon $at, bool $read) use ($user) {
+            $user->notifications()->create([
+                'id' => (string) Str::uuid(), 'type' => 'demo',
+                'data' => ['title' => $title, 'body' => $body],
+                'read_at' => $read ? $at : null, 'created_at' => $at, 'updated_at' => $at,
+            ]);
+        };
+        $notify('Aylık finansal özet', 'Geçen ay gelirin bütçeni rahatça karşıladı; tasarruf oranın %21.', $today->copy()->startOfMonth()->setTime(8, 0), true);
+        $notify('Bütçe limitine yaklaşıldı', 'Kafe bütçenin %80\'ini kullandın.', $today->copy()->subDays(3)->setTime(19, 12), false);
+        $notify('Bütçe limiti aşıldı', 'Eğlence bütçen aşıldı.', $today->copy()->subDay()->setTime(21, 40), false);
+
+        BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->pluck('id'))->delete();
+
+        $this->command?->info('Demo hesabı hazır: ' . self::EMAIL);
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Interface\GoalRepositoryInterface;
+use App\Models\Goal;
 use Illuminate\Support\Facades\Auth;
 
 class GoalService
@@ -16,46 +17,26 @@ class GoalService
         return $this->goalRepository->getByUserId(Auth::id());
     }
 
-    public function createGoal(array $data)
+    public function createGoal(array $data): Goal
     {
         $data['user_id'] = Auth::id();
         $data['current_amount'] = $data['current_amount'] ?? 0;
         return $this->goalRepository->create($data);
     }
 
-    public function getGoal(int $id)
+    public function getGoal(int $id): ?Goal
     {
-        $goal = $this->goalRepository->findById($id);
-        return $goal && $goal->user_id === Auth::id() ? $goal : null;
+        return $this->goalRepository->findForUser(Auth::id(), $id);
     }
 
-    public function updateGoal(int $id, array $data): bool
+    public function updateGoal(Goal $goal, array $data): bool
     {
-        $goal = $this->getGoal($id);
-        return $goal ? $this->goalRepository->update($id, $data) : false;
+        $data['current_amount'] = $data['current_amount'] ?? 0;
+        return $this->goalRepository->update($goal, $data);
     }
 
-    public function deleteGoal(int $id): bool
+    public function deleteGoal(Goal $goal): bool
     {
-        $goal = $this->getGoal($id);
-        return $goal ? $this->goalRepository->delete($id) : false;
-    }
-
-    public function getGoalProgress(int $goalId): array
-    {
-        $goal = $this->getGoal($goalId);
-        if (!$goal) {
-            return ['progress' => 0, 'message' => 'Hedef bulunamadı.'];
-        }
-        if ($goal->target_amount <= 0) {
-            return ['progress' => 0, 'message' => 'Hedef miktarı geçerli değil.'];
-        }
-        $progress = ($goal->current_amount / $goal->target_amount) * 100;
-        $progress = min($progress, 100);
-
-        return [
-            'progress' => round($progress, 2),
-            'message'  => $progress >= 100 ? 'Hedef tamamlandı!' : 'Hedefe ulaşmak için devam edin.',
-        ];
+        return $this->goalRepository->delete($goal);
     }
 }

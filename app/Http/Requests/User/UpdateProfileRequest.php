@@ -5,21 +5,43 @@ namespace App\Http\Requests\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Ad ve e-posta güncellemesi. Şifre buradan değişmez (bkz. UpdatePasswordRequest).
+ * E-posta hesabın kurtarma kanalı olduğu için değiştirilirken mevcut şifre istenir.
+ */
 class UpdateProfileRequest extends FormRequest
 {
-    public function authorize()
+    public function authorize(): bool
     {
         return auth()->check();
     }
-    public function rules()
+
+    public function rules(): array
+    {
+        $emailChanging = $this->filled('email')
+            && strcasecmp((string) $this->input('email'), (string) $this->user()?->email) !== 0;
+
+        return [
+            'name'             => 'required|string|max:255',
+            'email'            => [
+                'required', 'email', 'max:255',
+                Rule::unique('users', 'email')->ignore(auth()->id()),
+            ],
+            'current_password' => $emailChanging ? 'required|current_password' : 'prohibited',
+        ];
+    }
+
+    public function messages(): array
     {
         return [
-            'name'     => 'required|string|max:255',
-            'email'    => [
-                'required', 'email', 'max:255',
-                Rule::unique('users', 'email')->ignore(auth()->id())
-            ],
-            'password' => 'nullable|string|min:8|confirmed',
+            'current_password.required'   => 'E-posta adresini değiştirmek için mevcut şifreni gir.',
+            'current_password.prohibited' => 'Mevcut şifre yalnızca e-posta değişirken gönderilir.',
         ];
+    }
+
+    /** Doğrulanmış alanlardan yalnızca profil sütunlarını döner. */
+    public function profileData(): array
+    {
+        return $this->safe()->only(['name', 'email']);
     }
 }

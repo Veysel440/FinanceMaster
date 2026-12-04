@@ -10,7 +10,7 @@ class GoalRepository implements GoalRepositoryInterface
 {
     public function getByUserId(int $userId): Collection
     {
-        return Goal::where('user_id', $userId)->get();
+        return Goal::where('user_id', $userId)->orderBy('end_date')->get();
     }
 
     public function create(array $data): Goal
@@ -18,18 +18,18 @@ class GoalRepository implements GoalRepositoryInterface
         return Goal::create($data);
     }
 
-    public function findById(int $id): ?Goal
+    public function findForUser(int $userId, int $id): ?Goal
     {
-        return Goal::find($id);
+        return Goal::where('user_id', $userId)->find($id);
     }
 
-    public function update(int $id, array $data): bool
+    public function update(Goal $goal, array $data): bool
     {
-        return Goal::where('id', $id)->update($data) > 0;
+        return $goal->update($data);
     }
 
-    public function delete(int $id): bool
+    public function delete(Goal $goal): bool
     {
-        return Goal::destroy($id) > 0;
+        return (bool) $goal->delete();
     }
 }

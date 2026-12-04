@@ -1,5 +1,8 @@
 /** Backend API Resource'larının frontend karşılıkları. */
 
+/** Para tutarları kayıpsız ondalık metin olarak gelir, ör. "450.00". */
+export type Money = string;
+
 export type Category = { id: number; name: string; is_default: boolean };
 
 export type Transaction = {
@@ -7,15 +10,16 @@ export type Transaction = {
     category: string | null;
     category_id: number;
     type: "income" | "expense";
-    amount: number;
+    amount: Money;
     date: string;
     description: string | null;
 };
 
 export type BudgetStatus = {
     status: "ok" | "exceeded" | "error";
-    spent: number;
-    remaining: number;
+    spent: Money;
+    remaining: Money;
+    percent: string;
     message: string;
 };
 
@@ -23,7 +27,7 @@ export type Budget = {
     id: number;
     category: string | null;
     category_id: number;
-    amount: string | number;
+    amount: Money;
     month: string; // YYYY-MM
     status: BudgetStatus | null;
 };
@@ -31,8 +35,8 @@ export type Budget = {
 export type Goal = {
     id: number;
     title: string;
-    target_amount: number;
-    current_amount: number;
+    target_amount: Money;
+    current_amount: Money;
     end_date: string;
     progress: number;
     status: "completed" | "ongoing";

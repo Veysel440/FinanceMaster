@@ -3,8 +3,7 @@
 namespace App\Services;
 
 use App\Interface\TransactionRepositoryInterface;
-use App\Services\BudgetService;
-use App\Services\FinancialLogger;
+use App\Models\Transaction;
 use Illuminate\Support\Facades\Auth;
 
 class TransactionService
@@ -20,7 +19,7 @@ class TransactionService
         return $this->transactionRepository->getByUserId(Auth::id(), $filters);
     }
 
-    public function createTransaction(array $data)
+    public function createTransaction(array $data): Transaction
     {
         $data['user_id'] = Auth::id();
         $transaction = $this->transactionRepository->create($data);
@@ -33,51 +32,36 @@ class TransactionService
             $transaction->category_id,
         );
 
-        if ($transaction->type === 'expense') {
-            $this->budgetService->checkBudgetsForTransaction($transaction->user_id, $transaction);
-        }
+        $this->budgetService->checkBudgetsForTransaction($transaction->user_id, $transaction);
 
         return $transaction;
     }
 
-    public function getTransaction(int $id)
+    public function getTransaction(int $id): ?Transaction
     {
-        $transaction = $this->transactionRepository->findById($id);
-        return ($transaction && $transaction->user_id === Auth::id()) ? $transaction : null;
+        return $this->transactionRepository->findForUser(Auth::id(), $id);
     }
 
-    public function updateTransaction(int $id, array $data): bool
+    public function updateTransaction(Transaction $transaction, array $data): bool
     {
-        $transaction = $this->getTransaction($id);
-        if (!$transaction) return false;
-
-        $updated = $this->transactionRepository->update($id, $data);
+        $updated = $this->transactionRepository->update($transaction, $data);
 
         if ($updated) {
-            $this->financialLogger->transactionUpdated(
-                $transaction->user_id,
-                $transaction->id,
-                $data,
-            );
-
-            if (($data['type'] ?? null) === 'expense') {
-                $updatedTransaction = $this->getTransaction($id);
-                $this->budgetService->checkBudgetsForTransaction($updatedTransaction->user_id, $updatedTransaction);
-            }
+            $this->financialLogger->transactionUpdated($transaction->user_id, $transaction->id, $data);
+            $this->budgetService->checkBudgetsForTransaction($transaction->user_id, $transaction->refresh());
         }
 
         return $updated;
     }
 
-    public function deleteTransaction(int $id): bool
+    public function deleteTransaction(Transaction $transaction): bool
     {
-        $transaction = $this->getTransaction($id);
-        if (!$transaction) return false;
+        $deleted = $this->transactionRepository->delete($transaction);
 
-        $deleted = $this->transactionRepository->delete($id);
         if ($deleted) {
             $this->financialLogger->transactionDeleted($transaction->user_id, $transaction->id);
         }
+
         return $deleted;
     }
 }

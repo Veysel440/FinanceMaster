@@ -30,11 +30,13 @@ class ReportRepository implements ReportRepositoryInterface
         $query = Transaction::where('transactions.user_id', $userId)
             ->where('transactions.type', 'expense')
             ->join('categories', 'transactions.category_id', '=', 'categories.id')
-            ->select('categories.name', DB::raw('SUM(transactions.amount) as total'));
+            ->select('categories.id', 'categories.name', DB::raw('SUM(transactions.amount) as total'));
 
         $this->applyDateFilter($query, $period, $startDate, $endDate, 'transactions.date');
 
-        return $query->groupBy('categories.name')->get()->map(function ($item) {
+        // Ada göre gruplamak, varsayılan "Market" ile kullanıcının kendi "Market"
+        // kategorisini birleştirirdi; kimliğe göre gruplanır.
+        return $query->groupBy('categories.id', 'categories.name')->orderByDesc('total')->get()->map(function ($item) {
             return [
                 'category' => $item->name,
                 'total' => (float) $item->total,

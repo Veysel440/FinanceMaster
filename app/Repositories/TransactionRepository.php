@@ -15,11 +15,12 @@ class TransactionRepository implements TransactionRepositoryInterface
         if (!empty($filters['type'])) {
             $query->where('type', $filters['type']);
         }
+
         if (!empty($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);
         }
 
-        return $query->latest('date')->paginate(10);
+        return $query->latest('date')->latest('id')->paginate(10);
     }
 
     public function create(array $data): Transaction
@@ -27,18 +28,18 @@ class TransactionRepository implements TransactionRepositoryInterface
         return Transaction::create($data);
     }
 
-    public function findById(int $id): ?Transaction
+    public function findForUser(int $userId, int $id): ?Transaction
     {
-        return Transaction::with('category')->find($id);
+        return Transaction::with('category')->where('user_id', $userId)->find($id);
     }
 
-    public function update(int $id, array $data): bool
+    public function update(Transaction $transaction, array $data): bool
     {
-        return Transaction::where('id', $id)->update($data) > 0;
+        return $transaction->update($data);
     }
 
-    public function delete(int $id): bool
+    public function delete(Transaction $transaction): bool
     {
-        return Transaction::destroy($id) > 0;
+        return (bool) $transaction->delete();
     }
 }

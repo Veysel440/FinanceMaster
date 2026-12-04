@@ -8,8 +8,13 @@ use Illuminate\Pagination\LengthAwarePaginator;
 interface TransactionRepositoryInterface
 {
     public function getByUserId(int $userId, array $filters = []): LengthAwarePaginator;
+
     public function create(array $data): Transaction;
-    public function findById(int $id): ?Transaction;
-    public function update(int $id, array $data): bool;
-    public function delete(int $id): bool;
+
+    /** Yalnızca kullanıcının kendi işlemini döner; başkasınınki için null. */
+    public function findForUser(int $userId, int $id): ?Transaction;
+
+    public function update(Transaction $transaction, array $data): bool;
+
+    public function delete(Transaction $transaction): bool;
 }

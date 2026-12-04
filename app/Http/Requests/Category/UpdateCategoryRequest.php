@@ -10,7 +10,7 @@ class UpdateCategoryRequest extends FormRequest
 
     public function rules()
     {
-        $id = $this->route('id');
+        $id = (int) $this->route('category');
         return [
             'name' => 'required|string|max:255|unique:categories,name,' . $id . ',id,user_id,' . auth()->id(),
         ];

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\User\UserController;
+use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
 
@@ -18,7 +19,7 @@ Route::post('register', [ApiAuthController::class, 'register'])
     ->middleware('throttle:10,1');
 
 
-Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group(function () {
     Route::post('logout', [ApiAuthController::class, 'logout']);
 
     Route::apiResource('transactions', TransactionController::class);
@@ -38,6 +39,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::get('profile', [UserController::class, 'profile']);
     Route::put('profile', [UserController::class, 'updateProfile']);
+    Route::put('profile/password', [UserController::class, 'updatePassword'])
+        ->middleware('throttle:6,1');
     Route::post('profile/photo', [UserController::class, 'updateProfilePhoto']);
     Route::delete('profile/photo', [UserController::class, 'deleteProfilePhoto']);
     Route::get('settings', [UserController::class, 'settings']);
