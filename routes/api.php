@@ -33,6 +33,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
         Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
         Route::post('imports', [ImportController::class, 'store'])->name('imports.store');
+        Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('goals.contributions.store');
     });
 
     Route::apiResource('transactions', TransactionController::class)->except('store');
@@ -44,6 +45,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('budgets', BudgetController::class);
     Route::apiResource('goals', GoalController::class);
+    Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('goals.contributions.index');
+    Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('goals.contributions.destroy');
 
     Route::prefix('reports')->group(function () {
         Route::get('summary', [ReportController::class, 'summary']);

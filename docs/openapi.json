@@ -1330,6 +1330,159 @@
                 }
             }
         },
+        "/goals/{id}/contributions": {
+            "post": {
+                "operationId": "goals.contributions.store",
+                "summary": "Hedefe katkı ekler (artı tutar) ya da hedeften geri alır (eksi tutar).\nHesap bakiyesini değiştirmez. Biriken tutar eksiye düşecekse 422.\nAynı isteğin tekrarına karşı `Idempotency-Key` desteklenir",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreGoalContributionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Katkı eklendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/GoalContributionResource"
+                                        },
+                                        "goal": {
+                                            "$ref": "#/components/schemas/GoalResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "goal"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "goals.contributions.index",
+                "summary": "Hedefin katkıları, en yeniden eskiye",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/GoalContributionResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/goals": {
             "get": {
                 "operationId": "goals.index",
@@ -1513,7 +1666,6 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -1607,6 +1759,84 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/goals/{id}/contributions/{contributionId}": {
+            "delete": {
+                "operationId": "goals.contributions.destroy",
+                "summary": "Katkıyı siler; biriken tutar eksiye düşecekse 422",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "contributionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Katkı silindi."
+                                        },
+                                        "goal": {
+                                            "$ref": "#/components/schemas/GoalResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "goal"
                                     ]
                                 }
                             }
@@ -3802,7 +4032,9 @@
                             "transfer",
                             "account",
                             "budget",
-                            "goal"
+                            "goal",
+                            "goal_contribution",
+                            "recurring_rule"
                         ]
                     },
                     "subject_id": {
@@ -3942,6 +4174,52 @@
                 ],
                 "title": "CategoryResource"
             },
+            "GoalContributionResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "goal_id": {
+                        "type": "integer"
+                    },
+                    "amount": {
+                        "type": "string",
+                        "description": "İşaretli ondalık metin: \"1500.00\" ayrılan, \"-250.00\" geri alınan."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "date": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_opening": {
+                        "type": "boolean",
+                        "description": "Hedef açılırken girilen başlangıç birikimi."
+                    }
+                },
+                "required": [
+                    "id",
+                    "goal_id",
+                    "amount",
+                    "currency",
+                    "date",
+                    "note",
+                    "is_opening"
+                ],
+                "title": "GoalContributionResource"
+            },
             "GoalResource": {
                 "type": "object",
                 "properties": {
@@ -3979,6 +4257,29 @@
                             "completed",
                             "ongoing"
                         ]
+                    },
+                    "remaining": {
+                        "type": "string",
+                        "description": "Hedefe kalan (ulaşıldıysa \"0.00\")."
+                    },
+                    "months_left": {
+                        "type": "integer",
+                        "description": "Son tarihe kalan tam ay, en az 1."
+                    },
+                    "monthly_needed": {
+                        "type": "string",
+                        "description": "Son tarihe yetişmek için her ay ayrılması gereken tutar."
+                    },
+                    "recent_monthly": {
+                        "type": "string",
+                        "description": "Son üç aydaki katkıların aylık ortalaması (açılış katkısı hariç)."
+                    },
+                    "on_track": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Bu hızla yetişir mi; tamamlanmış hedefte null."
                     }
                 },
                 "required": [
@@ -3989,7 +4290,12 @@
                     "currency",
                     "end_date",
                     "progress",
-                    "status"
+                    "status",
+                    "remaining",
+                    "months_left",
+                    "monthly_needed",
+                    "recent_monthly",
+                    "on_track"
                 ],
                 "title": "GoalResource"
             },
@@ -4459,6 +4765,33 @@
                 ],
                 "title": "StoreCategoryRequest"
             },
+            "StoreGoalContributionRequest": {
+                "type": "object",
+                "properties": {
+                    "amount": {
+                        "type": "number",
+                        "description": "Artı: hedefe ayrılan; eksi: hedeften geri alınan. Sıfır olamaz.",
+                        "minimum": -999999999.99,
+                        "maximum": 999999999.99
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "amount",
+                    "date"
+                ],
+                "title": "StoreGoalContributionRequest"
+            },
             "StoreGoalRequest": {
                 "type": "object",
                 "properties": {
@@ -4476,6 +4809,7 @@
                             "number",
                             "null"
                         ],
+                        "description": "Varsa şimdiye kadar biriken tutar; hedefin açılış katkısı olarak yazılır.",
                         "minimum": 0,
                         "maximum": 999999999.99
                     },
@@ -4885,23 +5219,14 @@
                         "maximum": 999999999.99
                     },
                     "current_amount": {
-                        "type": [
-                            "number",
-                            "null"
-                        ],
-                        "minimum": 0,
-                        "maximum": 999999999.99
+                        "type": "string",
+                        "description": "Biriken tutar burada değişmez; `POST /goals/{id}/contributions` ile katkı eklenir."
                     },
                     "end_date": {
                         "type": "string",
                         "format": "date-time"
                     }
                 },
-                "required": [
-                    "title",
-                    "target_amount",
-                    "end_date"
-                ],
                 "title": "UpdateGoalRequest"
             },
             "UpdatePasswordRequest": {

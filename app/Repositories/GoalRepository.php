@@ -10,7 +10,10 @@ class GoalRepository implements GoalRepositoryInterface
 {
     public function getByUserId(int $userId): Collection
     {
-        return Goal::where('user_id', $userId)->orderBy('end_date')->get();
+        return Goal::where('user_id', $userId)
+            ->withSum(['contributions as recent_contributions_minor' => fn ($q) => $q->recent()], 'amount_minor')
+            ->orderBy('end_date')
+            ->get();
     }
 
     public function create(array $data): Goal

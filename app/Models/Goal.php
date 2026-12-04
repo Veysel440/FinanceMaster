@@ -4,13 +4,15 @@ namespace App\Models;
 
 use App\Casts\AsMoney;
 use App\Domain\Money\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property Money $target_amount
- * @property Money $current_amount
+ * @property Money $current_amount Katkıların toplamı; yalnızca RecordGoalContribution yazar.
  * @property string $currency ISO 4217 kodu.
  */
 class Goal extends Model
@@ -18,7 +20,7 @@ class Goal extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id', 'title', 'target_amount', 'current_amount', 'end_date',
+        'user_id', 'title', 'target_amount', 'end_date',
     ];
 
     protected $casts = [
@@ -40,9 +42,66 @@ class Goal extends Model
         return $this->current_amount->percentOf($this->target_amount);
     }
 
+    /** Kalan tutar (hedefe ulaşıldıysa sıfır). */
+    public function remaining(): Money
+    {
+        $left = $this->target_amount->minus($this->current_amount);
+
+        return $left->isNegative() ? Money::zero($left->currency) : $left;
+    }
+
+    /** Bugünden son tarihe kalan tam ay sayısı, en az 1. */
+    public function monthsLeft(?CarbonImmutable $today = null): int
+    {
+        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $end = CarbonImmutable::parse($this->end_date)->startOfDay();
+
+        return max(1, (int) floor($today->diffInMonths($end, false)));
+    }
+
+    /** Son tarihe yetişmek için her ay ayrılması gereken tutar (kuruş yukarı yuvarlanır). */
+    public function monthlyNeeded(?CarbonImmutable $today = null): Money
+    {
+        $remaining = $this->remaining();
+        $months = $this->monthsLeft($today);
+
+        return Money::ofMinor(intdiv($remaining->minor + $months - 1, $months), $remaining->currency);
+    }
+
+    /** Birikim hızının ölçüldüğü dönem (ay). */
+    public const PACE_MONTHS = 3;
+
+    /**
+     * Son PACE_MONTHS aydaki katkıların aylık ortalaması (açılış katkısı hariç).
+     * Liste sorgusu `recent_contributions_minor` toplamını önceden yükler.
+     */
+    public function recentMonthly(): Money
+    {
+        $sum = $this->getAttribute('recent_contributions_minor')
+            ?? $this->contributions()->recent()->sum('amount_minor');
+
+        return Money::ofMinor(intdiv((int) $sum, self::PACE_MONTHS), $this->current_amount->currency);
+    }
+
+    /** Bu hızla son tarihe yetişir mi? Tamamlanmış hedefte null. */
+    public function onTrack(): ?bool
+    {
+        if ($this->remaining()->isZero()) {
+            return null;
+        }
+
+        return $this->recentMonthly()->compare($this->monthlyNeeded()) >= 0;
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<GoalContribution, $this> */
+    public function contributions(): HasMany
+    {
+        return $this->hasMany(GoalContribution::class);
     }
 }

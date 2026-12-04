@@ -19,6 +19,7 @@ class StoreGoalRequest extends FormRequest
         return [
             'title' => 'required|string|max:255',
             'target_amount' => $this->positiveAmount(),
+            /** Varsa şimdiye kadar biriken tutar; hedefin açılış katkısı olarak yazılır. */
             'current_amount' => ['nullable', ...$this->nonNegativeAmount()],
             'end_date' => 'required|date|after:today',
         ];

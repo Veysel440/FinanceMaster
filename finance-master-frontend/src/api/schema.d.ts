@@ -167,6 +167,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goals/{id}/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hedefin katkıları, en yeniden eskiye */
+        get: operations["goals.contributions.index"];
+        put?: never;
+        /**
+         * Hedefe katkı ekler (artı tutar) ya da hedeften geri alır (eksi tutar).
+         *     Hesap bakiyesini değiştirmez. Biriken tutar eksiye düşecekse 422.
+         *     Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir
+         */
+        post: operations["goals.contributions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/goals": {
         parameters: {
             query?: never;
@@ -194,6 +216,23 @@ export interface paths {
         put: operations["goals.update"];
         post?: never;
         delete: operations["goals.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}/contributions/{contributionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Katkıyı siler; biriken tutar eksiye düşecekse 422 */
+        delete: operations["goals.contributions.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -552,7 +591,7 @@ export interface components {
             /** @description Örn. transaction.created, transfer.deleted, account.archived. */
             action: string;
             /** @enum {string} */
-            subject_type: "transaction" | "transfer" | "account" | "budget" | "goal";
+            subject_type: "transaction" | "transfer" | "account" | "budget" | "goal" | "goal_contribution" | "recurring_rule";
             subject_id: number;
             /** @description Değişen alanların önceki değerleri. Tutarlar alt birim (`*_minor`, kuruş) cinsindendir. */
             before: {
@@ -590,6 +629,19 @@ export interface components {
             name: string;
             is_default: boolean;
         };
+        /** GoalContributionResource */
+        GoalContributionResource: {
+            id: number;
+            goal_id: number;
+            /** @description İşaretli ondalık metin: "1500.00" ayrılan, "-250.00" geri alınan. */
+            amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            date: string;
+            note: string | null;
+            /** @description Hedef açılırken girilen başlangıç birikimi. */
+            is_opening: boolean;
+        };
         /** GoalResource */
         GoalResource: {
             id: number;
@@ -604,6 +656,16 @@ export interface components {
             progress: string;
             /** @enum {string} */
             status: "completed" | "ongoing";
+            /** @description Hedefe kalan (ulaşıldıysa "0.00"). */
+            remaining: string;
+            /** @description Son tarihe kalan tam ay, en az 1. */
+            months_left: number;
+            /** @description Son tarihe yetişmek için her ay ayrılması gereken tutar. */
+            monthly_needed: string;
+            /** @description Son üç aydaki katkıların aylık ortalaması (açılış katkısı hariç). */
+            recent_monthly: string;
+            /** @description Bu hızla yetişir mi; tamamlanmış hedefte null. */
+            on_track: boolean | null;
         };
         /** ImportPreviewResource */
         ImportPreviewResource: {
@@ -725,10 +787,19 @@ export interface components {
         StoreCategoryRequest: {
             name: string;
         };
+        /** StoreGoalContributionRequest */
+        StoreGoalContributionRequest: {
+            /** @description Artı: hedefe ayrılan; eksi: hedeften geri alınan. Sıfır olamaz. */
+            amount: number;
+            /** Format: date */
+            date: string;
+            note?: string | null;
+        };
         /** StoreGoalRequest */
         StoreGoalRequest: {
             title: string;
             target_amount: number;
+            /** @description Varsa şimdiye kadar biriken tutar; hedefin açılış katkısı olarak yazılır. */
             current_amount?: number | null;
             /** Format: date-time */
             end_date: string;
@@ -844,11 +915,12 @@ export interface components {
         };
         /** UpdateGoalRequest */
         UpdateGoalRequest: {
-            title: string;
-            target_amount: number;
-            current_amount?: number | null;
+            title?: string;
+            target_amount?: number;
+            /** @description Biriken tutar burada değişmez; `POST /goals/{id}/contributions` ile katkı eklenir. */
+            current_amount?: string;
             /** Format: date-time */
-            end_date: string;
+            end_date?: string;
         };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
@@ -1790,6 +1862,100 @@ export interface operations {
             };
         };
     };
+    "goals.contributions.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GoalContributionResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "goals.contributions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreGoalContributionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Katkı eklendi.";
+                        data: components["schemas"]["GoalContributionResource"];
+                        goal: components["schemas"]["GoalResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "goals.index": {
         parameters: {
             query?: never;
@@ -1912,7 +2078,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateGoalRequest"];
             };
@@ -1972,6 +2138,52 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "Hedef başarıyla silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "goals.contributions.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                contributionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Katkı silindi.";
+                        goal: components["schemas"]["GoalResource"];
                     };
                 };
             };
