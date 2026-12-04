@@ -1,5 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import api, { authClient, unwrap } from "../api/axios";
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AxiosError } from "axios";
+import React, { createContext, useCallback, useContext } from "react";
+import api, { authClient, unwrap } from "@/api/axios";
 
 export type User = {
     id: number;
@@ -29,45 +33,53 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Oturumdaki kullanıcının önbellek anahtarı. */
+export const ME_KEY = ["me"] as const;
+
+/** Oturum yoksa (401/419) null döner; diğer hatalar sorgu hatası olarak kalır. */
+async function fetchMe(): Promise<User | null> {
+    try {
+        return unwrap<User>(await api.get("/profile"));
+    } catch (err) {
+        const status = (err as AxiosError).response?.status;
+        if (status === 401 || status === 419) return null;
+        throw err;
+    }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
+    const me = useQuery({ queryKey: ME_KEY, queryFn: fetchMe, staleTime: 5 * 60_000 });
 
     const refreshUser = useCallback(async () => {
-        try {
-            setUser(unwrap<User>(await api.get("/profile")));
-        } catch {
-            setUser(null);
-        }
-    }, []);
-
-    useEffect(() => {
-        refreshUser().finally(() => setLoading(false));
-    }, [refreshUser]);
+        await queryClient.invalidateQueries({ queryKey: ME_KEY });
+    }, [queryClient]);
 
     // Hatalar çağıran sayfaya iletilir; mesajı sayfa gösterir.
     const login = async (email: string, password: string) => {
         await authClient.get("/sanctum/csrf-cookie");
         await api.post("/login", { email, password });
-        await refreshUser();
+        await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: fetchMe });
     };
 
     const register = async (input: RegisterInput) => {
         await authClient.get("/sanctum/csrf-cookie");
         await api.post("/register", input);
-        await refreshUser();
+        await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: fetchMe });
     };
 
     const logout = async () => {
         try {
             await api.post("/logout");
         } finally {
-            setUser(null);
+            // Önceki kullanıcının verisi önbellekte kalmasın.
+            queryClient.clear();
+            queryClient.setQueryData(ME_KEY, null);
         }
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+        <AuthContext.Provider value={{ user: me.data ?? null, loading: me.isPending, login, register, logout, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

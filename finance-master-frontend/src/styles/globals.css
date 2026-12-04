@@ -202,7 +202,34 @@ a {
   animation: settle 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Hızlı kayıt paneli: mobilde alttan, geniş ekranda sağdan kayar. */
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes sheet-left {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+dialog.quick-entry[open] {
+  animation: sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (min-width: 40rem) {
+  dialog.quick-entry[open] {
+    animation-name: sheet-left;
+  }
+}
+
+/* Klavye kısayolu ipuçları dokunmatik ekranlarda gösterilmez. */
+@media (hover: none) {
+  kbd { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {

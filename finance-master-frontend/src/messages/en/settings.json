@@ -1,0 +1,27 @@
+{
+    "header": {
+        "title": "Settings",
+        "note": "Choose how amounts and dates are written."
+    },
+    "currency": {
+        "label": "Currency",
+        "TRY": "Turkish lira (TRY)",
+        "USD": "US dollar (USD)",
+        "EUR": "Euro (EUR)"
+    },
+    "locale": {
+        "label": "Number and date format",
+        "tr": "Türkçe (1.299,99 ₺ · 3 Ara 2026)",
+        "en": "English (₺1,299.99 · Dec 3, 2026)"
+    },
+    "theme": {
+        "legend": "Theme",
+        "light": { "label": "Light", "note": "Paper" },
+        "dark": { "label": "Dark", "note": "Night ledger" },
+        "system": { "label": "System", "note": "Match device" }
+    },
+    "saving": "Saving…",
+    "save": "Save settings",
+    "saved": "Settings saved.",
+    "saveFailed": "Couldn't save settings."
+}

@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "Hedefler",
+        "note": "Biriktirmek istediğin tutarlar. Kalan süreye göre ayda ne kadar ayırman gerektiğini hesaplarız."
+    },
+    "list": {
+        "ariaLabel": "Hedef listesi",
+        "emptyTitle": "Henüz hedef yok",
+        "emptyHint": "Acil durum fonu, bir seyahat ya da yeni bir cihaz: tutarı ve tarihi yaz, ilerlemeyi burada izle.",
+        "completedTag": "Tamamlandı",
+        "edit": "Düzenle",
+        "editSr": "Düzenle: {name}",
+        "delete": "Sil",
+        "deleteSr": "Sil: {name}",
+        "percent": "%{value}",
+        "progressLabel": "{name} ilerlemesi",
+        "reached": "Hedefe ulaştın. Son tarih {date} idi.",
+        "remaining": "<ink>{left}</ink> kaldı · son tarih {date} · ayda <b>{monthly}</b> ayırırsan yetişir"
+    },
+    "form": {
+        "titleEdit": "Hedefi düzelt",
+        "titleNew": "Yeni hedef",
+        "title": "Başlık",
+        "titlePlaceholder": "ör. Acil durum fonu",
+        "target": "Hedef tutar ({currency})",
+        "current": "Şu ana kadar biriken",
+        "amountPlaceholder": "0,00",
+        "endDate": "Son tarih",
+        "saving": "Kaydediliyor…",
+        "update": "Güncelle",
+        "create": "Hedef ekle",
+        "cancel": "Vazgeç"
+    },
+    "toast": {
+        "updated": "Hedef güncellendi.",
+        "created": "Hedef eklendi.",
+        "updateFailed": "Hedef güncellenemedi.",
+        "createFailed": "Hedef eklenemedi.",
+        "deleteConfirm": "Bu hedefi silmek istediğine emin misin?",
+        "deleted": "Hedef silindi.",
+        "deleteFailed": "Hedef silinemedi."
+    }
+}

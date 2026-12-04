@@ -1,32 +1,46 @@
-import { useCallback, useEffect, useState } from "react";
+"use client";
+
+import { keepPreviousData, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
 /**
- * Basit veri yükleme hook'u: yükleniyor / hata / veri durumlarını ayrı tutar.
- * Hata durumunda veri 0 veya boş gösterilmez; sayfa ErrorState çizer.
+ * Önbellek grupları. Para hareketini etkileyen her yazma işleminden sonra
+ * "ledger" geçersiz kılınır; hesaplar, işlemler, bütçeler ve raporlar birlikte
+ * tazelenir.
  */
-export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
-    const [data, setData] = useState<T | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+export type CacheGroup = "ledger" | "categories" | "goals" | "notifications";
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    const load = useCallback(fetcher, deps);
+/**
+ * TanStack Query üzerine ince katman: yükleniyor / hata / veri durumlarını
+ * sayfaların beklediği biçimde verir. Hata durumunda veri 0 ya da boş
+ * gösterilmez; sayfa ErrorState çizer.
+ *
+ * `loading` yalnızca ilk yüklemede doğrudur; arka planda tazelenirken eski veri
+ * ekranda kalır (`fetching`).
+ */
+export function useApi<T>(key: QueryKey, fetcher: () => Promise<T>, options: { keepPrevious?: boolean } = {}) {
+    const client = useQueryClient();
+    const t = useTranslations("common.state");
+    const query = useQuery({
+        queryKey: key,
+        queryFn: fetcher,
+        placeholderData: options.keepPrevious ? keepPreviousData : undefined,
+    });
 
-    const reload = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            setData(await load());
-        } catch {
-            setError("Veriler alınamadı. Bağlantını kontrol edip tekrar dene.");
-        } finally {
-            setLoading(false);
-        }
-    }, [load]);
+    return {
+        data: query.data ?? null,
+        loading: query.isPending,
+        fetching: query.isFetching,
+        error: query.isError ? t("loadFailed") : null,
+        reload: async () => {
+            await query.refetch();
+        },
+        setData: (updater: (prev: T | undefined) => T | undefined) => client.setQueryData<T>(key, updater),
+    };
+}
 
-    useEffect(() => {
-        reload();
-    }, [reload]);
-
-    return { data, setData, loading, error, reload };
+/** Verilen grupların önbelleğini geçersiz kılar; etkin sorgular yeniden çekilir. */
+export function useInvalidate() {
+    const client = useQueryClient();
+    return (...groups: CacheGroup[]) => Promise.all(groups.map((g) => client.invalidateQueries({ queryKey: [g] })));
 }

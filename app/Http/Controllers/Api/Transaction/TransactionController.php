@@ -6,12 +6,12 @@ use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
 use App\Http\Requests\Transaction\UpdateTransactionRequest;
 use App\Http\Resources\Transaction\TransactionResource;
 use App\Services\TransactionService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class TransactionController extends Controller
@@ -20,9 +20,10 @@ class TransactionController extends Controller
         protected TransactionService $transactionService
     ) {}
 
-    public function index(Request $request): JsonResponse
+    /** En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, metin araması (`q`) ve tarih aralığı (`from`, `to`). */
+    public function index(IndexTransactionRequest $request): JsonResponse
     {
-        $filters = $request->only(['type', 'category_id', 'account_id']);
+        $filters = $request->safe()->only(['type', 'category_id', 'account_id', 'q', 'from', 'to']);
         $transactions = $this->transactionService->getUserTransactions($filters);
 
         return response()->json([

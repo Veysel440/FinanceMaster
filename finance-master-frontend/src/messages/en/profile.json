@@ -1,0 +1,42 @@
+{
+    "header": {
+        "title": "Profile"
+    },
+    "photo": {
+        "ariaLabel": "Profile photo",
+        "uploading": "Uploading…",
+        "upload": "Upload photo",
+        "remove": "Remove",
+        "hint": "JPG or PNG, up to 2 MB.",
+        "invalidType": "You can only upload a JPG or PNG.",
+        "tooLarge": "The photo can be at most 2 MB.",
+        "updated": "Profile photo updated.",
+        "uploadFailed": "Couldn't upload the photo.",
+        "removed": "Profile photo removed.",
+        "removeFailed": "Couldn't remove the photo."
+    },
+    "account": {
+        "title": "Account details",
+        "name": "Full name",
+        "email": "Email",
+        "currentPassword": "Current password",
+        "currentPasswordHint": "(required to change your email)",
+        "saving": "Saving…",
+        "save": "Save",
+        "updated": "Profile updated.",
+        "updateFailed": "Couldn't update your profile."
+    },
+    "password": {
+        "title": "Change password",
+        "current": "Current password",
+        "new": "New password",
+        "newHint": "(at least 8 characters)",
+        "confirm": "New password (again)",
+        "note": "Changing your password signs you out on your other devices.",
+        "changing": "Changing…",
+        "submit": "Change password",
+        "mismatch": "The new passwords don't match.",
+        "changed": "Your password has been changed.",
+        "changeFailed": "Couldn't change the password."
+    }
+}

@@ -1,11 +1,15 @@
+"use client";
+
 import React from "react";
 import { AlertTriangle, RotateCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /** Yükleniyor: dönen simge yerine defter satırı iskeleti. */
-export function LoadingState({ label = "Yükleniyor…", rows = 4 }: { label?: string; rows?: number }) {
+export function LoadingState({ label, rows = 4 }: { label?: string; rows?: number }) {
+    const t = useTranslations("common.state");
     return (
         <div role="status" aria-live="polite" className="space-y-3 py-4">
-            <span className="sr-only">{label}</span>
+            <span className="sr-only">{label ?? t("loading")}</span>
             {Array.from({ length: rows }).map((_, i) => (
                 <div key={i} className="flex items-center gap-4" aria-hidden>
                     <div className="skeleton h-3" style={{ width: `${38 + ((i * 17) % 40)}%` }} />
@@ -21,6 +25,7 @@ export function LoadingState({ label = "Yükleniyor…", rows = 4 }: { label?: s
  * hatayı açıkça söyler; kullanıcı bakiyesinin sıfır olduğunu sanmasın.
  */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+    const t = useTranslations("common.state");
     return (
         <div role="alert" className="flex flex-wrap items-start gap-3 rounded-[4px] border border-danger/40 bg-danger-wash p-4 text-sm text-ink">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-danger" aria-hidden />
@@ -30,7 +35,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
                     onClick={onRetry}
                     className="inline-flex items-center gap-1.5 rounded-[3px] border border-ink/30 px-3 py-1 font-medium hover:bg-paper"
                 >
-                    <RotateCw size={14} aria-hidden /> Tekrar dene
+                    <RotateCw size={14} aria-hidden /> {t("retry")}
                 </button>
             )}
         </div>

@@ -320,6 +320,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, metin araması (`q`) ve tarih aralığı (`from`, `to`) */
         get: operations["transactions.index"];
         put?: never;
         /**
@@ -2055,7 +2056,17 @@ export interface operations {
     };
     "transactions.index": {
         parameters: {
-            query?: never;
+            query?: {
+                type?: "income" | "expense" | null;
+                category_id?: number | null;
+                account_id?: number | null;
+                /** @description Açıklamada ya da kategori adında geçen metin. */
+                q?: string | null;
+                /** @description Bu tarihten itibaren (dahil), YYYY-MM-DD. */
+                from?: string | null;
+                /** @description Bu tarihe kadar (dahil), YYYY-MM-DD. */
+                to?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2079,6 +2090,8 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

@@ -1,0 +1,42 @@
+{
+    "header": {
+        "title": "Profil"
+    },
+    "photo": {
+        "ariaLabel": "Profil fotoğrafı",
+        "uploading": "Yükleniyor…",
+        "upload": "Fotoğraf yükle",
+        "remove": "Kaldır",
+        "hint": "JPG veya PNG, en fazla 2 MB.",
+        "invalidType": "Yalnızca JPG veya PNG yükleyebilirsin.",
+        "tooLarge": "Fotoğraf en fazla 2 MB olabilir.",
+        "updated": "Profil fotoğrafı güncellendi.",
+        "uploadFailed": "Fotoğraf yüklenemedi.",
+        "removed": "Profil fotoğrafı kaldırıldı.",
+        "removeFailed": "Fotoğraf kaldırılamadı."
+    },
+    "account": {
+        "title": "Hesap bilgileri",
+        "name": "Ad Soyad",
+        "email": "E-posta",
+        "currentPassword": "Mevcut şifre",
+        "currentPasswordHint": "(e-posta değişikliği için)",
+        "saving": "Kaydediliyor…",
+        "save": "Kaydet",
+        "updated": "Profil güncellendi.",
+        "updateFailed": "Profil güncellenemedi."
+    },
+    "password": {
+        "title": "Şifre değiştir",
+        "current": "Mevcut şifre",
+        "new": "Yeni şifre",
+        "newHint": "(en az 8 karakter)",
+        "confirm": "Yeni şifre (tekrar)",
+        "note": "Şifren değişince diğer cihazlardaki oturumların kapanır.",
+        "changing": "Değiştiriliyor…",
+        "submit": "Şifreyi değiştir",
+        "mismatch": "Yeni şifreler eşleşmiyor.",
+        "changed": "Şifren değiştirildi.",
+        "changeFailed": "Şifre değiştirilemedi."
+    }
+}

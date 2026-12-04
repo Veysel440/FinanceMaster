@@ -105,6 +105,9 @@ jobs:
       - name: Tip denetimi
         run: npm run typecheck
 
+      - name: Dil dosyaları (tr/en anahtarları)
+        run: npm run i18n:check
+
       - name: API tipleri OpenAPI ile uyumlu mu
         run: |
           npm run api:types

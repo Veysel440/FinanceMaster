@@ -1,0 +1,81 @@
+{
+    "title": "Transactions",
+    "note": {
+        "filtered": "Showing entries for <b>{name}</b> only.",
+        "clearFilter": "Clear filter",
+        "total": "{total, plural, one {# entry} other {# entries}} in the ledger. Newest first.",
+        "default": "Your ledger of income and expenses.",
+        "found": "{total, plural, one {# entry matches} other {# entries match}} the filters."
+    },
+    "ledger": {
+        "label": "Transaction ledger",
+        "emptyTitle": "The ledger is empty",
+        "emptyHint": "Add your first income or expense from the entry slip; regular items like salary or rent are a good place to start.",
+        "caption": "Transactions, page {page}",
+        "date": "Date",
+        "description": "Description",
+        "income": "Income",
+        "expense": "Expense",
+        "amount": "Amount",
+        "actions": "Actions",
+        "edit": "Edit",
+        "editItem": "Edit: {item}",
+        "delete": "Delete",
+        "deleteItem": "Delete: {item}"
+    },
+    "pagination": {
+        "label": "Pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {current} of {last}"
+    },
+    "form": {
+        "title": "Entry slip",
+        "editTitle": "Edit entry",
+        "number": "No. {id}",
+        "typeLegend": "Transaction type",
+        "expense": "Expense",
+        "income": "Income",
+        "account": "Account",
+        "amount": "Amount ({currency})",
+        "amountPlaceholder": "0.00",
+        "category": "Category",
+        "categoryPlaceholder": "Choose a category…",
+        "date": "Date",
+        "description": "Description",
+        "optional": "(optional)",
+        "descriptionPlaceholder": "e.g. Weekly groceries",
+        "saving": "Saving…",
+        "update": "Update",
+        "submit": "Add to ledger",
+        "cancel": "Cancel",
+        "shortcutHint": "Press N on any page for a new entry"
+    },
+    "toast": {
+        "updated": "Transaction updated.",
+        "added": "Transaction added.",
+        "deleted": "Transaction deleted.",
+        "updateFailed": "Could not update the transaction.",
+        "addFailed": "Could not add the transaction.",
+        "deleteFailed": "Could not delete the transaction.",
+        "confirmDelete": "Are you sure you want to delete this transaction?"
+    },
+    "filters": {
+        "search": "Search transactions",
+        "searchPlaceholder": "Search description or category…  ( / )",
+        "type": "Type",
+        "allTypes": "All types",
+        "from": "From",
+        "to": "To",
+        "clear": "Clear filters",
+        "searching": "Searching…",
+        "results": "{total, plural, one {# result} other {# results}}",
+        "noResultsTitle": "No matching entries",
+        "noResultsHint": "Shorten the search or widen the date range."
+    },
+    "panel": {
+        "title": "New entry",
+        "hint": "Open with N from any page · Esc to close",
+        "close": "Close"
+    }
+}

@@ -1,0 +1,95 @@
+{
+    "brand": "Finance Master",
+    "nav": {
+        "overview": "Genel Bakış",
+        "overviewShort": "Özet",
+        "transactions": "İşlemler",
+        "accounts": "Hesaplar",
+        "budgets": "Bütçeler",
+        "goals": "Hedefler",
+        "reports": "Raporlar",
+        "categories": "Kategoriler",
+        "notifications": "Bildirimler",
+        "settings": "Ayarlar",
+        "profile": "Profil",
+        "home": "ana sayfa",
+        "newEntry": "Yeni kayıt",
+        "mainMenu": "Ana menü",
+        "bottomMenu": "Alt menü",
+        "menu": "Menü",
+        "closeMenu": "Menüyü kapat",
+        "sections": "Bölümler",
+        "close": "Kapat",
+        "logout": "Çıkış",
+        "loggedOut": "Çıkış yapıldı."
+    },
+    "theme": {
+        "label": "Tema",
+        "light": "Açık",
+        "dark": "Koyu",
+        "system": "Sistem"
+    },
+    "language": {
+        "label": "Dil",
+        "tr": "Türkçe",
+        "en": "English"
+    },
+    "state": {
+        "loading": "Yükleniyor…",
+        "retry": "Tekrar dene",
+        "loadFailed": "Veriler alınamadı. Bağlantını kontrol edip tekrar dene."
+    },
+    "amount": {
+        "income": " gelir",
+        "expense": " gider"
+    },
+    "summary": {
+        "title": "Dönem özeti",
+        "income": "Gelir",
+        "expense": "Gider",
+        "net": "Net"
+    },
+    "charts": {
+        "trendEmptyTitle": "Henüz trend verisi yok",
+        "trendEmptyHint": "İşlem ekledikçe aylık sütunlar burada oluşur.",
+        "incomeTitle": "{month} gelir: {amount}",
+        "expenseTitle": "{month} gider: {amount}",
+        "income": "Gelir",
+        "expense": "Gider",
+        "trendCaption": "Aylık gelir ve gider",
+        "month": "Ay",
+        "categoryEmptyTitle": "Bu dönemde gider yok",
+        "categoryEmptyHint": "Gider ekledikçe kategorilerin payı burada sıralanır.",
+        "other": "Diğer",
+        "categoryCaption": "Kategoriye göre giderler",
+        "category": "Kategori",
+        "amount": "Tutar",
+        "share": "Pay",
+        "sharePercent": "%{value}",
+        "dailySpending": "Günlük harcamalar",
+        "dayNotYet": "{date}: henüz gelmedi",
+        "dayAmount": "{date}: {amount}",
+        "less": "Az",
+        "more": "Çok",
+        "budgetUsed": "%{percent} kullanıldı",
+        "monthElapsed": "Ayın geçen kısmı"
+    },
+    "avatar": {
+        "photoAlt": "Profil fotoğrafı",
+        "label": "Profil",
+        "cancel": "İptal",
+        "save": "Kaydet",
+        "zoom": "Yakınlaştırma"
+    },
+    "notFound": {
+        "title": "Bu sayfa defterde yok",
+        "body": "Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir.",
+        "back": "Genel bakışa dön"
+    },
+    "privacy": {
+        "label": "Tutarları gizle",
+        "hide": "Tutarları gizle (gizlilik modu)",
+        "show": "Tutarları göster"
+    },
+    "skipLink": "İçeriğe geç"
+}

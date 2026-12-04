@@ -18,7 +18,7 @@ class TransactionService
         protected TransactionRepositoryInterface $transactionRepository,
     ) {}
 
-    /** @param  array{type?: string, category_id?: int|string, account_id?: int|string}  $filters */
+    /** @param  array{type?: string, category_id?: int|string, account_id?: int|string, q?: string, from?: string, to?: string}  $filters */
     public function getUserTransactions(array $filters = []): LengthAwarePaginator
     {
         return $this->transactionRepository->getByUserId(Auth::id(), $filters);

@@ -1,5 +1,9 @@
+"use client";
+
 import React from "react";
+import { useTranslations } from "next-intl";
 import { formatMoney, formatMonth, isoDate } from "../utils/format";
+import { isMoneyHidden, maskParts } from "../utils/privacy";
 import { EmptyState } from "./StateViews";
 
 type Fmt = { currency: string; locale: string };
@@ -8,7 +12,8 @@ const intlLocale = (locale: string) => (locale === "en" ? "en-US" : "tr-TR");
 
 /** Eksen etiketleri için kısa tutar: 62 B, 1,2 Mn */
 function compactMoney(v: number, locale: string) {
-    return new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 }).format(v);
+    const format = new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 });
+    return isMoneyHidden() ? maskParts(format.formatToParts(v)) : format.format(v);
 }
 
 /**
@@ -16,7 +21,8 @@ function compactMoney(v: number, locale: string) {
  * Ekran okuyucular için aynı veri tablo olarak da verilir.
  */
 export function TrendChart({ rows, currency, locale }: { rows: { month: string; income: number; expense: number }[] } & Fmt) {
-    if (rows.length === 0) return <EmptyState title="Henüz trend verisi yok" hint="İşlem ekledikçe aylık sütunlar burada oluşur." />;
+    const t = useTranslations("common.charts");
+    if (rows.length === 0) return <EmptyState title={t("trendEmptyTitle")} hint={t("trendEmptyHint")} />;
     const max = Math.max(...rows.flatMap((r) => [r.income, r.expense]), 1);
     const ticks = [1, 0.5, 0];
     const shortMonth = (m: string) => {
@@ -41,12 +47,12 @@ export function TrendChart({ rows, currency, locale }: { rows: { month: string; 
                                     <div
                                         className="w-full max-w-3 rounded-t-[1px] bg-income/85 transition-opacity group-hover:opacity-100"
                                         style={{ height: `${(r.income / max) * 100}%` }}
-                                        title={`${formatMonth(r.month, locale)} gelir: ${formatMoney(r.income, currency, locale)}`}
+                                        title={t("incomeTitle", { month: formatMonth(r.month, locale), amount: formatMoney(r.income, currency, locale) })}
                                     />
                                     <div
                                         className="w-full max-w-3 rounded-t-[1px] bg-ink/85"
                                         style={{ height: `${(r.expense / max) * 100}%` }}
-                                        title={`${formatMonth(r.month, locale)} gider: ${formatMoney(r.expense, currency, locale)}`}
+                                        title={t("expenseTitle", { month: formatMonth(r.month, locale), amount: formatMoney(r.expense, currency, locale) })}
                                     />
                                 </div>
                                 <div className="h-6 truncate pt-1.5 text-center text-[0.68rem] text-ink-3">{shortMonth(r.month)}</div>
@@ -56,12 +62,12 @@ export function TrendChart({ rows, currency, locale }: { rows: { month: string; 
                 </div>
             </div>
             <figcaption className="mt-3 flex gap-5 text-xs text-ink-2" aria-hidden>
-                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-income/85" /> Gelir</span>
-                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-ink/85" /> Gider</span>
+                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-income/85" /> {t("income")}</span>
+                <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-ink/85" /> {t("expense")}</span>
             </figcaption>
             <table className="sr-only">
-                <caption>Aylık gelir ve gider</caption>
-                <thead><tr><th>Ay</th><th>Gelir</th><th>Gider</th></tr></thead>
+                <caption>{t("trendCaption")}</caption>
+                <thead><tr><th>{t("month")}</th><th>{t("income")}</th><th>{t("expense")}</th></tr></thead>
                 <tbody>
                     {rows.map((r) => (
                         <tr key={r.month}>
@@ -78,18 +84,19 @@ export function TrendChart({ rows, currency, locale }: { rows: { month: string; 
 
 /** Kategoriye göre giderler: defter satırı + oransal mürekkep çizgisi. */
 export function CategoryBars({ rows, currency, locale, limit }: { rows: { category: string; total: number }[]; limit?: number } & Fmt) {
-    if (rows.length === 0) return <EmptyState title="Bu dönemde gider yok" hint="Gider ekledikçe kategorilerin payı burada sıralanır." />;
+    const t = useTranslations("common.charts");
+    if (rows.length === 0) return <EmptyState title={t("categoryEmptyTitle")} hint={t("categoryEmptyHint")} />;
     const total = rows.reduce((s, r) => s + r.total, 0) || 1;
     const shown = limit ? rows.slice(0, limit) : rows;
     const rest = limit ? rows.slice(limit).reduce((s, r) => s + r.total, 0) : 0;
-    const list = rest > 0 ? [...shown, { category: "Diğer", total: rest }] : shown;
+    const list = rest > 0 ? [...shown, { category: t("other"), total: rest }] : shown;
     const max = Math.max(...list.map((r) => r.total), 1);
 
     return (
         <table className="w-full text-sm">
-            <caption className="sr-only">Kategoriye göre giderler</caption>
+            <caption className="sr-only">{t("categoryCaption")}</caption>
             <thead className="sr-only">
-                <tr><th>Kategori</th><th>Tutar</th><th>Pay</th></tr>
+                <tr><th>{t("category")}</th><th>{t("amount")}</th><th>{t("share")}</th></tr>
             </thead>
             <tbody>
                 {list.map((r) => {
@@ -103,7 +110,7 @@ export function CategoryBars({ rows, currency, locale, limit }: { rows: { catego
                                 </span>
                             </th>
                             <td className="figures py-2.5 text-right text-ink">{formatMoney(r.total, currency, locale)}</td>
-                            <td className="figures w-14 py-2.5 text-right text-ink-3">%{share.toLocaleString(intlLocale(locale), { maximumFractionDigits: share < 10 ? 1 : 0 })}</td>
+                            <td className="figures w-14 py-2.5 text-right text-ink-3">{t("sharePercent", { value: share.toLocaleString(intlLocale(locale), { maximumFractionDigits: share < 10 ? 1 : 0 }) })}</td>
                         </tr>
                     );
                 })}
@@ -120,6 +127,7 @@ export const CategoryPie = CategoryBars;
  * mürekkep yoğunluğu harcamayla artar. Gelecek günler noktalı çerçeveyle boş bırakılır.
  */
 export function MonthHeatmap({ month, days, currency, locale }: { month: string; days: Record<string, number> } & Fmt) {
+    const t = useTranslations("common.charts");
     const [y, m] = month.split("-").map(Number);
     const first = new Date(y, m - 1, 1);
     const count = new Date(y, m, 0).getDate();
@@ -146,14 +154,14 @@ export function MonthHeatmap({ month, days, currency, locale }: { month: string;
             <div className="grid grid-cols-7 gap-1.5 text-center text-[0.68rem] font-medium text-ink-3" aria-hidden>
                 {weekdays.map((d, i) => <span key={i}>{d}</span>)}
             </div>
-            <ol className="mt-1.5 grid grid-cols-7 gap-1.5" aria-label="Günlük harcamalar">
+            <ol className="mt-1.5 grid grid-cols-7 gap-1.5" aria-label={t("dailySpending")}>
                 {cells.map((c, i) =>
                     c === null ? (
                         <li key={`b${i}`} aria-hidden />
                     ) : (
                         <li
                             key={c.date}
-                            title={c.future ? undefined : `${longDate(c.date)}: ${formatMoney(c.value, currency, locale)}`}
+                            title={c.future ? undefined : t("dayAmount", { date: longDate(c.date), amount: formatMoney(c.value, currency, locale) })}
                             className={
                                 "relative flex aspect-square items-start justify-start rounded-[3px] p-1 text-[0.65rem] leading-none figures " +
                                 (c.future ? "border border-dashed border-rule-strong text-ink-3" : "") +
@@ -163,16 +171,16 @@ export function MonthHeatmap({ month, days, currency, locale }: { month: string;
                         >
                             <span className={!c.future && level(c.value) >= 3 ? "text-paper" : "text-ink-2"}>{c.day}</span>
                             <span className="sr-only">
-                                {c.future ? `${longDate(c.date)}: henüz gelmedi` : `${longDate(c.date)}: ${formatMoney(c.value, currency, locale)}`}
+                                {c.future ? t("dayNotYet", { date: longDate(c.date) }) : t("dayAmount", { date: longDate(c.date), amount: formatMoney(c.value, currency, locale) })}
                             </span>
                         </li>
                     ),
                 )}
             </ol>
             <div className="mt-3 flex items-center justify-end gap-1.5 text-[0.68rem] text-ink-3" aria-hidden>
-                Az
+                {t("less")}
                 {[0, 1, 2, 3, 4].map((l) => <i key={l} className="h-2.5 w-2.5 rounded-[2px]" style={{ background: `var(--heat-${l})` }} />)}
-                Çok
+                {t("more")}
             </div>
         </div>
     );
@@ -183,6 +191,7 @@ export function MonthHeatmap({ month, days, currency, locale }: { month: string;
  * İnce dikey çizgi ayın ne kadarının geçtiğini gösterir; mürekkep çizgiyi geçtiyse harcama hızlı demektir.
  */
 export function BudgetBar({ spent, limit, monthProgress, label }: { spent: number; limit: number; monthProgress?: number; label: string }) {
+    const t = useTranslations("common.charts");
     const ratio = limit > 0 ? spent / limit : 0;
     const scale = Math.max(1, ratio); // aşım varsa ölçek büyür, limit çizgisi sola kayar
     const filled = (Math.min(ratio, 1) / scale) * 100;
@@ -197,7 +206,7 @@ export function BudgetBar({ spent, limit, monthProgress, label }: { spent: numbe
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(Math.min(ratio, 1) * 100)}
-            aria-valuetext={`%${Math.round(ratio * 100)} kullanıldı`}
+            aria-valuetext={t("budgetUsed", { percent: Math.round(ratio * 100) })}
             className="relative h-3 rounded-[2px] bg-paper-2"
         >
             <div
@@ -210,7 +219,7 @@ export function BudgetBar({ spent, limit, monthProgress, label }: { spent: numbe
                 <div
                     className="absolute -top-1.5 -bottom-1.5 w-px border-l border-dashed border-accent"
                     style={{ left: `${(Math.min(monthProgress, 1) / scale) * 100}%` }}
-                    title="Ayın geçen kısmı"
+                    title={t("monthElapsed")}
                     aria-hidden
                 />
             )}

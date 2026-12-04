@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "Goals",
+        "note": "Amounts you want to save up. We work out how much to set aside each month based on the time left."
+    },
+    "list": {
+        "ariaLabel": "Goal list",
+        "emptyTitle": "No goals yet",
+        "emptyHint": "An emergency fund, a trip or a new device: enter the amount and the date, then track your progress here.",
+        "completedTag": "Completed",
+        "edit": "Edit",
+        "editSr": "Edit: {name}",
+        "delete": "Delete",
+        "deleteSr": "Delete: {name}",
+        "percent": "{value}%",
+        "progressLabel": "{name} progress",
+        "reached": "You reached your goal. The deadline was {date}.",
+        "remaining": "<ink>{left}</ink> left · due {date} · set aside <b>{monthly}</b> a month to make it"
+    },
+    "form": {
+        "titleEdit": "Edit goal",
+        "titleNew": "New goal",
+        "title": "Title",
+        "titlePlaceholder": "e.g. Emergency fund",
+        "target": "Target amount ({currency})",
+        "current": "Saved so far",
+        "amountPlaceholder": "0.00",
+        "endDate": "Deadline",
+        "saving": "Saving…",
+        "update": "Update",
+        "create": "Add goal",
+        "cancel": "Cancel"
+    },
+    "toast": {
+        "updated": "Goal updated.",
+        "created": "Goal added.",
+        "updateFailed": "Couldn't update the goal.",
+        "createFailed": "Couldn't add the goal.",
+        "deleteConfirm": "Are you sure you want to delete this goal?",
+        "deleted": "Goal deleted.",
+        "deleteFailed": "Couldn't delete the goal."
+    }
+}

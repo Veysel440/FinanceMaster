@@ -1,0 +1,81 @@
+{
+    "title": "İşlemler",
+    "note": {
+        "filtered": "Yalnızca <b>{name}</b> kayıtları gösteriliyor.",
+        "clearFilter": "Filtreyi kaldır",
+        "total": "Defterde {total} kayıt var. En yenisi en üstte.",
+        "default": "Gelir ve giderlerinin defteri.",
+        "found": "Filtreye uyan {total} kayıt."
+    },
+    "ledger": {
+        "label": "İşlem defteri",
+        "emptyTitle": "Defter henüz boş",
+        "emptyHint": "Kayıt fişinden ilk gelir veya giderini yaz; maaş, kira gibi düzenli kalemlerle başlamak iyi bir başlangıç.",
+        "caption": "İşlemler, sayfa {page}",
+        "date": "Tarih",
+        "description": "Açıklama",
+        "income": "Gelir",
+        "expense": "Gider",
+        "amount": "Tutar",
+        "actions": "Eylemler",
+        "edit": "Düzenle",
+        "editItem": "Düzenle: {item}",
+        "delete": "Sil",
+        "deleteItem": "Sil: {item}"
+    },
+    "pagination": {
+        "label": "Sayfalama",
+        "previous": "Önceki",
+        "next": "Sonraki",
+        "pageOf": "Sayfa {current} / {last}"
+    },
+    "form": {
+        "title": "Kayıt fişi",
+        "editTitle": "Kaydı düzelt",
+        "number": "No. {id}",
+        "typeLegend": "İşlem türü",
+        "expense": "Gider",
+        "income": "Gelir",
+        "account": "Hesap",
+        "amount": "Tutar ({currency})",
+        "amountPlaceholder": "0,00",
+        "category": "Kategori",
+        "categoryPlaceholder": "Kategori seç…",
+        "date": "Tarih",
+        "description": "Açıklama",
+        "optional": "(isteğe bağlı)",
+        "descriptionPlaceholder": "ör. Haftalık alışveriş",
+        "saving": "Kaydediliyor…",
+        "update": "Güncelle",
+        "submit": "Deftere yaz",
+        "cancel": "Vazgeç",
+        "shortcutHint": "Her sayfadan N tuşuyla yeni kayıt açılır"
+    },
+    "toast": {
+        "updated": "İşlem güncellendi.",
+        "added": "İşlem eklendi.",
+        "deleted": "İşlem silindi.",
+        "updateFailed": "İşlem güncellenemedi.",
+        "addFailed": "İşlem eklenemedi.",
+        "deleteFailed": "İşlem silinemedi.",
+        "confirmDelete": "Bu işlemi silmek istediğine emin misin?"
+    },
+    "filters": {
+        "search": "İşlemlerde ara",
+        "searchPlaceholder": "Açıklama ya da kategori ara…  ( / )",
+        "type": "Tür",
+        "allTypes": "Tüm türler",
+        "from": "Başlangıç",
+        "to": "Bitiş",
+        "clear": "Filtreleri temizle",
+        "searching": "Aranıyor…",
+        "results": "{total} sonuç",
+        "noResultsTitle": "Eşleşen kayıt yok",
+        "noResultsHint": "Aramayı kısalt ya da tarih aralığını genişlet."
+    },
+    "panel": {
+        "title": "Yeni kayıt",
+        "hint": "N ile her sayfadan açılır · Esc ile kapanır",
+        "close": "Kapat"
+    }
+}

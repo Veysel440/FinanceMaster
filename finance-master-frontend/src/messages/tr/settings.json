@@ -1,0 +1,27 @@
+{
+    "header": {
+        "title": "Ayarlar",
+        "note": "Tutarların ve tarihlerin nasıl yazılacağını seç."
+    },
+    "currency": {
+        "label": "Para birimi",
+        "TRY": "Türk lirası (TRY)",
+        "USD": "ABD doları (USD)",
+        "EUR": "Euro (EUR)"
+    },
+    "locale": {
+        "label": "Sayı ve tarih biçimi",
+        "tr": "Türkçe (1.299,99 ₺ · 3 Ara 2026)",
+        "en": "English (₺1,299.99 · Dec 3, 2026)"
+    },
+    "theme": {
+        "legend": "Tema",
+        "light": { "label": "Açık", "note": "Kâğıt" },
+        "dark": { "label": "Koyu", "note": "Gece defteri" },
+        "system": { "label": "Sistem", "note": "Cihaza uy" }
+    },
+    "saving": "Kaydediliyor…",
+    "save": "Ayarları kaydet",
+    "saved": "Ayarlar kaydedildi.",
+    "saveFailed": "Ayarlar kaydedilemedi."
+}

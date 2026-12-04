@@ -1,5 +1,8 @@
+"use client";
+
 import React, { useCallback, useMemo, useState } from "react";
 import Cropper from "react-easy-crop";
+import { useTranslations } from "next-intl";
 import type { Area } from "react-easy-crop";
 import { getCroppedBlob } from "../utils/cropImage";
 
@@ -10,6 +13,7 @@ type Props = {
 };
 
 const AvatarCropper: React.FC<Props> = ({ file, onCancel, onCropped }) => {
+    const t = useTranslations("common.avatar");
     const [crop, setCrop] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
     const [zoom, setZoom] = useState<number>(1.2);
     const [croppedPixels, setCroppedPixels] = useState<Area | null>(null);
@@ -59,6 +63,7 @@ const AvatarCropper: React.FC<Props> = ({ file, onCancel, onCropped }) => {
                 <div className="flex items-center justify-between mt-3">
                     <input
                         type="range"
+                        aria-label={t("zoom")}
                         min={1}
                         max={3}
                         step={0.01}
@@ -68,14 +73,14 @@ const AvatarCropper: React.FC<Props> = ({ file, onCancel, onCropped }) => {
                     />
                     <div className="flex gap-2">
                         <button onClick={handleCancel} className="rounded-[3px] border border-rule-strong px-3 py-1 text-sm hover:bg-paper-2">
-                            İptal
+                            {t("cancel")}
                         </button>
                         <button
                             onClick={handleDone}
                             disabled={!croppedPixels}
                             className="rounded-[3px] bg-accent px-3 py-1 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
                         >
-                            Kaydet
+                            {t("save")}
                         </button>
                     </div>
                 </div>
