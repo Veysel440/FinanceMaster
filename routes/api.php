@@ -40,9 +40,11 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::apiResource('transactions', TransactionController::class)->except('store');
     Route::apiResource('accounts', AccountController::class)->except('store');
     Route::apiResource('transfers', TransferController::class)->only(['index', 'destroy']);
+    Route::get('recurring-rules/suggestions', [RecurringRuleController::class, 'suggestions']);
     Route::apiResource('recurring-rules', RecurringRuleController::class)->except('store');
     Route::get('audit-log', [AuditLogController::class, 'index']);
     Route::post('imports/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1');
+    Route::get('categories/suggest', [CategoryController::class, 'suggest']);
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('budgets', BudgetController::class);
     Route::apiResource('goals', GoalController::class);

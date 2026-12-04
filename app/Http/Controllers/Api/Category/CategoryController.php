@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api\Category;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Category\StoreCategoryRequest;
+use App\Http\Requests\Category\SuggestCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\Category\CategoryResource;
+use App\Http\Resources\Category\CategorySuggestionResource;
+use App\Services\Categorization\CategorySuggester;
 use App\Services\CategoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +24,18 @@ class CategoryController extends Controller
         return response()->json([
             'data' => CategoryResource::collection($this->categoryService->getUserCategories()),
         ]);
+    }
+
+    /**
+     * Açıklamaya göre kategori önerisi: kullanıcının aynı ya da benzer
+     * açıklamaya en son verdiği kategori. Yazarken çağrılır.
+     */
+    public function suggest(SuggestCategoryRequest $request, CategorySuggester $suggester): JsonResponse
+    {
+        $match = $suggester->history($request->user()->id)
+            ->match((string) $request->input('description'), $request->input('type'));
+
+        return response()->json(['data' => new CategorySuggestionResource($match)]);
     }
 
     public function store(StoreCategoryRequest $request): JsonResponse
