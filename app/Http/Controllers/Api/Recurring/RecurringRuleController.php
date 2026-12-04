@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Recurring\StoreRecurringRuleRequest;
 use App\Http\Requests\Recurring\UpdateRecurringRuleRequest;
 use App\Http\Resources\Recurring\RecurringRuleResource;
+use App\Http\Resources\Recurring\RecurringSuggestionResource;
 use App\Models\RecurringRule;
+use App\Services\Planning\RecurringDetector;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -29,6 +31,18 @@ class RecurringRuleController extends Controller
             ->get();
 
         return response()->json(['data' => RecurringRuleResource::collection($rules)]);
+    }
+
+    /**
+     * Elle girilmiş kayıtlarda bulunan düzenli ödemeler ve gelirler (son 200
+     * gün): kural olarak eklenmesi önerilir. Mevcut bir kuralın kapsadığı
+     * seriler listelenmez.
+     */
+    public function suggestions(Request $request, RecurringDetector $detector): JsonResponse
+    {
+        return response()->json([
+            'data' => RecurringSuggestionResource::collection($detector->detect($request->user()->id)),
+        ]);
     }
 
     /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır. */

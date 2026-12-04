@@ -1009,6 +1009,78 @@
                 }
             }
         },
+        "/categories/suggest": {
+            "get": {
+                "operationId": "category.suggest",
+                "summary": "Açıklamaya göre kategori önerisi: kullanıcının aynı ya da benzer\naçıklamaya en son verdiği kategori. Yazarken çağrılır",
+                "tags": [
+                    "Category"
+                ],
+                "parameters": [
+                    {
+                        "name": "description",
+                        "in": "query",
+                        "required": true,
+                        "description": "Yazılan açıklama.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Verilirse aynı türdeki kayıtlar öne alınır.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "income",
+                                "expense"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CategorySuggestionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/categories": {
             "get": {
                 "operationId": "categories.index",
@@ -2380,6 +2452,51 @@
                                             "type": "array",
                                             "items": {
                                                 "$ref": "#/components/schemas/RecurringRuleResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/recurring-rules/suggestions": {
+            "get": {
+                "operationId": "recurringRule.suggestions",
+                "summary": "Elle girilmiş kayıtlarda bulunan düzenli ödemeler ve gelirler (son 200\ngün): kural olarak eklenmesi önerilir. Mevcut bir kuralın kapsadığı\nseriler listelenmez",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/RecurringSuggestionResource"
                                             }
                                         }
                                     },
@@ -4421,6 +4538,36 @@
                 ],
                 "title": "CategoryResource"
             },
+            "CategorySuggestionResource": {
+                "type": "object",
+                "properties": {
+                    "category_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Önerilen kategori; geçmişte benzer kayıt yoksa null."
+                    },
+                    "match": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Eşleşme türü: aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.",
+                        "enum": [
+                            "exact",
+                            "prefix",
+                            "word",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "category_id",
+                    "match"
+                ],
+                "title": "CategorySuggestionResource"
+            },
             "ForecastItemResource": {
                 "type": "object",
                 "properties": {
@@ -5066,6 +5213,88 @@
                     "occurrence_count"
                 ],
                 "title": "RecurringRuleResource"
+            },
+            "RecurringSuggestionResource": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "Serinin kalıcı kimliği (öneriyi gizlemek için)."
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "account": {
+                        "type": "string"
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "amount": {
+                        "type": "string",
+                        "description": "Son üç kaydın ortanca tutarı."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "amount_varies": {
+                        "type": "boolean",
+                        "description": "Tutar kayıttan kayda %10'dan fazla değişiyor (ör. fatura)."
+                    },
+                    "frequency": {
+                        "type": "string",
+                        "enum": [
+                            "weekly",
+                            "monthly"
+                        ]
+                    },
+                    "occurrences": {
+                        "type": "integer",
+                        "description": "Bulunan kayıt sayısı."
+                    },
+                    "last_date": {
+                        "type": "string"
+                    },
+                    "next_date": {
+                        "type": "string",
+                        "description": "Bir sonraki beklenen tarih (bugün ya da sonrası); kuralın başlangıcı olarak önerilir."
+                    }
+                },
+                "required": [
+                    "key",
+                    "description",
+                    "account_id",
+                    "account",
+                    "category_id",
+                    "category",
+                    "type",
+                    "amount",
+                    "currency",
+                    "amount_varies",
+                    "frequency",
+                    "occurrences",
+                    "last_date",
+                    "next_date"
+                ],
+                "title": "RecurringSuggestionResource"
             },
             "ReportSummaryResource": {
                 "type": "object",

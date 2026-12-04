@@ -49,7 +49,10 @@
         "update": "Güncelle",
         "submit": "Deftere yaz",
         "cancel": "Vazgeç",
-        "shortcutHint": "Her sayfadan N tuşuyla yeni kayıt açılır"
+        "shortcutHint": "Her sayfadan N tuşuyla yeni kayıt açılır",
+        "suggested": "Geçmiş kayıtlarınıza göre seçildi",
+        "suggestion": "Öneri: {name}",
+        "useSuggestion": "{name} kategorisini seç"
     },
     "toast": {
         "updated": "İşlem güncellendi.",

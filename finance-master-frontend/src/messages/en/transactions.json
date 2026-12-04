@@ -49,7 +49,10 @@
         "update": "Update",
         "submit": "Add to ledger",
         "cancel": "Cancel",
-        "shortcutHint": "Press N on any page for a new entry"
+        "shortcutHint": "Press N on any page for a new entry",
+        "suggested": "Picked from your past entries",
+        "suggestion": "Suggestion: {name}",
+        "useSuggestion": "Use the {name} category"
     },
     "toast": {
         "updated": "Transaction updated.",

@@ -62,5 +62,20 @@
         "confirmDelete": "“{name}” kuralı silinsin mi? Daha önce işlenmiş kayıtlar silinmez.",
         "saveFailed": "Kural kaydedilemedi.",
         "deleteFailed": "Kural silinemedi."
+    },
+    "suggestions": {
+        "title": "Bulunan düzenli ödemeler",
+        "hint": "Elle girdiğiniz kayıtlarda düzenli tekrar eden ödemeler ve gelirler var. Kural yaparsanız sonraki tekrarlar kendiliğinden yazılır.",
+        "every": {
+            "weekly": "Her hafta",
+            "monthly": "Her ay"
+        },
+        "meta": "{count} kez, son {date}",
+        "approx": "yaklaşık",
+        "create": "Kural yap",
+        "createItem": "{name} için kural oluştur",
+        "dismiss": "Gizle",
+        "dismissItem": "{name} önerisini gizle",
+        "filled": "Form öneriyle dolduruldu; kontrol edip kaydedin."
     }
 }

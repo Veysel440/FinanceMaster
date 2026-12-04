@@ -135,6 +135,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Açıklamaya göre kategori önerisi: kullanıcının aynı ya da benzer
+         *     açıklamaya en son verdiği kategori. Yazarken çağrılır
+         */
+        get: operations["category.suggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -377,6 +397,27 @@ export interface paths {
         put?: never;
         /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır */
         post: operations["recurring-rules.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Elle girilmiş kayıtlarda bulunan düzenli ödemeler ve gelirler (son 200
+         *     gün): kural olarak eklenmesi önerilir. Mevcut bir kuralın kapsadığı
+         *     seriler listelenmez
+         */
+        get: operations["recurringRule.suggestions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -700,6 +741,16 @@ export interface components {
             name: string;
             is_default: boolean;
         };
+        /** CategorySuggestionResource */
+        CategorySuggestionResource: {
+            /** @description Önerilen kategori; geçmişte benzer kayıt yoksa null. */
+            category_id: number | null;
+            /**
+             * @description Eşleşme türü: aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.
+             * @enum {string|null}
+             */
+            match: "exact" | "prefix" | "word" | null;
+        };
         /** ForecastItemResource */
         ForecastItemResource: {
             date: string;
@@ -875,6 +926,31 @@ export interface components {
             paused: boolean;
             /** @description Şimdiye kadar yazılan tekrar sayısı. */
             occurrence_count: number;
+        };
+        /** RecurringSuggestionResource */
+        RecurringSuggestionResource: {
+            /** @description Serinin kalıcı kimliği (öneriyi gizlemek için). */
+            key: string;
+            description: string;
+            account_id: number;
+            account: string;
+            category_id: number;
+            category: string;
+            /** @enum {string} */
+            type: "income" | "expense";
+            /** @description Son üç kaydın ortanca tutarı. */
+            amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Tutar kayıttan kayda %10'dan fazla değişiyor (ör. fatura). */
+            amount_varies: boolean;
+            /** @enum {string} */
+            frequency: "weekly" | "monthly";
+            /** @description Bulunan kayıt sayısı. */
+            occurrences: number;
+            last_date: string;
+            /** @description Bir sonraki beklenen tarih (bugün ya da sonrası); kuralın başlangıcı olarak önerilir. */
+            next_date: string;
         };
         /** ReportSummaryResource */
         ReportSummaryResource: {
@@ -1766,6 +1842,44 @@ export interface operations {
             };
         };
     };
+    "category.suggest": {
+        parameters: {
+            query: {
+                /** @description Yazılan açıklama. */
+                description: string;
+                /** @description Verilirse aynı türdeki kayıtlar öne alınır. */
+                type?: "income" | "expense";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CategorySuggestionResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "categories.index": {
         parameters: {
             query?: never;
@@ -2644,6 +2758,37 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurringRule.suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecurringSuggestionResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {
