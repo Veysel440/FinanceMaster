@@ -1,20 +1,29 @@
 import React, { useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { errorMessage, unwrap } from "../api/axios";
 import type { Goal } from "../api/types";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { Button, PageHeader, Tag, fieldClass, labelClass } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useApi } from "../hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "../utils/format";
 
 const emptyForm = { title: "", target_amount: "", current_amount: "", end_date: "" };
-const field = "w-full rounded border p-2 dark:border-gray-600 dark:bg-gray-900";
 
 const tomorrow = () => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
     return isoDate(d);
 };
+
+/** Bugünden son tarihe kalan ay sayısı (en az 1). */
+function monthsLeft(endDate: string) {
+    const end = new Date(endDate);
+    const now = new Date();
+    const months = (end.getFullYear() - now.getFullYear()) * 12 + (end.getMonth() - now.getMonth()) + (end.getDate() >= now.getDate() ? 0 : -1);
+    return Math.max(1, months);
+}
 
 const Goals = () => {
     const { user } = useAuth();
@@ -26,6 +35,7 @@ const Goals = () => {
     const [saving, setSaving] = useState(false);
 
     const goals = useApi(async () => unwrap<Goal[]>(await api.get("/goals")));
+    const money = (v: number | string) => formatMoney(Math.abs(Number(v)), currency, locale);
 
     const change = (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
     const reset = () => { setForm(emptyForm); setEditId(null); };
@@ -61,6 +71,7 @@ const Goals = () => {
         try {
             await api.delete(`/goals/${id}`);
             toast.success("Hedef silindi.");
+            if (editId === id) reset();
             await goals.reload();
         } catch (err) {
             toast.error(errorMessage(err, "Hedef silinemedi."));
@@ -78,76 +89,101 @@ const Goals = () => {
     };
 
     return (
-        <div className="mx-auto grid max-w-5xl gap-6 p-4 lg:grid-cols-[1fr_320px]">
-            <section>
-                <h1 className="mb-3 text-2xl font-bold">Hedefler</h1>
-                {goals.loading && <LoadingState />}
-                {goals.error && <ErrorState message={goals.error} onRetry={goals.reload} />}
-                {goals.data && !goals.loading && (
-                    goals.data.length === 0 ? (
-                        <EmptyState title="Henüz hedef yok" hint="Biriktirmek istediğin bir tutar ve tarih belirle." />
-                    ) : (
-                        <ul className="grid gap-3 sm:grid-cols-2">
-                            {goals.data.map((g) => {
-                                const pct = Math.min(Math.max(Number(g.progress) || 0, 0), 100);
-                                return (
-                                    <li key={g.id} className="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <h2 className="font-semibold">{g.title}</h2>
-                                            {g.status === "completed" && (
-                                                <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/40 dark:text-green-300">
-                                                    Tamamlandı
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div
-                                            className="mt-3 h-2 overflow-hidden rounded bg-gray-200 dark:bg-gray-700"
-                                            role="progressbar"
-                                            aria-valuemin={0}
-                                            aria-valuemax={100}
-                                            aria-valuenow={Math.round(pct)}
-                                            aria-label="Hedef ilerlemesi"
-                                        >
-                                            <div className="h-full bg-blue-600" style={{ width: `${pct}%` }} />
-                                        </div>
-                                        <p className="mt-1 text-sm tabular-nums">
-                                            {formatMoney(g.current_amount, currency, locale)} / {formatMoney(g.target_amount, currency, locale)}
-                                            <span className="opacity-70"> · %{Math.round(pct)}</span>
-                                        </p>
-                                        <p className="text-sm opacity-70">Son tarih: {formatDate(g.end_date, locale)}</p>
-                                        <div className="mt-2 flex gap-3 text-sm">
-                                            <button className="text-blue-600 dark:text-blue-400" onClick={() => startEdit(g)}>Düzenle</button>
-                                            <button className="text-red-600 dark:text-red-400" onClick={() => handleDelete(g.id)}>Sil</button>
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    )
-                )}
-            </section>
+        <div className="settle">
+            <PageHeader title="Hedefler" note="Biriktirmek istediğin tutarlar. Kalan süreye göre ayda ne kadar ayırman gerektiğini hesaplarız." />
 
-            <form onSubmit={handleSubmit} className="flex h-fit flex-col gap-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-                <h2 className="font-semibold">{editId ? "Hedefi düzenle" : "Yeni hedef"}</h2>
-                <label className="text-sm">Başlık
-                    <input name="title" value={form.title} onChange={change} maxLength={255} required className={field} />
-                </label>
-                <label className="text-sm">Hedef tutar ({currency})
-                    <input name="target_amount" type="number" min={0.01} step={0.01} value={form.target_amount} onChange={change} required className={field} />
-                </label>
-                <label className="text-sm">Biriken tutar
-                    <input name="current_amount" type="number" min={0} step={0.01} value={form.current_amount} onChange={change} className={field} />
-                </label>
-                <label className="text-sm">Son tarih
-                    <input name="end_date" type="date" min={tomorrow()} value={form.end_date} onChange={change} required className={field} />
-                </label>
-                <div className="flex gap-2">
-                    <button type="submit" disabled={saving} className="flex-1 rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-60">
-                        {saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Ekle"}
-                    </button>
-                    {editId && <button type="button" onClick={reset} className="rounded border px-3 dark:border-gray-600">İptal</button>}
-                </div>
-            </form>
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <section aria-label="Hedef listesi">
+                    {goals.loading && <LoadingState rows={4} />}
+                    {goals.error && <ErrorState message={goals.error} onRetry={goals.reload} />}
+                    {goals.data && !goals.loading && (
+                        goals.data.length === 0 ? (
+                            <EmptyState title="Henüz hedef yok" hint="Acil durum fonu, bir seyahat ya da yeni bir cihaz: tutarı ve tarihi yaz, ilerlemeyi burada izle." />
+                        ) : (
+                            <ul className="space-y-4">
+                                {goals.data.map((g) => {
+                                    const pct = Math.min(Math.max(Number(g.progress) || 0, 0), 100);
+                                    const done = g.status === "completed";
+                                    const left = Math.max(Number(g.target_amount) - Number(g.current_amount), 0);
+                                    const months = monthsLeft(g.end_date);
+                                    return (
+                                        <li key={g.id} className={`rounded-[4px] border border-rule bg-sheet p-5 ${editId === g.id ? "ring-2 ring-accent" : ""}`}>
+                                            <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                                                <h2 className="font-serif text-xl font-semibold text-ink">{g.title}</h2>
+                                                {done && <Tag tone="good">Tamamlandı</Tag>}
+                                                <span className="ml-auto flex gap-0.5">
+                                                    <button onClick={() => startEdit(g)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title="Düzenle">
+                                                        <Pencil size={15} aria-hidden /><span className="sr-only">Düzenle: {g.title}</span>
+                                                    </button>
+                                                    <button onClick={() => handleDelete(g.id)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" title="Sil">
+                                                        <Trash2 size={15} aria-hidden /><span className="sr-only">Sil: {g.title}</span>
+                                                    </button>
+                                                </span>
+                                            </div>
+
+                                            <div className="mt-4 flex items-end justify-between gap-4">
+                                                <p className="figures font-serif text-[1.75rem] leading-none font-semibold text-ink">
+                                                    {money(g.current_amount)}
+                                                    <span className="ml-2 font-sans text-sm font-normal text-ink-3">/ {money(g.target_amount)}</span>
+                                                </p>
+                                                <span className="figures text-sm font-semibold text-ink-2">%{Math.round(pct)}</span>
+                                            </div>
+
+                                            <div
+                                                className="mt-3 h-3 overflow-hidden rounded-[2px] bg-paper-2"
+                                                role="progressbar"
+                                                aria-valuemin={0}
+                                                aria-valuemax={100}
+                                                aria-valuenow={Math.round(pct)}
+                                                aria-label={`${g.title} ilerlemesi`}
+                                            >
+                                                <div className={`h-full ${done ? "bg-income" : "bg-ink"}`} style={{ width: `${pct}%` }} />
+                                            </div>
+
+                                            <p className="figures mt-3 text-sm text-ink-2">
+                                                {done ? (
+                                                    <>Hedefe ulaştın. Son tarih {formatDate(g.end_date, locale)} idi.</>
+                                                ) : (
+                                                    <>
+                                                        <span className="text-ink">{money(left)}</span> kaldı · son tarih {formatDate(g.end_date, locale)} ·{" "}
+                                                        ayda <span className="font-semibold text-ink">{money(left / months)}</span> ayırırsan yetişir
+                                                    </>
+                                                )}
+                                            </p>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )
+                    )}
+                </section>
+
+                <form onSubmit={handleSubmit} aria-labelledby="hedef-form-baslik" className="h-fit rounded-[4px] border border-rule-strong bg-sheet lg:sticky lg:top-10">
+                    <h2 id="hedef-form-baslik" className="border-b border-dashed border-rule-strong px-4 py-3 font-serif text-lg font-semibold">
+                        {editId ? "Hedefi düzelt" : "Yeni hedef"}
+                    </h2>
+                    <div className="space-y-4 p-4">
+                        <label className={labelClass}>Başlık
+                            <input name="title" value={form.title} onChange={change} maxLength={255} required placeholder="ör. Acil durum fonu" className={fieldClass} />
+                        </label>
+                        <label className={labelClass}>Hedef tutar ({currency})
+                            <input name="target_amount" type="number" inputMode="decimal" min={0.01} step={0.01} value={form.target_amount} onChange={change} required placeholder="0,00" className={`${fieldClass} figures`} />
+                        </label>
+                        <label className={labelClass}>Şu ana kadar biriken
+                            <input name="current_amount" type="number" inputMode="decimal" min={0} step={0.01} value={form.current_amount} onChange={change} placeholder="0,00" className={`${fieldClass} figures`} />
+                        </label>
+                        <label className={labelClass}>Son tarih
+                            <input name="end_date" type="date" min={tomorrow()} value={form.end_date} onChange={change} required className={fieldClass} />
+                        </label>
+                        <div className="flex gap-2 pt-1">
+                            <Button type="submit" disabled={saving} className="flex-1">
+                                {saving ? "Kaydediliyor…" : editId ? "Güncelle" : "Hedef ekle"}
+                            </Button>
+                            {editId && <Button type="button" variant="quiet" onClick={reset}>Vazgeç</Button>}
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>
     );
 };

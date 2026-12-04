@@ -1,27 +1,89 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { LogOut, Menu, X } from "lucide-react";
+import {
+    Bell, BookOpen, ChartColumn, LogOut, Menu, PiggyBank, Plus, ReceiptText, Settings, Tags, UserRound, Wallet, X,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import ProfileAvatar from "./ProfileAvatar";
 import ThemeSwitch from "./ThemeSwitch";
 
-const navLinks = [
-    { href: "/", label: "Genel Bakış" },
-    { href: "/transactions", label: "İşlemler" },
-    { href: "/budgets", label: "Bütçeler" },
-    { href: "/goals", label: "Hedefler" },
-    { href: "/reports", label: "Raporlar" },
-    { href: "/categories", label: "Kategoriler" },
-    { href: "/notifications", label: "Bildirimler" },
-    { href: "/settings", label: "Ayarlar" },
+type NavLink = { href: string; label: string; Icon: typeof Bell };
+
+const primary: NavLink[] = [
+    { href: "/", label: "Genel Bakış", Icon: BookOpen },
+    { href: "/transactions", label: "İşlemler", Icon: ReceiptText },
+    { href: "/budgets", label: "Bütçeler", Icon: Wallet },
+    { href: "/goals", label: "Hedefler", Icon: PiggyBank },
+    { href: "/reports", label: "Raporlar", Icon: ChartColumn },
 ];
 
+const secondary: NavLink[] = [
+    { href: "/categories", label: "Kategoriler", Icon: Tags },
+    { href: "/notifications", label: "Bildirimler", Icon: Bell },
+    { href: "/settings", label: "Ayarlar", Icon: Settings },
+];
+
+export const NEW_ENTRY_HREF = "/transactions?yeni=1";
+
+/** Defter kapağının (sol ray) marka satırı. */
+function Brand({ compact = false }: { compact?: boolean }) {
+    return (
+        <Link href="/" className="group inline-flex items-baseline gap-2 text-cloth-ink">
+            <span className="font-serif text-xl font-semibold tracking-[-0.01em]">Finance Master</span>
+            {!compact && <span className="sr-only">ana sayfa</span>}
+        </Link>
+    );
+}
+
+function RailLink({ link, current }: { link: NavLink; current: boolean }) {
+    const { href, label, Icon } = link;
+    return (
+        <li>
+            <Link
+                href={href}
+                aria-current={current ? "page" : undefined}
+                className={
+                    "relative -mr-px flex items-center gap-3 rounded-l-[4px] py-2 pr-4 pl-3 text-[0.95rem] transition-colors duration-150 " +
+                    (current
+                        ? "bg-paper font-semibold text-ink"
+                        : "text-cloth-muted hover:bg-cloth-2 hover:text-cloth-ink")
+                }
+            >
+                <Icon size={18} aria-hidden className={current ? "text-accent" : ""} />
+                {label}
+            </Link>
+        </li>
+    );
+}
+
+/**
+ * Uygulama kabuğu gezinmesi.
+ * Geniş ekranda: cilt bezi renginde sol ray; etkin sayfa kâğıda bağlanan sekme gibi görünür.
+ * Mobilde: üstte ince başlık, altta sekme çubuğu ve ortada "Yeni kayıt" düğmesi.
+ */
 const Navbar: React.FC = () => {
-    const [open, setOpen] = useState(false);
+    const [sheetOpen, setSheetOpen] = useState(false);
     const { user, logout } = useAuth();
     const router = useRouter();
+
+    useEffect(() => {
+        const close = () => setSheetOpen(false);
+        router.events.on("routeChangeStart", close);
+        return () => router.events.off("routeChangeStart", close);
+    }, [router.events]);
+
+    useEffect(() => {
+        if (!sheetOpen) return;
+        const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheetOpen(false);
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [sheetOpen]);
+
+    if (!user) return null;
+
+    const isCurrent = (href: string) => router.pathname === href;
 
     const handleLogout = async () => {
         await logout();
@@ -30,47 +92,154 @@ const Navbar: React.FC = () => {
     };
 
     return (
-        <nav aria-label="Ana menü" className="relative flex w-full items-center justify-between bg-blue-600 px-4 py-2 text-white">
-            <Link href="/" className="whitespace-nowrap text-xl font-bold">Finance Master</Link>
+        <>
+            {/* Geniş ekran: sol ray */}
+            <nav
+                aria-label="Ana menü"
+                className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-cloth pt-6 pb-4 pl-4 lg:flex"
+            >
+                <div className="pr-4"><Brand /></div>
 
-            {user && (
-                <>
-                    <button
-                        className="lg:hidden"
-                        onClick={() => setOpen((o) => !o)}
-                        aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
-                        aria-expanded={open}
-                    >
-                        {open ? <X size={28} /> : <Menu size={28} />}
-                    </button>
-                    <ul
-                        className={`${open ? "block" : "hidden"} absolute left-0 right-0 top-full z-50 items-center gap-3 bg-blue-700 p-4 text-sm lg:static lg:flex lg:bg-transparent lg:p-0 xl:gap-4 xl:text-base`}
-                    >
-                        {navLinks.map((link) => (
-                            <li key={link.href} className="mb-2 whitespace-nowrap lg:mb-0">
-                                <Link
-                                    href={link.href}
-                                    aria-current={router.pathname === link.href ? "page" : undefined}
-                                    className={`hover:underline ${router.pathname === link.href ? "font-semibold underline" : ""}`}
-                                    onClick={() => setOpen(false)}
-                                >
-                                    {link.label}
-                                </Link>
-                            </li>
-                        ))}
-                        <li className="mb-2 whitespace-nowrap lg:mb-0"><ThemeSwitch /></li>
-                        <li className="flex items-center gap-3">
-                            <Link href="/profile" aria-label="Profil" onClick={() => setOpen(false)}>
-                                <ProfileAvatar user={user} size={36} />
+                <Link
+                    href={NEW_ENTRY_HREF}
+                    className="mt-6 mr-4 inline-flex items-center justify-center gap-2 rounded-[3px] bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
+                >
+                    <Plus size={16} aria-hidden /> Yeni kayıt
+                </Link>
+
+                <ul className="mt-6 space-y-0.5">
+                    {primary.map((l) => <RailLink key={l.href} link={l} current={isCurrent(l.href)} />)}
+                </ul>
+                <div className="my-4 mr-4 border-t border-cloth-ink/15" />
+                <ul className="space-y-0.5">
+                    {secondary.map((l) => <RailLink key={l.href} link={l} current={isCurrent(l.href)} />)}
+                </ul>
+
+                <div className="mt-auto space-y-4 pr-4">
+                    <ThemeSwitch />
+                    <div className="flex items-center gap-3 border-t border-cloth-ink/15 pt-4">
+                        <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-3 rounded-[3px] text-cloth-ink hover:text-white">
+                            <span className="shrink-0 rounded-full bg-cloth-2 text-cloth-ink">
+                                <ProfileAvatar user={user} size={34} />
+                            </span>
+                            <span className="min-w-0">
+                                <span className="block truncate text-sm font-medium">{user.name}</span>
+                                <span className={`block text-xs ${isCurrent("/profile") ? "text-accent" : "text-cloth-muted"}`}>Profil</span>
+                            </span>
+                        </Link>
+                        <button
+                            onClick={handleLogout}
+                            title="Çıkış"
+                            className="rounded-[3px] p-2 text-cloth-muted transition-colors hover:bg-cloth-2 hover:text-cloth-ink"
+                        >
+                            <LogOut size={17} aria-hidden />
+                            <span className="sr-only">Çıkış</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            {/* Mobil: üst başlık */}
+            <header className="sticky top-0 z-30 flex items-center justify-between bg-cloth px-4 py-2.5 lg:hidden">
+                <Brand compact />
+                <Link href="/profile" aria-label="Profil" className="rounded-full bg-cloth-2 text-cloth-ink">
+                    <ProfileAvatar user={user} size={32} />
+                </Link>
+            </header>
+
+            {/* Mobil: alt sekme çubuğu */}
+            <nav
+                aria-label="Alt menü"
+                className="fixed inset-x-0 bottom-0 z-40 border-t border-rule-strong bg-sheet/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+            >
+                <ul className="grid grid-cols-5 items-end">
+                    {[primary[0], primary[1]].map(({ href, label, Icon }) => (
+                        <li key={href}>
+                            <Link
+                                href={href}
+                                aria-current={isCurrent(href) ? "page" : undefined}
+                                className={`flex flex-col items-center gap-0.5 py-2 text-[0.7rem] ${isCurrent(href) ? "font-semibold text-ink" : "text-ink-3"}`}
+                            >
+                                <Icon size={20} aria-hidden className={isCurrent(href) ? "text-accent" : ""} />
+                                {label === "Genel Bakış" ? "Özet" : label}
                             </Link>
-                            <button onClick={handleLogout} className="inline-flex items-center gap-1 hover:underline">
-                                <LogOut size={18} aria-hidden /> Çıkış
-                            </button>
                         </li>
-                    </ul>
-                </>
+                    ))}
+                    <li className="flex justify-center">
+                        <Link
+                            href={NEW_ENTRY_HREF}
+                            className="-mt-5 mb-1.5 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-accent text-accent-ink shadow-[0_6px_16px_-6px_rgb(0_0_0/0.45)] ring-4 ring-paper"
+                        >
+                            <Plus size={24} aria-hidden />
+                            <span className="sr-only">Yeni kayıt</span>
+                        </Link>
+                    </li>
+                    <li>
+                        <Link
+                            href="/budgets"
+                            aria-current={isCurrent("/budgets") ? "page" : undefined}
+                            className={`flex flex-col items-center gap-0.5 py-2 text-[0.7rem] ${isCurrent("/budgets") ? "font-semibold text-ink" : "text-ink-3"}`}
+                        >
+                            <Wallet size={20} aria-hidden className={isCurrent("/budgets") ? "text-accent" : ""} />
+                            Bütçeler
+                        </Link>
+                    </li>
+                    <li>
+                        <button
+                            onClick={() => setSheetOpen(true)}
+                            aria-expanded={sheetOpen}
+                            aria-controls="mobil-menu"
+                            className="flex w-full flex-col items-center gap-0.5 py-2 text-[0.7rem] text-ink-3"
+                        >
+                            <Menu size={20} aria-hidden />
+                            Menü
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            {/* Mobil: tüm bölümler */}
+            {sheetOpen && (
+                <div className="fixed inset-0 z-50 lg:hidden">
+                    <button aria-label="Menüyü kapat" className="absolute inset-0 bg-ink/40" onClick={() => setSheetOpen(false)} />
+                    <div
+                        id="mobil-menu"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Menü"
+                        className="settle absolute inset-x-0 bottom-0 rounded-t-[10px] bg-cloth px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-cloth-ink"
+                    >
+                        <div className="mb-3 flex items-center justify-between">
+                            <span className="font-serif text-lg font-semibold">Bölümler</span>
+                            <button onClick={() => setSheetOpen(false)} className="rounded-[3px] p-2 text-cloth-muted hover:text-cloth-ink" autoFocus>
+                                <X size={20} aria-hidden />
+                                <span className="sr-only">Kapat</span>
+                            </button>
+                        </div>
+                        <ul className="grid grid-cols-2 gap-1">
+                            {[...primary.slice(3), ...secondary, { href: "/profile", label: "Profil", Icon: UserRound }].map(({ href, label, Icon }) => (
+                                <li key={href}>
+                                    <Link
+                                        href={href}
+                                        aria-current={isCurrent(href) ? "page" : undefined}
+                                        className={`flex items-center gap-3 rounded-[4px] px-3 py-3 ${isCurrent(href) ? "bg-paper font-semibold text-ink" : "hover:bg-cloth-2"}`}
+                                    >
+                                        <Icon size={18} aria-hidden className={isCurrent(href) ? "text-accent" : "text-cloth-muted"} />
+                                        {label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="mt-4 flex items-center justify-between border-t border-cloth-ink/15 pt-4">
+                            <ThemeSwitch />
+                            <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-[3px] px-3 py-2 text-sm text-cloth-muted hover:text-cloth-ink">
+                                <LogOut size={16} aria-hidden /> Çıkış
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
-        </nav>
+        </>
     );
 };
 

@@ -2,26 +2,34 @@ import React from "react";
 import { formatMoney } from "../utils/format";
 import type { Summary } from "../api/types";
 
-type Props = { summary: Summary; currency: string; locale: string };
+type Props = { summary: Summary; currency: string; locale: string; title?: string };
 
-export default function DashboardCards({ summary, currency, locale }: Props) {
-    const cards = [
-        { label: "Gelir", value: summary.income, sign: "+", className: "text-green-700 dark:text-green-400" },
-        { label: "Gider", value: summary.expense, sign: "−", className: "text-red-700 dark:text-red-400" },
-        { label: "Bakiye", value: summary.balance, sign: "", className: "text-blue-700 dark:text-blue-400" },
-    ];
+/**
+ * Defter usulü özet: gelir ve gider satırları, altta çift çizgili net toplam.
+ * Kart dizisi yerine muhasebe defterindeki toplam bloğu.
+ */
+export default function DashboardCards({ summary, currency, locale, title = "Dönem özeti" }: Props) {
+    const money = (v: number) => formatMoney(Math.abs(v), currency, locale);
+    const net = summary.balance;
 
     return (
-        <section aria-label="Bu ayın özeti" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {cards.map((c) => (
-                <div key={c.label} className="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-                    <div className="text-sm opacity-70">{c.label}</div>
-                    <div className={`tabular-nums text-2xl font-bold ${c.className}`}>
-                        {c.sign && <span aria-hidden>{c.sign} </span>}
-                        {formatMoney(c.value, currency, locale)}
-                    </div>
+        <section aria-label={title} className="max-w-md">
+            <dl className="text-[0.95rem]">
+                <div className="flex items-baseline justify-between gap-6 border-b border-rule py-2">
+                    <dt className="text-ink-2">Gelir</dt>
+                    <dd className="figures text-income"><span aria-hidden>+</span>{money(summary.income)}</dd>
                 </div>
-            ))}
+                <div className="flex items-baseline justify-between gap-6 border-b border-ink py-2">
+                    <dt className="text-ink-2">Gider</dt>
+                    <dd className="figures text-ink"><span aria-hidden>−</span>{money(summary.expense)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-6 pt-2">
+                    <dt className="font-semibold text-ink">Net</dt>
+                    <dd className={`figures double-rule pb-0.5 font-serif text-xl font-semibold ${net < 0 ? "text-danger" : "text-ink"}`}>
+                        {net < 0 ? "−" : ""}{money(net)}
+                    </dd>
+                </div>
+            </dl>
         </section>
     );
 }

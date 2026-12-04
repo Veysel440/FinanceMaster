@@ -37,6 +37,11 @@ class ReportController extends Controller
         return response()->json(['success' => true, 'data' => $data]);
     }
 
+    public function daily(ReportFilterRequest $request): JsonResponse
+    {
+        return response()->json(['success' => true, 'data' => $this->reportService->getDailyExpenses($request->input('month'))]);
+    }
+
     public function trend(ReportFilterRequest $request): JsonResponse
     {
         $data = $this->reportService->getTrendData(

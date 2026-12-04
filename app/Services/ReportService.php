@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Interface\ReportRepositoryInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class ReportService
@@ -22,6 +23,18 @@ class ReportService
         return [
             'labels' => array_column($data, 'category'),
             'data'   => array_column($data, 'total'),
+        ];
+    }
+
+    /** "2026-12" ayının günlük giderleri; ay verilmezse bu ay. */
+    public function getDailyExpenses(?string $month = null): array
+    {
+        $start = $month ? Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth() : now()->startOfMonth();
+        $end   = $start->copy()->endOfMonth();
+
+        return [
+            'month' => $start->format('Y-m'),
+            'days'  => $this->reportRepository->getDailyExpenses(Auth::id(), $start->toDateString(), $end->toDateString()),
         ];
     }
 

@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "../api/axios";
 import ProfileAvatar from "../components/ProfileAvatar";
+import { Button, PageHeader, fieldClass, labelClass } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 
-const field = "w-full rounded border p-2 dark:border-gray-600 dark:bg-gray-900";
 const MAX_PHOTO_BYTES = 2048 * 1024;
 
 const emptyPassword = { current_password: "", password: "", password_confirmation: "" };
@@ -97,16 +97,16 @@ const Profile = () => {
     };
 
     return (
-        <div className="mx-auto max-w-lg space-y-6 p-4">
-            <h1 className="text-2xl font-bold">Profil</h1>
+        <div className="settle max-w-3xl">
+            <PageHeader title="Profil" note={user?.email} />
 
-            <section className="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-                <span className="rounded-full bg-blue-600 text-white">
-                    <ProfileAvatar user={user} size={72} />
+            <section aria-label="Profil fotoğrafı" className="mb-10 flex flex-wrap items-center gap-5">
+                <span className="rounded-full bg-cloth text-cloth-ink ring-1 ring-rule-strong">
+                    <ProfileAvatar user={user} size={80} />
                 </span>
                 <div className="space-y-2">
-                    <div className="flex items-center gap-3">
-                        <label className="inline-block cursor-pointer rounded bg-blue-600 px-3 py-1.5 text-sm text-white focus-within:ring-2 focus-within:ring-blue-400">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center rounded-[3px] border border-rule-strong px-3 py-2 text-sm text-ink transition-colors hover:border-ink-3 hover:bg-paper-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
                             {uploading ? "Yükleniyor…" : "Fotoğraf yükle"}
                             <input
                                 ref={fileRef}
@@ -121,47 +121,45 @@ const Profile = () => {
                             />
                         </label>
                         {user?.profile_photo_url && (
-                            <button onClick={removePhoto} className="text-sm text-red-600 dark:text-red-400">Kaldır</button>
+                            <Button variant="danger" onClick={removePhoto}>Kaldır</Button>
                         )}
                     </div>
-                    <p className="text-xs opacity-70">JPG veya PNG, en fazla 2 MB.</p>
+                    <p className="text-xs text-ink-3">JPG veya PNG, en fazla 2 MB.</p>
                 </div>
             </section>
 
-            <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-                <h2 className="font-semibold">Hesap bilgileri</h2>
-                <label className="block text-sm">Ad Soyad
-                    <input name="name" autoComplete="name" value={form.name} onChange={change} required maxLength={255} className={field} />
-                </label>
-                <label className="block text-sm">E-posta
-                    <input name="email" type="email" autoComplete="email" value={form.email} onChange={change} required className={field} />
-                </label>
-                {emailChanging && (
-                    <label className="block text-sm">Mevcut şifre (e-posta değişikliği için)
-                        <input name="current_password" type="password" autoComplete="current-password" value={form.current_password} onChange={change} required className={field} />
+            <div className="grid gap-10 md:grid-cols-2">
+                <form onSubmit={handleSubmit} aria-labelledby="hesap-baslik" className="space-y-4">
+                    <h2 id="hesap-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">Hesap bilgileri</h2>
+                    <label className={labelClass}>Ad Soyad
+                        <input name="name" autoComplete="name" value={form.name} onChange={change} required maxLength={255} className={fieldClass} />
                     </label>
-                )}
-                <button type="submit" disabled={saving} className="w-full rounded bg-blue-600 p-2 text-white disabled:opacity-60">
-                    {saving ? "Kaydediliyor…" : "Kaydet"}
-                </button>
-            </form>
+                    <label className={labelClass}>E-posta
+                        <input name="email" type="email" autoComplete="email" value={form.email} onChange={change} required className={fieldClass} />
+                    </label>
+                    {emailChanging && (
+                        <label className={labelClass}>Mevcut şifre <span className="font-normal text-ink-3">(e-posta değişikliği için)</span>
+                            <input name="current_password" type="password" autoComplete="current-password" value={form.current_password} onChange={change} required className={fieldClass} />
+                        </label>
+                    )}
+                    <Button type="submit" disabled={saving}>{saving ? "Kaydediliyor…" : "Kaydet"}</Button>
+                </form>
 
-            <form onSubmit={handlePassword} className="space-y-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-                <h2 className="font-semibold">Şifre değiştir</h2>
-                <label className="block text-sm">Mevcut şifre
-                    <input name="current_password" type="password" autoComplete="current-password" value={pw.current_password} onChange={changePw} required className={field} />
-                </label>
-                <label className="block text-sm">Yeni şifre (en az 8 karakter)
-                    <input name="password" type="password" autoComplete="new-password" minLength={8} value={pw.password} onChange={changePw} required className={field} />
-                </label>
-                <label className="block text-sm">Yeni şifre (tekrar)
-                    <input name="password_confirmation" type="password" autoComplete="new-password" value={pw.password_confirmation} onChange={changePw} required className={field} />
-                </label>
-                <p className="text-xs opacity-70">Şifren değişince diğer cihazlardaki oturumların kapanır.</p>
-                <button type="submit" disabled={savingPw} className="w-full rounded bg-blue-600 p-2 text-white disabled:opacity-60">
-                    {savingPw ? "Değiştiriliyor…" : "Şifreyi değiştir"}
-                </button>
-            </form>
+                <form onSubmit={handlePassword} aria-labelledby="sifre-baslik" className="space-y-4">
+                    <h2 id="sifre-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">Şifre değiştir</h2>
+                    <label className={labelClass}>Mevcut şifre
+                        <input name="current_password" type="password" autoComplete="current-password" value={pw.current_password} onChange={changePw} required className={fieldClass} />
+                    </label>
+                    <label className={labelClass}>Yeni şifre <span className="font-normal text-ink-3">(en az 8 karakter)</span>
+                        <input name="password" type="password" autoComplete="new-password" minLength={8} value={pw.password} onChange={changePw} required className={fieldClass} />
+                    </label>
+                    <label className={labelClass}>Yeni şifre (tekrar)
+                        <input name="password_confirmation" type="password" autoComplete="new-password" value={pw.password_confirmation} onChange={changePw} required className={fieldClass} />
+                    </label>
+                    <p className="text-xs text-ink-3">Şifren değişince diğer cihazlardaki oturumların kapanır.</p>
+                    <Button type="submit" disabled={savingPw}>{savingPw ? "Değiştiriliyor…" : "Şifreyi değiştir"}</Button>
+                </form>
+            </div>
         </div>
     );
 };

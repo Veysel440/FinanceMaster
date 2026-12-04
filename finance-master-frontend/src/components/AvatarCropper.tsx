@@ -39,8 +39,8 @@ const AvatarCropper: React.FC<Props> = ({ file, onCancel, onCropped }) => {
     }, [objectUrl, onCancel]);
 
     return (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-            <div className="bg-white dark:bg-gray-900 p-4 rounded w-[90vw] max-w-md">
+        <div className="fixed inset-0 bg-ink/50 z-50 flex items-center justify-center">
+            <div className="w-[90vw] max-w-md rounded-[4px] border border-rule-strong bg-sheet p-4 text-ink">
                 <div className="relative w-full h-64">
                     <Cropper
                         image={objectUrl}
@@ -64,16 +64,16 @@ const AvatarCropper: React.FC<Props> = ({ file, onCancel, onCropped }) => {
                         step={0.01}
                         value={zoom}
                         onChange={(e) => setZoom(Number(e.target.value))}
-                        className="w-2/3"
+                        className="w-2/3 accent-[var(--accent)]"
                     />
                     <div className="flex gap-2">
-                        <button onClick={handleCancel} className="px-3 py-1 rounded border">
+                        <button onClick={handleCancel} className="rounded-[3px] border border-rule-strong px-3 py-1 text-sm hover:bg-paper-2">
                             İptal
                         </button>
                         <button
                             onClick={handleDone}
                             disabled={!croppedPixels}
-                            className="px-3 py-1 rounded bg-blue-600 text-white disabled:opacity-60"
+                            className="rounded-[3px] bg-accent px-3 py-1 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
                         >
                             Kaydet
                         </button>

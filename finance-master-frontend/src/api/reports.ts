@@ -18,6 +18,10 @@ export const reportApi = {
     categoryBreakdown: async (period: Period = "monthly") =>
         unwrap<CategoryBreakdown>(await api.get("/reports/category-breakdown", { params: { period } })),
 
+    /** Ayın günlük giderleri; month "YYYY-MM", verilmezse bu ay. */
+    daily: async (month?: string) =>
+        unwrap<{ month: string; days: Record<string, number> }>(await api.get("/reports/daily", { params: month ? { month } : {} })),
+
     /** Trend her zaman aylık gruplanır; varsayılan olarak son 12 ay. */
     trend: async (months = 12) =>
         unwrap<Trend>(await api.get("/reports/trend", { params: { period: "custom", ...lastMonthsRange(months) } })),

@@ -4,8 +4,8 @@ import { useRouter } from "next/router";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../api/axios";
-
-const inputClass = "w-full rounded border p-2 dark:border-gray-600 dark:bg-gray-900";
+import AuthLayout from "../components/AuthLayout";
+import { Button, fieldClass, labelClass } from "../components/ui";
 
 const Login = () => {
     const { login, user } = useAuth();
@@ -35,24 +35,25 @@ const Login = () => {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="mx-auto mt-24 max-w-md space-y-3 rounded-lg border bg-white p-8 shadow-md dark:border-gray-700 dark:bg-gray-800">
-            <h1 className="text-xl font-bold">Giriş Yap</h1>
-            {error && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{error}</p>}
-            <label className="block text-sm">
-                E-posta
-                <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={inputClass} />
-            </label>
-            <label className="block text-sm">
-                Şifre
-                <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className={inputClass} />
-            </label>
-            <button type="submit" disabled={submitting} className="w-full rounded bg-blue-600 p-2 text-white hover:bg-blue-700 disabled:opacity-60">
-                {submitting ? "Giriş yapılıyor…" : "Giriş Yap"}
-            </button>
-            <p className="text-center text-sm">
-                Hesabın yok mu? <Link href="/register" className="text-blue-600 hover:underline dark:text-blue-400">Kayıt ol</Link>
-            </p>
-        </form>
+        <AuthLayout title="Giriş yap">
+            <form onSubmit={handleSubmit} className="space-y-4">
+                {error && <p role="alert" className="rounded-[3px] border border-danger/40 bg-danger-wash p-3 text-sm text-ink">{error}</p>}
+                <label className={labelClass}>
+                    E-posta
+                    <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={fieldClass} />
+                </label>
+                <label className={labelClass}>
+                    Şifre
+                    <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className={fieldClass} />
+                </label>
+                <Button type="submit" disabled={submitting} className="w-full py-2.5">
+                    {submitting ? "Giriş yapılıyor…" : "Defteri aç"}
+                </Button>
+                <p className="pt-2 text-sm text-ink-2">
+                    Hesabın yok mu? <Link href="/register" className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">Kayıt ol</Link>
+                </p>
+            </form>
+        </AuthLayout>
     );
 };
 

@@ -1,0 +1,44 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Türkçe konuşan bireyler; kendi gelir ve giderlerini, aylık bütçelerini ve birikim hedeflerini takip eder. Genellikle ay başında (maaş, kira) ve harcama anında kısa kayıt girmek, ay içinde de "bu ay ne durumdayım" sorusuna hızlı yanıt almak için açar.
+
+## Product Purpose
+
+Kişisel finans defteri: işlem kaydı, kategori, aylık kategori bütçesi (%80 ve %100 eşik bildirimleri), birikim hedefleri, raporlar ve aylık e-posta özeti. Başarı: kullanıcı ayın durumunu birkaç saniyede anlar ve kayıt girmek zahmetsizdir.
+
+## Operating Context
+
+- Laravel 12 API + Next.js (Pages Router) arayüz; oturum Sanctum SPA çereziyle.
+- Para tutarları API'den ondalık metin ("450.00") olarak gelir; biçim kullanıcının para birimi (TRY/USD/EUR) ve diline (tr/en) göre yapılır.
+- Masaüstü ve mobil tarayıcı; açık/koyu/sistem teması.
+
+## Capabilities and Constraints
+
+- İşlemler (gelir/gider), kategoriler (varsayılan + kullanıcıya ait), bütçeler (kategori + ay başına bir), hedefler, bildirimler, raporlar (özet, kategori dağılımı, 12 aylık trend, günlük gider), profil ve şifre, ayarlar.
+- Arayüz dili Türkçe.
+- API, AuthContext ve veri yükleme davranışı arayüz yenilemesinde değişmez.
+
+## Evidence on Hand
+
+- `database/seeders/DemoSeeder.php` (kök projede): 6 aylık örnek veri, yalnızca yerel/demo için. Gerçek kullanıcı yorumu, müşteri veya istatistik yok; uydurulmayacak.
+
+## Product Principles
+
+- Önce ayın durumu: açılan ilk ekran "bu ay ne oldu" sorusunu yanıtlar.
+- Rakamlar hizalı ve kesin; hata durumunda 0 gösterilmez, hata söylenir.
+- Kayıt girmek her ekrandan tek dokunuş uzaklıkta.
+- Renk yalnızca durum ve eylem için kullanılır.
+
+## Accessibility & Inclusion
+
+WCAG 2.1 AA hedefi: klavye ile kullanılabilirlik, görünür odak, ekran okuyucu için grafiklerin tablo karşılığı, `prefers-reduced-motion` desteği.
+
+(Not: Bu kayıt, proje incelemesi ve kullanıcıyla daha önce kararlaştırılan "Finans Defteri" yönüne dayanılarak çıkarıldı.)

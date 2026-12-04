@@ -14,6 +14,7 @@ class ReportFilterRequest extends FormRequest
             'period' => 'nullable|in:daily,weekly,monthly,yearly,custom',
             'start_date' => 'nullable|date',
             'end_date'   => 'nullable|date|after_or_equal:start_date',
+            'month'      => 'nullable|date_format:Y-m',
         ];
     }
 }

@@ -66,6 +66,19 @@ class ReportRepository implements ReportRepositoryInterface
         ];
     }
 
+    public function getDailyExpenses(int $userId, string $startDate, string $endDate): array
+    {
+        return Transaction::where('user_id', $userId)
+            ->where('type', 'expense')
+            ->whereBetween('date', [$startDate, $endDate])
+            ->selectRaw('DATE(date) as day, SUM(amount) as total')
+            ->groupBy('day')
+            ->orderBy('day')
+            ->pluck('total', 'day')
+            ->map(fn ($v) => (float) $v)
+            ->toArray();
+    }
+
     /**
      * Build a year-month grouping SQL expression for the configured DB driver.
      * Falls back to MySQL-style DATE_FORMAT for unknown drivers.

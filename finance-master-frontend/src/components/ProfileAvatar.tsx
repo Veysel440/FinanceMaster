@@ -20,7 +20,7 @@ const ProfileAvatar = ({ user, size = 64 }: ProfileAvatarProps) => {
                 width={size}
                 height={size}
                 alt="Profil fotoğrafı"
-                className="rounded-full border object-cover"
+                className="rounded-full object-cover"
                 style={{ width: size, height: size }}
             />
         );
@@ -29,7 +29,7 @@ const ProfileAvatar = ({ user, size = 64 }: ProfileAvatarProps) => {
     return (
         <span
             aria-label="Profil"
-            className="inline-flex items-center justify-center rounded-full bg-white/20 font-semibold"
+            className="inline-flex items-center justify-center rounded-full font-serif font-semibold"
             style={{ width: size, height: size, fontSize: size / 2.6 }}
         >
             {initials}
