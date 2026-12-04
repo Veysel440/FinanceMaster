@@ -10,6 +10,7 @@ return [
     'current_password' => 'Mevcut şifre hatalı.',
     'date' => ':attribute geçerli bir tarih olmalı.',
     'date_format' => ':attribute, :format biçiminde olmalı.',
+    'decimal' => ':attribute en fazla :decimal ondalık basamak içerebilir.',
     'different' => ':attribute ile :other farklı olmalı.',
     'email' => ':attribute geçerli bir e-posta adresi olmalı.',
     'exists' => 'Seçilen :attribute geçersiz.',
@@ -63,5 +64,9 @@ return [
         'locale' => 'Dil',
         'profile_photo' => 'Profil fotoğrafı',
         'period' => 'Dönem',
+        'account_id' => 'Hesap',
+        'from_account_id' => 'Gönderen hesap',
+        'to_account_id' => 'Alıcı hesap',
+        'opening_balance' => 'Açılış bakiyesi',
     ],
 ];

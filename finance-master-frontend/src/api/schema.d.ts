@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hesaplar ve hesaplanmış bakiyeleri. Arşivlenenler için `?archived=1` */
+        get: operations["accounts.index"];
+        put?: never;
+        post: operations["accounts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accounts.show"];
+        put: operations["accounts.update"];
+        post?: never;
+        /** Hareketi olan hesap silinmez, arşivlenir; yanıttaki `result` hangisinin olduğunu söyler */
+        delete: operations["accounts.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -46,6 +80,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["apiAuth.logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** En yeni önce. `?subject_type=transaction&subject_id=12` ile tek kaydın geçmişi */
+        get: operations["auditLog.index"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -271,6 +322,10 @@ export interface paths {
         };
         get: operations["transactions.index"];
         put?: never;
+        /**
+         * `account_id` verilmezse işlem kullanıcının varsayılan (en eski aktif) hesabına yazılır.
+         *     Aynı isteğin tekrarına karşı isteğe bağlı `Idempotency-Key` başlığı desteklenir
+         */
         post: operations["transactions.store"];
         delete?: never;
         options?: never;
@@ -289,6 +344,39 @@ export interface paths {
         put: operations["transactions.update"];
         post?: never;
         delete: operations["transactions.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transfers.index"];
+        put?: never;
+        /** Aynı para birimindeki iki aktif hesap arasında. İsteğe bağlı `Idempotency-Key` başlığı desteklenir */
+        post: operations["transfers.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["transfers.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -369,17 +457,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountResource */
+        AccountResource: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            type: "cash" | "bank" | "credit_card" | "savings";
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Ondalık metin ("1250.00"). */
+            opening_balance: string;
+            /** @description Açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur. */
+            balance: string;
+            archived: boolean;
+        };
+        /** AuditLogResource */
+        AuditLogResource: {
+            id: number;
+            /** @description Örn. transaction.created, transfer.deleted, account.archived. */
+            action: string;
+            /** @enum {string} */
+            subject_type: "transaction" | "transfer" | "account" | "budget" | "goal";
+            subject_id: number;
+            /** @description Değişen alanların önceki değerleri. Tutarlar alt birim (`*_minor`, kuruş) cinsindendir. */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            after: {
+                [key: string]: unknown;
+            } | null;
+            request_id: string | null;
+            created_at: string;
+        };
         /** BudgetResource */
         BudgetResource: {
             id: number;
             category: string | null;
             category_id: number;
+            /** @description Aylık limit, ondalık metin ("5000.00"). */
             amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
             month: string;
             /** @description Bu ayın harcama durumu; tutarlar ondalık metin ("450.00"). */
             status: {
                 /** @enum {string} */
-                status: "ok" | "exceeded" | "error";
+                status: "ok" | "exceeded";
                 spent: string;
                 remaining: string;
                 percent: string;
@@ -396,10 +519,14 @@ export interface components {
         GoalResource: {
             id: number;
             title: string;
+            /** @description Ondalık metin ("120000.00"). */
             target_amount: string;
             current_amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
             end_date: string;
-            progress: number;
+            /** @description Yüzde, iki basamak ("65.42"). */
+            progress: string;
             /** @enum {string} */
             status: "completed" | "ongoing";
         };
@@ -416,6 +543,21 @@ export interface components {
             income: string;
             expense: string;
             balance: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+        };
+        /** StoreAccountRequest */
+        StoreAccountRequest: {
+            name: string;
+            /** @enum {string} */
+            type: "cash" | "bank" | "credit_card" | "savings";
+            /**
+             * @description Verilmezse kullanıcının para birimi. Sonradan değiştirilemez.
+             * @enum {string|null}
+             */
+            currency?: "TRY" | "USD" | "EUR" | null;
+            /** @description Kredi kartı borcu için negatif olabilir. */
+            opening_balance?: number | null;
         };
         /** StoreBudgetRequest */
         StoreBudgetRequest: {
@@ -437,6 +579,7 @@ export interface components {
         };
         /** StoreTransactionRequest */
         StoreTransactionRequest: {
+            account_id?: number | null;
             category_id: number;
             /** @enum {string} */
             type: "income" | "expense";
@@ -445,16 +588,56 @@ export interface components {
             date: string;
             description?: string | null;
         };
+        /** StoreTransferRequest */
+        StoreTransferRequest: {
+            from_account_id: number;
+            to_account_id: number;
+            /** @description Gönderen hesabın para biriminde. */
+            amount: number;
+            /** Format: date-time */
+            date: string;
+            description?: string | null;
+        };
         /** TransactionResource */
         TransactionResource: {
             id: number;
+            account_id: number;
+            account: string;
             category: string | null;
             category_id: number;
             /** @enum {string} */
             type: "income" | "expense";
+            /** @description Ondalık metin ("150.50"), hesabın para biriminde. */
             amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
             date: string;
             description: string | null;
+        };
+        /** TransferResource */
+        TransferResource: {
+            id: number;
+            from_account_id: number;
+            from_account: string;
+            to_account_id: number;
+            to_account: string;
+            /** @description Ondalık metin ("250.00"). */
+            amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            date: string;
+            description: string | null;
+        };
+        /**
+         * UpdateAccountRequest
+         * @description Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı.
+         */
+        UpdateAccountRequest: {
+            name?: string;
+            /** @enum {string} */
+            type?: "cash" | "bank" | "credit_card" | "savings";
+            opening_balance?: number;
+            currency?: string;
         };
         /** UpdateBudgetRequest */
         UpdateBudgetRequest: {
@@ -508,6 +691,7 @@ export interface components {
         };
         /** UpdateTransactionRequest */
         UpdateTransactionRequest: {
+            account_id?: number;
             category_id: number;
             /** @enum {string} */
             type: "income" | "expense";
@@ -592,6 +776,217 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "accounts.index": {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAccountRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Hesap eklendi.";
+                        data: components["schemas"]["AccountResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateAccountRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Hesap güncellendi.";
+                        data: components["schemas"]["AccountResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        message: "Hesapta hareket olduğu için silinmedi, arşivlendi." | "Hesap silindi.";
+                        /** @enum {string} */
+                        result: "archived" | "deleted";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "apiAuth.login": {
         parameters: {
             query?: never;
@@ -708,6 +1103,47 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "auditLog.index": {
+        parameters: {
+            query?: {
+                subject_type?: "transaction" | "transfer" | "account" | "budget" | "goal" | null;
+                subject_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuditLogResource"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -1805,6 +2241,126 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "İşlem silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transfers.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TransferResource"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transfers.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTransferRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Transfer yapıldı.";
+                        data: components["schemas"]["TransferResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transfers.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Transfer silindi.";
                     };
                 };
             };

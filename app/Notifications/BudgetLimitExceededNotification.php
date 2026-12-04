@@ -2,26 +2,28 @@
 
 namespace App\Notifications;
 
-use App\Models\Budget;
+use App\Domain\Money\Money;
+use App\Models\BudgetAlert;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Bütçe eşiği uyarısı. $threshold 80 ise "limite yaklaşıldı",
- * 100 ise "limit aşıldı" anlamına gelir. Tutarlar ondalık metin olarak taşınır.
+ * Bütçe eşiği uyarısı. $threshold 80 ise "limite yaklaşıldı", 100 ise
+ * "limit aşıldı" anlamına gelir. Tutarlar uyarının oluştuğu andaki hâlidir
+ * (BudgetAlert satırında saklanır), gönderim gecikse bile değişmez.
  */
 class BudgetLimitExceededNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(
-        public Budget $budget,
-        public string $spent,
-        public string $remaining,
-        public int $threshold = 100,
-    ) {}
+    public int $threshold;
+
+    public function __construct(public BudgetAlert $alert)
+    {
+        $this->threshold = $alert->threshold;
+    }
 
     public function via($notifiable): array
     {
@@ -33,38 +35,32 @@ class BudgetLimitExceededNotification extends Notification implements ShouldQueu
         return $this->threshold >= 100;
     }
 
-    private function money(string $value): string
+    private function money(Money $value): string
     {
-        return number_format(abs((float) $value), 2, ',', '.');
+        return number_format($value->abs()->minor / 100, 2, ',', '.').' '.$value->currency->value;
     }
 
     public function toArray($notifiable): array
     {
-        $category = $this->budget->category->name;
+        $category = $this->alert->budget->category->name;
+        $spent = $this->alert->spent();
+        $limit = $this->alert->limit();
+        $remaining = $limit->minus($spent);
 
         $body = $this->exceeded()
             ? sprintf(
-                '%s bütçen %s %s aşıldı (harcanan %s / limit %s).',
-                $category,
-                $this->money($this->remaining),
-                $notifiable->currency,
-                $this->money($this->spent),
-                $this->money((string) $this->budget->amount),
+                '%s bütçen %s aşıldı (harcanan %s / limit %s).',
+                $category, $this->money($remaining), $this->money($spent), $this->money($limit),
             )
             : sprintf(
-                '%s bütçenin %%%d\'ini kullandın; %s %s kaldı (harcanan %s / limit %s).',
-                $category,
-                $this->threshold,
-                $this->money($this->remaining),
-                $notifiable->currency,
-                $this->money($this->spent),
-                $this->money((string) $this->budget->amount),
+                '%s bütçenin %%%d\'ini kullandın; %s kaldı (harcanan %s / limit %s).',
+                $category, $this->threshold, $this->money($remaining), $this->money($spent), $this->money($limit),
             );
 
         return [
             'title' => $this->exceeded() ? 'Bütçe limiti aşıldı' : 'Bütçe limitine yaklaşıldı',
             'body' => $body,
-            'budget_id' => $this->budget->id,
+            'budget_id' => $this->alert->budget_id,
             'threshold' => $this->threshold,
         ];
     }

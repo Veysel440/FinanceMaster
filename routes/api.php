@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\Account\AccountController;
+use App\Http\Controllers\Api\AuditLog\AuditLogController;
 use App\Http\Controllers\Api\Auth\ApiAuthController;
 use App\Http\Controllers\Api\Budget\BudgetController;
 use App\Http\Controllers\Api\Category\CategoryController;
@@ -7,7 +9,9 @@ use App\Http\Controllers\Api\Goal\GoalController;
 use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
+use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\UserController;
+use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -20,7 +24,17 @@ Route::post('register', [ApiAuthController::class, 'register'])
 Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group(function () {
     Route::post('logout', [ApiAuthController::class, 'logout']);
 
-    Route::apiResource('transactions', TransactionController::class);
+    // Para hareketi oluşturan istekler Idempotency-Key ile güvenle tekrarlanabilir.
+    Route::middleware(EnsureIdempotency::class)->group(function () {
+        Route::post('transactions', [TransactionController::class, 'store'])->name('transactions.store');
+        Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
+        Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
+    });
+
+    Route::apiResource('transactions', TransactionController::class)->except('store');
+    Route::apiResource('accounts', AccountController::class)->except('store');
+    Route::apiResource('transfers', TransferController::class)->only(['index', 'destroy']);
+    Route::get('audit-log', [AuditLogController::class, 'index']);
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('budgets', BudgetController::class);
     Route::apiResource('goals', GoalController::class);

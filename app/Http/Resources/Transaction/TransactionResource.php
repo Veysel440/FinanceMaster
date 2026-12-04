@@ -12,11 +12,16 @@ class TransactionResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'account_id' => $this->account_id,
+            'account' => $this->account?->name,
             'category' => $this->category ? $this->category->name : null,
             'category_id' => $this->category_id,
             /** @var 'income'|'expense' */
             'type' => $this->type,
-            'amount' => $this->amount,
+            /** Ondalık metin ("150.50"), hesabın para biriminde. */
+            'amount' => $this->amount->toDecimal(),
+            /** @var 'TRY'|'USD'|'EUR' */
+            'currency' => $this->currency,
             'date' => $this->date->format('Y-m-d'),
             'description' => $this->description,
         ];

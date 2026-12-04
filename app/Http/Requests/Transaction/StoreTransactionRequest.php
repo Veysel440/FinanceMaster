@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Transaction;
 
+use App\Http\Requests\Concerns\MoneyRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreTransactionRequest extends FormRequest
 {
+    use MoneyRules;
+
     public function authorize()
     {
         return auth()->check();
@@ -15,6 +18,7 @@ class StoreTransactionRequest extends FormRequest
     public function rules()
     {
         return [
+            'account_id' => ['nullable', 'integer', $this->ownActiveAccount()],
             'category_id' => [
                 'required',
                 Rule::exists('categories', 'id')->where(function ($query) {
@@ -23,7 +27,7 @@ class StoreTransactionRequest extends FormRequest
                 }),
             ],
             'type' => 'required|in:income,expense',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => $this->positiveAmount(),
             'date' => 'required|date',
             'description' => 'nullable|string|max:255',
         ];

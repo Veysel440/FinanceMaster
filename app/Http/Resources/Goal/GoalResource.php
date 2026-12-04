@@ -10,18 +10,21 @@ class GoalResource extends JsonResource
 {
     public function toArray($request)
     {
-        $progress = $this->target_amount > 0
-            ? round(($this->current_amount / $this->target_amount) * 100, 2)
-            : 0;
+        $progress = $this->progress();
 
         return [
             'id' => $this->id,
             'title' => $this->title,
-            'target_amount' => $this->target_amount,
-            'current_amount' => $this->current_amount,
+            /** Ondalık metin ("120000.00"). */
+            'target_amount' => $this->target_amount->toDecimal(),
+            'current_amount' => $this->current_amount->toDecimal(),
+            /** @var 'TRY'|'USD'|'EUR' */
+            'currency' => $this->currency,
             'end_date' => $this->end_date->format('Y-m-d'),
+            /** Yüzde, iki basamak ("65.42"). */
             'progress' => $progress,
-            'status' => $progress >= 100 ? 'completed' : 'ongoing',
+            /** @var 'completed'|'ongoing' */
+            'status' => bccomp($progress, '100', 2) >= 0 ? 'completed' : 'ongoing',
         ];
     }
 }

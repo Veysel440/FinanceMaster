@@ -14,12 +14,15 @@ class BudgetResource extends JsonResource
             'id' => $this->id,
             'category' => $this->category ? $this->category->name : null,
             'category_id' => $this->category_id,
-            'amount' => $this->amount,
+            /** Aylık limit, ondalık metin ("5000.00"). */
+            'amount' => $this->amount->toDecimal(),
+            /** @var 'TRY'|'USD'|'EUR' */
+            'currency' => $this->currency,
             'month' => $this->month->format('Y-m'),
             /**
              * Bu ayın harcama durumu; tutarlar ondalık metin ("450.00").
              *
-             * @var array{status: 'ok'|'exceeded'|'error', spent: string, remaining: string, percent: string, message: string}|null
+             * @var array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string}|null
              */
             'status' => $this->status ?? null,
         ];

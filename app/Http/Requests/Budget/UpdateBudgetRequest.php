@@ -3,12 +3,14 @@
 namespace App\Http\Requests\Budget;
 
 use App\Http\Requests\Budget\Concerns\ChecksUniqueBudgetMonth;
+use App\Http\Requests\Concerns\MoneyRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateBudgetRequest extends FormRequest
 {
     use ChecksUniqueBudgetMonth;
+    use MoneyRules;
 
     public function authorize()
     {
@@ -25,7 +27,7 @@ class UpdateBudgetRequest extends FormRequest
                         ->orWhere('is_default', true);
                 }),
             ],
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => $this->positiveAmount(),
             'month' => 'required|date_format:Y-m',
         ];
     }

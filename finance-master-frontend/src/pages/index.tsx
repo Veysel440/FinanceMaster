@@ -177,7 +177,7 @@ export default function Dashboard() {
                                                     <span className="block truncate text-sm text-ink">{t.description || t.category || "-"}</span>
                                                     {t.description && <span className="block truncate text-xs text-ink-3">{t.category}</span>}
                                                 </span>
-                                                <Amount value={t.amount} kind={t.type} currency={currency} locale={locale} className="text-sm" />
+                                                <Amount value={t.amount} kind={t.type} currency={t.currency} locale={locale} className="text-sm" />
                                             </li>
                                         ))}
                                     </ul>

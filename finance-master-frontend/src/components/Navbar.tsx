@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import {
-    Bell, BookOpen, ChartColumn, LogOut, Menu, PiggyBank, Plus, ReceiptText, Settings, Tags, UserRound, Wallet, X,
+    Bell, BookOpen, ChartColumn, Landmark, LogOut, Menu, PiggyBank, Plus, ReceiptText, Settings, Tags, UserRound, Wallet, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
@@ -14,6 +14,7 @@ type NavLink = { href: string; label: string; Icon: typeof Bell };
 const primary: NavLink[] = [
     { href: "/", label: "Genel Bakış", Icon: BookOpen },
     { href: "/transactions", label: "İşlemler", Icon: ReceiptText },
+    { href: "/accounts", label: "Hesaplar", Icon: Landmark },
     { href: "/budgets", label: "Bütçeler", Icon: Wallet },
     { href: "/goals", label: "Hedefler", Icon: PiggyBank },
     { href: "/reports", label: "Raporlar", Icon: ChartColumn },
@@ -24,6 +25,9 @@ const secondary: NavLink[] = [
     { href: "/notifications", label: "Bildirimler", Icon: Bell },
     { href: "/settings", label: "Ayarlar", Icon: Settings },
 ];
+
+/** Mobil alt çubukta zaten görünen bölümler; menü sayfasında tekrarlanmaz. */
+const BOTTOM_BAR = ["/", "/transactions", "/budgets"];
 
 export const NEW_ENTRY_HREF = "/transactions?yeni=1";
 
@@ -217,7 +221,7 @@ const Navbar: React.FC = () => {
                             </button>
                         </div>
                         <ul className="grid grid-cols-2 gap-1">
-                            {[...primary.slice(3), ...secondary, { href: "/profile", label: "Profil", Icon: UserRound }].map(({ href, label, Icon }) => (
+                            {[...primary.filter((l) => !BOTTOM_BAR.includes(l.href)), ...secondary, { href: "/profile", label: "Profil", Icon: UserRound }].map(({ href, label, Icon }) => (
                                 <li key={href}>
                                     <Link
                                         href={href}

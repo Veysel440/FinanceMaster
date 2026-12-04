@@ -25,6 +25,19 @@ export function unwrap<T>(response: { data: { data: T } }): T {
     return response.data.data;
 }
 
+/**
+ * Para hareketi yaratan isteklerin (işlem, transfer, hesap) tekrar anahtarı.
+ * Aynı form gönderimi ağ hatasından sonra yeniden denenirse aynı anahtar
+ * kullanılır ve sunucu kaydı ikinci kez oluşturmaz; başarıdan sonra yenilenir.
+ */
+export function newIdempotencyKey(): string {
+    return typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+export const idempotent = (key: string) => ({ headers: { "Idempotency-Key": key } });
+
 /** v1 hata zarfı: her hata bu biçimde döner. */
 export type ApiError = {
     message: string;

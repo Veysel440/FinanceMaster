@@ -2,23 +2,24 @@
 
 namespace App\Services;
 
+use App\Domain\Money\Money;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\Transaction;
-use App\Notifications\BudgetLimitExceededNotification;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class BudgetService
 {
-    /** Uyarı eşikleri (yüzde). Her eşik bir bütçe için en fazla bir kez bildirilir. */
+    /** Uyarı eşikleri (yüzde). Her eşik bir bütçe için en fazla bir kez kaydedilir. */
     public const THRESHOLDS = [80, 100];
 
     public function __construct(
         protected BudgetRepositoryInterface $budgetRepository,
-        protected FinancialLogger $financialLogger
+        protected FinancialLogger $financialLogger,
+        protected AuditLogger $audit,
     ) {}
 
     /** @return Collection<int, Budget> */
@@ -31,7 +32,12 @@ class BudgetService
     {
         $data['user_id'] = Auth::id();
 
-        return $this->budgetRepository->create($data);
+        return DB::transaction(function () use ($data) {
+            $budget = $this->budgetRepository->create($data);
+            $this->audit->created('budget', $budget);
+
+            return $budget;
+        });
     }
 
     public function getBudget(int $id): ?Budget
@@ -41,37 +47,48 @@ class BudgetService
 
     public function updateBudget(Budget $budget, array $data): bool
     {
-        $updated = $this->budgetRepository->update($budget, $data);
+        return DB::transaction(function () use ($budget, $data) {
+            $before = $this->audit->snapshot($budget);
+            $updated = $this->budgetRepository->update($budget, $data);
 
-        // Limit veya ay değiştiyse eşikler yeni duruma göre yeniden bildirilebilir.
-        if ($updated && $budget->wasChanged(['amount', 'month', 'category_id'])) {
-            $budget->alerts()->delete();
-        }
+            // Limit veya ay değiştiyse eşikler yeni duruma göre yeniden bildirilebilir.
+            if ($updated && $budget->wasChanged(['amount_minor', 'month', 'category_id'])) {
+                $budget->alerts()->delete();
+            }
+            $this->audit->updated('budget', $budget, $before);
 
-        return $updated;
+            return $updated;
+        });
     }
 
     public function deleteBudget(Budget $budget): bool
     {
-        return $this->budgetRepository->delete($budget);
+        return DB::transaction(function () use ($budget) {
+            $before = $this->audit->snapshot($budget);
+            $deleted = $this->budgetRepository->delete($budget);
+            $this->audit->deleted('budget', $budget, $before);
+
+            return $deleted;
+        });
     }
 
     /**
      * Bütçenin harcama durumu. Yan etkisizdir; GET istekleri bunu kullanır.
-     * Tutarlar ondalık metindir ("450.00"), hesaplar BCMath ile yapılır.
+     * Yalnızca bütçenin para birimindeki giderler sayılır.
+     *
+     * @return array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string}
      */
     public function statusFor(Budget $budget): array
     {
-        $spent = $this->budgetRepository->getSpentAmount($budget->user_id, $budget->category_id, $budget->month);
-        $limit = (string) $budget->amount;
-        $remaining = bcsub($limit, $spent, 2);
-        $exceeded = bccomp($remaining, '0', 2) < 0;
+        [$spent, $limit] = $this->spentAndLimit($budget);
+        $remaining = $limit->minus($spent);
+        $exceeded = $remaining->isNegative();
 
         return [
             'status' => $exceeded ? 'exceeded' : 'ok',
-            'spent' => $spent,
-            'remaining' => $remaining,
-            'percent' => $this->percent($spent, $limit),
+            'spent' => $spent->toDecimal(),
+            'remaining' => $remaining->toDecimal(),
+            'percent' => $spent->percentOf($limit),
             'message' => $exceeded ? 'Bütçe limitiniz aşıldı!' : 'Bütçe limitinizde.',
         ];
     }
@@ -87,78 +104,90 @@ class BudgetService
     }
 
     /**
-     * Bir gider kaydedildikten sonra, aynı kategori ve aydaki bütçe için
-     * henüz bildirilmemiş en yüksek eşiği bildirir. Gelirler için bir şey yapmaz.
-     * Kullanıcı açıkça verildiği için kuyruk ve komut satırından da çalışır.
+     * Bir gider kaydedildikten sonra aynı kategori ve aydaki bütçede yeni geçilen
+     * eşikleri outbox'a (budget_alerts) "pending" olarak yazar. Bildirim burada
+     * gönderilmez: çağıranın veritabanı işlemi commit edilince BudgetAlertRelay
+     * gönderir. Böylece geri alınan bir gider için uyarı gitmez.
+     *
+     * @return list<int> Oluşturulan pending uyarıların kimlikleri.
      */
-    public function checkBudgetsForTransaction(int $userId, Transaction $transaction): void
+    public function recordCrossedThresholds(Transaction $transaction): array
     {
         if ($transaction->type !== 'expense') {
-            return;
+            return [];
         }
 
         $month = $transaction->date->format('Y-m');
 
-        $budgets = $this->budgetRepository->getByUserId($userId)->filter(
-            fn (Budget $b) => $b->category_id === $transaction->category_id && $b->month->format('Y-m') === $month
-        );
+        $budgets = Budget::where('user_id', $transaction->user_id)
+            ->where('category_id', $transaction->category_id)
+            ->where('currency', $transaction->currency)
+            ->get()
+            ->filter(fn (Budget $b) => $b->month->format('Y-m') === $month);
 
+        $pending = [];
         foreach ($budgets as $budget) {
-            $this->notifyCrossedThreshold($budget);
+            if ($id = $this->recordFor($budget)) {
+                $pending[] = $id;
+            }
         }
+
+        return $pending;
     }
 
-    private function notifyCrossedThreshold(Budget $budget): void
+    private function recordFor(Budget $budget): ?int
     {
-        $status = $this->statusFor($budget);
+        // Aynı bütçeye eşzamanlı iki gider: satır kilidi ikinciyi bekletir,
+        // ikinci istek birincinin kaydettiği eşikleri görür.
+        Budget::whereKey($budget->id)->lockForUpdate()->first();
+
+        [$spent, $limit] = $this->spentAndLimit($budget);
+        $percent = $spent->percentOf($limit);
 
         $crossed = array_values(array_filter(
             self::THRESHOLDS,
-            fn (int $t) => bccomp($status['percent'], (string) $t, 2) >= 0
+            fn (int $t) => bccomp($percent, (string) $t, 2) >= 0
         ));
-
-        if ($crossed === []) {
-            return;
-        }
-
-        $alreadySent = $budget->alerts()->pluck('threshold')->all();
-        $pending = array_diff($crossed, $alreadySent);
+        $pending = array_values(array_diff($crossed, $budget->alerts()->pluck('threshold')->all()));
 
         if ($pending === []) {
-            return;
+            return null;
         }
 
         // Geçilen tüm eşikler kaydedilir ama yalnızca en yükseği bildirilir:
         // tek işlemle %100'ü aşan kullanıcı ayrıca %80 uyarısı almaz.
-        try {
-            foreach ($pending as $threshold) {
-                BudgetAlert::create(['budget_id' => $budget->id, 'threshold' => $threshold]);
+        $highest = max($pending);
+        $notifyId = null;
+        foreach ($pending as $threshold) {
+            $alert = BudgetAlert::create([
+                'budget_id' => $budget->id,
+                'threshold' => $threshold,
+                'status' => $threshold === $highest ? BudgetAlert::PENDING : BudgetAlert::SKIPPED,
+                'spent_minor' => $spent->minor,
+                'limit_minor' => $limit->minor,
+                'currency' => $limit->currency->value,
+            ]);
+            if ($threshold === $highest) {
+                $notifyId = $alert->id;
             }
-        } catch (UniqueConstraintViolationException) {
-            return; // Eşzamanlı bir istek aynı uyarıyı zaten kaydetti.
         }
 
-        $threshold = max($pending);
-        $budget->loadMissing('category', 'user');
-        $budget->user->notify(new BudgetLimitExceededNotification(
-            $budget, $status['spent'], $status['remaining'], $threshold
-        ));
-
-        if ($status['status'] === 'exceeded') {
-            $this->financialLogger->budgetExceeded(
-                $budget->user_id,
-                $budget->id,
-                (float) $budget->amount,
-                (float) $status['spent'],
-                (float) $status['percent'],
-            );
+        if ($spent->compare($limit) > 0) {
+            $this->financialLogger->budgetExceeded($budget->user_id, $budget->id, $limit->toDecimal(), $spent->toDecimal(), $percent);
         }
+
+        return $notifyId;
     }
 
-    private function percent(string $spent, string $limit): string
+    /** @return array{0: Money, 1: Money} [harcanan, limit] */
+    private function spentAndLimit(Budget $budget): array
     {
-        return bccomp($limit, '0', 2) > 0
-            ? bcdiv(bcmul($spent, '100', 4), $limit, 2)
-            : '0.00';
+        $limit = $budget->amount;
+        $spent = Money::ofMinor(
+            $this->budgetRepository->getSpentMinor($budget->user_id, $budget->category_id, $budget->month, $limit->currency->value),
+            $limit->currency,
+        );
+
+        return [$spent, $limit];
     }
 }

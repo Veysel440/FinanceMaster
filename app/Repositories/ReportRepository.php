@@ -2,35 +2,39 @@
 
 namespace App\Repositories;
 
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
 use App\Interface\ReportRepositoryInterface;
 use App\Models\Transaction;
 use Illuminate\Support\Facades\DB;
 
 class ReportRepository implements ReportRepositoryInterface
 {
-    public function getSummary(int $userId, string $period, ?string $startDate = null, ?string $endDate = null): array
+    public function getSummary(int $userId, string $currency, string $period, ?string $startDate = null, ?string $endDate = null): array
     {
-        $query = Transaction::where('user_id', $userId);
+        $query = Transaction::where('user_id', $userId)->where('currency', $currency);
 
         $this->applyDateFilter($query, $period, $startDate, $endDate);
 
-        $income = (clone $query)->where('type', 'income')->sum('amount');
-        $expense = (clone $query)->where('type', 'expense')->sum('amount');
+        $unit = Currency::from($currency);
+        $income = Money::ofMinor((int) (clone $query)->where('type', 'income')->sum('amount_minor'), $unit);
+        $expense = Money::ofMinor((int) (clone $query)->where('type', 'expense')->sum('amount_minor'), $unit);
 
         return [
             'income' => $income,
             'expense' => $expense,
-            'balance' => $income - $expense,
+            'balance' => $income->minus($expense),
         ];
     }
 
-    public function getCategoryBreakdown(int $userId, string $period, ?string $startDate = null, ?string $endDate = null): array
+    public function getCategoryBreakdown(int $userId, string $currency, string $period, ?string $startDate = null, ?string $endDate = null): array
     {
         // categories tablosunda da user_id olduğu için sütunlar tablo adıyla nitelenir.
         $query = Transaction::where('transactions.user_id', $userId)
+            ->where('transactions.currency', $currency)
             ->where('transactions.type', 'expense')
             ->join('categories', 'transactions.category_id', '=', 'categories.id')
-            ->select('categories.id', 'categories.name', DB::raw('SUM(transactions.amount) as total'));
+            ->select('categories.id', 'categories.name', DB::raw('SUM(transactions.amount_minor) as total'));
 
         $this->applyDateFilter($query, $period, $startDate, $endDate, 'transactions.date');
 
@@ -39,20 +43,21 @@ class ReportRepository implements ReportRepositoryInterface
         return $query->groupBy('categories.id', 'categories.name')->orderByDesc('total')->toBase()->get()->map(function (object $item) {
             return [
                 'category' => $item->name,
-                'total' => (float) $item->total,
+                'total' => self::units($item->total),
             ];
         })->toArray();
     }
 
-    public function getTrendData(int $userId, string $period, ?string $startDate = null, ?string $endDate = null): array
+    public function getTrendData(int $userId, string $currency, string $period, ?string $startDate = null, ?string $endDate = null): array
     {
         $yearMonth = $this->yearMonthExpression('date');
 
         $query = Transaction::where('user_id', $userId)
+            ->where('currency', $currency)
             ->select(
                 DB::raw("{$yearMonth} as period"),
-                DB::raw("SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income"),
-                DB::raw("SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense")
+                DB::raw("SUM(CASE WHEN type = 'income' THEN amount_minor ELSE 0 END) as income"),
+                DB::raw("SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE 0 END) as expense")
             );
 
         $this->applyDateFilter($query, $period, $startDate, $endDate);
@@ -61,22 +66,32 @@ class ReportRepository implements ReportRepositoryInterface
 
         return [
             'labels' => $results->pluck('period')->toArray(),
-            'income' => $results->pluck('income')->map(fn ($v) => (float) $v)->toArray(),
-            'expense' => $results->pluck('expense')->map(fn ($v) => (float) $v)->toArray(),
+            'income' => $results->pluck('income')->map(fn ($v) => self::units($v))->values()->all(),
+            'expense' => $results->pluck('expense')->map(fn ($v) => self::units($v))->values()->all(),
         ];
     }
 
-    public function getDailyExpenses(int $userId, string $startDate, string $endDate): array
+    public function getDailyExpenses(int $userId, string $currency, string $startDate, string $endDate): array
     {
         return Transaction::where('user_id', $userId)
+            ->where('currency', $currency)
             ->where('type', 'expense')
             ->whereBetween('date', [$startDate, $endDate])
-            ->selectRaw('DATE(date) as day, SUM(amount) as total')
+            ->selectRaw('DATE(date) as day, SUM(amount_minor) as total')
             ->groupBy('day')
             ->orderBy('day')
             ->pluck('total', 'day')
-            ->map(fn ($v) => (float) $v)
+            ->map(fn ($v) => self::units($v))
             ->toArray();
+    }
+
+    /**
+     * Grafik serileri için alt birimden ana birime (kuruş → lira). Sonuç yalnızca
+     * çizim içindir; tutar gösterilen ya da hesaplanan yerlerde Money kullanılır.
+     */
+    private static function units(int|float|string|null $minor): float
+    {
+        return ((int) $minor) / 100;
     }
 
     /**
