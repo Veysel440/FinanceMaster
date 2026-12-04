@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Http\Resources\Planning;
+
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Takvimdeki olay: tekrarlayan kuralın planlanan tekrarı ya da hedefin son tarihi.
+ *
+ * @property array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool} $resource
+ */
+class CalendarEventResource extends JsonResource
+{
+    public function toArray($request)
+    {
+        $r = $this->resource;
+
+        return [
+            'date' => (string) $r['date'],
+            /** @var 'recurring'|'goal_deadline' */
+            'kind' => $r['kind'],
+            'title' => (string) $r['title'],
+            /** @var 'income'|'expense'|null */
+            'type' => $r['type'],
+            /** Planlanan tutar; hedefte kalan tutar. */
+            'amount' => $r['amount_minor'] === null ? null : Money::decimal($r['amount_minor'], $r['currency']),
+            /** @var 'TRY'|'USD'|'EUR' */
+            'currency' => $r['currency'],
+            /** Kural ya da hedef kimliği. */
+            'ref_id' => (int) $r['ref_id'],
+        ];
+    }
+}

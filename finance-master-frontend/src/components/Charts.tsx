@@ -11,7 +11,7 @@ type Fmt = { currency: string; locale: string };
 const intlLocale = (locale: string) => (locale === "en" ? "en-US" : "tr-TR");
 
 /** Eksen etiketleri için kısa tutar: 62 B, 1,2 Mn */
-function compactMoney(v: number, locale: string) {
+export function compactMoney(v: number, locale: string) {
     const format = new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 });
     return isMoneyHidden() ? maskParts(format.formatToParts(v)) : format.format(v);
 }

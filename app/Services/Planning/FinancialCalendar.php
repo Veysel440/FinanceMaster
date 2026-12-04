@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Services\Planning;
+
+use App\Models\Goal;
+use App\Models\Transaction;
+use Carbon\CarbonImmutable;
+
+/**
+ * Bir ayın finans takvimi:
+ * - Gerçekleşen: her gün için gelir ve gider toplamı (para birimine göre).
+ * - Planlanan: tekrarlayan kuralların bugünden itibaren yazılacak tekrarları.
+ *   Bugünden önce olup henüz yazılmamış tekrarlar bugüne düşer.
+ * - Hedeflerin son tarihleri.
+ */
+class FinancialCalendar
+{
+    public function __construct(private PlannedItems $planned) {}
+
+    /**
+     * @return array{month: string, days: list<array{date: string, currency: string, income_minor: int, expense_minor: int}>, events: list<array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool}>}
+     */
+    public function month(int $userId, CarbonImmutable $month, ?CarbonImmutable $today = null): array
+    {
+        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $start = $month->startOfMonth();
+        $end = $month->endOfMonth()->startOfDay();
+
+        $days = Transaction::where('user_id', $userId)
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->selectRaw("date, currency, SUM(CASE WHEN type = 'income' THEN amount_minor ELSE 0 END) as income_minor, SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE 0 END) as expense_minor")
+            ->groupBy('date', 'currency')
+            ->orderBy('date')
+            ->toBase()
+            ->get()
+            ->map(fn (object $row) => [
+                'date' => substr((string) $row->date, 0, 10),
+                'currency' => (string) $row->currency,
+                'income_minor' => (int) $row->income_minor,
+                'expense_minor' => (int) $row->expense_minor,
+            ])
+            ->values()
+            ->all();
+
+        $events = [];
+
+        if ($end->greaterThanOrEqualTo($today)) {
+            foreach ($this->planned->until($userId, $end) as $item) {
+                // Vadesi geçmiş ama henüz yazılmamış tekrar bugün yazılacak.
+                $date = $item['date']->lessThan($today) ? $today : $item['date'];
+                if ($date->lessThan($start)) {
+                    continue;
+                }
+                $events[] = [
+                    'date' => $date->toDateString(),
+                    'kind' => 'recurring',
+                    'title' => $item['title'],
+                    'type' => $item['type'],
+                    'amount_minor' => $item['amount_minor'],
+                    'currency' => $item['currency'],
+                    'ref_id' => $item['rule_id'],
+                    'planned' => true,
+                ];
+            }
+        }
+
+        $goals = Goal::where('user_id', $userId)
+            ->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])
+            ->get();
+        foreach ($goals as $goal) {
+            $events[] = [
+                'date' => $goal->end_date->format('Y-m-d'),
+                'kind' => 'goal_deadline',
+                'title' => $goal->title,
+                'type' => null,
+                'amount_minor' => $goal->remaining()->minor,
+                'currency' => $goal->currency,
+                'ref_id' => $goal->id,
+                'planned' => false,
+            ];
+        }
+
+        usort($events, fn ($a, $b) => [$a['date'], $a['kind']] <=> [$b['date'], $b['kind']]);
+
+        return ['month' => $start->format('Y-m'), 'days' => $days, 'events' => $events];
+    }
+}

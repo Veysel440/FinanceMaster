@@ -215,6 +215,17 @@ hesabına taşınıyorsa transfer ayrıca girilir. Yanıtta son üç ayın aylı
 ortalaması (açılış birikimi hariç) ve bu hızla son tarihe yetişilip
 yetişilmeyeceği (`on_track`) bulunur.
 
+**Takvim ve nakit akışı.** İkisi de yalnızca okur ve aynı planlanan kalem
+listesini (`App\Services\Planning\PlannedItems`) kullanır: durdurulmamış,
+aktif hesaptaki tekrarlayan kuralların henüz yazılmamış tekrarları. Vadesi
+geçmiş ama zamanlayıcının henüz yazmadığı tekrar bugüne düşer. Takvim ayın
+her günü için gerçekleşen gelir/gider toplamını (para birimine göre),
+planlanan tekrarları ve hedef son tarihlerini verir. Nakit akışı tahmini her
+para birimi için ayrı hesaplanır: aktif hesapların bugünkü bakiyesine
+planlanan kalemler gününde eklenir, kurala bağlı olmayan günlük harcama ise
+son üç tam ayın günlük ortalamalarından çıkarılır (beklenen çizgi ortanca
+ay, aralık en düşük ve en yüksek ay). Düzensiz gelirler tahmine girmez.
+
 **Denetim kaydı.** İşlem, transfer, hesap, bütçe, hedef ve hedef katkısı üzerindeki her
 oluşturma/değişiklik/silme `audit_logs` tablosuna önceki ve sonraki değerlerle
 (yalnızca değişen alanlar) yazılır. Kayıt değişiklikle aynı DB işlemindedir ve
@@ -387,6 +398,11 @@ npm run dev
 - **Düzenli işlemler:** `/recurring` sayfasında kira, maaş, abonelik kuralları
   tanımlanır; durdurulup sürdürülebilir. Gider kurallarının aylık karşılığı
   liste başında görünür.
+- **Takvim:** `/calendar` ayın gerçekleşen gelir/giderlerini, yaklaşan düzenli
+  işlemleri ve hedef son tarihlerini gün ızgarasında gösterir; gün seçilince
+  ayrıntısı açılır. Dar ekranda tutarlar yerine renkli işaretler görünür.
+- **Nakit akışı:** `/cashflow` önümüzdeki 30/60/90 gün için bakiye tahminini
+  olası aralığıyla çizer; bakiyenin eksiye düşeceği gün varsa uyarır.
 - **İçe aktarma:** `/import` sayfasında banka CSV'si seçilir; sütun eşlemesi
   düzeltilebilir, hatalı ve zaten var olan satırlar ayrılır, her satırın
   kategorisi seçilir, onaylananlar tek seferde yazılır.
@@ -576,6 +592,13 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `DELETE` | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Kuralı sil; yazılmış işlemler kalır |
 | `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`) |
 | `POST`   | `/api/v1/imports`              | `auth:sanctum` | Onaylanan satırları tek işlemde yaz (en çok 2000). `Idempotency-Key` desteklenir |
+
+### 7.2.3 Planlama (takvim, nakit akışı)
+
+| Method | Endpoint | Middleware | Açıklama |
+|--------|----------|------------|----------|
+| `GET`  | `/api/v1/calendar`          | `auth:sanctum` | `month=YYYY-AA` (varsayılan bu ay): günlük gerçekleşen toplamlar (`days`), planlanan tekrarlar ve hedef son tarihleri (`events`) |
+| `GET`  | `/api/v1/cashflow/forecast` | `auth:sanctum` | `days=7..90` (varsayılan 30): para birimi başına başlangıç bakiyesi, planlanan gelir/gider, günlük değişken harcama, dönem sonu bakiye aralığı, en düşük nokta, gün gün bakiye ve planlanan kalemler |
 
 ### 7.3 Budgets
 

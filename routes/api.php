@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Goal\GoalController;
 use App\Http\Controllers\Api\Import\ImportController;
 use App\Http\Controllers\Api\Notification\NotificationController;
+use App\Http\Controllers\Api\Planning\PlanningController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
@@ -47,6 +48,9 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::apiResource('goals', GoalController::class);
     Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('goals.contributions.index');
     Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('goals.contributions.destroy');
+
+    Route::get('calendar', [PlanningController::class, 'calendar']);
+    Route::get('cashflow/forecast', [PlanningController::class, 'forecast']);
 
     Route::prefix('reports')->group(function () {
         Route::get('summary', [ReportController::class, 'summary']);

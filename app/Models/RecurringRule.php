@@ -74,6 +74,26 @@ class RecurringRule extends Model
         return $date;
     }
 
+    /**
+     * Henüz yazılmamış tekrarların `$to` dahil o güne kadarki tarihleri.
+     * Vadesi geçmiş ama zamanlayıcının henüz yazmadığı tekrarlar da döner.
+     *
+     * @return list<CarbonImmutable>
+     */
+    public function pendingOccurrencesUntil(CarbonImmutable $to, int $limit = 400): array
+    {
+        $dates = [];
+        for ($n = (int) $this->occurrence_count; count($dates) < $limit; $n++) {
+            $date = $this->occurrence($n);
+            if ($date === null || $date->greaterThan($to)) {
+                break;
+            }
+            $dates[] = $date;
+        }
+
+        return $dates;
+    }
+
     public function isPaused(): bool
     {
         return $this->paused_at !== null;

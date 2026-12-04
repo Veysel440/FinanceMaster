@@ -324,6 +324,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ayın her günü için gerçekleşen gelir/gider toplamları, tekrarlayan
+         *     kuralların planlanan tekrarları ve hedef son tarihleri
+         */
+        get: operations["planning.calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cashflow/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Önümüzdeki `days` gün için para birimi başına bakiye tahmini: planlanan
+         *     gelir/giderler (tekrarlayan kurallar) ve son 3 aydan çıkarılan günlük
+         *     değişken harcama. Düzensiz gelirler tahmine girmez
+         */
+        get: operations["planning.forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recurring-rules": {
         parameters: {
             query?: never;
@@ -623,11 +664,90 @@ export interface components {
                 message: string;
             } | null;
         };
+        /** CalendarDayResource */
+        CalendarDayResource: {
+            date: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            income: string;
+            expense: string;
+        };
+        /** CalendarEventResource */
+        CalendarEventResource: {
+            date: string;
+            /** @enum {string} */
+            kind: "recurring" | "goal_deadline";
+            title: string;
+            /** @enum {string|null} */
+            type: "income" | "expense" | null;
+            /** @description Planlanan tutar; hedefte kalan tutar. */
+            amount: string | null;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Kural ya da hedef kimliği. */
+            ref_id: number;
+        };
+        /** CalendarResource */
+        CalendarResource: {
+            /** @description YYYY-AA */
+            month: string;
+            days: components["schemas"]["CalendarDayResource"][];
+            events: components["schemas"]["CalendarEventResource"][];
+        };
         /** CategoryResource */
         CategoryResource: {
             id: number;
             name: string;
             is_default: boolean;
+        };
+        /** ForecastItemResource */
+        ForecastItemResource: {
+            date: string;
+            rule_id: number;
+            title: string;
+            /** @enum {string} */
+            type: "income" | "expense";
+            amount: string;
+        };
+        /** ForecastPointResource */
+        ForecastPointResource: {
+            date: string;
+            expected: string;
+            /** @description Kötümser: en yüksek günlük harcamayla. */
+            low: string;
+            /** @description İyimser: en düşük günlük harcamayla. */
+            high: string;
+        };
+        /** ForecastResource */
+        ForecastResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi. */
+            start_balance: string;
+            /** @description Dönem içinde tekrarlayan kurallardan beklenen gelir ve gider. */
+            planned_income: string;
+            planned_expense: string;
+            /** @description Kurala bağlı olmayan günlük harcama: son 3 ayın en düşük, ortanca ve en yüksek ayından. */
+            daily_variable: {
+                low: string;
+                expected: string;
+                high: string;
+            };
+            /** @description Dönem sonu bakiye: kötümser (low), beklenen, iyimser (high). */
+            end_balance: {
+                low: string;
+                expected: string;
+                high: string;
+            };
+            /** @description Beklenen bakiyenin en düşük olduğu gün. */
+            lowest: {
+                date: string;
+                balance: string;
+            };
+            /** @description Gün gün bakiye. */
+            points: components["schemas"]["ForecastPointResource"][];
+            /** @description Dönemdeki planlanan kalemler. */
+            items: components["schemas"]["ForecastItemResource"][];
         };
         /** GoalContributionResource */
         GoalContributionResource: {
@@ -2379,6 +2499,81 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "planning.calendar": {
+        parameters: {
+            query?: {
+                /** @description Ay (YYYY-AA); verilmezse bu ay. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CalendarResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "planning.forecast": {
+        parameters: {
+            query?: {
+                /** @description Kaç gün ileriye (7-90); verilmezse 30. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ForecastResource"][];
+                        meta: {
+                            days: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

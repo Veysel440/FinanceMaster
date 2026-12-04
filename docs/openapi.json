@@ -2167,6 +2167,139 @@
                 }
             }
         },
+        "/calendar": {
+            "get": {
+                "operationId": "planning.calendar",
+                "summary": "Ayın her günü için gerçekleşen gelir/gider toplamları, tekrarlayan\nkuralların planlanan tekrarları ve hedef son tarihleri",
+                "tags": [
+                    "Planning"
+                ],
+                "parameters": [
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "description": "Ay (YYYY-AA); verilmezse bu ay.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CalendarResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/cashflow/forecast": {
+            "get": {
+                "operationId": "planning.forecast",
+                "summary": "Önümüzdeki `days` gün için para birimi başına bakiye tahmini: planlanan\ngelir/giderler (tekrarlayan kurallar) ve son 3 aydan çıkarılan günlük\ndeğişken harcama. Düzensiz gelirler tahmine girmez",
+                "tags": [
+                    "Planning"
+                ],
+                "parameters": [
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "description": "Kaç gün ileriye (7-90); verilmezse 30.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 7,
+                            "maximum": 90
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ForecastResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "days": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "days"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/recurring-rules": {
             "post": {
                 "operationId": "recurring-rules.store",
@@ -4154,6 +4287,120 @@
                 ],
                 "title": "BudgetResource"
             },
+            "CalendarDayResource": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "income": {
+                        "type": "string"
+                    },
+                    "expense": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "date",
+                    "currency",
+                    "income",
+                    "expense"
+                ],
+                "title": "CalendarDayResource"
+            },
+            "CalendarEventResource": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "recurring",
+                            "goal_deadline"
+                        ]
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Planlanan tutar; hedefte kalan tutar."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "ref_id": {
+                        "type": "integer",
+                        "description": "Kural ya da hedef kimliği."
+                    }
+                },
+                "required": [
+                    "date",
+                    "kind",
+                    "title",
+                    "type",
+                    "amount",
+                    "currency",
+                    "ref_id"
+                ],
+                "title": "CalendarEventResource"
+            },
+            "CalendarResource": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string",
+                        "description": "YYYY-AA"
+                    },
+                    "days": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalendarDayResource"
+                        }
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalendarEventResource"
+                        }
+                    }
+                },
+                "required": [
+                    "month",
+                    "days",
+                    "events"
+                ],
+                "title": "CalendarResource"
+            },
             "CategoryResource": {
                 "type": "object",
                 "properties": {
@@ -4173,6 +4420,170 @@
                     "is_default"
                 ],
                 "title": "CategoryResource"
+            },
+            "ForecastItemResource": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "rule_id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "amount": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "date",
+                    "rule_id",
+                    "title",
+                    "type",
+                    "amount"
+                ],
+                "title": "ForecastItemResource"
+            },
+            "ForecastPointResource": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "expected": {
+                        "type": "string"
+                    },
+                    "low": {
+                        "type": "string",
+                        "description": "Kötümser: en yüksek günlük harcamayla."
+                    },
+                    "high": {
+                        "type": "string",
+                        "description": "İyimser: en düşük günlük harcamayla."
+                    }
+                },
+                "required": [
+                    "date",
+                    "expected",
+                    "low",
+                    "high"
+                ],
+                "title": "ForecastPointResource"
+            },
+            "ForecastResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "start_balance": {
+                        "type": "string",
+                        "description": "Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi."
+                    },
+                    "planned_income": {
+                        "type": "string",
+                        "description": "Dönem içinde tekrarlayan kurallardan beklenen gelir ve gider."
+                    },
+                    "planned_expense": {
+                        "type": "string"
+                    },
+                    "daily_variable": {
+                        "type": "object",
+                        "description": "Kurala bağlı olmayan günlük harcama: son 3 ayın en düşük, ortanca ve en yüksek ayından.",
+                        "properties": {
+                            "low": {
+                                "type": "string"
+                            },
+                            "expected": {
+                                "type": "string"
+                            },
+                            "high": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "low",
+                            "expected",
+                            "high"
+                        ]
+                    },
+                    "end_balance": {
+                        "type": "object",
+                        "description": "Dönem sonu bakiye: kötümser (low), beklenen, iyimser (high).",
+                        "properties": {
+                            "low": {
+                                "type": "string"
+                            },
+                            "expected": {
+                                "type": "string"
+                            },
+                            "high": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "low",
+                            "expected",
+                            "high"
+                        ]
+                    },
+                    "lowest": {
+                        "type": "object",
+                        "description": "Beklenen bakiyenin en düşük olduğu gün.",
+                        "properties": {
+                            "date": {
+                                "type": "string"
+                            },
+                            "balance": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "date",
+                            "balance"
+                        ]
+                    },
+                    "points": {
+                        "type": "array",
+                        "description": "Gün gün bakiye.",
+                        "items": {
+                            "$ref": "#/components/schemas/ForecastPointResource"
+                        }
+                    },
+                    "items": {
+                        "type": "array",
+                        "description": "Dönemdeki planlanan kalemler.",
+                        "items": {
+                            "$ref": "#/components/schemas/ForecastItemResource"
+                        }
+                    }
+                },
+                "required": [
+                    "currency",
+                    "start_balance",
+                    "planned_income",
+                    "planned_expense",
+                    "daily_variable",
+                    "end_balance",
+                    "lowest",
+                    "points",
+                    "items"
+                ],
+                "title": "ForecastResource"
             },
             "GoalContributionResource": {
                 "type": "object",
