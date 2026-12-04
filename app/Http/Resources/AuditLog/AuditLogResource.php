@@ -14,7 +14,7 @@ class AuditLogResource extends JsonResource
             'id' => $this->id,
             /** Örn. transaction.created, transfer.deleted, account.archived. */
             'action' => $this->action,
-            /** @var 'transaction'|'transfer'|'account'|'budget'|'goal' */
+            /** @var 'transaction'|'transfer'|'account'|'budget'|'goal'|'goal_contribution'|'recurring_rule' */
             'subject_type' => $this->subject_type,
             'subject_id' => $this->subject_id,
             /**

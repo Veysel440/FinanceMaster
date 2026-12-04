@@ -17,10 +17,17 @@ class UpdateGoalRequest extends FormRequest
     public function rules()
     {
         return [
-            'title' => 'required|string|max:255',
-            'target_amount' => $this->positiveAmount(),
-            'current_amount' => ['nullable', ...$this->nonNegativeAmount()],
-            'end_date' => 'required|date|after:today',
+            'title' => 'sometimes|required|string|max:255',
+            'target_amount' => ['sometimes', ...$this->positiveAmount()],
+            /** Biriken tutar burada değişmez; `POST /goals/{id}/contributions` ile katkı eklenir. */
+            'current_amount' => ['prohibited'],
+            'end_date' => 'sometimes|required|date|after:today',
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['current_amount.prohibited' => 'Biriken tutar doğrudan değiştirilemez; hedefe katkı ekleyin.'];
     }
 }

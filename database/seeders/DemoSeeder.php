@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Goals\RecordGoalContribution;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -10,6 +11,7 @@ use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\Category;
 use App\Models\Goal;
+use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
@@ -50,6 +52,7 @@ class DemoSeeder extends Seeder
         $user->notifications()->delete();
         Budget::where('user_id', $user->id)->delete();
         Transfer::where('user_id', $user->id)->delete();
+        RecurringRule::where('user_id', $user->id)->delete();
         Transaction::where('user_id', $user->id)->delete();
         Account::where('user_id', $user->id)->delete();
         // Denetim kaydı model düzeyinde değiştirilemez; demo sıfırlaması sorguyla temizler.
@@ -155,9 +158,23 @@ class DemoSeeder extends Seeder
             'month' => $today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
         ]);
 
-        Goal::create(['user_id' => $user->id, 'title' => 'Acil durum fonu', 'target_amount' => 120000, 'current_amount' => 78500, 'end_date' => $today->copy()->addMonths(8)->toDateString()]);
-        Goal::create(['user_id' => $user->id, 'title' => 'Japonya seyahati', 'target_amount' => 85000, 'current_amount' => 23400, 'end_date' => $today->copy()->addYear()->toDateString()]);
-        Goal::create(['user_id' => $user->id, 'title' => 'Yeni dizüstü', 'target_amount' => 45000, 'current_amount' => 45000, 'end_date' => $today->copy()->addMonths(2)->toDateString()]);
+        // Hedefler katkılarla dolar: açılış birikimi + son ayların düzenli katkıları.
+        $contribute = app(RecordGoalContribution::class);
+        $goal = function (string $title, int $target, int $months, int $opening, array $monthly) use ($user, $today, $contribute) {
+            $g = new Goal(['title' => $title, 'target_amount' => $target, 'end_date' => $today->copy()->addMonths($months)->toDateString()]);
+            $g->user_id = $user->id;
+            $g->current_amount = Money::zero(Currency::from($user->currency));
+            $g->save();
+
+            $contribute->add($g, ['amount' => $opening, 'date' => $today->copy()->subMonths(6)->toDateString(), 'is_opening' => true]);
+            foreach ($monthly as $ago => $amount) {
+                $contribute->add($g, ['amount' => $amount, 'date' => $today->copy()->subMonthsNoOverflow($ago)->startOfMonth()->addDays(4)->min($today)->toDateString()]);
+            }
+        };
+        // Toplamlar eskisiyle aynı: 78.500 / 23.400 / 45.000.
+        $goal('Acil durum fonu', 120000, 8, 62000, [2 => 5500, 1 => 5500, 0 => 5500]);
+        $goal('Japonya seyahati', 85000, 12, 20000, [3 => 2000, 1 => 1400]);
+        $goal('Yeni dizüstü', 45000, 2, 36000, [2 => 3000, 1 => 3000, 0 => 3000]);
 
         $notify = function (string $title, string $body, Carbon $at, bool $read) use ($user) {
             $user->notifications()->create([

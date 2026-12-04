@@ -15,7 +15,15 @@
         "percent": "%{value}",
         "progressLabel": "{name} ilerlemesi",
         "reached": "Hedefe ulaştın. Son tarih {date} idi.",
-        "remaining": "<ink>{left}</ink> kaldı · son tarih {date} · ayda <b>{monthly}</b> ayırırsan yetişir"
+        "remaining": "<ink>{left}</ink> kaldı · son tarih {date} · ayda <b>{monthly}</b> ayırırsan yetişir",
+        "pace": {
+            "onTrack": "Son 3 ayda ayda ortalama <b>{recent}</b> ayırdın; bu hızla yetişir.",
+            "behind": "Son 3 ayda ayda ortalama <b>{recent}</b> ayırdın; yetişmek için ayda {needed} gerekiyor.",
+            "none": "Son 3 ayda katkı yok; yetişmek için ayda {needed} gerekiyor."
+        },
+        "addContribution": "Katkı ekle",
+        "history": "Geçmiş",
+        "hideHistory": "Geçmişi gizle"
     },
     "form": {
         "titleEdit": "Hedefi düzelt",
@@ -23,13 +31,14 @@
         "title": "Başlık",
         "titlePlaceholder": "ör. Acil durum fonu",
         "target": "Hedef tutar ({currency})",
-        "current": "Şu ana kadar biriken",
+        "current": "Şu ana kadar biriken (isteğe bağlı)",
         "amountPlaceholder": "0,00",
         "endDate": "Son tarih",
         "saving": "Kaydediliyor…",
         "update": "Güncelle",
         "create": "Hedef ekle",
-        "cancel": "Vazgeç"
+        "cancel": "Vazgeç",
+        "currentHint": "Başlangıç birikimi olarak kaydedilir; sonrasını katkı olarak eklersin."
     },
     "toast": {
         "updated": "Hedef güncellendi.",
@@ -39,5 +48,27 @@
         "deleteConfirm": "Bu hedefi silmek istediğine emin misin?",
         "deleted": "Hedef silindi.",
         "deleteFailed": "Hedef silinemedi."
+    },
+    "contribution": {
+        "legend": "Katkı türü",
+        "deposit": "Ayır",
+        "withdraw": "Geri al",
+        "amount": "Tutar ({currency})",
+        "date": "Tarih",
+        "note": "Not",
+        "optional": "(isteğe bağlı)",
+        "hint": "Katkı hesap bakiyesini değiştirmez; parayı gerçekten birikim hesabına taşıyorsan Hesaplar'dan transfer de gir.",
+        "submit": "Kaydet",
+        "saving": "Kaydediliyor…",
+        "cancel": "Vazgeç",
+        "added": "Katkı eklendi.",
+        "withdrawn": "Hedeften geri alındı.",
+        "failed": "Katkı kaydedilemedi.",
+        "empty": "Henüz katkı yok.",
+        "opening": "Başlangıç birikimi",
+        "delete": "Katkıyı sil",
+        "deleteConfirm": "Bu katkı silinsin mi? Biriken tutar buna göre düşer.",
+        "deleted": "Katkı silindi.",
+        "deleteFailed": "Katkı silinemedi."
     }
 }

@@ -25,6 +25,16 @@ class GoalResource extends JsonResource
             'progress' => $progress,
             /** @var 'completed'|'ongoing' */
             'status' => bccomp($progress, '100', 2) >= 0 ? 'completed' : 'ongoing',
+            /** Hedefe kalan (ulaşıldıysa "0.00"). */
+            'remaining' => $this->remaining()->toDecimal(),
+            /** Son tarihe kalan tam ay, en az 1. */
+            'months_left' => $this->monthsLeft(),
+            /** Son tarihe yetişmek için her ay ayrılması gereken tutar. */
+            'monthly_needed' => $this->monthlyNeeded()->toDecimal(),
+            /** Son üç aydaki katkıların aylık ortalaması (açılış katkısı hariç). */
+            'recent_monthly' => $this->recentMonthly()->toDecimal(),
+            /** Bu hızla yetişir mi; tamamlanmış hedefte null. */
+            'on_track' => $this->onTrack(),
         ];
     }
 }
