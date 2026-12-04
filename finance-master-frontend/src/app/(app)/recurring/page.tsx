@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Pause, Pencil, Play, Trash2 } from "lucide-react";
+import { Pause, Pencil, Play, Sparkles, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
-import type { Account, Category, RecurringFrequency, RecurringRule } from "@/api/types";
+import type { Account, Category, RecurringFrequency, RecurringRule, RecurringSuggestion } from "@/api/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -31,6 +31,31 @@ const emptyForm = () => ({
 
 type Form = ReturnType<typeof emptyForm>;
 
+/** Gizlenen önerilerin anahtarları tarayıcıda saklanır. */
+const DISMISSED_KEY = "fm.recurring.dismissed";
+
+function readDismissed(): string[] {
+    if (typeof window === "undefined") return [];
+    try {
+        const v = JSON.parse(window.localStorage.getItem(DISMISSED_KEY) ?? "[]");
+        return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+const fromSuggestion = (s: RecurringSuggestion): Form => ({
+    type: s.type,
+    account_id: String(s.account_id),
+    category_id: String(s.category_id),
+    amount: s.amount,
+    description: s.description,
+    frequency: s.frequency,
+    interval: "1",
+    start_date: s.next_date,
+    end_date: "",
+});
+
 const fromRule = (r: RecurringRule): Form => ({
     type: r.type,
     account_id: String(r.account_id),
@@ -52,6 +77,10 @@ export default function RecurringPage() {
     const rules = useApi(["ledger", "recurring"], async () => unwrap<RecurringRule[]>(await api.get("/recurring-rules")));
     const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
     const categories = useApi(["categories"], async () => unwrap<Category[]>(await api.get("/categories")));
+
+    const suggestions = useApi(["ledger", "recurring", "suggestions"], async () => unwrap<RecurringSuggestion[]>(await api.get("/recurring-rules/suggestions")));
+    const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+    const amountRef = useRef<HTMLInputElement>(null);
 
     const [editing, setEditing] = useState<RecurringRule | null>(null);
     const [form, setForm] = useState<Form>(emptyForm);
@@ -84,6 +113,22 @@ export default function RecurringPage() {
     const startEdit = (r: RecurringRule) => {
         setEditing(r);
         setForm(fromRule(r));
+    };
+
+    const visibleSuggestions = (suggestions.data ?? []).filter((s) => !dismissed.includes(s.key));
+
+    const dismiss = (s: RecurringSuggestion) => {
+        const next = [...dismissed, s.key].slice(-200);
+        setDismissed(next);
+        window.localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+    };
+
+    const applySuggestion = (s: RecurringSuggestion) => {
+        setEditing(null);
+        setForm(fromSuggestion(s));
+        toast(t("suggestions.filled"));
+        amountRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        amountRef.current?.focus({ preventScroll: true });
     };
 
     const submit = async (e: React.FormEvent) => {
@@ -148,6 +193,41 @@ export default function RecurringPage() {
             <PageHeader title={t("title")} note={t("note")} />
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="min-w-0 space-y-6">
+                {visibleSuggestions.length > 0 && (
+                    <Sheet title={t("suggestions.title")} id="oneriler" className="border-accent/40">
+                        <p className="flex gap-2 border-b border-rule px-4 py-2.5 text-sm text-ink-2">
+                            <Sparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+                            {t("suggestions.hint")}
+                        </p>
+                        <ul className="divide-y divide-rule">
+                            {visibleSuggestions.map((s) => (
+                                <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                                    <div className="min-w-0 flex-1 basis-56">
+                                        <p className="break-words font-medium text-ink">{s.description}</p>
+                                        <p className="mt-0.5 text-xs text-ink-3">
+                                            <span className="font-medium text-ink-2">{t(`suggestions.every.${s.frequency}`)}</span>
+                                            {" · "}{s.category} · {s.account}
+                                            {" · "}{t("suggestions.meta", { count: s.occurrences, date: formatDate(s.last_date, locale) })}
+                                        </p>
+                                    </div>
+                                    <span className={`figures shrink-0 font-serif text-lg font-semibold ${s.type === "income" ? "text-income" : "text-ink"}`}>
+                                        {s.amount_varies && <span className="mr-1 font-sans text-xs font-normal text-ink-3">{t("suggestions.approx")}</span>}
+                                        {s.type === "income" ? "+" : "−"}{formatMoney(s.amount, s.currency, locale)}
+                                    </span>
+                                    <span className="flex shrink-0 items-center gap-1">
+                                        <Button variant="quiet" onClick={() => applySuggestion(s)} aria-label={t("suggestions.createItem", { name: s.description })} className="py-1.5">
+                                            {t("suggestions.create")}
+                                        </Button>
+                                        <button onClick={() => dismiss(s)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("suggestions.dismiss")}>
+                                            <X size={15} aria-hidden /><span className="sr-only">{t("suggestions.dismissItem", { name: s.description })}</span>
+                                        </button>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </Sheet>
+                )}
                 <Sheet
                     title={t("list.title")}
                     id="kurallar"
@@ -212,6 +292,7 @@ export default function RecurringPage() {
                         )
                     )}
                 </Sheet>
+                </div>
 
                 <aside>
                     <form onSubmit={submit} className="space-y-4" aria-labelledby="kural-baslik">
@@ -240,7 +321,7 @@ export default function RecurringPage() {
                             </label>
                         )}
                         <label className={labelClass}>{t("form.amount", { currency: formCurrency })}
-                            <input name="amount" value={form.amount} onChange={change} type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" autoComplete="off" required placeholder="0.00" className={`${fieldClass} figures font-serif text-xl font-semibold`} />
+                            <input ref={amountRef} name="amount" value={form.amount} onChange={change} type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" autoComplete="off" required placeholder="0.00" className={`${fieldClass} figures font-serif text-xl font-semibold`} />
                         </label>
                         <label className={labelClass}>{t("form.category")}
                             <select name="category_id" value={form.category_id} onChange={change} required className={fieldClass}>

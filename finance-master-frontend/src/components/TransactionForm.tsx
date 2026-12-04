@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
-import type { Account, Category, Transaction } from "@/api/types";
+import type { Account, Category, CategorySuggestion, Transaction } from "@/api/types";
 import { Button, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { isoDate } from "@/utils/format";
 
 type Props = {
@@ -45,6 +47,14 @@ export default function TransactionForm({ editing, preferredAccountId, onDone, o
     }));
     const [saving, setSaving] = useState(false);
     const submitKey = useRef(newIdempotencyKey());
+    // Kategoriyi kim seçti: kullanıcı seçtiyse öneri onu değiştirmez, yalnızca yanında gösterilir.
+    const [categorySource, setCategorySourceState] = useState<"user" | "suggested" | null>(editing ? "user" : null);
+    const sourceRef = useRef(categorySource);
+    const setCategorySource = (v: typeof categorySource) => {
+        sourceRef.current = v;
+        setCategorySourceState(v);
+    };
+    const [suggestion, setSuggestion] = useState<{ text: string; id: number | null } | null>(null);
 
     const categories = useApi(["categories"], async () => unwrap<Category[]>(await api.get("/categories")));
     const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
@@ -55,8 +65,51 @@ export default function TransactionForm({ editing, preferredAccountId, onDone, o
     const formAccountId = form.account_id || String(preferred?.id ?? accountList[0]?.id ?? "");
     const formCurrency = accountList.find((a) => String(a.id) === formAccountId)?.currency ?? currency;
 
-    const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+        // Açıklama silinince önerilen kategori de kalkar.
+        if (e.target.name === "description" && e.target.value.trim().length < 3 && sourceRef.current === "suggested") {
+            setForm((f) => ({ ...f, category_id: "" }));
+            setCategorySource(null);
+        }
+    };
+
+    const categoryList = categories.data ?? [];
+    const categoryName = (id: number | null) => categoryList.find((c) => c.id === id)?.name;
+
+    // Açıklama yazılırken geçmiş kayıtlardan kategori önerisi. Kullanıcı kategori
+    // seçmediyse öneri doğrudan uygulanır; öneri kalkarsa önerilen seçim de kalkar.
+    const description = useDebouncedValue(form.description.trim(), 350);
+    useEffect(() => {
+        if (description.length < 3) return;
+        let active = true;
+        api.get("/categories/suggest", { params: { description, type: form.type } })
+            .then((res) => {
+                if (!active) return;
+                const id = unwrap<CategorySuggestion>(res).category_id;
+                setSuggestion({ text: description, id });
+                if (sourceRef.current === "user") return;
+                if (id !== null) {
+                    setForm((f) => ({ ...f, category_id: String(id) }));
+                    setCategorySource("suggested");
+                } else if (sourceRef.current === "suggested") {
+                    setForm((f) => ({ ...f, category_id: "" }));
+                    setCategorySource(null);
+                }
+            })
+            .catch(() => undefined);
+        return () => {
+            active = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [description, form.type]);
+    const suggested = suggestion && suggestion.text === description && description.length >= 3 ? suggestion.id : null;
+
+    const changeCategory = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        change(e);
+        setCategorySource(e.target.value ? "user" : null);
+    };
+    const otherSuggestion = categorySource === "user" && suggested !== null && String(suggested) !== form.category_id ? categoryName(suggested) : undefined;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -129,17 +182,45 @@ export default function TransactionForm({ editing, preferredAccountId, onDone, o
                     className={`${fieldClass} figures font-serif text-2xl font-semibold`}
                 />
             </label>
-            <label className={labelClass}>{t("form.category")}
-                <select name="category_id" value={form.category_id} onChange={change} required className={fieldClass}>
-                    <option value="">{t("form.categoryPlaceholder")}</option>
-                    {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-            </label>
-            <label className={labelClass}>{t("form.date")}
-                <input name="date" value={form.date} onChange={change} type="date" required className={fieldClass} />
-            </label>
             <label className={labelClass}>{t("form.description")} <span className="font-normal text-ink-3">{t("form.optional")}</span>
                 <input name="description" value={form.description} onChange={change} maxLength={255} placeholder={t("form.descriptionPlaceholder")} className={fieldClass} />
+            </label>
+            <div>
+                <label className={labelClass}>{t("form.category")}
+                    <select
+                        name="category_id"
+                        value={form.category_id}
+                        onChange={changeCategory}
+                        required
+                        aria-describedby={categorySource === "suggested" || otherSuggestion ? `${idPrefix}-kategori-oneri` : undefined}
+                        className={fieldClass}
+                    >
+                        <option value="">{t("form.categoryPlaceholder")}</option>
+                        {categoryList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                </label>
+                {categorySource === "suggested" && (
+                    <p id={`${idPrefix}-kategori-oneri`} className="mt-1 inline-flex items-center gap-1 text-xs text-ink-3">
+                        <Sparkles size={12} aria-hidden className="text-accent" /> {t("form.suggested")}
+                    </p>
+                )}
+                {otherSuggestion && (
+                    <button
+                        type="button"
+                        id={`${idPrefix}-kategori-oneri`}
+                        onClick={() => {
+                            setForm((f) => ({ ...f, category_id: String(suggested) }));
+                            setCategorySource("suggested");
+                        }}
+                        aria-label={t("form.useSuggestion", { name: otherSuggestion })}
+                        className="mt-1 inline-flex items-center gap-1 text-xs text-ink-2 underline decoration-rule-strong hover:text-ink"
+                    >
+                        <Sparkles size={12} aria-hidden className="text-accent" /> {t("form.suggestion", { name: otherSuggestion })}
+                    </button>
+                )}
+            </div>
+            <label className={labelClass}>{t("form.date")}
+                <input name="date" value={form.date} onChange={change} type="date" required className={fieldClass} />
             </label>
             <div className="flex gap-2 pt-1">
                 <Button type="submit" disabled={saving} className="flex-1">
