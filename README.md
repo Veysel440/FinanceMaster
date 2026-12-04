@@ -170,7 +170,7 @@ olmasın diye hesaplar kimlik sırasıyla kilitlenir. Düzenleme yoktur: yanlı�
 transfer silinip yenisi girilir.
 
 **Tekrar güvenliği (idempotency).** `POST /transactions`, `/transfers`,
-`/accounts`, `/recurring-rules` ve `/imports` isteğe bağlı `Idempotency-Key` başlığını kabul eder. Aynı anahtarla
+`/accounts`, `/recurring-rules`, `/imports` ve `/goals/{id}/contributions` isteğe bağlı `Idempotency-Key` başlığını kabul eder. Aynı anahtarla
 aynı gövde tekrar gelirse ilk yanıt `Idempotent-Replayed: true` başlığıyla
 yeniden verilir, ikinci kayıt açılmaz. Aynı anahtar farklı gövdeyle gelirse
 `422 idempotency_key_reused`, ilk istek hâlâ sürüyorsa
@@ -207,7 +207,15 @@ Kategori, kullanıcının aynı açıklamaya verdiği son kategoriden önerilir.
 `POST /imports` onaylanan satırları tek DB işleminde yazar; bir satır
 geçersizse hiçbiri yazılmaz.
 
-**Denetim kaydı.** İşlem, transfer, hesap, bütçe ve hedef üzerindeki her
+**Hedef katkıları.** Hedefin biriken tutarı elle yazılmaz, katkıların
+toplamıdır: artı katkı hedefe ayrılan, eksi katkı geri alınan tutardır.
+Katkı ve toplam, hedef satırı kilitlenerek aynı DB işleminde yazılır; toplam
+eksiye düşemez. Katkı hesap bakiyesini değiştirmez; para gerçekten birikim
+hesabına taşınıyorsa transfer ayrıca girilir. Yanıtta son üç ayın aylık
+ortalaması (açılış birikimi hariç) ve bu hızla son tarihe yetişilip
+yetişilmeyeceği (`on_track`) bulunur.
+
+**Denetim kaydı.** İşlem, transfer, hesap, bütçe, hedef ve hedef katkısı üzerindeki her
 oluşturma/değişiklik/silme `audit_logs` tablosuna önceki ve sonraki değerlerle
 (yalnızca değişen alanlar) yazılır. Kayıt değişiklikle aynı DB işlemindedir ve
 yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
@@ -593,11 +601,14 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/v1/goals`         | `auth:sanctum` | Liste |
-| `POST`   | `/api/v1/goals`         | `auth:sanctum` | Yeni hedef (title, target_amount, end_date) |
+| `GET`    | `/api/v1/goals`         | `auth:sanctum` | Liste; kalan tutar, kalan ay, ayda gereken, son 3 ayın aylık ortalaması ve `on_track` |
+| `POST`   | `/api/v1/goals`         | `auth:sanctum` | Yeni hedef (title, target_amount, end_date; isteğe bağlı `current_amount` açılış katkısı olur) |
 | `GET`    | `/api/v1/goals/{id}`    | `auth:sanctum` | Detay |
-| `PUT`    | `/api/v1/goals/{id}`    | `auth:sanctum` | Güncelle |
-| `DELETE` | `/api/v1/goals/{id}`    | `auth:sanctum` | Sil |
+| `PUT`    | `/api/v1/goals/{id}`    | `auth:sanctum` | Başlık, hedef tutar, son tarih (kısmi). Biriken tutar burada değişmez |
+| `DELETE` | `/api/v1/goals/{id}`    | `auth:sanctum` | Sil (katkılarıyla birlikte) |
+| `GET`    | `/api/v1/goals/{id}/contributions` | `auth:sanctum` | Katkılar, en yeniden eskiye |
+| `POST`   | `/api/v1/goals/{id}/contributions` | `auth:sanctum` | Katkı: artı tutar ayırır, eksi geri alır; toplam eksiye düşemez. `Idempotency-Key` desteklenir |
+| `DELETE` | `/api/v1/goals/{id}/contributions/{contribution}` | `auth:sanctum` | Katkıyı sil (toplam eksiye düşecekse 422) |
 
 ### 7.6 Reports
 
