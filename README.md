@@ -169,8 +169,8 @@ gelir/gider sayılmaz, raporlara girmez. Eşzamanlı transferlerde kilitlenme
 olmasın diye hesaplar kimlik sırasıyla kilitlenir. Düzenleme yoktur: yanlış
 transfer silinip yenisi girilir.
 
-**Tekrar güvenliği (idempotency).** `POST /transactions`, `/transfers` ve
-`/accounts` isteğe bağlı `Idempotency-Key` başlığını kabul eder. Aynı anahtarla
+**Tekrar güvenliği (idempotency).** `POST /transactions`, `/transfers`,
+`/accounts`, `/recurring-rules` ve `/imports` isteğe bağlı `Idempotency-Key` başlığını kabul eder. Aynı anahtarla
 aynı gövde tekrar gelirse ilk yanıt `Idempotent-Replayed: true` başlığıyla
 yeniden verilir, ikinci kayıt açılmaz. Aynı anahtar farklı gövdeyle gelirse
 `422 idempotency_key_reused`, ilk istek hâlâ sürüyorsa
@@ -184,6 +184,28 @@ satır yazılır. Bildirim işlem tamamlandıktan sonra (`afterCommit`) gönderi
 geri alınan işlem bildirim üretmez. Gönderilemeyenleri her dakika çalışan
 `finance:deliver-budget-alerts` komutu yeniden dener (en çok 5 deneme). Satır
 koşullu UPDATE ile sahiplenildiğinden aynı uyarı iki kez gönderilmez.
+
+**Tekrarlayan işlemler.** Kira, maaş ve abonelik gibi kayıtlar kural olarak
+tanımlanır (haftalık, aylık, yıllık; aralık ve bitiş tarihi). Her gün 00:10'da
+`finance:generate-recurring` vadesi gelen tekrarları normal kayıt yolundan
+(denetim kaydı, bütçe uyarısı) işlem olarak yazar; sunucu kapalı kaldıysa
+kaçan günleri tamamlar. Tarihler her seferinde başlangıçtan hesaplanır, bu
+yüzden 31 Ocak'ta başlayan aylık kural Şubat'ta 28'ine, Mart'ta yeniden
+31'ine düşer. Kural satırı kilitlenir ve (kural, tekrar tarihi) tekildir;
+aynı tekrar iki kez yazılmaz. Takvim alanları sonradan değişmez; tutar,
+hesap, kategori ve bitiş değişikliği yalnızca sonraki tekrarları etkiler.
+Durdurulan kural sürdürülünce aradaki tekrarlar yazılmaz; arşivlenmiş
+hesabın kuralı bekler.
+
+**Ekstre içe aktarma.** `POST /imports/preview` CSV'yi saklamadan çözer:
+kodlama (UTF-8 ya da Windows-1254), ayraç, banka bilgisi satırlarının
+ardındaki başlık, tarih biçimi ve `1.234,56` / `1,234.56` sayı biçimleri
+kendiliğinden bulunur; tutar tek sütunda ya da borç/alacak sütunlarında
+olabilir. Hesapta aynı gün, tür ve tutarda kayıt varsa satır `duplicate`
+işaretlenir (sayarak: hesapta bir, dosyada iki aynı kayıt varsa biri).
+Kategori, kullanıcının aynı açıklamaya verdiği son kategoriden önerilir.
+`POST /imports` onaylanan satırları tek DB işleminde yazar; bir satır
+geçersizse hiçbiri yazılmaz.
 
 **Denetim kaydı.** İşlem, transfer, hesap, bütçe ve hedef üzerindeki her
 oluşturma/değişiklik/silme `audit_logs` tablosuna önceki ve sonraki değerlerle
@@ -354,6 +376,12 @@ npm run dev
   aramasına gider. Yazı alanındayken devre dışıdır.
 - **Gizlilik modu:** göz simgesi tüm tutarları `₺•••` olarak gizler; tercih
   tarayıcıda saklanır.
+- **Düzenli işlemler:** `/recurring` sayfasında kira, maaş, abonelik kuralları
+  tanımlanır; durdurulup sürdürülebilir. Gider kurallarının aylık karşılığı
+  liste başında görünür.
+- **İçe aktarma:** `/import` sayfasında banka CSV'si seçilir; sütun eşlemesi
+  düzeltilebilir, hatalı ve zaten var olan satırlar ayrılır, her satırın
+  kategorisi seçilir, onaylananlar tek seferde yazılır.
 - **İlk giriş:** yeni kullanıcı `/welcome` adımlarıyla karşılanır (para birimi,
   ilk hesap, ilk kayıt, ilk bütçe); her adım atlanabilir.
 - **Veri:** sayfalar TanStack Query önbelleğini paylaşır. Para hareketini
@@ -399,8 +427,8 @@ yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
 php artisan queue:work --tries=3
 ```
 
-Bütçe uyarısı yeniden denemeleri ve süresi dolan tekrar anahtarlarının
-temizliği zamanlayıcıyla çalışır; geliştirmede:
+Tekrarlayan işlemlerin yazılması, bütçe uyarısı yeniden denemeleri ve süresi
+dolan tekrar anahtarlarının temizliği zamanlayıcıyla çalışır; geliştirmede:
 
 ```bash
 php artisan schedule:work
@@ -528,6 +556,18 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `POST`   | `/api/v1/transfers`         | `auth:sanctum` | Aynı birimdeki iki aktif hesap arasında transfer. `Idempotency-Key` desteklenir |
 | `DELETE` | `/api/v1/transfers/{id}`    | `auth:sanctum` | Transferi sil (iki bakiye de geri döner) |
 | `GET`    | `/api/v1/audit-log`         | `auth:sanctum` | Kullanıcının denetim kaydı (`subject_type`, `subject_id` filtre) |
+
+### 7.2.2 Recurring rules, Imports
+
+| Method | URI | Middleware | Açıklama |
+|--------|-----|-----------|----------|
+| `GET`    | `/api/v1/recurring-rules`      | `auth:sanctum` | Kurallar ve sıradaki tekrar tarihleri |
+| `POST`   | `/api/v1/recurring-rules`      | `auth:sanctum` | Yeni kural (`frequency`: weekly/monthly/yearly, `interval`, `start_date`, `end_date`). Geçmiş tekrarlar hemen yazılır. `Idempotency-Key` desteklenir |
+| `GET`    | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Detay |
+| `PUT`    | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Tutar, hesap, kategori, açıklama, bitiş; `paused` ile durdur/sürdür. Takvim değişmez |
+| `DELETE` | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Kuralı sil; yazılmış işlemler kalır |
+| `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`) |
+| `POST`   | `/api/v1/imports`              | `auth:sanctum` | Onaylanan satırları tek işlemde yaz (en çok 2000). `Idempotency-Key` desteklenir |
 
 ### 7.3 Budgets
 
@@ -775,7 +815,7 @@ npm audit --omit=dev --audit-level=high
 | **Faz 4 — Özellikler** | PR-14 | Çoklu hesap (banka / kart / nakit) — `accounts` tablosu, `Transaction.account_id`, transfer; alt birimde tutar, idempotency, outbox, denetim kaydı | ✅ Tamamlandı |
 | Faz 4 | PR-15 | Yatırım takibi — hisse/fon/kripto portföyü, gerçek-zamanlı değerleme | 🔄 Planlandı |
 | Faz 4 | PR-16 | Döviz ve emtia takibi (TRY/USD/EUR/altın/gümüş) — günlük kurla çoklu para birimi | 🔄 Planlandı |
-| Faz 4 | PR-17 | Tekrarlayan işlemler (recurring) — kira, abonelik, fatura | 🔄 Planlandı |
+| Faz 4 | PR-17 | Tekrarlayan işlemler (recurring) — kira, abonelik, fatura; CSV ekstre içe aktarma | ✅ Tamamlandı |
 | Faz 4 | PR-18 | Excel + PDF export (`maatwebsite/excel` + `dompdf`) | 🔄 Planlandı |
 | Faz 4 | PR-19 | Bildirim genişletme — push, Slack, gelişmiş eşik ayarları | 🔄 Planlandı |
 | **Faz 5 — Olgunluk** | PR-20 | 2FA + OpenAPI/Swagger dokümantasyonu + GitHub Actions CI | 🔄 Planlandı |
