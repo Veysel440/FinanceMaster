@@ -34,6 +34,11 @@ export type AuditEntry = Schemas["AuditLogResource"];
 export type RecurringRule = Schemas["RecurringRuleResource"];
 export type RecurringFrequency = RecurringRule["frequency"];
 export type ImportPreview = Schemas["ImportPreviewResource"];
+export type CalendarMonth = Schemas["CalendarResource"];
+export type CalendarDay = Schemas["CalendarDayResource"];
+export type CalendarEvent = Schemas["CalendarEventResource"];
+export type Forecast = Schemas["ForecastResource"];
+export type ForecastPoint = Schemas["ForecastPointResource"];
 export type ImportRow = Schemas["ImportRowResource"];
 
 export type Summary = Schemas["ReportSummaryResource"];
