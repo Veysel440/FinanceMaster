@@ -215,6 +215,19 @@ hesabına taşınıyorsa transfer ayrıca girilir. Yanıtta son üç ayın aylı
 ortalaması (açılış birikimi hariç) ve bu hızla son tarihe yetişilip
 yetişilmeyeceği (`on_track`) bulunur.
 
+**Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
+kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan
+açıklama (en az 3 harf) ya da aynı ilk kelime, bu sırayla; her adımda önce aynı
+türdeki kayıtlar. Açıklamalar karşılaştırılmadan önce küçük harfe çevrilir,
+rakam ve noktalama atılır, i/ı/İ/I birleştirilir. Elle kayıtta ve ekstre içe
+aktarmada aynı kurallar kullanılır (içe aktarmada önek eşleşmesi yok).
+Düzenli ödeme tespiti (`RecurringDetector`) son 200 günün kurala bağlı
+olmayan kayıtlarını hesap, tür ve açıklamaya göre gruplar; en az üç kaydı
+olan, aralarındaki sürelerin ortancası aylık (26-35 gün) ya da haftalık (6-8
+gün) olan, tutarı iki katından fazla oynamayan ve hâlâ süren seriler önerilir.
+Bir kez erken ya da geç ödeme seriyi bozmaz. Aynı açıklamalı ya da aynı
+kategoride benzer tutarlı (±%20) bir kuralı olan seri önerilmez.
+
 **Takvim ve nakit akışı.** İkisi de yalnızca okur ve aynı planlanan kalem
 listesini (`App\Services\Planning\PlannedItems`) kullanır: durdurulmamış,
 aktif hesaptaki tekrarlayan kuralların henüz yazılmamış tekrarları. Vadesi
@@ -398,6 +411,11 @@ npm run dev
 - **Düzenli işlemler:** `/recurring` sayfasında kira, maaş, abonelik kuralları
   tanımlanır; durdurulup sürdürülebilir. Gider kurallarının aylık karşılığı
   liste başında görünür.
+- **Akıllı öneriler:** kayıt fişinde açıklama yazılırken kategori geçmiş
+  kayıtlardan kendiliğinden seçilir; kategori elle seçildiyse öneri yalnızca
+  yanında gösterilir. `/recurring` sayfası elle girilmiş düzenli ödemeleri
+  listeler; "Kural yap" formu doldurur (ilk tarih bir sonraki beklenen gün),
+  gizlenen öneriler tarayıcıda saklanır.
 - **Takvim:** `/calendar` ayın gerçekleşen gelir/giderlerini, yaklaşan düzenli
   işlemleri ve hedef son tarihlerini gün ızgarasında gösterir; gün seçilince
   ayrıntısı açılır. Dar ekranda tutarlar yerine renkli işaretler görünür.
@@ -590,6 +608,8 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `GET`    | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Detay |
 | `PUT`    | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Tutar, hesap, kategori, açıklama, bitiş; `paused` ile durdur/sürdür. Takvim değişmez |
 | `DELETE` | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Kuralı sil; yazılmış işlemler kalır |
+| `GET`    | `/api/v1/recurring-rules/suggestions` | `auth:sanctum` | Elle girilmiş kayıtlarda bulunan düzenli ödemeler/gelirler (sıklık, ortanca tutar, sonraki beklenen tarih) |
+| `GET`    | `/api/v1/categories/suggest`   | `auth:sanctum` | `description` (ve isteğe bağlı `type`) için önerilen kategori ve eşleşme türü |
 | `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`) |
 | `POST`   | `/api/v1/imports`              | `auth:sanctum` | Onaylanan satırları tek işlemde yaz (en çok 2000). `Idempotency-Key` desteklenir |
 
