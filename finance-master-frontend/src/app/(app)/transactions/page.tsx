@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Pencil, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Pencil, Search, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, unwrap } from "@/api/axios";
@@ -117,6 +117,11 @@ const Transactions = () => {
                             </Link>
                         </>
                     ) : meta ? (filtering ? t("note.found", { total: meta.total }) : t("note.total", { total: meta.total })) : t("note.default")
+                }
+                action={
+                    <Link href="/import" className="inline-flex items-center gap-1.5 rounded-[3px] border border-rule-strong px-3 py-2 text-sm text-ink transition-colors hover:border-ink-3 hover:bg-paper-2">
+                        <FileUp size={16} aria-hidden /> {t("importAction")}
+                    </Link>
                 }
             />
 

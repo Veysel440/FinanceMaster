@@ -77,5 +77,6 @@
         "title": "New entry",
         "hint": "Open with N from any page · Esc to close",
         "close": "Close"
-    }
+    },
+    "importAction": "Import from file"
 }

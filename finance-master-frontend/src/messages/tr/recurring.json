@@ -1,0 +1,66 @@
+{
+    "title": "Düzenli işlemler",
+    "note": "Kira, maaş, abonelik gibi her dönem tekrarlayan kayıtlar. Vadesi gelen tekrar kendiliğinden işlenir.",
+    "list": {
+        "title": "Kurallar",
+        "monthlyLoad": "Aylık sabit gider ≈ {amount}",
+        "emptyTitle": "Henüz düzenli işlem yok",
+        "emptyHint": "Kirayı ya da maaşı bir kez tanımlayın; her ay elle girmeniz gerekmez.",
+        "next": "Sıradaki: {date}",
+        "finished": "Bitti",
+        "paused": "Durduruldu",
+        "count": "{count, plural, =0 {henüz işlenmedi} one {# kez işlendi} other {# kez işlendi}}",
+        "edit": "Düzenle",
+        "editItem": "{name} kuralını düzenle",
+        "pause": "Durdur",
+        "resume": "Sürdür",
+        "delete": "Sil",
+        "deleteItem": "{name} kuralını sil"
+    },
+    "frequency": {
+        "weekly": "{interval, plural, =1 {Her hafta} other {# haftada bir}}",
+        "monthly": "{interval, plural, =1 {Her ay} other {# ayda bir}}",
+        "yearly": "{interval, plural, =1 {Her yıl} other {# yılda bir}}"
+    },
+    "unit": {
+        "weekly": "hafta",
+        "monthly": "ay",
+        "yearly": "yıl"
+    },
+    "form": {
+        "createTitle": "Yeni düzenli işlem",
+        "editTitle": "Kuralı düzenle",
+        "typeLegend": "Tür",
+        "expense": "Gider",
+        "income": "Gelir",
+        "account": "Hesap",
+        "amount": "Tutar ({currency})",
+        "category": "Kategori",
+        "categoryPlaceholder": "Kategori seçin",
+        "description": "Açıklama",
+        "descriptionPlaceholder": "Ör. Ev kirası",
+        "optional": "(isteğe bağlı)",
+        "frequency": "Sıklık",
+        "every": "Her",
+        "start": "İlk tarih",
+        "startHint": "Geçmiş bir tarih seçerseniz o günden bugüne kadarki tekrarlar hemen işlenir.",
+        "end": "Son tarih",
+        "endHint": "Boş bırakılırsa süresiz devam eder.",
+        "scheduleLocked": "Sıklık ve ilk tarih değiştirilemez; farklı bir takvim için kuralı silip yenisini ekleyin. Değişiklikler yalnızca sonraki tekrarları etkiler.",
+        "submit": "Kuralı ekle",
+        "save": "Kaydet",
+        "saving": "Kaydediliyor…",
+        "cancel": "Vazgeç"
+    },
+    "toast": {
+        "created": "Düzenli işlem eklendi.",
+        "createdWithBackfill": "Düzenli işlem eklendi; {count} geçmiş tekrar işlendi.",
+        "updated": "Kural güncellendi.",
+        "paused": "Kural durduruldu.",
+        "resumed": "Kural sürdürüldü; durdurulduğu süredeki tekrarlar işlenmedi.",
+        "deleted": "Kural silindi; işlenmiş kayıtlar yerinde duruyor.",
+        "confirmDelete": "“{name}” kuralı silinsin mi? Daha önce işlenmiş kayıtlar silinmez.",
+        "saveFailed": "Kural kaydedilemedi.",
+        "deleteFailed": "Kural silinemedi."
+    }
+}

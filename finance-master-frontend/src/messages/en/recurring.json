@@ -1,0 +1,66 @@
+{
+    "title": "Recurring",
+    "note": "Rent, salary, subscriptions: entries that repeat every period. Each one is recorded automatically when it falls due.",
+    "list": {
+        "title": "Rules",
+        "monthlyLoad": "Fixed monthly spending ≈ {amount}",
+        "emptyTitle": "No recurring entries yet",
+        "emptyHint": "Set up your rent or salary once and stop entering it by hand every month.",
+        "next": "Next: {date}",
+        "finished": "Finished",
+        "paused": "Paused",
+        "count": "{count, plural, =0 {not recorded yet} one {recorded # time} other {recorded # times}}",
+        "edit": "Edit",
+        "editItem": "Edit rule {name}",
+        "pause": "Pause",
+        "resume": "Resume",
+        "delete": "Delete",
+        "deleteItem": "Delete rule {name}"
+    },
+    "frequency": {
+        "weekly": "{interval, plural, =1 {Weekly} other {Every # weeks}}",
+        "monthly": "{interval, plural, =1 {Monthly} other {Every # months}}",
+        "yearly": "{interval, plural, =1 {Yearly} other {Every # years}}"
+    },
+    "unit": {
+        "weekly": "week(s)",
+        "monthly": "month(s)",
+        "yearly": "year(s)"
+    },
+    "form": {
+        "createTitle": "New recurring entry",
+        "editTitle": "Edit rule",
+        "typeLegend": "Type",
+        "expense": "Expense",
+        "income": "Income",
+        "account": "Account",
+        "amount": "Amount ({currency})",
+        "category": "Category",
+        "categoryPlaceholder": "Choose a category",
+        "description": "Description",
+        "descriptionPlaceholder": "e.g. Rent",
+        "optional": "(optional)",
+        "frequency": "Frequency",
+        "every": "Every",
+        "start": "First date",
+        "startHint": "If you pick a past date, every occurrence up to today is recorded right away.",
+        "end": "Last date",
+        "endHint": "Leave empty to keep it running.",
+        "scheduleLocked": "Frequency and first date can't be changed; delete the rule and add a new one for a different schedule. Changes only affect future occurrences.",
+        "submit": "Add rule",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+    },
+    "toast": {
+        "created": "Recurring entry added.",
+        "createdWithBackfill": "Recurring entry added; {count} past occurrences recorded.",
+        "updated": "Rule updated.",
+        "paused": "Rule paused.",
+        "resumed": "Rule resumed; occurrences during the pause were skipped.",
+        "deleted": "Rule deleted; recorded entries were kept.",
+        "confirmDelete": "Delete the rule “{name}”? Entries already recorded are kept.",
+        "saveFailed": "Couldn't save the rule.",
+        "deleteFailed": "Couldn't delete the rule."
+    }
+}

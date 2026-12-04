@@ -1,0 +1,58 @@
+{
+    "title": "İçe aktar",
+    "note": "Bankanızın internet şubesinden indirdiğiniz hesap hareketlerini (CSV) deftere aktarın.",
+    "upload": {
+        "title": "Dosya",
+        "account": "Hangi hesaba?",
+        "file": "Ekstre dosyası (CSV)",
+        "fileHint": "Noktalı virgül ya da virgül ayraçlı; Türkçe karakterli dosyalar da olur. Excel dosyasını önce “CSV olarak kaydet” ile dönüştürün.",
+        "preview": "Önizle",
+        "previewing": "Okunuyor…",
+        "failed": "Dosya okunamadı."
+    },
+    "mapping": {
+        "title": "Sütunlar",
+        "hint": "Sütunlar başlıklardan tahmin edildi. Yanlışsa düzeltin; önizleme yenilenir.",
+        "date": "Tarih",
+        "description": "Açıklama",
+        "amount": "Tutar (eksi = gider)",
+        "debit": "Borç / çıkış",
+        "credit": "Alacak / giriş",
+        "none": "—",
+        "invert": "İşaretleri çevir (kredi kartı ekstresinde harcamalar artı yazılıysa)",
+        "dateFormat": "Tarih biçimi: {format}",
+        "truncated": "Dosya çok uzun; yalnızca ilk {max} satır gösteriliyor."
+    },
+    "rows": {
+        "title": "Satırlar",
+        "defaultCategory": "Kategorisi boş satırlar için",
+        "include": "Aktar",
+        "includeAll": "Tümünü seç",
+        "line": "Satır",
+        "date": "Tarih",
+        "description": "Açıklama",
+        "category": "Kategori",
+        "amount": "Tutar",
+        "duplicate": "Zaten var",
+        "duplicateHint": "Bu hesapta aynı gün ve tutarda bir kayıt var; varsayılan olarak atlanır.",
+        "suggested": "Önerildi",
+        "noDescription": "(açıklama yok)",
+        "error": {
+            "columns_missing": "Tarih ve tutar sütunlarını seçin",
+            "date_invalid": "Tarih okunamadı",
+            "amount_invalid": "Tutar okunamadı",
+            "amount_zero": "Tutar sıfır"
+        }
+    },
+    "summary": {
+        "selected": "{count, plural, =0 {Aktarılacak satır yok} one {# satır aktarılacak} other {# satır aktarılacak}}",
+        "skipped": "{count} satır atlanıyor",
+        "missingCategory": "{count, plural, one {# satırın kategorisi eksik} other {# satırın kategorisi eksik}}",
+        "import": "İçe aktar",
+        "importing": "Aktarılıyor…",
+        "done": "{count, plural, one {# işlem içe aktarıldı.} other {# işlem içe aktarıldı.}}",
+        "failed": "İçe aktarma yapılamadı; hiçbir satır yazılmadı.",
+        "seeTransactions": "İşlemlere git",
+        "startOver": "Yeni dosya"
+    }
+}
