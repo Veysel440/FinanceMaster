@@ -354,6 +354,18 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   Açma, kapama ve kurtarma kodu kullanımı denetim kaydına yazılır,
   kullanıcıya e-posta gider. Ayrıntı:
   [ADR 0014](docs/adr/0014-iki-adimli-dogrulama.md).
+- **Veri dışa aktarma ve hesap silme (KVKK/GDPR)** — Profil sayfasından
+  bütün veri tek JSON dosyası olarak indirilir. Mevcut parola istenir;
+  saatte en fazla 3 indirme yapılabilir, her indirme denetim kaydına yazılır
+  ve e-postayla bildirilir. Dosya akışla yazılır, bellek kullanımı kayıt
+  sayısına bağlı değildir. Parola özeti, belirteçler ve 2FA anahtarı dosyaya
+  girmez.
+
+  Hesap silme için parola istenir; 2FA açıksa kod da. Hesap 7 gün sonra
+  silinir; bu sürede e-postayla haber verilir ve kullanıcı iptal edebilir.
+  Silme tek veritabanı işlemindedir ve testi şemadaki bütün `user_id`
+  tablolarını tarar. Günlük dosyalarında kalanlar ve saklama süreleri:
+  [ADR 0015](docs/adr/0015-veri-disa-aktarma-ve-hesap-silme.md).
 - **CSRF** — Laravel 13 `PreventRequestForgery`, default `web` grubunda otomatik etkin
   (Blade login akışı için).
 - **Hash::check + ValidationException** — yanlış kimlik bilgilerinde
@@ -383,8 +395,8 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   yollarda `password*`, `token`, `code`, `recovery_code`, `challenge`,
   `secret` alanları `[REDACTED]` olur.
 - **Demo modu** — Her ziyaretçiye ayrı, geçici hesap; ortak demo parolası
-  yoktur. Demo hesabı e-posta, parola, fotoğraf ve iki adımlı doğrulamayı değiştiremez, ona e-posta
-  gitmez; IP başına ve toplam kapasite sınırı vardır. Ayrıntı:
+  yoktur. Demo hesabı e-posta, parola, fotoğraf ve iki adımlı doğrulamayı
+  değiştiremez, veri dışa aktaramaz ve silme isteyemez; ona e-posta gitmez; IP başına ve toplam kapasite sınırı vardır. Ayrıntı:
   [ADR 0012](docs/adr/0012-demo-modu.md).
 
 ### Açık riskler
@@ -484,6 +496,13 @@ npm run dev
   kurtarma kodu bir kez gösterilir; kopyalanabilir ya da `.txt` olarak
   indirilebilir. Girişte şifreden sonra kod istenir; "Kurtarma kodu kullan"
   ile telefonsuz giriş yapılır.
+- **Verilerimi indir / hesabı sil:** Profil → "Verilerin ve hesabın".
+  İndirme mevcut şifreyi ister ve `financemaster-YYYY-AA-GG.json` dosyasını
+  verir. Silme için şifre istenir, 2FA açıksa kod da istenir, onay için
+  e-posta adresi yazılır. Hesap bekleme süresi sonunda silinir; o zamana
+  kadar her sayfanın üstünde tarih ve "Silmeyi iptal et" düğmesi görünür.
+  Yerelde beklemeden denemek için `ACCOUNT_DELETION_GRACE_DAYS=0` (hemen
+  siler) ya da `php artisan finance:delete-scheduled-accounts`.
 - **İlk giriş:** yeni kullanıcı `/welcome` adımlarıyla karşılanır (para birimi,
   ilk hesap, ilk kayıt, ilk bütçe); her adım atlanabilir.
 - **Veri:** sayfalar TanStack Query önbelleğini paylaşır. Para hareketini
@@ -518,6 +537,8 @@ npm run dev
 | `DEMO_MODE` | Giriş sayfasında "demoyu dene" ve geçici demo hesapları | `false` |
 | `DEMO_TTL_HOURS` | Demo hesabının ömrü (saat) | `24` |
 | `DEMO_MAX_ACTIVE` | Aynı anda en fazla demo hesabı | `200` |
+| `ACCOUNT_DELETION_GRACE_DAYS` | Hesap silme isteği ile silme arasındaki gün (`0`: hemen sil) | `7` |
+| `DATA_EXPORT_PER_HOUR` | Kullanıcı başına saatlik veri dışa aktarma sınırı | `3` |
 
 > **Neden `database` driver?** Tek bir MySQL instance kurulumunu sadeleştirir;
 > `cache`, `sessions`, `jobs` tabloları varsayılan migration setiyle birlikte
@@ -535,7 +556,9 @@ php artisan queue:work --tries=3
 
 Tekrarlayan işlemlerin yazılması, bütçe uyarısı yeniden denemeleri, süresi
 dolan tekrar anahtarlarının ve demo hesaplarının (`finance:prune-demo-users`,
-saatlik) temizliği zamanlayıcıyla çalışır; geliştirmede:
+saatlik) temizliği ve bekleme süresi dolan hesapların silinmesi
+(`finance:delete-scheduled-accounts`, saatlik) zamanlayıcıyla çalışır;
+geliştirmede:
 
 ```bash
 php artisan schedule:work
@@ -747,6 +770,9 @@ Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 | `POST`   | `/api/v1/profile/two-factor/confirm` | `auth:sanctum`, `throttle:6,1` | Uygulamadaki `code` ile etkinleştir → `recovery_codes` (yalnızca bu yanıtta) |
 | `DELETE` | `/api/v1/profile/two-factor` | `auth:sanctum`, `throttle:6,1` | 2FA'yı kapat (`password` + `code` ya da kurtarma kodu) |
 | `POST`   | `/api/v1/profile/two-factor/recovery-codes` | `auth:sanctum`, `throttle:6,1` | Kurtarma kodlarını yenile (`password`); eskiler geçersiz olur |
+| `POST`   | `/api/v1/profile/export` | `auth:sanctum`, `throttle:data-export` | Bütün veriyi JSON dosyası olarak indir (`password`); denetim kaydı + e-posta |
+| `POST`   | `/api/v1/profile/deletion` | `auth:sanctum`, `throttle:6,1` | Hesap silme iste (`password`, 2FA açıksa `code`) → 202 `deletion_scheduled_for`; bekleme süresi 0 ise 200 `deleted: true` |
+| `DELETE` | `/api/v1/profile/deletion` | `auth:sanctum`, `throttle:6,1` | Bekleyen silme isteğini iptal et → `cancelled` |
 | `POST`   | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafı yükle (multipart) |
 | `DELETE` | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafını sil |
 | `GET`    | `/api/v1/settings`        | `auth:sanctum` | currency + locale |
@@ -838,11 +864,14 @@ tests/
 ├── Feature/
 │   ├── Api/
 │   │   ├── AccountApiTest.php           # hesaplar, türetilen bakiye
+│   │   ├── AccountDeletionTest.php      # bekleme süreli hesap silme, iptal
+│   │   ├── AccountEraserTest.php        # silmede hiçbir tabloda artık kalmaması
 │   │   ├── ApiLoggingTest.php           # günlükte parola/kod/belirteç gizleme
 │   │   ├── AuditLogTest.php             # değiştirilemez denetim kaydı
 │   │   ├── BudgetIntegrityTest.php
 │   │   ├── BudgetListTest.php           # bütçe durumları tek sorguda
 │   │   ├── BudgetOutboxTest.php
+│   │   ├── DataExportTest.php           # JSON dışa aktarma, gizli alan yokluğu
 │   │   ├── DemoModeTest.php             # demo hesabı yalıtımı ve kısıtları
 │   │   ├── EmailChangeTest.php          # e-posta değişikliği doğrulaması
 │   │   ├── GoalContributionTest.php
@@ -976,7 +1005,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 5 | — | Sağlamlaştırma: e-posta değişikliği doğrulaması, CSV kaynak sınırları, bütçe N+1, outbox kurtarma, güvenlik başlıkları | ✅ Tamamlandı |
 | Faz 5 | — | Demo modu, ADR'ler, tehdit modeli, ekran görüntüleri | ✅ Tamamlandı |
 | **Faz 6 — Canlıya hazırlık** | — | Parola sıfırlama, iki adımlı doğrulama (TOTP), hesap+IP giriş sınırı | ✅ Tamamlandı |
-| Faz 6 | — | Hesap silme ve veri dışa aktarma (KVKK) | 🔄 Planlandı |
+| Faz 6 | — | Hesap silme ve veri dışa aktarma (KVKK) | ✅ Tamamlandı |
 | Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | 🔄 Planlandı |
 | Faz 6 | — | Ön yüzde nonce tabanlı CSP; ön yüz testleri | 🔄 Planlandı |
 

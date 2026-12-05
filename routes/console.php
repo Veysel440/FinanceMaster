@@ -30,3 +30,9 @@ Schedule::command('finance:prune-demo-users')
     ->hourly()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Silme bekleme süresi (config/accounts.php) dolan hesaplar bütün verileriyle silinir.
+Schedule::command('finance:delete-scheduled-accounts')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();

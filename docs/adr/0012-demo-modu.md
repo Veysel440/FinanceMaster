@@ -28,7 +28,9 @@ parolayla girdiği tek bir demo hesabıdır. Bunun sorunları:
   açılıp kapatılamaz.
 - Demo hesabı şunları **yapamaz** (`RestrictDemoAccount`, 403
   `demo_restricted`): e-posta, ad, parola ve profil fotoğrafı değişikliği,
-  iki adımlı doğrulama. Parola sıfırlama bağlantısı da gönderilmez.
+  iki adımlı doğrulama, veri dışa aktarma ve hesap silme isteği (demo
+  verisi zaten kendiliğinden silinir, bkz. ADR 0015). Parola sıfırlama
+  bağlantısı da gönderilmez.
   Finansal veriyle serbestçe oynanabilir.
 - Demo hesabına **hiç e-posta gitmez** (`routeNotificationForMail` null);
   aylık özet de hazırlanmaz.
@@ -42,7 +44,8 @@ parolayla girdiği tek bir demo hesabıdır. Bunun sorunları:
     `finance:prune-demo-users` komutuyla silinir;
   - gerçek hesaplara ve ortak kategorilere dokunulmaz.
 - Örnek veriyi `DemoData` servisi üretir. Sabit demo hesabını kuran
-  `DemoSeeder` da aynı servisi kullanır.
+  `DemoSeeder` da aynı servisi kullanır. Silme, gerçek hesaplarla aynı
+  `AccountEraser` yolundan geçer.
 
 ## Sonuçlar
 

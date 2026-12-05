@@ -7,8 +7,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Demo hesabının yapamayacağı işlemler: e-posta adresi, parola ve profil
- * fotoğrafı. Bunlar dışarıya e-posta göndermeye ya da sunucuya dosya
+ * Demo hesabının yapamayacağı işlemler: e-posta adresi, parola, profil
+ * fotoğrafı, iki adımlı doğrulama, veri dışa aktarma ve hesap silme (demo
+ * hesabı çıkışta zaten silinir). Bunlar dışarıya e-posta göndermeye ya da sunucuya dosya
  * yüklemeye açılan kapılardır; demo hesabının finansal verisi ise serbestçe
  * değiştirilebilir.
  */

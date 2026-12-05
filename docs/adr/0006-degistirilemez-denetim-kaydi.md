@@ -28,8 +28,10 @@ görmesi hem de bir hata ya da kötüye kullanım sonrası inceleme için.
   doğrudan SQL ile silebilir. Kurtarılamaz bir iz gerekiyorsa ayrı bir
   yalnızca-ekleme hedefine (WORM depolama, ayrı veritabanı kullanıcısı)
   akıtılmalıdır.
-- Demo hesapları ve kullanıcı verisinin tamamen silinmesi (`DemoData::purge`)
-  bilinçli olarak sorgu düzeyinde siler. Bu, model yasağının tek istisnasıdır.
+- Hesabın bütün verisiyle silinmesi (`AccountEraser`: kullanıcının kendi
+  silme isteği ve demo temizliği) denetim kaydını bilinçli olarak sorgu
+  düzeyinde siler. Bu, model yasağının tek istisnasıdır; gerekçesi
+  [ADR 0015](0015-veri-disa-aktarma-ve-hesap-silme.md)'tedir.
 
 ## Kodda
 

@@ -22,6 +22,7 @@ Son gözden geçirme: 2026-12. Mimari kararlar için bkz. [ADR'ler](adr/README.m
 | Finansal kayıtlar (işlemler, hesaplar, transferler, bütçeler, hedefler) | Kişisel ve gizli; değiştirilirse kullanıcı yanlış karar verir |
 | Kimlik bilgileri (parola özeti, oturum çerezi, API token'ı) | Ele geçirilirse hesabın tamamı ele geçer |
 | E-posta adresi | Hesabın kurtarma kanalı; kişisel veri |
+| Dışa aktarma dosyası | Bütün finansal geçmiş tek dosyada; indirildikten sonra kullanıcının sorumluluğunda |
 | Denetim kaydı | Kim neyi değiştirdi sorusunun tek cevabı |
 | Sunucu kaynakları (CPU, bellek, veritabanı, e-posta kotası) | Tükenirse hizmet durur ya da kötüye kullanılır |
 
@@ -132,7 +133,22 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
 | **D** Toplu demo hesabı açma | IP başına 3/10 dk; en fazla `DEMO_MAX_ACTIVE` etkin hesap; 24 saat sonra silme |
 | **E** Demo bayrağını kaldırıp kısıtlardan kurtulmak | `is_demo` toplu atamaya kapalı |
 
-### 4.7 Tedarik zinciri ve süreç
+### 4.7 Veri dışa aktarma ve hesap silme
+
+Ayrıntılı tasarım ADR 0015'tedir.
+
+| Tehdit | Önlem | Kanıt |
+|--------|-------|-------|
+| **I** Açık kalmış ya da çalınmış oturumla bütün finansal geçmişi indirmek | Mevcut parola istenir; kullanıcı başına saatte 3 indirme; her indirme denetim kaydına yazılır ve e-postayla bildirilir | `DataExportTest::test_requires_authentication_and_current_password`, `test_export_is_limited_per_hour`, `test_export_is_audited_and_user_is_notified` |
+| **I** Dışa aktarma dosyasında gizli alan ya da başkasının verisi | Parola özeti, belirteçler, 2FA anahtarı ve kurtarma kodları yazılmaz; her bölüm `user_id` ile süzülür | `DataExportTest::test_contains_no_secrets`, `test_contains_nothing_from_other_users` |
+| **D** Büyük hesabın dışa aktarılmasıyla belleği tüketmek | Kayıtlar 500'lük parçalarla okunup akışa yazılır | `DataExportTest::test_large_history_is_streamed_in_chunks` |
+| **T/D** Çalınan oturumla ya da yanlışlıkla hesabı silmek | Parola + 2FA açıksa kod; 7 gün bekleme; e-postayla haber ve iptal; bekleme süresince her sayfada uyarı | `AccountDeletionTest::test_two_factor_users_must_also_give_a_code`, `test_cancel_keeps_the_account` |
+| **T** İptal ile silme işinin yarışması, yarım silme | Kullanıcı satırı kilitlenir, koşul kilit altında yeniden denetlenir; silme tek DB işlemidir | `AccountEraserTest::test_guard_can_veto_the_deletion`, `test_failure_rolls_back_everything` |
+| **I** "Silindi" denen hesabın verisinin kalması | Tek silme yolu (`AccountEraser`); test şemadaki bütün `user_id` tablolarını tarar; profil fotoğrafı ve sıfırlama belirteçleri de silinir | `AccountEraserTest::test_erase_leaves_no_row_of_the_user_in_any_table` |
+| **I** Silinen hesaba sonradan e-posta gitmesi ya da `failed_jobs`'a düşmesi | Kuyruktaki bildirim silinmiş alıcıyı atlar | `AccountDeletionTest::test_queued_notifications_of_a_deleted_account_are_dropped_not_failed` |
+| **E** Silme tarihini toplu atamayla değiştirmek | `deletion_scheduled_at` `$fillable` dışında | `AccountDeletionTest::test_deletion_scheduled_at_cannot_be_mass_assigned` |
+
+### 4.8 Tedarik zinciri ve süreç
 
 | Tehdit | Önlem |
 |--------|-------|
@@ -157,7 +173,9 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
    - Öneri: nonce tabanlı `script-src` ile CSP.
 4. **Günlüklerde kişisel finansal veri.**
    - Durum: API günlüğü istek gövdelerini (işlem açıklamaları, tutarlar)
-     30 gün saklar; parola ve belirteçler gizlidir.
+     14 gün, kimlik günlüğü giriş ve kayıt olaylarındaki e-posta adresini
+     30 gün saklar; parola, kod ve belirteçler gizlidir. Hesap silindiğinde
+     bu dosyalar temizlenmez, süreleri dolunca döner (ADR 0015).
    - Öneri: gövdeyi yalnızca hata yanıtlarında ya da alan beyaz listesiyle
      yazmak; günlük dosyalarına erişimi kısıtlamak.
 5. **Denetim kaydının değiştirilemezliği yalnızca uygulama katmanında.**
@@ -168,10 +186,11 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
      barındırmaya bırakılmıştır); otomatik yedek ve geri yükleme provası
      tanımlı değildir.
    - Öneri: günlük şifreli yedek + aylık geri yükleme testi.
-7. **Hesap silme ve veri dışa aktarma (KVKK/GDPR hakları) yok.**
-   - Öneri: `DemoData::purge` deseniyle kullanıcı tarafından tetiklenen
-     tam silme ve JSON dışa aktarma.
-8. **Demo kapasite denetimi kilitsiz.**
+   - Silinen hesaplar yedeklerde kalır. Yedek geri yüklenirse, o tarihten
+     sonra silinmiş hesaplar yeniden silinmelidir. Bunu otomatik yapan bir
+     "silinen hesaplar" listesi tutulmuyor, çünkü liste kendisi kişisel
+     veri olurdu.
+7. **Demo kapasite denetimi kilitsiz.**
    - Durum: eşzamanlı isteklerde sınır birkaç hesap aşılabilir (ADR 0012).
 
 ## 6. Canlıya alma denetim listesi
@@ -186,7 +205,11 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
 - [ ] `DEMO_MODE` yalnızca tanıtım sunucusunda `true`
 - [ ] Zamanlayıcı (`schedule:run`) ve kuyruk işçisi çalışıyor: bütçe
       uyarıları, tekrarlayan işlemler, demo temizliği, anahtar temizliği,
-      şifre sıfırlama ve güvenlik e-postaları
+      zamanı gelen hesapların silinmesi
+      (`finance:delete-scheduled-accounts`), şifre sıfırlama ve güvenlik
+      e-postaları
+- [ ] Gizlilik metni günlük saklama sürelerini ve hesap silme bekleme
+      süresini (`ACCOUNT_DELETION_GRACE_DAYS`) belirtiyor
 - [ ] `APP_KEY` yedekli; döndürülürse eskisi `APP_PREVIOUS_KEYS` içinde
       (iki adımlı doğrulama anahtarları onunla şifreli)
 - [ ] E-posta gönderimi (`MAIL_*`) çalışıyor; SPF/DKIM ayarlı

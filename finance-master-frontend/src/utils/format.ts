@@ -27,6 +27,13 @@ export function formatDate(date: string, locale = "tr"): string {
         .format(d);
 }
 
+/** ISO zaman → "12 Aralık 2026 14:30" (kullanıcının saat diliminde) */
+export function formatDateTime(iso: string, locale = "tr"): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "tr-TR", { dateStyle: "long", timeStyle: "short" }).format(d);
+}
+
 /** Yerel saat diliminde YYYY-MM-DD */
 export function isoDate(d: Date): string {
     const pad = (n: number) => String(n).padStart(2, "0");

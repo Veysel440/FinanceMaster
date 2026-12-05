@@ -38,6 +38,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bütün verileri JSON dosyası olarak indirir (`financemaster-YYYY-MM-DD.json`).
+         *     Kullanıcı başına saatte 3 kez; her indirme denetim kaydına yazılır ve
+         *     kullanıcıya e-postayla bildirilir
+         */
+        post: operations["accountData.export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hesabı silme isteği. Şifre ve, iki adımlı doğrulama açıksa, geçerli bir
+         *     kod gerekir. Bekleme süresi varsa 202 ve silineceği an döner; süre 0 ise
+         *     hesap hemen silinir ve oturum kapanır
+         */
+        post: operations["accountData.requestDeletion"];
+        /** Bekleyen silme isteğini iptal eder */
+        delete: operations["accountData.cancelDeletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -1384,6 +1427,8 @@ export interface components {
             is_demo: boolean;
             /** @description Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
             two_factor_enabled: boolean;
+            /** @description Hesap silinmek üzere işaretlendiyse silineceği an (ISO 8601); değilse null. */
+            deletion_scheduled_for: string | null;
             /** Format: date-time */
             created_at: string | null;
         };
@@ -1650,6 +1695,137 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accountData.export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accountData.requestDeletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                    code?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Hesabın ve bütün verilerin silindi.";
+                        data: {
+                            deleted: boolean;
+                            deletion_scheduled_for: null;
+                        };
+                    };
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Hesabın silinmek üzere işaretlendi. Bu tarihe kadar iptal edebilirsin.";
+                        data: {
+                            deleted: boolean;
+                            deletion_scheduled_for: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accountData.cancelDeletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        message: "Hesap silme iptal edildi." | "Bekleyen bir silme isteği yok.";
+                        data: {
+                            cancelled: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

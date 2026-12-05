@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services\Users;
+
+use App\Models\Account;
+use App\Models\AuditLog;
+use App\Models\Budget;
+use App\Models\BudgetAlert;
+use App\Models\Category;
+use App\Models\Goal;
+use App\Models\GoalContribution;
+use App\Models\IdempotencyKey;
+use App\Models\RecurringRule;
+use App\Models\Transaction;
+use App\Models\Transfer;
+use App\Models\User;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Bir kullanıcıya ait her satırı siler. Hesap silme (gerçek kullanıcı) ve
+ * demo temizliği aynı yolu kullanır; böylece yeni bir tablo eklendiğinde
+ * tek yerin güncellenmesi yeter (AccountEraserTest bütün tabloları sayar).
+ *
+ * Sıra yabancı anahtarlara göredir: başvuran satırlar, başvurulanlardan önce
+ * silinir. Tablolar birbirine de (restrictOnDelete) bağlı olduğundan
+ * kullanıcıdan başlayan basamaklı silmeye bırakılmaz. Ortak (varsayılan)
+ * kategorilere ve başka kullanıcılara dokunulmaz.
+ */
+class AccountEraser
+{
+    /** Kullanıcının bütün verisini siler; kullanıcı satırı kalır. */
+    public function purgeData(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            $user->notifications()->delete();
+            $user->tokens()->delete();
+            DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+            IdempotencyKey::where('user_id', $user->id)->delete();
+            BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->select('id'))->delete();
+            Budget::where('user_id', $user->id)->delete();
+            Transfer::where('user_id', $user->id)->delete();
+            // İşlemler kurala nullOnDelete ile bağlıdır; ikisi de aşağıda silinir.
+            RecurringRule::where('user_id', $user->id)->delete();
+            Transaction::where('user_id', $user->id)->delete();
+            GoalContribution::where('user_id', $user->id)->delete();
+            Goal::where('user_id', $user->id)->delete();
+            Account::where('user_id', $user->id)->delete();
+            // Denetim kaydı model düzeyinde değiştirilemez; hesapla birlikte sorguyla silinir.
+            AuditLog::where('user_id', $user->id)->delete();
+            Category::where('user_id', $user->id)->delete();
+        });
+    }
+
+    /**
+     * Hesabı ve bütün verisini tek veritabanı işleminde siler. Kullanıcı satırı
+     * kilitlenir; $guard kilitli satırı alır ve false dönerse hiçbir şey
+     * silinmez (ör. bu arada silme isteği iptal edildiyse).
+     *
+     * @param  (Closure(User): bool)|null  $guard
+     * @return bool Hesap silindiyse true.
+     */
+    public function erase(User $user, ?Closure $guard = null): bool
+    {
+        $photo = null;
+
+        $deleted = DB::transaction(function () use ($user, $guard, &$photo) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->first();
+            if ($locked === null || ($guard !== null && ! $guard($locked))) {
+                return false;
+            }
+
+            $photo = $locked->profile_photo;
+            $this->purgeData($locked);
+            DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))
+                ->where('email', $locked->email)->delete();
+            $locked->delete();
+
+            return true;
+        });
+
+        // Dosya, veritabanı işlemi kesinleştikten sonra silinir: işlem geri
+        // alınırsa fotoğrafsız kalmış bir hesap oluşmaz.
+        if ($deleted && $photo) {
+            Storage::disk('public')->delete($photo);
+        }
+
+        return $deleted;
+    }
+}

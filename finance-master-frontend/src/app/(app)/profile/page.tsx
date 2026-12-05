@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import api, { errorMessage } from "@/api/axios";
 import ProfileAvatar from "@/components/ProfileAvatar";
 import TwoFactorSection from "@/components/TwoFactorSection";
+import AccountDataSection from "@/components/AccountDataSection";
 import { Button, PageHeader, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 
@@ -195,6 +196,9 @@ const Profile = () => {
 
             {/* Demo hesabında iki adımlı doğrulama kapalıdır (sunucu da 403 döner). */}
             {user && !user.is_demo && <TwoFactorSection />}
+
+            {/* Verileri indirme ve hesap silme; demo hesabı çıkışta zaten silinir. */}
+            {user && !user.is_demo && <AccountDataSection />}
         </div>
     );
 };

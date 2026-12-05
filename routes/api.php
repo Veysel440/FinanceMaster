@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transfer\TransferController;
+use App\Http\Controllers\Api\User\AccountDataController;
 use App\Http\Controllers\Api\User\UserController;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\RestrictDemoAccount;
@@ -100,6 +101,13 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm']);
         Route::delete('profile/two-factor', [TwoFactorController::class, 'destroy']);
         Route::post('profile/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes']);
+    });
+
+    // Kişisel veri hakları: verilerin kopyası ve hesap silme. Demo hesabında kapalı.
+    Route::middleware(RestrictDemoAccount::class)->group(function () {
+        Route::post('profile/export', [AccountDataController::class, 'export'])->middleware('throttle:data-export');
+        Route::post('profile/deletion', [AccountDataController::class, 'requestDeletion'])->middleware('throttle:6,1');
+        Route::delete('profile/deletion', [AccountDataController::class, 'cancelDeletion'])->middleware('throttle:6,1');
     });
 
     Route::get('settings', [UserController::class, 'settings']);

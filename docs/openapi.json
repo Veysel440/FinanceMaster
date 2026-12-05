@@ -345,6 +345,251 @@
                 }
             }
         },
+        "/profile/export": {
+            "post": {
+                "operationId": "accountData.export",
+                "summary": "Bütün verileri JSON dosyası olarak indirir (`financemaster-YYYY-MM-DD.json`).\nKullanıcı başına saatte 3 kez; her indirme denetim kaydına yazılır ve\nkullanıcıya e-postayla bildirilir",
+                "tags": [
+                    "AccountData"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json; charset=utf-8": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/profile/deletion": {
+            "post": {
+                "operationId": "accountData.requestDeletion",
+                "summary": "Hesabı silme isteği. Şifre ve, iki adımlı doğrulama açıksa, geçerli bir\nkod gerekir. Bekleme süresi varsa 202 ve silineceği an döner; süre 0 ise\nhesap hemen silinir ve oturum kapanır",
+                "tags": [
+                    "AccountData"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 32
+                                    }
+                                },
+                                "required": [
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Hesabın silinmek üzere işaretlendi. Bu tarihe kadar iptal edebilirsin."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "deleted": {
+                                                    "type": "boolean"
+                                                },
+                                                "deletion_scheduled_for": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "deleted",
+                                                "deletion_scheduled_for"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Hesabın ve bütün verilerin silindi."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "deleted": {
+                                                    "type": "boolean"
+                                                },
+                                                "deletion_scheduled_for": {
+                                                    "type": "null"
+                                                }
+                                            },
+                                            "required": [
+                                                "deleted",
+                                                "deletion_scheduled_for"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "accountData.cancelDeletion",
+                "summary": "Bekleyen silme isteğini iptal eder",
+                "tags": [
+                    "AccountData"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "enum": [
+                                                "Hesap silme iptal edildi.",
+                                                "Bekleyen bir silme isteği yok."
+                                            ]
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cancelled": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "cancelled"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "operationId": "apiAuth.login",
@@ -6951,6 +7196,13 @@
                         "type": "boolean",
                         "description": "Doğrulanmış iki adımlı doğrulama (TOTP) açık mı?"
                     },
+                    "deletion_scheduled_for": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Hesap silinmek üzere işaretlendiyse silineceği an (ISO 8601); değilse null."
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -6969,6 +7221,7 @@
                     "locale",
                     "is_demo",
                     "two_factor_enabled",
+                    "deletion_scheduled_for",
                     "created_at"
                 ],
                 "title": "UserResource"

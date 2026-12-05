@@ -89,6 +89,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(5)->by('forgot-email:'.hash('sha256', $email($request))),
         ]);
 
+        // Bütün verinin indirilmesi pahalı ve hassastır: kullanıcı başına saatlik sınır.
+        RateLimiter::for('data-export', fn (Request $request) => Limit::perHour((int) config('accounts.export_per_hour', 3))
+            ->by('export:'.($request->user()->id ?? $request->ip())));
+
         RateLimiter::for('reset-password', fn (Request $request) => Limit::perMinute(6)->by('reset:'.$request->ip()));
     }
 }

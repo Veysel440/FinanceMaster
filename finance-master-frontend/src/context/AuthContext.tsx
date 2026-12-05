@@ -17,6 +17,8 @@ export type User = {
     is_demo?: boolean;
     /** İki adımlı doğrulama açık mı? */
     two_factor_enabled?: boolean;
+    /** Hesap silinmek üzere işaretlendiyse silineceği an (ISO 8601). */
+    deletion_scheduled_for?: string | null;
     created_at?: string;
 };
 
