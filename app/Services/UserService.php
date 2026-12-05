@@ -21,7 +21,7 @@ class UserService implements UserServiceInterface
         return ($user && $user->id === Auth::id()) ? $user : null;
     }
 
-    /** Yalnızca ad ve e-posta; şifre ayrı uçtan değişir. */
+    /** Yalnızca ad; e-posta doğrulamalı akışla (ChangeEmail), şifre ayrı uçtan değişir. */
     public function updateProfile(int $id, array $data): bool
     {
         $user = $this->getUser($id);
@@ -29,7 +29,7 @@ class UserService implements UserServiceInterface
             return false;
         }
 
-        return $this->userRepository->update($id, array_intersect_key($data, array_flip(['name', 'email'])));
+        return $this->userRepository->update($id, array_intersect_key($data, array_flip(['name'])));
     }
 
     /** Şifreyi değiştirir ve diğer cihazlardaki API token'larını geçersiz kılar. */

@@ -19,10 +19,26 @@ use Throwable;
  *
  * Sütun eşlemesi verilmezse başlık adlarından tahmin edilir; kullanıcı
  * önizlemede düzeltebilir.
+ *
+ * Kaynak sınırları: dosya boyutu istekte (2 MB) sınırlanır; burada ikili
+ * dosyalar, çok uzun kayıtlar ve çok sütunlu satırlar reddedilir, ilk
+ * MAX_ROWS veri satırından sonrası okunmaz. Böylece bozuk ya da kötü
+ * niyetli bir dosya bellek ve işlemci süresini tüketemez.
  */
 class StatementParser
 {
     public const MAX_ROWS = 2000;
+
+    /** Tek kaydın (tırnak içi satır sonları dâhil) en fazla bayt uzunluğu. */
+    public const MAX_LINE_BYTES = 4096;
+
+    public const MAX_COLUMNS = 50;
+
+    /** Başlık hücreleri yanıtta döner; uzunlukları sınırlanır. */
+    public const MAX_HEADER_LENGTH = 100;
+
+    /** Başlık, ilk bu kadar satırın içinde aranır. */
+    private const HEADER_SCAN = 15;
 
     /** Başlık adı eşleşmeleri (küçük harf, Türkçe karakterler sadeleştirilmiş). */
     private const KEYWORDS = [
@@ -38,14 +54,21 @@ class StatementParser
     /**
      * @param  array{date_column?: int|null, description_column?: int|null, amount_column?: int|null, debit_column?: int|null, credit_column?: int|null, invert?: bool}  $mapping
      * @return array{headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, rows: list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>, truncated: bool}
+     *
+     * @throws InvalidStatementFile
      */
     public function parse(string $contents, array $mapping = []): array
     {
+        if (str_contains($contents, "\0")) {
+            throw new InvalidStatementFile(InvalidStatementFile::BINARY);
+        }
+
         $lines = $this->lines($this->toUtf8($contents));
         $delimiter = $this->delimiter($lines);
-        $table = array_map(fn (string $line) => array_map('trim', str_getcsv($line, $delimiter, '"', '')), $lines);
+        $table = array_map(fn (string $line) => $this->cells($line, $delimiter), $lines);
 
         [$headerIndex, $headers] = $this->header($table);
+        $headers = array_map(fn (string $h) => mb_substr($h, 0, self::MAX_HEADER_LENGTH), $headers);
         $resolved = $this->resolveMapping($headers, $mapping);
 
         $dataRows = array_slice($table, $headerIndex + 1);
@@ -80,26 +103,58 @@ class StatementParser
         return mb_check_encoding($contents, 'UTF-8') ? $contents : mb_convert_encoding($contents, 'UTF-8', 'Windows-1254');
     }
 
-    /** @return list<string> Boş olmayan satırlar (tırnak içindeki satır sonları korunur). */
+    /**
+     * Boş olmayan kayıtlar (tırnak içindeki satır sonları korunur). Başlık
+     * arama penceresi ile MAX_ROWS veri satırından fazlası okunmaz; bir fazlası
+     * alınır ki kesilme fark edilsin.
+     *
+     * @return list<string>
+     */
     private function lines(string $contents): array
     {
         $contents = str_replace(["\r\n", "\r"], "\n", $contents);
+        $limit = self::HEADER_SCAN + self::MAX_ROWS + 1;
         $lines = [];
         $buffer = '';
+        $quotes = 0;
 
         foreach (explode("\n", $contents) as $line) {
             $buffer = $buffer === '' ? $line : $buffer."\n".$line;
+            // Tırnaklar yalnızca yeni parçada sayılır: kapanmamış tırnakta tamponu
+            // her satırda baştan saymak dosya boyunun karesi kadar sürerdi.
+            $quotes += substr_count($line, '"');
+            if (strlen($buffer) > self::MAX_LINE_BYTES) {
+                throw new InvalidStatementFile(InvalidStatementFile::LINE_TOO_LONG);
+            }
             // Kapanmamış tırnak: kayıt bir sonraki satırda sürüyor.
-            if (substr_count($buffer, '"') % 2 === 1) {
+            if ($quotes % 2 === 1) {
                 continue;
             }
             if (trim($buffer) !== '') {
                 $lines[] = $buffer;
+                if (count($lines) >= $limit) {
+                    break;
+                }
             }
             $buffer = '';
+            $quotes = 0;
         }
 
         return $lines;
+    }
+
+    /** @return list<string> */
+    private function cells(string $line, string $delimiter): array
+    {
+        // Ayraç sayısı üst sınırdır (tırnak içindekiler de sayılır); dizi kurulmadan önce bakılır.
+        if (substr_count($line, $delimiter) >= self::MAX_COLUMNS) {
+            $cells = str_getcsv($line, $delimiter, '"', '');
+            if (count($cells) > self::MAX_COLUMNS) {
+                throw new InvalidStatementFile(InvalidStatementFile::TOO_MANY_COLUMNS);
+            }
+        }
+
+        return array_map(fn (?string $cell) => trim((string) $cell), str_getcsv($line, $delimiter, '"', ''));
     }
 
     /** @param  list<string>  $lines */
@@ -126,7 +181,7 @@ class StatementParser
      */
     private function header(array $table): array
     {
-        foreach (array_slice($table, 0, 15, true) as $index => $cells) {
+        foreach (array_slice($table, 0, self::HEADER_SCAN, true) as $index => $cells) {
             $kinds = array_map(fn ($c) => $this->kindOf($c), $cells);
             $hasDate = in_array('date', $kinds, true);
             $hasAmount = array_intersect(['amount', 'debit', 'credit'], $kinds) !== [];

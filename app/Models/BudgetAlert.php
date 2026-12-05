@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Bütçe eşiği uyarısı ve aynı zamanda gönderim kuyruğu (outbox) satırı.
- * pending → bildirim bekliyor; sent → gönderildi; skipped → aynı anda daha
- * yüksek bir eşik geçildiği için ayrıca bildirilmedi.
+ * pending → bildirim bekliyor; sending → bir süreç gönderiyor (claimed_at);
+ * sent → gönderildi; skipped → aynı anda daha yüksek bir eşik geçildiği için
+ * ayrıca bildirilmedi; failed → deneme hakkı bitti, elle incelenmeli.
  */
 class BudgetAlert extends Model
 {
@@ -18,15 +19,20 @@ class BudgetAlert extends Model
 
     public const PENDING = 'pending';
 
+    public const SENDING = 'sending';
+
     public const SENT = 'sent';
+
+    public const FAILED = 'failed';
 
     public const SKIPPED = 'skipped';
 
     protected $fillable = [
-        'budget_id', 'threshold', 'status', 'spent_minor', 'limit_minor', 'currency', 'attempts', 'delivered_at',
+        'budget_id', 'threshold', 'status', 'spent_minor', 'limit_minor', 'currency', 'attempts', 'claimed_at', 'delivered_at',
     ];
 
     protected $casts = [
+        'claimed_at' => 'datetime',
         'delivered_at' => 'datetime',
     ];
 

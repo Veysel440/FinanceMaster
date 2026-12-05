@@ -24,7 +24,13 @@
         "saving": "Kaydediliyor…",
         "save": "Kaydet",
         "updated": "Profil güncellendi.",
-        "updateFailed": "Profil güncellenemedi."
+        "updateFailed": "Profil güncellenemedi.",
+        "verificationSent": "Yeni adrese doğrulama bağlantısı gönderildi.",
+        "pendingTitle": "E-posta değişikliği bekliyor",
+        "pending": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantı açılana kadar hesabınız mevcut adresle çalışır; bağlantı 60 dakika geçerlidir.",
+        "cancelPending": "Değişikliği iptal et",
+        "cancelled": "E-posta değişikliği iptal edildi.",
+        "cancelFailed": "Değişiklik iptal edilemedi."
     },
     "password": {
         "title": "Şifre değiştir",

@@ -2016,7 +2016,7 @@
         "/imports/preview": {
             "post": {
                 "operationId": "import.preview",
-                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.",
+                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.\n\nDosya sınırları: en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; metin\nolmayan dosyalar reddedilir; ilk 2000 veri satırından sonrası okunmaz (`truncated`).",
                 "summary": "Dosyayı çözer; sütun eşlemesini, her satırın tarih/tutar/türünü, hatalarını,\nhesapta zaten var olup olmadığını (`duplicate`) ve önerilen kategoriyi döner",
                 "tags": [
                     "Import"
@@ -3794,6 +3794,59 @@
                 }
             }
         },
+        "/email-change/confirm": {
+            "post": {
+                "operationId": "user.confirmEmailChange",
+                "summary": "E-postadaki bağlantıyla yeni adresi onaylar. Oturum gerekmez; yetki\ntek kullanımlık, süreli belirteçtir. Onaydan sonra API belirteçleri iptal edilir",
+                "tags": [
+                    "User"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmEmailChangeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "E-posta adresiniz güncellendi."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/profile": {
             "get": {
                 "operationId": "user.profile",
@@ -3837,7 +3890,7 @@
             },
             "put": {
                 "operationId": "user.updateProfile",
-                "summary": "Profil güncelleme",
+                "summary": "Profil güncelleme. Ad hemen yazılır. E-posta değişiyorsa (mevcut şifre\ngerekir) yeni adres beklemeye alınır ve yeni adrese doğrulama bağlantısı,\neski adrese uyarı gider; adres bağlantı açılınca değişir",
                 "tags": [
                     "User"
                 ],
@@ -3852,31 +3905,71 @@
                     }
                 },
                 "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Profil güncellendi."
+                                                },
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "email_change_pending": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "email_change_pending"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Profil güncellendi. Yeni e-posta adresine doğrulama bağlantısı gönderildi."
+                                                },
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "email_change_pending": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "email_change_pending"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "400": {
                         "description": "Hata",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ApiError"
-                                }
-                            }
-                        }
-                    },
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Profil güncellendi."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
                                 }
                             }
                         }
@@ -3899,6 +3992,49 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/profile/email-change": {
+            "delete": {
+                "operationId": "user.cancelEmailChange",
+                "summary": "Bekleyen e-posta değişikliğini iptal eder",
+                "tags": [
+                    "User"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "E-posta değişikliği iptal edildi."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -4567,6 +4703,21 @@
                     "match"
                 ],
                 "title": "CategorySuggestionResource"
+            },
+            "ConfirmEmailChangeRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "description": "E-postadaki bağlantıda gelen belirteç.",
+                        "minLength": 64,
+                        "maxLength": 64
+                    }
+                },
+                "required": [
+                    "token"
+                ],
+                "title": "ConfirmEmailChangeRequest"
             },
             "ForecastItemResource": {
                 "type": "object",
@@ -5906,7 +6057,7 @@
             },
             "UpdateProfileRequest": {
                 "type": "object",
-                "description": "Ad ve e-posta güncellemesi. Şifre buradan değişmez (bkz. UpdatePasswordRequest).\nE-posta hesabın kurtarma kanalı olduğu için değiştirilirken mevcut şifre istenir.",
+                "description": "Ad ve e-posta güncellemesi. Şifre buradan değişmez (bkz. UpdatePasswordRequest).\nE-posta hesabın kurtarma kanalı olduğu için değiştirilirken mevcut şifre istenir\nve yeni adres hemen yazılmaz: doğrulama bağlantısı açılana kadar beklemede kalır\n(bkz. ChangeEmail).",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -6048,6 +6199,13 @@
                     "email": {
                         "type": "string"
                     },
+                    "pending_email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Doğrulanmayı bekleyen yeni e-posta adresi; yoksa null."
+                    },
                     "profile_photo_url": {
                         "type": [
                             "string",
@@ -6081,6 +6239,7 @@
                     "id",
                     "name",
                     "email",
+                    "pending_email",
                     "profile_photo_url",
                     "currency",
                     "locale",

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Budget\StoreBudgetRequest;
 use App\Http\Requests\Budget\UpdateBudgetRequest;
 use App\Http\Resources\Budget\BudgetResource;
-use App\Models\Budget;
 use App\Services\BudgetService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -19,9 +18,7 @@ class BudgetController extends Controller
 
     public function index(): JsonResponse
     {
-        $budgets = $this->budgetService->getUserBudgets()->each(
-            fn (Budget $budget) => $budget->status = $this->budgetService->statusFor($budget)
-        );
+        $budgets = $this->budgetService->withStatuses($this->budgetService->getUserBudgets());
 
         return response()->json([
             'data' => BudgetResource::collection($budgets),

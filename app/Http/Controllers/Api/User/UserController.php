@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\User;
 
+use App\Actions\Users\ChangeEmail;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\ConfirmEmailChangeRequest;
 use App\Http\Requests\User\UpdatePasswordRequest;
 use App\Http\Requests\User\UpdateProfilePhotoRequest;
 use App\Http\Requests\User\UpdateProfileRequest;
@@ -31,18 +33,49 @@ class UserController extends Controller
     }
 
     /**
-     * Profil güncelleme
+     * Profil güncelleme. Ad hemen yazılır. E-posta değişiyorsa (mevcut şifre
+     * gerekir) yeni adres beklemeye alınır ve yeni adrese doğrulama bağlantısı,
+     * eski adrese uyarı gider; adres bağlantı açılınca değişir.
      */
-    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    public function updateProfile(UpdateProfileRequest $request, ChangeEmail $changeEmail): JsonResponse
     {
-        $userId = Auth::id();
-        $result = $this->userService->updateProfile($userId, $request->profileData());
+        $user = $request->user();
+        $result = $this->userService->updateProfile($user->id, $request->profileData());
 
-        if ($result) {
-            return response()->json(['message' => 'Profil güncellendi.']);
+        if (! $result) {
+            return response()->json(['message' => 'Profil güncellenemedi.', 'code' => 'profile_update_failed'], 400);
         }
 
-        return response()->json(['message' => 'Profil güncellenemedi.', 'code' => 'profile_update_failed'], 400);
+        $newEmail = $request->newEmail();
+        if ($newEmail !== null) {
+            $changeEmail->request($user, $newEmail);
+
+            return response()->json([
+                'message' => 'Profil güncellendi. Yeni e-posta adresine doğrulama bağlantısı gönderildi.',
+                'data' => ['email_change_pending' => true],
+            ]);
+        }
+
+        return response()->json(['message' => 'Profil güncellendi.', 'data' => ['email_change_pending' => false]]);
+    }
+
+    /** Bekleyen e-posta değişikliğini iptal eder. */
+    public function cancelEmailChange(ChangeEmail $changeEmail): JsonResponse
+    {
+        $changeEmail->cancel(Auth::user());
+
+        return response()->json(['message' => 'E-posta değişikliği iptal edildi.']);
+    }
+
+    /**
+     * E-postadaki bağlantıyla yeni adresi onaylar. Oturum gerekmez; yetki
+     * tek kullanımlık, süreli belirteçtir. Onaydan sonra API belirteçleri iptal edilir.
+     */
+    public function confirmEmailChange(ConfirmEmailChangeRequest $request, ChangeEmail $changeEmail): JsonResponse
+    {
+        $changeEmail->confirm((string) $request->validated('token'));
+
+        return response()->json(['message' => 'E-posta adresiniz güncellendi.']);
     }
 
     /**

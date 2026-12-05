@@ -34,14 +34,30 @@ const Profile = () => {
         const payload: Record<string, string> = { name: form.name, email: form.email };
         if (emailChanging) payload.current_password = form.current_password;
         try {
-            await api.put("/profile", payload);
+            const res = await api.put<{ data?: { email_change_pending?: boolean } }>("/profile", payload);
             await refreshUser();
-            toast.success(t("account.updated"));
+            if (res.data.data?.email_change_pending) {
+                toast.success(t("account.verificationSent"));
+                // Adres doğrulanana kadar değişmez: alan mevcut adrese döner, bekleyen adres ayrıca gösterilir.
+                setForm((f) => ({ ...f, email: user?.email ?? f.email }));
+            } else {
+                toast.success(t("account.updated"));
+            }
         } catch (err) {
             toast.error(errorMessage(err, t("account.updateFailed")));
         } finally {
             setSaving(false);
             setForm((f) => ({ ...f, current_password: "" }));
+        }
+    };
+
+    const cancelEmailChange = async () => {
+        try {
+            await api.delete("/profile/email-change");
+            await refreshUser();
+            toast.success(t("account.cancelled"));
+        } catch (err) {
+            toast.error(errorMessage(err, t("account.cancelFailed")));
         }
     };
 
@@ -138,6 +154,13 @@ const Profile = () => {
                     <label className={labelClass}>{t("account.email")}
                         <input name="email" type="email" autoComplete="email" value={form.email} onChange={change} required className={fieldClass} />
                     </label>
+                    {user?.pending_email && (
+                        <div role="status" className="rounded-[3px] border border-accent/50 bg-accent/8 p-3 text-sm">
+                            <p className="font-semibold text-ink">{t("account.pendingTitle")}</p>
+                            <p className="mt-1 break-words text-ink-2">{t("account.pending", { email: user.pending_email })}</p>
+                            <Button type="button" variant="link" onClick={cancelEmailChange} className="mt-1 -ml-1">{t("account.cancelPending")}</Button>
+                        </div>
+                    )}
                     {emailChanging && (
                         <label className={labelClass}>{t("account.currentPassword")} <span className="font-normal text-ink-3">{t("account.currentPasswordHint")}</span>
                             <input name="current_password" type="password" autoComplete="current-password" value={form.current_password} onChange={change} required className={fieldClass} />

@@ -25,12 +25,13 @@ class User extends Authenticatable
     ];
 
     protected $hidden = [
-        'password', 'remember_token',
+        'password', 'remember_token', 'email_change_token',
     ];
 
     // 'hashed' düz metni hash'ler, zaten hash'lenmiş değeri olduğu gibi bırakır.
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'email_change_expires_at' => 'datetime',
         'password' => 'hashed',
     ];
 

@@ -81,6 +81,34 @@ class BudgetService
     public function statusFor(Budget $budget): array
     {
         [$spent, $limit] = $this->spentAndLimit($budget);
+
+        return $this->status($spent, $limit);
+    }
+
+    /**
+     * Liste için durumlar: bütçe sayısından bağımsız olarak tek toplam sorgusu.
+     * Her bütçenin `status` alanını doldurur.
+     *
+     * @param  Collection<int, Budget>  $budgets
+     * @return Collection<int, Budget>
+     */
+    public function withStatuses(Collection $budgets): Collection
+    {
+        if ($budgets->isEmpty()) {
+            return $budgets;
+        }
+
+        $spent = $this->budgetRepository->getSpentMinorForBudgets((int) $budgets->first()->user_id, $budgets);
+
+        return $budgets->each(function (Budget $budget) use ($spent) {
+            $limit = $budget->amount;
+            $budget->status = $this->status(Money::ofMinor($spent[$budget->id] ?? 0, $limit->currency), $limit);
+        });
+    }
+
+    /** @return array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string} */
+    private function status(Money $spent, Money $limit): array
+    {
         $remaining = $limit->minus($spent);
         $exceeded = $remaining->isNegative();
 

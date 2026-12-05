@@ -12,6 +12,7 @@ export type User = {
     profile_photo_url: string | null;
     currency: "TRY" | "USD" | "EUR";
     locale: "tr" | "en";
+    pending_email?: string | null;
     created_at?: string;
 };
 

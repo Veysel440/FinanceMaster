@@ -196,4 +196,97 @@ class ImportTest extends TestCase
         $this->assertNull($parser->parseAmount('abc'));
         $this->assertNull($parser->parseAmount('1,2345'));
     }
+
+    public function test_binary_file_is_rejected(): void
+    {
+        $this->preview("Tarih;Tutar\n01.03.2026;-5\n\0\0\x01PK")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+    }
+
+    public function test_file_over_two_megabytes_is_rejected(): void
+    {
+        $line = "01.03.2026;Kahve;-5\n";
+        $this->preview("Tarih;Açıklama;Tutar\n".str_repeat($line, intdiv(2100 * 1024, strlen($line))))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+    }
+
+    public function test_too_many_columns_are_rejected(): void
+    {
+        $wide = implode(';', array_fill(0, StatementParser::MAX_COLUMNS + 1, 'x'));
+
+        $this->preview("Tarih;Açıklama;Tutar\n01.03.2026;Kahve;-5\n{$wide}\n")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+    }
+
+    public function test_column_limit_itself_is_allowed(): void
+    {
+        $cells = array_fill(0, StatementParser::MAX_COLUMNS - 3, '');
+
+        $this->preview('Tarih;Açıklama;Tutar;'.implode(';', $cells)."\n01.03.2026;Kahve;-5;".implode(';', $cells)."\n")
+            ->assertOk()
+            ->assertJsonPath('data.rows.0.amount', '5.00');
+    }
+
+    public function test_unclosed_quote_is_rejected_quickly(): void
+    {
+        // Kapanmamış bir tırnak dosyanın geri kalanını tek kayıt yapar. Eskiden her satırda
+        // tampon baştan sayılıyordu (dosya boyunun karesi); şimdi kayıt sınırında durur.
+        $started = microtime(true);
+
+        $this->preview("Tarih;Açıklama;Tutar\n01.03.2026;\"Kapanmayan;-5\n".str_repeat("a\n", 900_000))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+
+        $this->assertLessThan(5, microtime(true) - $started);
+    }
+
+    public function test_quoted_multiline_description_still_works(): void
+    {
+        $this->preview("Tarih;Açıklama;Tutar\n01.03.2026;\"Kira\nMart\";-5\n02.03.2026;Kahve;-3\n")
+            ->assertOk()
+            ->assertJsonCount(2, 'data.rows')
+            ->assertJsonPath('data.rows.0.description', 'Kira Mart');
+    }
+
+    public function test_long_header_is_shortened_in_the_response(): void
+    {
+        $this->preview('Tarih;Açıklama;Tutar;'.str_repeat('B', 1000)."\n01.03.2026;Kahve;-5;1\n")
+            ->assertOk()
+            ->assertJsonPath('data.headers.3', str_repeat('B', StatementParser::MAX_HEADER_LENGTH));
+    }
+
+    public function test_rows_beyond_the_limit_are_not_read(): void
+    {
+        $csv = "Tarih;Açıklama;Tutar\n".str_repeat("01.03.2026;Kahve;-5\n", StatementParser::MAX_ROWS + 50);
+
+        $this->preview($csv)
+            ->assertOk()
+            ->assertJsonPath('data.truncated', true)
+            ->assertJsonCount(StatementParser::MAX_ROWS, 'data.rows');
+    }
+
+    public function test_exactly_the_row_limit_is_not_marked_truncated(): void
+    {
+        $csv = "Hesap;1\nTarih;Açıklama;Tutar\n".str_repeat("01.03.2026;Kahve;-5\n", StatementParser::MAX_ROWS);
+
+        $this->preview($csv)
+            ->assertOk()
+            ->assertJsonPath('data.truncated', false)
+            ->assertJsonCount(StatementParser::MAX_ROWS, 'data.rows');
+    }
+
+    public function test_import_endpoint_is_rate_limited(): void
+    {
+        $this->actingAs($this->user);
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/v1/imports', ['account_id' => $this->account->id, 'rows' => []], ['Idempotency-Key' => "k{$i}"])
+                ->assertUnprocessable();
+        }
+
+        $this->postJson('/api/v1/imports', ['account_id' => $this->account->id, 'rows' => []], ['Idempotency-Key' => 'k10'])
+            ->assertTooManyRequests();
+    }
 }
