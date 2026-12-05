@@ -36,7 +36,7 @@
         "title": "Change password",
         "current": "Current password",
         "new": "New password",
-        "newHint": "(at least 8 characters)",
+        "newHint": "(at least 8 characters, not found in a known breach)",
         "confirm": "New password (again)",
         "note": "Changing your password signs you out on your other devices.",
         "changing": "Changing…",

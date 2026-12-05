@@ -14,6 +14,7 @@ const Register = () => {
     const { register, user } = useAuth();
     const router = useRouter();
     const t = useTranslations("auth");
+    const tp = useTranslations("privacy");
     const [form, setForm] = useState({ name: "", email: "", password: "", password_confirmation: "" });
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -64,6 +65,11 @@ const Register = () => {
                     {t("fields.passwordConfirm")}
                     <input name="password_confirmation" type="password" autoComplete="new-password" value={form.password_confirmation} onChange={change} required className={fieldClass} />
                 </label>
+                <p className="text-xs leading-relaxed text-ink-3">
+                    {tp.rich("registerNote", {
+                        link: (c) => <Link href="/gizlilik" className="underline underline-offset-2 hover:text-ink">{c}</Link>,
+                    })}
+                </p>
                 <Button type="submit" disabled={submitting} className="w-full py-2.5">
                     {submitting ? t("register.submitting") : t("register.submit")}
                 </Button>

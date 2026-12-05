@@ -16,7 +16,10 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Derleme anında koda gömülür. Boş: API ile aynı köken (önerilen kurulum).
 ARG NEXT_PUBLIC_API_ORIGIN=""
+# Gizlilik bildirimindeki veri sorumlusu iletişim adresi (boşsa gösterilmez).
+ARG NEXT_PUBLIC_PRIVACY_CONTACT=""
 ENV NEXT_PUBLIC_API_ORIGIN=${NEXT_PUBLIC_API_ORIGIN} \
+    NEXT_PUBLIC_PRIVACY_CONTACT=${NEXT_PUBLIC_PRIVACY_CONTACT} \
     NEXT_OUTPUT=standalone \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build

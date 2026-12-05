@@ -68,6 +68,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 
 | Tehdit | Önlem (yerinde) | Kanıt |
 |--------|-----------------|-------|
+| **S** Sızmış ya da çok yaygın parolayla hesap açmak | Kayıt, parola değiştirme ve sıfırlamada Have I Been Pwned denetimi (k-anonimlik: SHA-1 özetinin yalnızca ilk 5 karakteri gönderilir); servis 3 sn içinde yanıt vermezse parola kabul edilir ve hata günlüğe yazılır | `PasswordPolicyTest` (11 test) |
 | **S** Parola deneme (brute force) | `POST /login`: (adres + IP) başına 5/dk ve IP başına 20/dk; `POST /register` `throttle:10,1`; hatalı girişte "e-posta veya şifre hatalı" (hangisinin yanlış olduğu söylenmez) | `TwoFactorTest::test_login_is_limited_per_account_and_per_ip` |
 | **S** Sızmış ya da oltalanmış parolayla giriş | İsteğe bağlı TOTP iki adımlı doğrulama; anahtar `APP_KEY` ile şifreli, kod tekrar kullanılamaz, doğrulama belirteci 5 dk ve 5 deneme | ADR 0014, `TwoFactorTest` (28 test), `TotpTest` |
 | **S** Kurtarma kodlarının çalınması | Yalnızca bir kez gösterilir; veritabanında SHA-256 özeti, şifreli; kullanılınca silinir ve kullanıcı e-postayla uyarılır | `TwoFactorTest::test_recovery_code_logs_in_once_and_warns_user` |
@@ -178,9 +179,14 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 
 Önem sırasıyla:
 
-1. **Parola kuralı yalnızca en az 8 karakter.**
-   - Öneri: `Password::min(10)->uncompromised()` ile sızmış parolaları
-     reddetmek. Bunun için HIBP k-anonimlik API'sine dış istek gerekir.
+1. **Sızmış parola denetimi dış servise bağlı.**
+   - Durum: parola belirlenirken Have I Been Pwned'de aranır (en az 8
+     karakter, NIST SP 800-63B). Servise ulaşılamazsa kayıt engellenmez,
+     parola kabul edilir. Sunucunun HTTPS sertifika listesi (CA) eksikse
+     denetim sessizce devre dışı kalır; yalnızca hata günlüğünde görünür.
+     Daha önce belirlenmiş parolalar yeniden denetlenmez.
+   - Öneri: hata günlüğünü izlemek; girişte de denetleyip kullanıcıyı
+     parolasını değiştirmeye yönlendirmek.
 2. **İki adımlı doğrulama isteğe bağlı ve oltalamaya dayanıklı değil.**
    - Durum: TOTP kodu gerçek zamanlı aktarılabilir; hem telefonunu hem
      kurtarma kodlarını kaybeden kullanıcı için self-servis yol yoktur.
@@ -231,8 +237,12 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
       zamanı gelen hesapların silinmesi
       (`finance:delete-scheduled-accounts`), şifre sıfırlama ve güvenlik
       e-postaları
-- [ ] Gizlilik metni günlük saklama sürelerini ve hesap silme bekleme
-      süresini (`ACCOUNT_DELETION_GRACE_DAYS`) belirtiyor
+- [ ] Gizlilik bildirimi (`/gizlilik`) bu kurulumun ayarlarıyla uyumlu:
+      günlük saklama süreleri, hesap silme bekleme süresi
+      (`ACCOUNT_DELETION_GRACE_DAYS`), yedek saklama süresi; veri sorumlusu
+      adresi `PRIVACY_CONTACT_EMAIL` ile verilmiş
+- [ ] Sunucu `api.pwnedpasswords.com` adresine HTTPS ile bağlanabiliyor
+      (sızmış parola denetimi; hata günlüğünde `cURL error` yok)
 - [ ] `APP_KEY` yedekli; döndürülürse eskisi `APP_PREVIOUS_KEYS` içinde
       (iki adımlı doğrulama anahtarları onunla şifreli)
 - [ ] E-posta gönderimi (`MAIL_*`) çalışıyor; SPF/DKIM ayarlı

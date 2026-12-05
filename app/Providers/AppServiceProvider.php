@@ -7,11 +7,15 @@ use App\Services\Backup\Contracts\FileArchiver;
 use App\Services\Backup\MysqlBackupDriver;
 use App\Services\Backup\TarFileArchiver;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\NotPwnedVerifier;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,6 +34,15 @@ class AppServiceProvider extends ServiceProvider
         // Yedekleme araçları (testlerde sahteleriyle değiştirilir).
         $this->app->bind(DatabaseBackupDriver::class, MysqlBackupDriver::class);
         $this->app->bind(FileArchiver::class, TarFileArchiver::class);
+
+        // Sızıntı denetimi kısa sürede yanıt alamazsa vazgeçer (varsayılan 30 sn
+        // kayıt formunu kilitlerdi); o durumda parola kabul edilir. Laravel'in
+        // doğrulama sağlayıcısı ertelenmiş yüklendiği için singleton kaydı
+        // sonradan ezilirdi; extend kalıcıdır.
+        $this->app->extend(UncompromisedVerifier::class, fn ($verifier, $app) => new NotPwnedVerifier(
+            $app->make(HttpFactory::class),
+            (int) config('auth.password_policy.breach_timeout', 3),
+        ));
     }
 
     /**
@@ -39,6 +52,22 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
         $this->configureSlowQueryLogging();
+        $this->configurePasswordPolicy();
+    }
+
+    /**
+     * Kayıt, parola değiştirme ve sıfırlamada tek parola kuralı
+     * (Password::defaults()). Uzunluk NIST SP 800-63B'ye göre en az 8;
+     * karmaşıklık zorunluluğu yerine sızmış parolalar reddedilir.
+     */
+    protected function configurePasswordPolicy(): void
+    {
+        Password::defaults(function () {
+            $policy = (array) config('auth.password_policy');
+            $rule = Password::min((int) ($policy['min'] ?? 8))->max((int) ($policy['max'] ?? 255));
+
+            return ($policy['check_breached'] ?? true) ? $rule->uncompromised() : $rule;
+        });
     }
 
     /**
