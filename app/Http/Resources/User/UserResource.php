@@ -25,6 +25,8 @@ class UserResource extends JsonResource
             'is_demo' => (bool) $this->is_demo,
             /** Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
             'two_factor_enabled' => $this->resource->hasTwoFactorEnabled(),
+            /** Hesap silinmek üzere işaretlendiyse silineceği an (ISO 8601); değilse null. */
+            'deletion_scheduled_for' => $this->deletion_scheduled_at?->toIso8601String(),
             'created_at' => $this->created_at,
         ];
     }

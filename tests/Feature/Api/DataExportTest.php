@@ -1,0 +1,236 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Account;
+use App\Models\Category;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Notifications\AccountSecurityNotification;
+use App\Services\AccountService;
+use App\Services\Auth\Totp;
+use App\Services\Demo\DemoData;
+use App\Services\Users\DataExporter;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+class DataExportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PASSWORD = 'gizli-sifre-123';
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Notification::fake();
+        $this->user = User::factory()->create(['email' => 'ayse@example.test', 'password' => self::PASSWORD, 'name' => 'Ayşe Yılmaz']);
+        app(DemoData::class)->populate($this->user, 7);
+    }
+
+    private function export(?User $user = null, string $password = self::PASSWORD): TestResponse
+    {
+        return $this->actingAs($user ?? $this->user)->postJson('/api/v1/profile/export', ['password' => $password]);
+    }
+
+    /** @return array<string, mixed> */
+    private function document(TestResponse $response): array
+    {
+        $response->assertOk();
+
+        return json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function test_requires_authentication_and_current_password(): void
+    {
+        $this->postJson('/api/v1/profile/export', ['password' => self::PASSWORD])->assertUnauthorized();
+        $this->export(password: 'yanlis')->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'user.data_exported']);
+    }
+
+    public function test_downloads_a_json_attachment(): void
+    {
+        $response = $this->export()->assertOk();
+
+        $this->assertSame('application/json; charset=utf-8', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment; filename=financemaster-'.now()->format('Y-m-d').'.json', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+    }
+
+    public function test_document_has_every_section_with_correct_counts(): void
+    {
+        $doc = $this->document($this->export());
+        $id = $this->user->id;
+
+        $this->assertSame(DataExporter::FORMAT, $doc['format']);
+        $this->assertSame(DataExporter::VERSION, $doc['version']);
+        $this->assertSame('ayse@example.test', $doc['profile']['email']);
+        $this->assertSame('Ayşe Yılmaz', $doc['profile']['name']);
+
+        $expected = [
+            'accounts' => DB::table('accounts')->where('user_id', $id)->count(),
+            'categories' => DB::table('categories')->where('user_id', $id)->count(),
+            'transactions' => DB::table('transactions')->where('user_id', $id)->count(),
+            'transfers' => DB::table('transfers')->where('user_id', $id)->count(),
+            'recurring_rules' => DB::table('recurring_rules')->where('user_id', $id)->count(),
+            'budgets' => DB::table('budgets')->where('user_id', $id)->count(),
+            'goals' => DB::table('goals')->where('user_id', $id)->count(),
+            'goal_contributions' => DB::table('goal_contributions')->where('user_id', $id)->count(),
+            'notifications' => DB::table('notifications')->where('notifiable_id', $id)->count(),
+            'audit_log' => DB::table('audit_logs')->where('user_id', $id)->count(),
+        ];
+        foreach ($expected as $section => $count) {
+            $this->assertCount($count, $doc[$section], "{$section} sayısı tutmuyor.");
+        }
+        $this->assertGreaterThan(50, $expected['transactions']);
+        $this->assertGreaterThan(0, $expected['transfers']);
+    }
+
+    public function test_amounts_are_exact_decimal_strings_with_currency_and_names(): void
+    {
+        $tx = Transaction::where('user_id', $this->user->id)->orderBy('id')->firstOrFail();
+        $doc = $this->document($this->export());
+
+        $row = collect($doc['transactions'])->firstWhere('id', $tx->id);
+        $this->assertSame($tx->amount->toDecimal(), $row['amount']);
+        $this->assertIsString($row['amount']);
+        $this->assertSame($tx->amount->currency->value, $row['currency']);
+        $this->assertSame($tx->date->format('Y-m-d'), $row['date']);
+        $this->assertSame(Account::find($tx->account_id)->name, $row['account']);
+        // Varsayılan (ortak) kategoriler de adıyla yazılır.
+        $this->assertSame(Category::find($tx->category_id)->name, $row['category']);
+    }
+
+    public function test_account_balances_are_derived_from_movements(): void
+    {
+        $doc = $this->document($this->export());
+        $accounts = app(AccountService::class)->listFor($this->user->id, includeArchived: true);
+
+        foreach ($accounts as $account) {
+            $row = collect($doc['accounts'])->firstWhere('id', $account->id);
+            $this->assertSame($account->balance->toDecimal(), $row['balance']);
+        }
+    }
+
+    public function test_contains_no_secrets(): void
+    {
+        $totp = app(Totp::class);
+        $secret = $totp->generateSecret();
+        $this->user->forceFill([
+            'two_factor_secret' => $secret,
+            'two_factor_confirmed_at' => now(),
+            'two_factor_recovery_codes' => [hash('sha256', 'kurtarmakodu')],
+            'remember_token' => 'hatirla-beni-belirteci',
+            'email_change_token' => hash('sha256', 'eposta-belirteci'),
+        ])->save();
+        $plainToken = $this->user->createToken('telefon')->plainTextToken;
+        $raw = DB::table('users')->where('id', $this->user->id)->first();
+
+        $content = $this->export()->assertOk()->streamedContent();
+
+        foreach ([
+            $raw->password, $secret, $raw->two_factor_secret, $raw->two_factor_recovery_codes,
+            hash('sha256', 'kurtarmakodu'), 'hatirla-beni-belirteci', $raw->email_change_token,
+            explode('|', $plainToken)[1], self::PASSWORD,
+        ] as $value) {
+            $this->assertStringNotContainsString((string) $value, $content);
+        }
+        foreach (['"password"', 'remember_token', 'two_factor_secret', 'recovery_codes', 'email_change_token', 'idempotency'] as $key) {
+            $this->assertStringNotContainsString($key, $content);
+        }
+
+        $doc = json_decode($content, true);
+        $this->assertTrue($doc['profile']['two_factor_enabled']);
+    }
+
+    public function test_contains_nothing_from_other_users(): void
+    {
+        $other = User::factory()->create(['email' => 'mehmet@example.test']);
+        $account = Account::create(['user_id' => $other->id, 'name' => 'Mehmetin Gizli Hesabı', 'type' => 'bank', 'currency' => 'TRY', 'opening_balance' => '10.00']);
+        Transaction::create([
+            'user_id' => $other->id, 'account_id' => $account->id, 'type' => 'expense',
+            'category_id' => Category::whereNull('user_id')->value('id'), 'amount' => '99.99',
+            'date' => now()->toDateString(), 'description' => 'Başkasının özel harcaması',
+        ]);
+
+        $content = $this->export()->assertOk()->streamedContent();
+
+        $this->assertStringNotContainsString('mehmet@example.test', $content);
+        $this->assertStringNotContainsString('Mehmetin Gizli Hesabı', $content);
+        $this->assertStringNotContainsString('Başkasının özel harcaması', $content);
+    }
+
+    public function test_large_history_is_streamed_in_chunks(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::create(['user_id' => $user->id, 'name' => 'Banka', 'type' => 'bank', 'currency' => 'TRY', 'opening_balance' => '0']);
+        $category = Category::create(['user_id' => $user->id, 'name' => 'Market']);
+        $rows = [];
+        for ($i = 1; $i <= 1203; $i++) {
+            $rows[] = [
+                'user_id' => $user->id, 'account_id' => $account->id, 'category_id' => $category->id,
+                'type' => 'expense', 'amount_minor' => $i, 'currency' => 'TRY',
+                'date' => '2026-01-01', 'description' => "satır {$i}", 'created_at' => now(), 'updated_at' => now(),
+            ];
+        }
+        foreach (array_chunk($rows, 400) as $chunk) {
+            DB::table('transactions')->insert($chunk);
+        }
+
+        $out = fopen('php://memory', 'w+b');
+        $counts = app(DataExporter::class)->write($user, $out);
+        rewind($out);
+        $doc = json_decode((string) stream_get_contents($out), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(1203, $counts['transactions']);
+        $this->assertCount(1203, $doc['transactions']);
+        $this->assertSame('0.01', $doc['transactions'][0]['amount']);
+        $this->assertSame('12.03', $doc['transactions'][1202]['amount']);
+        // 1+2+…+1203 = 724206 kuruş.
+        $this->assertSame('-7242.06', collect($doc['accounts'])->first()['balance'] ?? null);
+    }
+
+    public function test_empty_account_produces_valid_document(): void
+    {
+        $fresh = User::factory()->create(['password' => self::PASSWORD]);
+
+        $doc = $this->document($this->export($fresh));
+
+        $this->assertSame([], $doc['transactions']);
+        $this->assertSame([], $doc['accounts']);
+    }
+
+    public function test_export_is_audited_and_user_is_notified(): void
+    {
+        $this->export()->assertOk()->streamedContent();
+
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $this->user->id, 'action' => 'user.data_exported']);
+        Notification::assertSentTo($this->user, AccountSecurityNotification::class,
+            fn (AccountSecurityNotification $n) => $n->event === AccountSecurityNotification::DATA_EXPORTED);
+    }
+
+    public function test_export_is_limited_per_hour(): void
+    {
+        foreach (range(1, 3) as $i) {
+            $this->export()->assertOk();
+        }
+        $this->export()->assertTooManyRequests();
+
+        $this->travel(61)->minutes();
+        $this->export()->assertOk();
+    }
+
+    public function test_demo_account_cannot_export(): void
+    {
+        $demo = User::factory()->create(['password' => self::PASSWORD]);
+        $demo->forceFill(['is_demo' => true])->save();
+
+        $this->export($demo)->assertForbidden()->assertJsonPath('code', 'demo_restricted');
+    }
+}

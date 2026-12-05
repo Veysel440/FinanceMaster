@@ -21,6 +21,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property list<string>|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property int|null $two_factor_last_step
+ * @property Carbon|null $deletion_scheduled_at Hesabın silineceği an; silme istenmediyse null.
  */
 class User extends Authenticatable
 {
@@ -42,6 +43,7 @@ class User extends Authenticatable
         'email_change_expires_at' => 'datetime',
         'password' => 'hashed',
         'is_demo' => 'boolean',
+        'deletion_scheduled_at' => 'datetime',
         // APP_KEY ile şifrelenir: veritabanı sızsa bile gizli anahtar okunamaz.
         'two_factor_secret' => 'encrypted',
         // Kurtarma kodlarının yalnızca SHA-256 özetleri, şifreli JSON olarak.

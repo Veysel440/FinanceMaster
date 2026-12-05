@@ -29,5 +29,6 @@ yeni kayda bağlantı verilir.
 | [0012](0012-demo-modu.md) | Demo modu: ziyaretçi başına geçici, yalıtılmış hesap | Kabul edildi |
 | [0013](0013-parola-sifirlama.md) | Parola sıfırlama: hesabın varlığını söylemeyen, tek kullanımlık bağlantı | Kabul edildi |
 | [0014](0014-iki-adimli-dogrulama.md) | İki adımlı doğrulama: TOTP, şifreli anahtar, tek kullanımlık kodlar | Kabul edildi |
+| [0015](0015-veri-disa-aktarma-ve-hesap-silme.md) | Veri dışa aktarma ve bekleme süreli hesap silme | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

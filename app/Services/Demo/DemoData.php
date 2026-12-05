@@ -6,19 +6,16 @@ use App\Actions\Goals\RecordGoalContribution;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
-use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\Category;
 use App\Models\Goal;
-use App\Models\GoalContribution;
-use App\Models\IdempotencyKey;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Users\AccountEraser;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -30,6 +27,8 @@ use Random\Randomizer;
  */
 class DemoData
 {
+    public function __construct(private AccountEraser $eraser) {}
+
     /** Kullanıcının tüm finansal verisini yazar. Aynı tohum aynı veriyi üretir. */
     public function populate(User $user, int $seed = 2026): void
     {
@@ -185,32 +184,11 @@ class DemoData
     }
 
     /**
-     * Kullanıcının bütün verisini siler; $deleteUser ise kullanıcıyı da.
-     * Sıra yabancı anahtarlara göredir: tablolar birbirine de bağlı olduğundan
-     * kullanıcıdan başlayan basamaklı silmeye bırakılmaz.
+     * Kullanıcının bütün verisini siler; $deleteUser ile hesabın kendisini de.
+     * Gerçek hesap silmeyle aynı servisi kullanır.
      */
     public function purge(User $user, bool $deleteUser = false): void
     {
-        DB::transaction(function () use ($user, $deleteUser) {
-            $user->notifications()->delete();
-            $user->tokens()->delete();
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-            IdempotencyKey::where('user_id', $user->id)->delete();
-            BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->select('id'))->delete();
-            Budget::where('user_id', $user->id)->delete();
-            Transfer::where('user_id', $user->id)->delete();
-            RecurringRule::where('user_id', $user->id)->delete();
-            Transaction::where('user_id', $user->id)->delete();
-            GoalContribution::where('user_id', $user->id)->delete();
-            Goal::where('user_id', $user->id)->delete();
-            Account::where('user_id', $user->id)->delete();
-            // Denetim kaydı model düzeyinde değiştirilemez; burada sorguyla temizlenir.
-            AuditLog::where('user_id', $user->id)->delete();
-            Category::where('user_id', $user->id)->delete();
-
-            if ($deleteUser) {
-                $user->delete();
-            }
-        });
+        $deleteUser ? $this->eraser->erase($user) : $this->eraser->purgeData($user);
     }
 }

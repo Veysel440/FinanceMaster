@@ -28,6 +28,10 @@ class AccountSecurityNotification extends Notification implements ShouldQueue
 
     public const RECOVERY_CODES_REGENERATED = 'recovery_codes_regenerated';
 
+    public const DATA_EXPORTED = 'data_exported';
+
+    public const DELETION_CANCELLED = 'deletion_cancelled';
+
     private const TEXT = [
         self::PASSWORD_RESET => ['Şifreniz sıfırlandı', 'Hesabınızın şifresi e-postayla gönderilen bağlantı kullanılarak sıfırlandı. Bütün cihazlardaki oturumlar kapatıldı.'],
         self::PASSWORD_CHANGED => ['Şifreniz değiştirildi', 'Hesabınızın şifresi profil sayfasından değiştirildi.'],
@@ -35,6 +39,8 @@ class AccountSecurityNotification extends Notification implements ShouldQueue
         self::TWO_FACTOR_DISABLED => ['İki adımlı doğrulama kapatıldı', 'Hesabınızda iki adımlı doğrulama kapatıldı. Girişte artık yalnızca şifre isteniyor.'],
         self::RECOVERY_CODE_USED => ['Kurtarma kodu kullanıldı', 'Hesabınıza bir kurtarma koduyla giriş yapıldı. Kullanılan kod artık geçersiz.'],
         self::RECOVERY_CODES_REGENERATED => ['Kurtarma kodları yenilendi', 'Hesabınızın kurtarma kodları yenilendi; eski kodlar artık geçersiz.'],
+        self::DATA_EXPORTED => ['Verileriniz indirildi', 'Hesabınızdaki bütün veriler (işlemler, hesaplar, bütçeler, hedefler…) bir dosya olarak indirildi.'],
+        self::DELETION_CANCELLED => ['Hesap silme iptal edildi', 'Hesabınızın silinmesi iptal edildi; hesabınız ve verileriniz yerinde duruyor.'],
     ];
 
     public function __construct(public readonly string $event)

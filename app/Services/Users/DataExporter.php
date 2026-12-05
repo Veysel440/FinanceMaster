@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Services\Users;
+
+use App\Domain\Money\Money;
+use App\Models\Account;
+use App\Models\AuditLog;
+use App\Models\Budget;
+use App\Models\Category;
+use App\Models\Goal;
+use App\Models\GoalContribution;
+use App\Models\RecurringRule;
+use App\Models\Transaction;
+use App\Models\Transfer;
+use App\Models\User;
+use App\Services\AccountService;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Kullanıcının bütün verisini tek bir JSON belgesi olarak yazar (KVKK md. 11,
+ * GDPR md. 15 ve 20: erişim ve taşınabilirlik).
+ *
+ * - Veri belleğe toplanmaz: her bölüm 500'lük parçalar hâlinde okunup akışa
+ *   yazılır. Bellek kullanımı kayıt sayısından bağımsızdır.
+ * - Bütün okumalar tek veritabanı işleminde yapılır. MySQL'in varsayılan
+ *   REPEATABLE READ yalıtımı sayesinde dosya tutarlı bir anlık görüntüdür:
+ *   dışa aktarma sürerken eklenen bir işlem yarım görünmez.
+ * - Tutarlar ondalık metin, para birimi her satırda ayrıdır. Kimlikler dosya
+ *   içinde birbirine bağlantıdır; okunabilirlik için ad da yazılır.
+ * - Gizli alanlar (parola özeti, oturum ve API belirteçleri, iki adımlı
+ *   doğrulama anahtarı ve kurtarma kodları, e-posta onay belirteci) ve iç
+ *   teknik tablolar (tekrar anahtarları, uyarı kuyruğu) dışarıda kalır.
+ */
+class DataExporter
+{
+    public const FORMAT = 'financemaster-export';
+
+    public const VERSION = 1;
+
+    private const CHUNK = 500;
+
+    private const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+
+    /** @var array<int, string> */
+    private array $accountNames = [];
+
+    /** @var array<int, string> */
+    private array $categoryNames = [];
+
+    public function __construct(private AccountService $accounts) {}
+
+    /**
+     * @param  resource  $out  Yazılabilir akış (php://output, dosya, bellek).
+     * @return array<string, int> Bölüm başına kayıt sayısı.
+     */
+    public function write(User $user, $out): array
+    {
+        return DB::transaction(function () use ($user, $out) {
+            $this->accountNames = Account::where('user_id', $user->id)->pluck('name', 'id')->all();
+            // Ortak (varsayılan) kategoriler de işlemlerde kullanılır; adları için yüklenir.
+            $this->categoryNames = Category::where('user_id', $user->id)->orWhereNull('user_id')->pluck('name', 'id')->all();
+
+            fwrite($out, "{\n");
+            fwrite($out, '  "format": '.$this->json(self::FORMAT).",\n");
+            fwrite($out, '  "version": '.self::VERSION.",\n");
+            fwrite($out, '  "exported_at": '.$this->json(now()->toIso8601String()).",\n");
+            fwrite($out, '  "notes": '.$this->json([
+                'amounts' => 'Tutarlar ondalık metindir (ör. "1250.50"); para birimi her kayıtta ayrıdır.',
+                'ids' => 'Kimlikler bu dosya içindeki kayıtları birbirine bağlar.',
+                'balances' => 'Hesap bakiyesi saklanmaz; açılış bakiyesi ve hareketlerden hesaplanmıştır.',
+            ]).",\n");
+            fwrite($out, '  "profile": '.$this->json($this->profile($user)));
+
+            $counts = [];
+            foreach ($this->sections($user) as $key => $rows) {
+                $counts[$key] = $this->section($out, $key, $rows);
+            }
+
+            fwrite($out, "\n}\n");
+
+            return $counts;
+        });
+    }
+
+    /** @return array<string, iterable<array<string, mixed>>> */
+    private function sections(User $user): array
+    {
+        $id = $user->id;
+
+        return [
+            'accounts' => $this->accountRows($id),
+            'categories' => $this->map(
+                Category::where('user_id', $id),
+                fn (Category $c) => ['id' => $c->id, 'name' => $c->name, 'created_at' => $this->time($c->created_at)],
+            ),
+            'transactions' => $this->map(Transaction::where('user_id', $id), fn (Transaction $t) => [
+                'id' => $t->id,
+                'date' => $this->date($t->date),
+                'type' => $t->type,
+                ...$this->money('amount', $t->amount),
+                'account_id' => $t->account_id,
+                'account' => $this->accountNames[$t->account_id] ?? null,
+                'category_id' => $t->category_id,
+                'category' => $this->categoryNames[$t->category_id] ?? null,
+                'description' => $t->description,
+                'recurring_rule_id' => $t->recurring_rule_id,
+                'created_at' => $this->time($t->created_at),
+            ]),
+            'transfers' => $this->map(Transfer::where('user_id', $id), fn (Transfer $t) => [
+                'id' => $t->id,
+                'date' => $this->date($t->date),
+                ...$this->money('amount', $t->amount),
+                'from_account_id' => $t->from_account_id,
+                'from_account' => $this->accountNames[$t->from_account_id] ?? null,
+                'to_account_id' => $t->to_account_id,
+                'to_account' => $this->accountNames[$t->to_account_id] ?? null,
+                'description' => $t->description,
+                'created_at' => $this->time($t->created_at),
+            ]),
+            'recurring_rules' => $this->map(RecurringRule::where('user_id', $id), fn (RecurringRule $r) => [
+                'id' => $r->id,
+                'type' => $r->type,
+                ...$this->money('amount', $r->amount),
+                'description' => $r->description,
+                'frequency' => $r->frequency,
+                'interval' => $r->interval,
+                'start_date' => $this->date($r->start_date),
+                'end_date' => $this->date($r->end_date),
+                'next_run_on' => $this->date($r->next_run_on),
+                'paused_at' => $this->time($r->paused_at),
+                'occurrence_count' => $r->occurrence_count,
+                'account_id' => $r->account_id,
+                'account' => $this->accountNames[$r->account_id] ?? null,
+                'category_id' => $r->category_id,
+                'category' => $this->categoryNames[$r->category_id] ?? null,
+            ]),
+            'budgets' => $this->map(Budget::where('user_id', $id), fn (Budget $b) => [
+                'id' => $b->id,
+                'month' => $b->month->format('Y-m'),
+                ...$this->money('amount', $b->amount),
+                'category_id' => $b->category_id,
+                'category' => $this->categoryNames[$b->category_id] ?? null,
+            ]),
+            'goals' => $this->map(Goal::where('user_id', $id), fn (Goal $g) => [
+                'id' => $g->id,
+                'title' => $g->title,
+                ...$this->money('target_amount', $g->target_amount),
+                'current_amount' => $g->current_amount->toDecimal(),
+                'end_date' => $this->date($g->end_date),
+                'created_at' => $this->time($g->created_at),
+            ]),
+            'goal_contributions' => $this->map(GoalContribution::where('user_id', $id), fn (GoalContribution $c) => [
+                'id' => $c->id,
+                'goal_id' => $c->goal_id,
+                'date' => $this->date($c->date),
+                ...$this->money('amount', $c->amount),
+                'note' => $c->note,
+                'is_opening' => $c->is_opening,
+            ]),
+            'notifications' => $this->map(
+                DatabaseNotification::query()->where('notifiable_type', $user->getMorphClass())->where('notifiable_id', $id),
+                fn (DatabaseNotification $n) => [
+                    'id' => $n->id,
+                    'type' => class_basename($n->type),
+                    'data' => $n->data,
+                    'read_at' => $this->time($n->read_at),
+                    'created_at' => $this->time($n->created_at),
+                ],
+            ),
+            'audit_log' => $this->map(AuditLog::where('user_id', $id), fn (AuditLog $a) => [
+                'id' => $a->id,
+                'action' => $a->action,
+                'subject_type' => $a->subject_type,
+                'subject_id' => $a->subject_id,
+                'before' => $a->before,
+                'after' => $a->after,
+                'ip' => $a->ip,
+                'request_id' => $a->request_id,
+                'created_at' => $this->time($a->created_at),
+            ]),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function profile(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'pending_email' => $user->pending_email,
+            'email_verified_at' => $this->time($user->email_verified_at),
+            'currency' => $user->currency,
+            'locale' => $user->locale,
+            'has_profile_photo' => $user->profile_photo !== null,
+            'two_factor_enabled' => $user->hasTwoFactorEnabled(),
+            'deletion_scheduled_at' => $this->time($user->deletion_scheduled_at),
+            'created_at' => $this->time($user->created_at),
+        ];
+    }
+
+    /** @return iterable<array<string, mixed>> */
+    private function accountRows(int $userId): iterable
+    {
+        // Bakiye hesabı hesap başına değil, bütün hesaplar için üç toplu sorguyla yapılır.
+        foreach ($this->accounts->listFor($userId, includeArchived: true) as $a) {
+            yield [
+                'id' => $a->id,
+                'name' => $a->name,
+                'type' => $a->type,
+                ...$this->money('opening_balance', $a->opening_balance),
+                'balance' => $a->balance?->toDecimal(),
+                'archived_at' => $this->time($a->archived_at),
+                'created_at' => $this->time($a->created_at),
+            ];
+        }
+    }
+
+    /**
+     * Sorguyu kimlik sırasıyla parça parça okur ve her satırı dönüştürür.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  callable(TModel): array<string, mixed>  $row
+     * @return iterable<array<string, mixed>>
+     */
+    private function map($query, callable $row): iterable
+    {
+        foreach ($query->lazyById(self::CHUNK) as $model) {
+            yield $row($model);
+        }
+    }
+
+    /**
+     * @param  resource  $out
+     * @param  iterable<array<string, mixed>>  $rows
+     */
+    private function section($out, string $key, iterable $rows): int
+    {
+        fwrite($out, ",\n  ".$this->json($key).': [');
+        $count = 0;
+        foreach ($rows as $row) {
+            fwrite($out, ($count > 0 ? ',' : '')."\n    ".$this->json($row));
+            $count++;
+        }
+        fwrite($out, $count > 0 ? "\n  ]" : ']');
+
+        return $count;
+    }
+
+    /** @return array<string, string|null> */
+    private function money(string $key, ?Money $money): array
+    {
+        return [$key => $money?->toDecimal(), 'currency' => $money?->currency->value];
+    }
+
+    private function date(?DateTimeInterface $value): ?string
+    {
+        return $value?->format('Y-m-d');
+    }
+
+    private function time(?DateTimeInterface $value): ?string
+    {
+        return $value?->format(DATE_ATOM);
+    }
+
+    private function json(mixed $value): string
+    {
+        return json_encode($value, self::JSON_FLAGS);
+    }
+}
