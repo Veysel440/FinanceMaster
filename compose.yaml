@@ -66,6 +66,10 @@ services:
   web:
     build:
       context: ./finance-master-frontend
+      args:
+        # Gizlilik bildiriminde gösterilecek iletişim adresi; derleme anında
+        # koda gömülür: PRIVACY_CONTACT_EMAIL=... docker compose build web
+        NEXT_PUBLIC_PRIVACY_CONTACT: ${PRIVACY_CONTACT_EMAIL:-}
     image: financemaster-web:latest
     restart: unless-stopped
     security_opt:

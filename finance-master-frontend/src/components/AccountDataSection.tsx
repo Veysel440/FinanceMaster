@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import type { AxiosError } from "axios";
@@ -18,6 +19,7 @@ type Mode = "idle" | "export" | "delete";
  */
 export default function AccountDataSection() {
     const t = useTranslations("dataRights");
+    const tp = useTranslations("privacy");
     const locale = useLocale();
     const { user, refreshUser, logout } = useAuth();
     const [mode, setMode] = useState<Mode>("idle");
@@ -113,6 +115,9 @@ export default function AccountDataSection() {
     return (
         <section aria-labelledby="veri-baslik" className="mt-12 max-w-xl space-y-8">
             <h2 id="veri-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">{t("title")}</h2>
+            <p className="text-sm text-ink-2">
+                <Link href="/gizlilik" className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">{tp("link")}</Link>
+            </p>
 
             <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-ink">{t("export.title")}</h3>

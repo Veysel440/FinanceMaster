@@ -12,6 +12,7 @@ import trGoals from "@/messages/tr/goals.json";
 import trImport from "@/messages/tr/import.json";
 import trNotifications from "@/messages/tr/notifications.json";
 import trOnboarding from "@/messages/tr/onboarding.json";
+import trPrivacy from "@/messages/tr/privacy.json";
 import trProfile from "@/messages/tr/profile.json";
 import trRecurring from "@/messages/tr/recurring.json";
 import trReports from "@/messages/tr/reports.json";
@@ -32,6 +33,7 @@ import enGoals from "@/messages/en/goals.json";
 import enImport from "@/messages/en/import.json";
 import enNotifications from "@/messages/en/notifications.json";
 import enOnboarding from "@/messages/en/onboarding.json";
+import enPrivacy from "@/messages/en/privacy.json";
 import enProfile from "@/messages/en/profile.json";
 import enRecurring from "@/messages/en/recurring.json";
 import enReports from "@/messages/en/reports.json";
@@ -66,6 +68,7 @@ const tr = {
     cashflow: trCashflow,
     demo: trDemo,
     dataRights: trDataRights,
+    privacy: trPrivacy,
 };
 
 export type Messages = typeof tr;
@@ -90,6 +93,7 @@ const en: Messages = {
     cashflow: enCashflow,
     demo: enDemo,
     dataRights: enDataRights,
+    privacy: enPrivacy,
 } as Messages;
 
 export const MESSAGES: Record<Locale, Messages> = { tr, en };

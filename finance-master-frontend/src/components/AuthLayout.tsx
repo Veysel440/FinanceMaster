@@ -1,12 +1,13 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { setGuestLocale } from "@/i18n/I18nProvider";
 import { LOCALES } from "@/i18n/messages";
 
 /** Oturumsuz sayfalar için dil anahtarı (kâğıt tonunda, tema anahtarıyla aynı görünüm). */
-function LanguageSwitch() {
+export function LanguageSwitch() {
     const locale = useLocale();
     const t = useTranslations("common.language");
 
@@ -38,6 +39,7 @@ function LanguageSwitch() {
 export default function AuthLayout({ title, children }: { title: string; children: React.ReactNode }) {
     const t = useTranslations("auth.layout");
     const tc = useTranslations("common");
+    const tp = useTranslations("privacy");
 
     return (
         <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -66,6 +68,9 @@ export default function AuthLayout({ title, children }: { title: string; childre
                 <div className="settle w-full max-w-sm">
                     <h1 className="border-b border-ink pb-2 font-serif text-[2rem] font-semibold tracking-[-0.01em]">{title}</h1>
                     <div className="mt-6">{children}</div>
+                    <p className="mt-10 text-xs text-ink-3">
+                        <Link href="/gizlilik" className="underline underline-offset-2 hover:text-ink">{tp("link")}</Link>
+                    </p>
                 </div>
             </div>
         </div>

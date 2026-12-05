@@ -36,7 +36,7 @@ return [
         'mixed' => ':attribute en az bir büyük ve bir küçük harf içermeli.',
         'numbers' => ':attribute en az bir rakam içermeli.',
         'symbols' => ':attribute en az bir sembol içermeli.',
-        'uncompromised' => 'Bu :attribute bir veri sızıntısında görülmüş; başka bir şifre seç.',
+        'uncompromised' => 'Bu şifre bilinen bir veri sızıntısında görülmüş; başka bir şifre seç.',
     ],
     'prohibited' => ':attribute gönderilmemeli.',
     'required' => ':attribute zorunlu.',

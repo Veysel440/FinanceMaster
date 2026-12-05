@@ -343,6 +343,16 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 - **Brute-force throttle** — `POST /api/v1/login` için (adres + IP) başına
   dakikada 5 ve IP başına dakikada 20 deneme; `POST /api/v1/register` için
   `throttle:10,1`. Sınırlayıcılar `AppServiceProvider` içinde adlandırılmıştır.
+- **Sızmış parola denetimi** — Kayıt, parola değiştirme ve sıfırlamada
+  parola Have I Been Pwned veritabanında aranır; sızıntıda görülmüş parola
+  reddedilir. Yalnızca SHA-1 özetinin ilk 5 karakteri gönderilir
+  (k-anonimlik), parola sunucudan çıkmaz. Servis 3 saniyede yanıt vermezse
+  kayıt engellenmez. Kapatmak için `PASSWORD_BREACH_CHECK=false`.
+- **Gizlilik bildirimi (KVKK)** — `/gizlilik` sayfası hangi verinin neden
+  işlendiğini, saklama sürelerini, paylaşılan hizmetleri, çerezleri ve
+  hakları anlatır; kayıt sayfasından ve Profil'den bağlantı verilir.
+  Veri sorumlusu adresi derleme anında `NEXT_PUBLIC_PRIVACY_CONTACT`
+  (Docker'da `PRIVACY_CONTACT_EMAIL`) ile verilir.
 - **Parola sıfırlama** — `POST /forgot-password` adres kayıtlı olsun olmasın
   aynı yanıtı verir, bağlantıyı kuyrukta hazırlar (süre farkı yok) ve adres
   başına saatte 5 istekle sınırlıdır. Bağlantı 60 dakika geçerli, tek
@@ -415,7 +425,7 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 
 ### Açık riskler
 
-Bilerek açık bırakılan riskler ve öneriler (parola kuralı, ön yüzde CSP,
+Bilerek açık bırakılan riskler ve öneriler (sızıntı denetiminin dış servise bağlılığı, ön yüzde CSP,
 günlüklerdeki finansal veri, diskteki veritabanı …) önem sırasıyla
 [tehdit modelinin 5. bölümündedir](docs/tehdit-modeli.md#5-bilerek-açık-bırakılan-riskler-ve-öneriler).
 Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
@@ -559,6 +569,8 @@ npm run dev
 | `DEMO_MAX_ACTIVE` | Aynı anda en fazla demo hesabı | `200` |
 | `ACCOUNT_DELETION_GRACE_DAYS` | Hesap silme isteği ile silme arasındaki gün (`0`: hemen sil) | `7` |
 | `DATA_EXPORT_PER_HOUR` | Kullanıcı başına saatlik veri dışa aktarma sınırı | `3` |
+| `PASSWORD_BREACH_CHECK` | Parolayı Have I Been Pwned'de ara (testlerde kapalı) | `true` |
+| `PASSWORD_BREACH_TIMEOUT` | Sızıntı servisinin en uzun bekleme süresi (sn) | `3` |
 | `TRUSTED_PROXIES` | `X-Forwarded-*` başlıklarına güvenilen vekil adresleri (IP/CIDR, virgülle); boşsa başlıklar yok sayılır | (boş) |
 | `BACKUP_ENABLED` | Günlük şifreli yedeği zamanla | `false` |
 | `BACKUP_TIME` | Yedek saati (UTC) | `03:30` |
@@ -641,6 +653,9 @@ Notlar:
   adresi olmalıdır.
 - Ön yüz aynı kaynaktan çalıştığı için göreli adreslerle derlenir
   (`NEXT_PUBLIC_API_ORIGIN=""`).
+- Gizlilik bildirimindeki veri sorumlusu adresi ön yüz derlenirken verilir:
+  `PRIVACY_CONTACT_EMAIL=ornek@alanadi.com docker compose build web`.
+  Verilmezse sayfa haklar için Profil'deki araçları gösterir.
 - Günlükler `docker compose logs` ile okunur (`LOG_CHANNEL=stderr`).
 
 ### 5.8 Yedekleme ve geri yükleme
@@ -1037,7 +1052,9 @@ tests/
 │   │   ├── TransferApiTest.php
 │   │   ├── TrustedProxiesTest.php       # X-Forwarded-* yalnızca güvenilen vekilden
 │   │   └── TwoFactorTest.php            # iki adımlı doğrulama, giriş sınırları
-│   ├── Auth/ApiAuthControllerTest.php
+│   ├── Auth/
+│   │   ├── ApiAuthControllerTest.php
+│   │   └── PasswordPolicyTest.php       # sızmış parola, k-anonimlik, servis kesintisi
 │   ├── Console/
 │   │   ├── BackupTest.php               # yedek, doğrulama, geri yükleme, saklama, anahtar
 │   │   ├── BackupToolsTest.php          # gerçek tar/mysqldump/mysql ile uçtan uca
