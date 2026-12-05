@@ -1,0 +1,31 @@
+# Mimari Karar Kayıtları (ADR)
+
+Bu klasör FinanceMaster'daki önemli tasarım kararlarını, neden alındıklarını
+ve bedellerini kaydeder. Her kayıt aynı yapıdadır:
+
+- **Durum:** Kabul edildi / Yerine geçti / Önerildi
+- **Bağlam:** Hangi sorun ve kısıtlar vardı?
+- **Karar:** Ne yapıldı?
+- **Sonuçlar:** Kazanılanlar ve ödenen bedel
+- **Değerlendirilen alternatifler:** Neden seçilmedikleri
+- **Kodda:** Kararın uygulandığı dosyalar ve onu koruyan testler
+
+Bir karar değişirse eski kayıt silinmez; durumu "Yerine geçti" yapılır ve
+yeni kayda bağlantı verilir.
+
+| No | Karar | Durum |
+|----|-------|-------|
+| [0001](0001-para-alt-birim-ve-money.md) | Tutarlar tamsayı alt birim + `Money` değer nesnesi | Kabul edildi |
+| [0002](0002-bakiye-turetilir.md) | Hesap bakiyesi saklanmaz, hareketlerden türetilir | Kabul edildi |
+| [0003](0003-transfer-ayri-varlik-ve-kilit-sirasi.md) | Transfer ayrı varlık; hesaplar kimlik sırasıyla kilitlenir | Kabul edildi |
+| [0004](0004-idempotency-key.md) | Para yazan isteklerde `Idempotency-Key` | Kabul edildi |
+| [0005](0005-butce-uyarisi-outbox.md) | Bütçe uyarıları için outbox, en az bir kez teslim | Kabul edildi |
+| [0006](0006-degistirilemez-denetim-kaydi.md) | Değiştirilemez denetim kaydı | Kabul edildi |
+| [0007](0007-sanctum-cerez-ve-token.md) | SPA için çerezli oturum, diğer istemciler için Bearer token | Kabul edildi |
+| [0008](0008-tekrarlayan-islemler.md) | Tekrarlar başlangıçtan hesaplanır, (kural, tarih) tekildir | Kabul edildi |
+| [0009](0009-ekstre-ice-aktarma.md) | Ekstre önizlemesi saklanmaz; kaynak sınırları ayrıştırıcıda | Kabul edildi |
+| [0010](0010-openapi-ve-uretilen-tipler.md) | OpenAPI koddan üretilir, ön yüz tipleri ondan türetilir | Kabul edildi |
+| [0011](0011-e-posta-degisikligi-dogrulama.md) | E-posta değişikliği yeni adres doğrulanınca tamamlanır | Kabul edildi |
+| [0012](0012-demo-modu.md) | Demo modu: ziyaretçi başına geçici, yalıtılmış hesap | Kabul edildi |
+
+Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

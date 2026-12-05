@@ -70,6 +70,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo modunun açık olup olmadığı ve demo hesaplarının ömrü (saat) */
+        get: operations["apiAuth.demoStatus"];
+        put?: never;
+        /**
+         * Ziyaretçiye örnek verili geçici bir demo hesabı açar ve oturum başlatır.
+         *     Demo modu kapalıysa 404, kapasite doluysa 503 döner
+         */
+        post: operations["apiAuth.startDemo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/logout": {
         parameters: {
             query?: never;
@@ -1243,6 +1264,8 @@ export interface components {
             currency: "TRY" | "USD" | "EUR";
             /** @enum {string} */
             locale: "tr" | "en";
+            /** @description Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
+            is_demo: boolean;
             /** Format: date-time */
             created_at: string | null;
         };
@@ -1582,6 +1605,84 @@ export interface operations {
                     email: string;
                     password: string;
                     password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            token: string;
+                            /** @constant */
+                            token_type: "Bearer";
+                            user: components["schemas"]["UserResource"];
+                        };
+                    } | {
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "apiAuth.demoStatus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                            ttl_hours: number;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "apiAuth.startDemo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    locale?: "tr" | "en";
                 };
             };
         };

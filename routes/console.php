@@ -24,3 +24,9 @@ Schedule::command('finance:generate-recurring')
 
 // Süresi dolan idempotency anahtarları.
 Schedule::command('model:prune', ['--model' => [IdempotencyKey::class]])->hourly();
+
+// Demo modunda açılan geçici hesaplar (config/demo.php) süresi dolunca silinir.
+Schedule::command('finance:prune-demo-users')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();

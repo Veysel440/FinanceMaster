@@ -6,6 +6,7 @@ import trCashflow from "@/messages/tr/cashflow.json";
 import trCategories from "@/messages/tr/categories.json";
 import trCommon from "@/messages/tr/common.json";
 import trDashboard from "@/messages/tr/dashboard.json";
+import trDemo from "@/messages/tr/demo.json";
 import trGoals from "@/messages/tr/goals.json";
 import trImport from "@/messages/tr/import.json";
 import trNotifications from "@/messages/tr/notifications.json";
@@ -24,6 +25,7 @@ import enCashflow from "@/messages/en/cashflow.json";
 import enCategories from "@/messages/en/categories.json";
 import enCommon from "@/messages/en/common.json";
 import enDashboard from "@/messages/en/dashboard.json";
+import enDemo from "@/messages/en/demo.json";
 import enGoals from "@/messages/en/goals.json";
 import enImport from "@/messages/en/import.json";
 import enNotifications from "@/messages/en/notifications.json";
@@ -60,6 +62,7 @@ const tr = {
     import: trImport,
     calendar: trCalendar,
     cashflow: trCashflow,
+    demo: trDemo,
 };
 
 export type Messages = typeof tr;
@@ -82,6 +85,7 @@ const en: Messages = {
     import: enImport,
     calendar: enCalendar,
     cashflow: enCashflow,
+    demo: enDemo,
 } as Messages;
 
 export const MESSAGES: Record<Locale, Messages> = { tr, en };

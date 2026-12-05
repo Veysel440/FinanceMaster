@@ -3,6 +3,7 @@
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\ApiLoggingMiddleware;
 use App\Http\Middleware\RequestIdMiddleware;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(prepend: [
+            // En dışta: kimlik doğrulama gibi öne alınan ara katmanların hata
+            // yanıtları da (401, 419, 429) güvenlik başlıklarını alır.
+            SecurityHeaders::class,
             RequestIdMiddleware::class,
             ApiLoggingMiddleware::class,
         ]);

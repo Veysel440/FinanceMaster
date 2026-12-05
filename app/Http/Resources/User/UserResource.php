@@ -21,6 +21,8 @@ class UserResource extends JsonResource
             'currency' => $this->currency,
             /** @var 'tr'|'en' */
             'locale' => $this->locale,
+            /** Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
+            'is_demo' => (bool) $this->is_demo,
             'created_at' => $this->created_at,
         ];
     }

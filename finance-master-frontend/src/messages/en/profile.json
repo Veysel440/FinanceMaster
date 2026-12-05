@@ -44,5 +44,9 @@
         "mismatch": "The new passwords don't match.",
         "changed": "Your password has been changed.",
         "changeFailed": "Couldn't change the password."
+    },
+    "demo": {
+        "note": "Demo account",
+        "locked": "This is a demo account: email, name, password and photo can't be changed. Feel free to play with accounts, transactions, budgets and goals."
     }
 }

@@ -4,16 +4,21 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/context/AuthContext";
 import { errorMessage } from "@/api/axios";
 import AuthLayout from "@/components/AuthLayout";
 import { Button, fieldClass, labelClass } from "@/components/ui";
+import { useDemoStatus } from "@/hooks/useDemoStatus";
 
 const Login = () => {
-    const { login, user } = useAuth();
+    const { login, startDemo, user } = useAuth();
     const router = useRouter();
     const t = useTranslations("auth");
+    const td = useTranslations("demo.start");
+    const locale = useLocale() === "en" ? "en" : "tr";
+    const demo = useDemoStatus();
+    const [startingDemo, setStartingDemo] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [submitting, setSubmitting] = useState(false);
@@ -38,6 +43,20 @@ const Login = () => {
         }
     };
 
+    const handleDemo = async () => {
+        setStartingDemo(true);
+        setError(null);
+        try {
+            await startDemo(locale);
+            toast.success(td("ready"));
+            router.push("/");
+        } catch (err) {
+            setError(errorMessage(err, td("failed")));
+        } finally {
+            setStartingDemo(false);
+        }
+    };
+
     return (
         <AuthLayout title={t("login.title")}>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -59,6 +78,14 @@ const Login = () => {
                     })}
                 </p>
             </form>
+            {demo.data?.enabled && (
+                <div className="mt-6 border-t border-rule pt-5">
+                    <Button type="button" variant="quiet" onClick={handleDemo} disabled={startingDemo || submitting} className="w-full py-2.5">
+                        {startingDemo ? td("starting") : td("button")}
+                    </Button>
+                    <p className="mt-2 text-xs text-ink-3">{td("hint", { hours: demo.data.ttl_hours })}</p>
+                </div>
+            )}
         </AuthLayout>
     );
 };
