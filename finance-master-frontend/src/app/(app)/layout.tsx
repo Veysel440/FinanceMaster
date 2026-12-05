@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense } from "react";
+import DemoBanner from "@/components/DemoBanner";
 import Navbar from "@/components/Navbar";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { QuickEntryProvider } from "@/components/QuickEntry";
@@ -18,6 +19,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<LoadingState />}>
             <QuickEntryProvider>
                 <Navbar />
+                <DemoBanner />
                 <main id="icerik" className="pb-28 lg:pb-0 lg:pl-60">
                     <div className="mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-6 lg:px-10 lg:pt-10">
                         {/* Gizlilik modu değişince tutarlar yeniden biçimlensin diye içerik yeniden çizilir; veriler önbellekten gelir. */}

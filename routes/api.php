@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\UserController;
 use App\Http\Middleware\EnsureIdempotency;
+use App\Http\Middleware\RestrictDemoAccount;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,10 @@ Route::post('login', [ApiAuthController::class, 'login'])
 
 Route::post('register', [ApiAuthController::class, 'register'])
     ->middleware('throttle:10,1');
+
+// Demo modu (config/demo.php): her ziyaretçiye geçici, yalıtılmış bir hesap.
+Route::get('demo', [ApiAuthController::class, 'demoStatus'])->middleware('throttle:30,1');
+Route::post('demo', [ApiAuthController::class, 'startDemo'])->middleware('throttle:3,10');
 
 // E-postadaki bağlantı başka bir cihazda açılabilir: oturum gerekmez, belirteç tek kullanımlıktır.
 Route::post('email-change/confirm', [UserController::class, 'confirmEmailChange'])
@@ -70,12 +75,12 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead']);
 
     Route::get('profile', [UserController::class, 'profile']);
-    Route::put('profile', [UserController::class, 'updateProfile'])->middleware('throttle:10,1');
-    Route::delete('profile/email-change', [UserController::class, 'cancelEmailChange']);
+    Route::put('profile', [UserController::class, 'updateProfile'])->middleware(['throttle:10,1', RestrictDemoAccount::class]);
+    Route::delete('profile/email-change', [UserController::class, 'cancelEmailChange'])->middleware(RestrictDemoAccount::class);
     Route::put('profile/password', [UserController::class, 'updatePassword'])
-        ->middleware('throttle:6,1');
-    Route::post('profile/photo', [UserController::class, 'updateProfilePhoto']);
-    Route::delete('profile/photo', [UserController::class, 'deleteProfilePhoto']);
+        ->middleware(['throttle:6,1', RestrictDemoAccount::class]);
+    Route::post('profile/photo', [UserController::class, 'updateProfilePhoto'])->middleware(RestrictDemoAccount::class);
+    Route::delete('profile/photo', [UserController::class, 'deleteProfilePhoto'])->middleware(RestrictDemoAccount::class);
     Route::get('settings', [UserController::class, 'settings']);
     Route::put('settings', [UserController::class, 'updateSettings']);
 });

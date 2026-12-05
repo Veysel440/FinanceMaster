@@ -44,5 +44,9 @@
         "mismatch": "Yeni şifreler eşleşmiyor.",
         "changed": "Şifren değiştirildi.",
         "changeFailed": "Şifre değiştirilemedi."
+    },
+    "demo": {
+        "note": "Demo hesabı",
+        "locked": "Bu bir demo hesabı: e-posta, ad, parola ve fotoğraf değiştirilemez. Hesaplar, işlemler, bütçeler ve hedeflerle dilediğiniz gibi oynayabilirsiniz."
     }
 }

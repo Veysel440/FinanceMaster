@@ -19,7 +19,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:3000', 'http://localhost:3001'],
+    // Canlı ortamda ön yüzün adresi(leri) virgülle verilir; joker (*) çerezli
+    // isteklerle birlikte kullanılamaz ve kullanılmamalıdır.
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', 'http://localhost:3000,http://localhost:3001'))))),
 
     'allowed_origins_patterns' => [],
 

@@ -18,6 +18,21 @@
   <img src="https://img.shields.io/badge/License-MIT-green" alt="License MIT">
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/02-genel-bakis.jpg" alt="Genel bakış: ayın kalan tutarı, günlük harcama ısı haritası, bütçe çubukları" width="720">
+</p>
+
+| Nakit akışı tahmini | Bütçeler | Mobil |
+|---|---|---|
+| <img src="docs/screenshots/05-nakit-akisi.jpg" alt="Nakit akışı tahmini" width="320"> | <img src="docs/screenshots/04-butceler.jpg" alt="Bütçeler" width="320"> | <img src="docs/screenshots/08-mobil.jpg" alt="Mobil görünüm" width="150"> |
+
+Diğer ekranlar: [giriş ve demo](docs/screenshots/01-giris.jpg),
+[işlemler](docs/screenshots/03-islemler.jpg), [takvim](docs/screenshots/06-takvim.jpg),
+[hedefler](docs/screenshots/07-hedefler.jpg).
+
+**Belgeler:** [Mimari karar kayıtları (ADR)](docs/adr/README.md) ·
+[Tehdit modeli](docs/tehdit-modeli.md) · [OpenAPI](docs/openapi.json)
+
 ---
 
 ## İçindekiler
@@ -338,28 +353,28 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   değişir, tüm oturumlar kapatılır ve eski adrese bildirim gider. Doğrulama
   sayfası belirteci adres çubuğundan siler, `Referrer-Policy: no-referrer`
   ve `noindex` kullanır. Onay uç noktası `throttle:6,1` ile sınırlıdır.
-- **CORS** — `config/cors.php` `allowed_origins: [localhost:3000,
-  localhost:3001]`, `supports_credentials: true`; SPA için stateful
-  Sanctum domain'leri `config/sanctum.php`'de tanımlı.
+- **CORS** — `config/cors.php` izinli kaynakları `CORS_ALLOWED_ORIGINS`
+  ortam değişkeninden okur (varsayılan `localhost:3000,localhost:3001`),
+  `supports_credentials: true`; SPA için stateful Sanctum domain'leri
+  `SANCTUM_STATEFUL_DOMAINS` ile verilir. Çerezli isteklerde joker kullanılmaz.
+- **Güvenlik başlıkları** — Bütün API yanıtları (401/422 dâhil)
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer` ve `Content-Security-Policy: default-src 'none';
+  frame-ancestors 'none'` taşır. Oturumlu yanıtlar `Cache-Control: no-store`
+  ile hiçbir önbellekte saklanmaz; HTTPS'te HSTS gönderilir. Ön yüz sayfaları
+  çerçeve içine alınamaz, kamera/mikrofon/konum izinleri kapalıdır
+  (`next.config.ts`).
+- **Demo modu** — Her ziyaretçiye ayrı, geçici hesap; ortak demo parolası
+  yoktur. Demo hesabı e-posta, parola ve fotoğraf değiştiremez, ona e-posta
+  gitmez; IP başına ve toplam kapasite sınırı vardır. Ayrıntı:
+  [ADR 0012](docs/adr/0012-demo-modu.md).
 
-### Yakında (planlanmış PR'lar)
+### Açık riskler
 
-- **IDOR koruması (PR-06)** — `category_id` gibi foreign key alanları
-  için `exists:categories,id`'ye `user_id` veya `is_default=true` scope
-  eklenecek. Şu an kullanıcı, başka bir kullanıcının kategorisini
-  transaction'a iliştirebilir.
-- **Policy sınıfları (PR-09)** — Service katmanındaki manuel
-  `user_id === Auth::id()` karşılaştırması yerine `TransactionPolicy`,
-  `BudgetPolicy`, `GoalPolicy`, `CategoryPolicy` ile `Gate::authorize`.
-- **Mass assignment sıkılaştırma (PR-07)** — `User::$fillable` içindeki
-  `password` alanının update endpoint'lerinde whitelist'lenmesi;
-  `setPasswordAttribute` mutator double-hash workaround'ının kaldırılması.
-- **2FA (PR-20)** — Fortify veya `laragear/two-factor` ile e-posta /
-  TOTP tabanlı ikinci faktör.
-- **`APP_DEBUG=false` production notu** — `.env.production` ayrı
-  tutulmalı; staging deploy script'inde otomatik enforce edilecek.
-- **Audit log (PR-20 sonrası)** — `spatie/activitylog` ile model
-  değişiklik geçmişi.
+Bilerek açık bırakılan riskler ve öneriler (parola sıfırlama ve 2FA yokluğu,
+ön yüzde CSP, günlüklerdeki finansal veri, yedekleme …) önem sırasıyla
+[tehdit modelinin 5. bölümündedir](docs/tehdit-modeli.md#5-bilerek-açık-bırakılan-riskler-ve-öneriler).
+Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
 
 ---
 
@@ -437,6 +452,11 @@ npm run dev
 - **İçe aktarma:** `/import` sayfasında banka CSV'si seçilir; sütun eşlemesi
   düzeltilebilir, hatalı ve zaten var olan satırlar ayrılır, her satırın
   kategorisi seçilir, onaylananlar tek seferde yazılır.
+- **Demo:** `DEMO_MODE=true` iken giriş sayfasında "Kayıt olmadan demoyu dene"
+  düğmesi çıkar; ziyaretçiye 6 aylık örnek verili, yalnızca kendisinin
+  gördüğü geçici bir hesap açılır. Her sayfanın üstündeki bant hesabın
+  geçici olduğunu söyler; "Kendi defterini aç" demodan çıkıp kayıt sayfasına
+  götürür. Çıkış yapınca demo verisi hemen silinir.
 - **İlk giriş:** yeni kullanıcı `/welcome` adımlarıyla karşılanır (para birimi,
   ilk hesap, ilk kayıt, ilk bütçe); her adım atlanabilir.
 - **Veri:** sayfalar TanStack Query önbelleğini paylaşır. Para hareketini
@@ -467,6 +487,10 @@ npm run dev
 | `QUEUE_CONNECTION` | Queue backend | `database` |
 | `MAIL_MAILER` | Mail driver (dev için `log`) | `log` |
 | `BCRYPT_ROUNDS` | Bcrypt cost factor | `12` |
+| `CORS_ALLOWED_ORIGINS` | API'yi çağırabilecek ön yüz adresleri (virgülle) | `http://localhost:3000,http://localhost:3001` |
+| `DEMO_MODE` | Giriş sayfasında "demoyu dene" ve geçici demo hesapları | `false` |
+| `DEMO_TTL_HOURS` | Demo hesabının ömrü (saat) | `24` |
+| `DEMO_MAX_ACTIVE` | Aynı anda en fazla demo hesabı | `200` |
 
 > **Neden `database` driver?** Tek bir MySQL instance kurulumunu sadeleştirir;
 > `cache`, `sessions`, `jobs` tabloları varsayılan migration setiyle birlikte
@@ -482,8 +506,9 @@ yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
 php artisan queue:work --tries=3
 ```
 
-Tekrarlayan işlemlerin yazılması, bütçe uyarısı yeniden denemeleri ve süresi
-dolan tekrar anahtarlarının temizliği zamanlayıcıyla çalışır; geliştirmede:
+Tekrarlayan işlemlerin yazılması, bütçe uyarısı yeniden denemeleri, süresi
+dolan tekrar anahtarlarının ve demo hesaplarının (`finance:prune-demo-users`,
+saatlik) temizliği zamanlayıcıyla çalışır; geliştirmede:
 
 ```bash
 php artisan schedule:work
@@ -586,6 +611,8 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 |--------|-----|-----------|----------|
 | `POST` | `/api/v1/login` | `throttle:5,1` | Email + parola → Bearer token |
 | `POST` | `/api/v1/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
+| `GET`  | `/api/v1/demo` | `throttle:30,1` | Demo modu açık mı ve demo hesaplarının ömrü (`enabled`, `ttl_hours`) |
+| `POST` | `/api/v1/demo` | `throttle:3,10` | Örnek verili geçici demo hesabı açıp oturum başlatır (kapalıysa 404, kapasite doluysa 503) |
 | `POST` | `/api/v1/email-change/confirm` | `throttle:6,1` | E-postadaki bağlantının belirteciyle yeni adresi onayla (oturum gerekmez) |
 | `POST` | `/api/v1/logout` | `auth:sanctum` | Mevcut token'ı revoke et |
 
@@ -873,21 +900,28 @@ npm audit --omit=dev --audit-level=high
 | Faz 1 | PR-03 | Controller `$this->middleware()` çağrılarının route layer'a taşınması, `Http\Kernel.php` silinmesi | ✅ Tamamlandı |
 | Faz 1 | PR-04 | `ApiAuthController` (login/register/logout token akışı) + `UserServiceInterface` | ✅ Tamamlandı |
 | Faz 1 | PR-05 | `BudgetService::checkBudgetsForTransaction` + driver-aware `ReportRepository` + MySQL migration | ✅ Tamamlandı |
-| **Faz 2 — Güvenlik** | PR-06 | IDOR koruması: `category_id` user-scope validation; throttle revize | 🔄 Planlandı |
-| Faz 2 | PR-07 | Mass assignment sıkılaştırma, `User::setPasswordAttribute` workaround kaldırma | 🔄 Planlandı |
-| Faz 2 | PR-08 | `UpdateProfilePhotoRequest` MIME/size/dimensions kuralları | 🔄 Planlandı |
-| **Faz 3 — Kalite** | PR-09 | `Policy` sınıfları + `Gate::authorize`; service'lerden manuel ownership check'leri kaldırma | 🔄 Planlandı |
-| Faz 3 | PR-10 | `TransactionType`, `ReportPeriod`, `Currency` enum'ları; magic string temizliği | 🔄 Planlandı |
-| Faz 3 | PR-11 | `BaseApiController` + `ApiResponse` trait — JsonResponse boilerplate tekrarını yok et | 🔄 Planlandı |
-| Faz 3 | PR-12 | Larastan level 6+ statik analiz; CI'da enforce | 🔄 Planlandı |
-| Faz 3 | PR-13 | Domain test paketi (Transaction/Budget/Goal/Report/Auth/IDOR) — hedef %60 coverage | 🔄 Planlandı |
+| **Faz 2 — Güvenlik** | PR-06 | IDOR koruması: `category_id` kullanıcı kapsamlı doğrulama; hız sınırları | ✅ Tamamlandı |
+| Faz 2 | PR-07 | Toplu atama sıkılaştırma; parola `hashed` cast ile (mutator kaldırıldı) | ✅ Tamamlandı |
+| Faz 2 | PR-08 | `UpdateProfilePhotoRequest` MIME ve boyut kuralları (piksel boyutu sınırı yok) | 🟡 Kısmen |
+| **Faz 3 — Kalite** | PR-09 | `Policy` sınıfları + `Gate::authorize` | ✅ Tamamlandı |
+| Faz 3 | PR-10 | Enum'lar: `Currency` var; `TransactionType`, `ReportPeriod` hâlâ metin | 🟡 Kısmen |
+| Faz 3 | PR-11 | `BaseApiController` + `ApiResponse` trait (hata zarfı `ApiExceptionRenderer` ile tek tip) | 🔄 Planlandı |
+| Faz 3 | PR-12 | Larastan statik analiz CI'da (seviye 5; hedef 6+) | 🟡 Kısmen |
+| Faz 3 | PR-13 | Alan test paketi: 230+ özellik ve birim testi (kapsam yüzdesi ölçülmüyor) | ✅ Tamamlandı |
 | **Faz 4 — Özellikler** | PR-14 | Çoklu hesap (banka / kart / nakit) — `accounts` tablosu, `Transaction.account_id`, transfer; alt birimde tutar, idempotency, outbox, denetim kaydı | ✅ Tamamlandı |
 | Faz 4 | PR-15 | Yatırım takibi — hisse/fon/kripto portföyü, gerçek-zamanlı değerleme | 🔄 Planlandı |
 | Faz 4 | PR-16 | Döviz ve emtia takibi (TRY/USD/EUR/altın/gümüş) — günlük kurla çoklu para birimi | 🔄 Planlandı |
 | Faz 4 | PR-17 | Tekrarlayan işlemler (recurring) — kira, abonelik, fatura; CSV ekstre içe aktarma | ✅ Tamamlandı |
 | Faz 4 | PR-18 | Excel + PDF export (`maatwebsite/excel` + `dompdf`) | 🔄 Planlandı |
 | Faz 4 | PR-19 | Bildirim genişletme — push, Slack, gelişmiş eşik ayarları | 🔄 Planlandı |
-| **Faz 5 — Olgunluk** | PR-20 | 2FA + OpenAPI/Swagger dokümantasyonu + GitHub Actions CI | 🔄 Planlandı |
+| **Faz 5 — Olgunluk** | PR-20 | OpenAPI belgesi + üretilen TS tipleri + GitHub Actions CI | ✅ Tamamlandı |
+| Faz 5 | — | Takvim, nakit akışı tahmini, akıllı kategori ve düzenli ödeme önerileri | ✅ Tamamlandı |
+| Faz 5 | — | Sağlamlaştırma: e-posta değişikliği doğrulaması, CSV kaynak sınırları, bütçe N+1, outbox kurtarma, güvenlik başlıkları | ✅ Tamamlandı |
+| Faz 5 | — | Demo modu, ADR'ler, tehdit modeli, ekran görüntüleri | ✅ Tamamlandı |
+| **Faz 6 — Canlıya hazırlık** | — | Parola sıfırlama, iki adımlı doğrulama (TOTP) | 🔄 Planlandı |
+| Faz 6 | — | Hesap silme ve veri dışa aktarma (KVKK) | 🔄 Planlandı |
+| Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | 🔄 Planlandı |
+| Faz 6 | — | Ön yüzde nonce tabanlı CSP; ön yüz testleri | 🔄 Planlandı |
 
 ---
 

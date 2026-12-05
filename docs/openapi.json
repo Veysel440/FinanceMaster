@@ -554,6 +554,147 @@
                 }
             }
         },
+        "/demo": {
+            "get": {
+                "operationId": "apiAuth.demoStatus",
+                "summary": "Demo modunun açık olup olmadığı ve demo hesaplarının ömrü (saat)",
+                "tags": [
+                    "ApiAuth"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "enabled": {
+                                                    "type": "boolean"
+                                                },
+                                                "ttl_hours": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "enabled",
+                                                "ttl_hours"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "apiAuth.startDemo",
+                "summary": "Ziyaretçiye örnek verili geçici bir demo hesabı açar ve oturum başlatır.\nDemo modu kapalıysa 404, kapasite doluysa 503 döner",
+                "tags": [
+                    "ApiAuth"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "locale": {
+                                        "type": "string",
+                                        "enum": [
+                                            "tr",
+                                            "en"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "token": {
+                                                            "type": "string"
+                                                        },
+                                                        "token_type": {
+                                                            "type": "string",
+                                                            "const": "Bearer"
+                                                        },
+                                                        "user": {
+                                                            "$ref": "#/components/schemas/UserResource"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "token",
+                                                        "token_type",
+                                                        "user"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/UserResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/logout": {
             "post": {
                 "operationId": "apiAuth.logout",
@@ -6227,6 +6368,10 @@
                             "en"
                         ]
                     },
+                    "is_demo": {
+                        "type": "boolean",
+                        "description": "Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez."
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -6243,6 +6388,7 @@
                     "profile_photo_url",
                     "currency",
                     "locale",
+                    "is_demo",
                     "created_at"
                 ],
                 "title": "UserResource"

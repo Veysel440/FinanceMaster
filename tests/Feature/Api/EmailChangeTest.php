@@ -9,6 +9,7 @@ use App\Notifications\EmailChangeRequestedNotification;
 use App\Notifications\VerifyEmailChangeNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -107,6 +108,27 @@ class EmailChangeTest extends TestCase
         $this->assertSame($this->user->id, $log->user_id);
         $this->assertSame(['email' => 'eski@example.test'], $log->before);
         $this->assertSame(['email' => 'yeni@example.test'], $log->after);
+    }
+
+    public function test_confirm_signs_out_browser_sessions_on_every_device(): void
+    {
+        // Canlıdaki gibi veritabanı oturumları: başka bir cihazdaki tarayıcı oturumu.
+        config(['session.driver' => 'database']);
+        $other = User::factory()->create();
+        foreach ([[$this->user->id, 'laptop'], [$this->user->id, 'telefon'], [$other->id, 'baskasi']] as [$userId, $id]) {
+            DB::table('sessions')->insert([
+                'id' => str_pad($id, 40, 'x'), 'user_id' => $userId, 'ip_address' => '10.0.0.1',
+                'user_agent' => 'test', 'payload' => base64_encode('a:0:{}'), 'last_activity' => now()->timestamp,
+            ]);
+        }
+        $rememberBefore = $this->user->fresh()->getRememberToken();
+        $this->requestChange();
+
+        $this->confirm($this->sentToken())->assertOk();
+
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $this->user->id)->count());
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $other->id)->count(), 'Başka kullanıcının oturumuna dokunulmaz.');
+        $this->assertNotSame($rememberBefore, $this->user->fresh()->getRememberToken());
     }
 
     public function test_link_works_only_once(): void

@@ -115,8 +115,13 @@ const Profile = () => {
 
     return (
         <div className="settle max-w-3xl">
-            <PageHeader title={t("header.title")} note={user?.email} />
+            <PageHeader title={t("header.title")} note={user?.is_demo ? t("demo.note") : user?.email} />
 
+            {user?.is_demo && (
+                <p role="note" className="mb-8 rounded-[3px] border border-accent/50 bg-accent/8 p-3 text-sm text-ink-2">{t("demo.locked")}</p>
+            )}
+
+            {!user?.is_demo && (
             <section aria-label={t("photo.ariaLabel")} className="mb-10 flex flex-wrap items-center gap-5">
                 <span className="rounded-full bg-cloth text-cloth-ink ring-1 ring-rule-strong">
                     <ProfileAvatar user={user} size={80} />
@@ -144,8 +149,10 @@ const Profile = () => {
                     <p className="text-xs text-ink-3">{t("photo.hint")}</p>
                 </div>
             </section>
+            )}
 
-            <div className="grid gap-10 md:grid-cols-2">
+            {/* Demo hesabında adres, ad ve parola değişmez (sunucu da 403 döner). */}
+            <fieldset disabled={!!user?.is_demo} className="grid gap-10 disabled:opacity-60 md:grid-cols-2">
                 <form onSubmit={handleSubmit} aria-labelledby="hesap-baslik" className="space-y-4">
                     <h2 id="hesap-baslik" className="border-b border-ink pb-1.5 font-serif text-lg font-semibold">{t("account.title")}</h2>
                     <label className={labelClass}>{t("account.name")}
@@ -183,7 +190,7 @@ const Profile = () => {
                     <p className="text-xs text-ink-3">{t("password.note")}</p>
                     <Button type="submit" disabled={savingPw}>{savingPw ? t("password.changing") : t("password.submit")}</Button>
                 </form>
-            </div>
+            </fieldset>
         </div>
     );
 };

@@ -98,8 +98,15 @@ class ChangeEmail
                 'email_change_expires_at' => null,
             ])->save();
 
-            // Adres hesabın kurtarma kanalıdır: açık API belirteçleri geçersiz olur.
+            // Adres hesabın kurtarma kanalıdır: açık oturumların hepsi kapanır. API
+            // belirteçleri silinir; parola değişmediği için Sanctum'un parola özeti
+            // denetimi tarayıcı oturumlarını kapatmaz, onlar da burada silinir.
             $user->tokens()->delete();
+            $user->setRememberToken(Str::random(60));
+            $user->save();
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+            }
 
             $this->audit($user, 'user.email_changed', ['email' => $oldEmail], ['email' => $newEmail]);
 

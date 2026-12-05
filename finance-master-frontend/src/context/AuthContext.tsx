@@ -13,6 +13,8 @@ export type User = {
     currency: "TRY" | "USD" | "EUR";
     locale: "tr" | "en";
     pending_email?: string | null;
+    /** Demo modunda açılmış geçici hesap. */
+    is_demo?: boolean;
     created_at?: string;
 };
 
@@ -28,6 +30,7 @@ type AuthContextType = {
     loading: boolean;
     login: (email: string, password: string) => Promise<void>;
     register: (input: RegisterInput) => Promise<void>;
+    startDemo: (locale: "tr" | "en") => Promise<void>;
     logout: () => Promise<void>;
     refreshUser: () => Promise<void>;
 };
@@ -56,31 +59,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await queryClient.invalidateQueries({ queryKey: ME_KEY });
     }, [queryClient]);
 
+    // Oturum açıldıktan sonra kullanıcı her zaman sunucudan yeniden okunur. staleTime
+    // verilmezse önbellekteki taze "oturum yok" (null) değeri döner ve sayfa giriş
+    // ekranına geri yönlendirilir.
+    const loadMe = () => queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: fetchMe, staleTime: 0 });
+
     // Hatalar çağıran sayfaya iletilir; mesajı sayfa gösterir.
     const login = async (email: string, password: string) => {
         await authClient.get("/sanctum/csrf-cookie");
         await api.post("/login", { email, password });
-        await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: fetchMe });
+        await loadMe();
     };
 
     const register = async (input: RegisterInput) => {
         await authClient.get("/sanctum/csrf-cookie");
         await api.post("/register", input);
-        await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: fetchMe });
+        await loadMe();
+    };
+
+    // Sunucu örnek verili geçici bir hesap açıp oturumu başlatır (demo modu kapalıysa 404).
+    const startDemo = async (locale: "tr" | "en") => {
+        await authClient.get("/sanctum/csrf-cookie");
+        await api.post("/demo", { locale });
+        await loadMe();
     };
 
     const logout = async () => {
         try {
             await api.post("/logout");
         } finally {
-            // Önceki kullanıcının verisi önbellekte kalmasın.
-            queryClient.clear();
+            // Önceki kullanıcının verisi önbellekte kalmasın. queryClient.clear() oturum
+            // sorgusunu da siler ve onu izleyen bileşenler eski kullanıcıyı görmeye devam
+            // eder; bu yüzden oturum dışındaki her şey silinir, oturum null yapılır.
+            queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
             queryClient.setQueryData(ME_KEY, null);
         }
     };
 
     return (
-        <AuthContext.Provider value={{ user: me.data ?? null, loading: me.isPending, login, register, logout, refreshUser }}>
+        <AuthContext.Provider value={{ user: me.data ?? null, loading: me.isPending, login, register, startDemo, logout, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

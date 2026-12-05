@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Actions\Demo\StartDemoSession;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
 use App\Services\AuthLogger;
+use App\Services\Demo\DemoData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,7 +71,30 @@ class ApiAuthController extends Controller
         return $this->authenticatedResponse($request, $user, 'api-token', 201);
     }
 
-    public function logout(Request $request): JsonResponse
+    /** Demo modunun açık olup olmadığı ve demo hesaplarının ömrü (saat). */
+    public function demoStatus(): JsonResponse
+    {
+        return response()->json(['data' => [
+            'enabled' => (bool) config('demo.enabled'),
+            'ttl_hours' => (int) config('demo.ttl_hours'),
+        ]]);
+    }
+
+    /**
+     * Ziyaretçiye örnek verili geçici bir demo hesabı açar ve oturum başlatır.
+     * Demo modu kapalıysa 404, kapasite doluysa 503 döner.
+     */
+    public function startDemo(Request $request, StartDemoSession $start): JsonResponse
+    {
+        $validated = $request->validate(['locale' => ['sometimes', 'in:tr,en']]);
+
+        $user = $start->handle($request->ip(), $validated['locale'] ?? 'tr');
+        $this->authLogger->loginSuccess($user->id, $user->email);
+
+        return $this->authenticatedResponse($request, $user, 'demo', 201);
+    }
+
+    public function logout(Request $request, DemoData $demo): JsonResponse
     {
         $user = $request->user();
         // Bearer isteğinde gerçek token silinir; SPA oturumunda token yoktur.
@@ -84,6 +109,11 @@ class ApiAuthController extends Controller
         }
 
         $this->authLogger->logout($user->id);
+
+        // Demo hesabı çıkışta beklemeden silinir; yeri başka ziyaretçiye açılır.
+        if ($user->is_demo) {
+            $demo->purge($user, deleteUser: true);
+        }
 
         return response()->json(['message' => 'Çıkış yapıldı.']);
     }

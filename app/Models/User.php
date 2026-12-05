@@ -33,7 +33,17 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'email_change_expires_at' => 'datetime',
         'password' => 'hashed',
+        'is_demo' => 'boolean',
     ];
+
+    /**
+     * Demo hesaplarının adresi gerçek değildir (.invalid): e-posta kanalı bu
+     * hesaplara hiç ileti göndermez. Uygulama içi bildirimler çalışmaya devam eder.
+     */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->is_demo ? null : $this->email;
+    }
 
     public function getProfilePhotoUrlAttribute(): ?string
     {

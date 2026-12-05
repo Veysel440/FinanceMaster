@@ -7,6 +7,21 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   // `next dev` depoya yapay zeka ajanları için AGENTS.md/CLAUDE.md yazmasın.
   agentRules: false,
+  // Tüm sayfalar için güvenlik başlıkları: başka sitede çerçeve içine alınamaz
+  // (tıklama kaçırma), içerik türü tahmin edilmez, kamera/mikrofon/konum kapalı.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
+    ];
+  },
   experimental: {
     agentUpgrade: false,
     agentFeedback: false,

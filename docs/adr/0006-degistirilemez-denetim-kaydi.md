@@ -1,0 +1,37 @@
+# 0006 — Değiştirilemez denetim kaydı
+
+**Durum:** Kabul edildi
+
+## Bağlam
+
+Bir finans uygulamasında "bu kayıt ne zaman, kimin isteğiyle, neyden neye
+değişti?" sorusunun cevabı olmalıdır. Hem kullanıcının kendi geçmişini
+görmesi hem de bir hata ya da kötüye kullanım sonrası inceleme için.
+
+## Karar
+
+- Hesap, işlem, transfer, bütçe, hedef, kural ve kullanıcı olayları
+  (`user.email_changed`, `user.demo_started` …) `audit_logs` tablosuna
+  yazılır. Her satırda: kullanıcı, eylem, konu türü ve kimliği, önceki ve
+  sonraki değerler, istek kimliği (`X-Request-Id`) ve IP vardır.
+- Kayıt, değiştirdiği veriyle **aynı DB işlemi içinde** yazılır. İşlem geri
+  alınırsa denetim satırı da kalmaz; kayıt olmadan değişiklik de olmaz.
+- Model düzeyinde güncelleme ve silme yasaktır: `updating` ve `deleting`
+  olayları istisna fırlatır.
+- Kullanıcı yalnızca kendi kayıtlarını görür (`GET /audit-log`).
+
+## Sonuçlar
+
+- Her para hareketinin izi vardır; istek kimliği ile uygulama günlüğüne
+  bağlanabilir.
+- **Bilinen sınır:** yasak model katmanındadır. Veritabanı kullanıcısı
+  doğrudan SQL ile silebilir. Kurtarılamaz bir iz gerekiyorsa ayrı bir
+  yalnızca-ekleme hedefine (WORM depolama, ayrı veritabanı kullanıcısı)
+  akıtılmalıdır.
+- Demo hesapları ve kullanıcı verisinin tamamen silinmesi (`DemoData::purge`)
+  bilinçli olarak sorgu düzeyinde siler. Bu, model yasağının tek istisnasıdır.
+
+## Kodda
+
+- `app/Models/AuditLog.php`, `app/Services/AuditLogger.php`
+- Testler: `tests/Feature/Api/AuditLogTest.php`
