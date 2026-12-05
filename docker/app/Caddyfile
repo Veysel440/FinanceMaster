@@ -1,0 +1,50 @@
+# FinanceMaster tek giriş noktası. Tarayıcı yalnızca bu adresle konuşur:
+# API ve ön yüz aynı kökenden (origin) sunulur, böylece oturum çerezi ve
+# CSRF için CORS ya da alan adı ayarı gerekmez.
+#
+# TLS bu sunucuda değil, önündeki ters vekilde (Coolify, Traefik, Caddy,
+# Nginx) sonlandırılır. O vekilin adresi TRUSTED_PROXIES'e yazılır.
+
+{
+	frankenphp
+	admin off
+	auto_https off
+}
+
+{$SERVER_NAME::8080} {
+	root * /app/public
+	encode zstd gzip
+
+	# Sunucu yazılımı ve sürümü dışarıya söylenmez.
+	header {
+		-Server
+		-X-Powered-By
+	}
+
+	# Laravel: API, Sanctum CSRF çerezi, sağlık denetimi.
+	@laravel path /api/* /sanctum/* /up
+	handle @laravel {
+		php_server
+	}
+
+	# Yüklenen dosyalar (profil fotoğrafları) yalnızca dosya olarak sunulur;
+	# bu yolda PHP hiçbir koşulda çalıştırılmaz.
+	handle /storage/* {
+		header {
+			X-Content-Type-Options nosniff
+			Content-Security-Policy "default-src 'none'; sandbox"
+			Cache-Control "public, max-age=86400"
+		}
+		file_server
+	}
+
+	# Geri kalan her şey Next.js ön yüzü.
+	handle {
+		reverse_proxy {$FRONTEND_UPSTREAM:web:3000}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -36,3 +36,12 @@ Schedule::command('finance:delete-scheduled-accounts')
     ->hourly()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Şifreli günlük yedek (config/backup.php). Kapalıyken yalnızca elle alınır.
+// Yedek uzun sürebilir; kilit 3 saat sonra kendiliğinden düşer.
+if (config('backup.enabled')) {
+    Schedule::command('finance:backup')
+        ->dailyAt((string) config('backup.time'))
+        ->withoutOverlapping(180)
+        ->onOneServer();
+}

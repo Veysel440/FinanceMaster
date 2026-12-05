@@ -1,0 +1,97 @@
+# FinanceMaster: üretime benzer tam yığın.
+#
+#   cp .env.docker.example .env.docker   # değerleri doldurun (README §5.7)
+#   docker compose up -d --build
+#   → http://localhost:8080
+#
+# Ayarlar yalnızca .env.docker dosyasından okunur. Kabuktan okunan tek değer
+# yayın bağlantı noktasıdır (FINANCEMASTER_PORT); depo kökündeki yerel
+# geliştirme .env'i kapsayıcılara karışmaz.
+#
+# MySQL kök parolası rastgele üretilir ve yalnızca kapsayıcının içinden
+# (localhost) geçerlidir; uygulama kapsayıcıları onu hiç görmez.
+
+name: financemaster
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+  image: financemaster-app:latest
+  env_file: .env.docker
+  restart: unless-stopped
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    mysql:
+      condition: service_healthy
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  app:
+    <<: *app
+    environment:
+      RUN_MIGRATIONS: "true"
+    ports:
+      - "${FINANCEMASTER_PORT:-8080}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      web:
+        condition: service_started
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--sleep=3"]
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+    stop_grace_period: 60s
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    volumes:
+      - storage:/app/storage
+      - backups:/var/backups/financemaster
+    depends_on:
+      app:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./finance-master-frontend
+    image: financemaster-web:latest
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  mysql:
+    image: mysql:8.4
+    env_file: .env.docker
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_ROOT_HOST: localhost
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # ping, yetki hatasında da "çalışıyor" der: parola gerekmez. 127.0.0.1,
+      # ilk kurulumdaki ağsız geçici sunucuyu hazır saymamak için.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  mysql:
+  storage:
+  backups:

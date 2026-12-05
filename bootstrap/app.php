@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Next.js SPA, SANCTUM_STATEFUL_DOMAINS içindeki origin'den gelen
         // isteklerde session cookie + CSRF ile kimlik doğrular.
         $middleware->statefulApi();
+
+        // Oturumsuz istek: API her zaman 401 JSON döner (Accept başlığı olmasa da).
+        // Laravel'in varsayılanı olmayan bir "login" rotasına yönlendirmeye
+        // çalışıp 500 veriyordu. Web tarafında giriş sayfası ön yüzdedir.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') || $request->expectsJson()
+            ? null
+            : rtrim((string) config('app.frontend_url'), '/').'/login');
 
         $middleware->web(append: [
             SetLocale::class,

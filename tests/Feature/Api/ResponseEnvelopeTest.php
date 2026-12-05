@@ -27,6 +27,15 @@ class ResponseEnvelopeTest extends TestCase
             ->assertJsonPath('code', 'unauthenticated');
     }
 
+    public function test_api_returns_401_json_even_without_accept_header(): void
+    {
+        // Accept başlığı göndermeyen istemci (curl, izleme aracı) için de 401;
+        // önceden var olmayan "login" rotasına yönlendirilmeye çalışılıp 500 dönüyordu.
+        $this->get('/api/v1/profile')
+            ->assertUnauthorized()
+            ->assertJsonPath('code', 'unauthenticated');
+    }
+
     public function test_validation_error_envelope(): void
     {
         $this->actingAs(User::factory()->create())

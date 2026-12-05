@@ -319,6 +319,8 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 | RDBMS (alternatif) | SQLite | `pdo_sqlite` PHP extension gerekir |
 | Cache / Session / Queue driver | `database` | `cache`, `sessions`, `jobs` tabloları |
 | Local container (opsiyonel) | Laravel Sail | `^1.41` |
+| Üretim yığını | Docker Compose: FrankenPHP, Next.js `standalone`, MySQL 8.4 | §5.7, ADR 0016 |
+| Yedek | `mysqldump` + `tar`, libsodium ile şifreli | §5.8 |
 
 > Repo kökünde Blade/Vite arayüzü yoktur; tüm arayüz `finance-master-frontend/`
 > içindeki Next.js uygulamasıdır. `composer dev` API sunucusu, kuyruk, günlük
@@ -366,6 +368,18 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   Silme tek veritabanı işlemindedir ve testi şemadaki bütün `user_id`
   tablolarını tarar. Günlük dosyalarında kalanlar ve saklama süreleri:
   [ADR 0015](docs/adr/0015-veri-disa-aktarma-ve-hesap-silme.md).
+- **Şifreli otomatik yedek** — Veritabanı ve yüklenen dosyalar her gün
+  açık anahtarla şifrelenir (libsodium). Sunucuda gizli anahtar durmaz:
+  sunucu ya da yedek deposu ele geçirilse bile yedekler okunamaz.
+  Değiştirilmiş, kesilmiş ya da yarım yedek reddedilir. Geri yükleme önce
+  her şeyi doğrular, canlı veriden önce güvenlik yedeği alır; prova ayrı
+  veritabanında yapılır. Ayrıntı:
+  [ADR 0016](docs/adr/0016-docker-ve-sifreli-yedekleme.md).
+- **Docker** — Ön yüz ve API tek kaynaktan sunulur (CORS gerekmez).
+  Kök olmayan kullanıcı, yüklenen dosyalar asla PHP olarak çalışmaz,
+  `Server`/`X-Powered-By` başlıkları gönderilmez. Ters vekil arkasında
+  yalnızca `TRUSTED_PROXIES` adreslerinin `X-Forwarded-*` başlıklarına
+  güvenilir.
 - **CSRF** — Laravel 13 `PreventRequestForgery`, default `web` grubunda otomatik etkin
   (Blade login akışı için).
 - **Hash::check + ValidationException** — yanlış kimlik bilgilerinde
@@ -402,7 +416,7 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 ### Açık riskler
 
 Bilerek açık bırakılan riskler ve öneriler (parola kuralı, ön yüzde CSP,
-günlüklerdeki finansal veri, yedekleme …) önem sırasıyla
+günlüklerdeki finansal veri, diskteki veritabanı …) önem sırasıyla
 [tehdit modelinin 5. bölümündedir](docs/tehdit-modeli.md#5-bilerek-açık-bırakılan-riskler-ve-öneriler).
 Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
 
@@ -417,6 +431,12 @@ Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
 - **Composer 2.x**
 - **Node.js 20.9+** (frontend SPA için; Next.js 16 gereği, CI Node 22 kullanır)
 - **MySQL 8+** (önerilen) veya SQLite
+- **Yedekleme için:** PHP `sodium` eklentisi, `mysqldump`/`mysql` (ya da
+  `mariadb-dump`/`mariadb`) ve `tar`. Windows'ta `php.ini` içinde
+  `;extension=sodium` satırının başındaki `;` kaldırılır. Eklenti yoksa
+  yedek testleri atlanır; tek seferlik çalıştırma için
+  `php -d extension=sodium vendor/bin/phpunit` kullanılabilir.
+- **Docker ile çalıştırmak için:** Docker Engine 24+ ve Compose v2 (§5.7)
 
 ### 5.2 Backend kurulum
 
@@ -539,6 +559,15 @@ npm run dev
 | `DEMO_MAX_ACTIVE` | Aynı anda en fazla demo hesabı | `200` |
 | `ACCOUNT_DELETION_GRACE_DAYS` | Hesap silme isteği ile silme arasındaki gün (`0`: hemen sil) | `7` |
 | `DATA_EXPORT_PER_HOUR` | Kullanıcı başına saatlik veri dışa aktarma sınırı | `3` |
+| `TRUSTED_PROXIES` | `X-Forwarded-*` başlıklarına güvenilen vekil adresleri (IP/CIDR, virgülle); boşsa başlıklar yok sayılır | (boş) |
+| `BACKUP_ENABLED` | Günlük şifreli yedeği zamanla | `false` |
+| `BACKUP_TIME` | Yedek saati (UTC) | `03:30` |
+| `BACKUP_PUBLIC_KEY` | Yedek açık anahtarı (`finance:backup:keygen`) | (boş) |
+| `BACKUP_KEEP_DAILY` / `_WEEKLY` / `_MONTHLY` | Saklanacak günlük / haftalık / aylık yedek | `7` / `4` / `6` |
+| `BACKUP_INCLUDE_FILES` | Yüklenen dosyaları (profil fotoğrafları) da yedekle | `true` |
+| `BACKUP_ALERT_EMAIL` | Yedek başarısız olursa haber verilecek adres | (boş) |
+| `BACKUP_PATH` | Yedek klasörü | `storage/app/backups` |
+| `BACKUP_DUMP_BINARY` / `BACKUP_CLIENT_BINARY` | Döküm ve istemci programı | `mysqldump` / `mysql` |
 
 > **Neden `database` driver?** Tek bir MySQL instance kurulumunu sadeleştirir;
 > `cache`, `sessions`, `jobs` tabloları varsayılan migration setiyle birlikte
@@ -576,6 +605,122 @@ DB_CONNECTION=sqlite
 
 Extension Windows'ta `php.ini` içinde `;extension=pdo_sqlite` satırından
 `;` kaldırılarak etkinleştirilir.
+
+### 5.7 Docker ile çalıştırma
+
+`compose.yaml` üretime benzer bütün yığını kurar. Tarayıcı yalnızca `app`
+hizmetiyle konuşur; o da `/api`, `/sanctum`, `/up` isteklerini PHP'ye,
+`/storage` isteklerini dosya sunucusuna, geri kalanını Next.js'e iletir.
+
+| Hizmet | Görev |
+|--------|-------|
+| `app` | FrankenPHP (Caddy + PHP), dışarıya açık tek bağlantı noktası (8080); açılışta göçleri çalıştırır |
+| `worker` | Kuyruk işçisi (e-postalar, bütçe uyarıları) |
+| `scheduler` | Zamanlanmış işler, yedek dâhil |
+| `web` | Next.js ön yüzü (yalnızca iç ağda) |
+| `mysql` | MySQL 8.4 (yalnızca iç ağda); kök parolası rastgele ve yalnızca kapsayıcı içinden |
+
+```bash
+cp .env.docker.example .env.docker
+# .env.docker içinde en az şunları doldurun:
+#   APP_KEY         → php artisan key:generate --show (ya da: echo "base64:$(openssl rand -base64 32)")
+#   MYSQL_PASSWORD  → uzun, rastgele bir parola (ör. openssl rand -hex 24)
+docker compose up -d --build
+# → http://localhost:8080   (başka bağlantı noktası: FINANCEMASTER_PORT=9000 docker compose up -d)
+```
+
+Notlar:
+
+- `.env.docker` gizli bilgi içerir, depoya girmez (`.gitignore`). İmaja da
+  hiçbir `.env` dosyası kopyalanmaz.
+- Giriş betiği `APP_KEY` ya da veritabanı parolası yoksa, ya da
+  `APP_ENV=production` iken `APP_DEBUG=true` ise kapsayıcıyı başlatmaz.
+- Yığın TLS sonlandırmaz. Canlıda önüne HTTPS yapan bir ters vekil konur;
+  o zaman `APP_URL`/`FRONTEND_URL` `https://…`, `SESSION_SECURE_COOKIE=true`,
+  `SANCTUM_STATEFUL_DOMAINS` gerçek alan adı ve `TRUSTED_PROXIES` vekilin
+  adresi olmalıdır.
+- Ön yüz aynı kaynaktan çalıştığı için göreli adreslerle derlenir
+  (`NEXT_PUBLIC_API_ORIGIN=""`).
+- Günlükler `docker compose logs` ile okunur (`LOG_CHANNEL=stderr`).
+
+### 5.8 Yedekleme ve geri yükleme
+
+Tasarım ve gerekçeler: [ADR 0016](docs/adr/0016-docker-ve-sifreli-yedekleme.md).
+
+**1. Anahtar çifti (bir kez).** Gizli anahtar sunucuda **bırakılmaz**;
+kaybedilirse yedekler açılamaz, bu yüzden en az iki ayrı yerde (parola
+yöneticisi, çevrim dışı ortam) saklanır.
+
+```bash
+# Docker'da
+docker compose exec scheduler php artisan finance:backup:keygen --output=/tmp/backup.key
+(umask 077 && docker compose exec -T scheduler cat /tmp/backup.key > ~/financemaster-backup.key)
+docker compose exec scheduler rm /tmp/backup.key
+
+# Docker'sız
+php artisan finance:backup:keygen --output=/güvenli/bir/yer/backup.key
+```
+
+Anahtar dosyası depo klasörünün dışında tutulur (depoya girmesin diye
+`.gitignore` ve `.dockerignore` ayrıca `*.key` dosyalarını dışlar). Komut ekrana yalnızca
+`BACKUP_PUBLIC_KEY=…` satırını yazar. Bu satır `.env`
+(`.env.docker`) dosyasına eklenir, `BACKUP_ENABLED=true` yapılır ve
+`BACKUP_ALERT_EMAIL` verilir. Docker'da ardından `docker compose up -d`
+çalıştırılır. Var olan anahtar dosyasının üzerine yazılmaz.
+
+**2. Yedek.** Zamanlayıcı her gün `BACKUP_TIME` saatinde (UTC) yedek alır
+ve eski yedekleri saklama kuralına göre siler. Elle:
+
+```bash
+php artisan finance:backup          # Docker'da: docker compose exec scheduler php artisan finance:backup
+php artisan finance:backup:list     # yedekler, boyutları, tamamlanmamış olanlar
+```
+
+Her yedek `fm-YYYYMMDD-HHMMSS` adlı bir klasördür (Docker'da `backups`
+biriminde). İçindeki dosyalar şifreli olduğu için klasör başka bir depoya
+(nesne deposu, başka bir makine) olduğu gibi kopyalanabilir; disk
+kaybına karşı bu önerilir.
+
+**3. Doğrulama ve prova (ayda en az bir kez).** Gizli anahtar yalnızca
+iş süresince kapsayıcıya, yalnızca uygulama kullanıcısının okuyabileceği
+biçimde konur ve sonra silinir:
+
+```bash
+docker compose exec -T scheduler sh -c 'umask 077 && cat > /tmp/backup.key' < ~/financemaster-backup.key
+
+# Yalnızca doğrula (hiçbir şey yüklemez)
+docker compose exec scheduler php artisan finance:backup:restore --key-file=/tmp/backup.key --verify-only
+
+# Prova: ayrı veritabanına yükle, tablo satır sayılarını yedekle karşılaştır
+docker compose exec scheduler php artisan finance:backup:restore --key-file=/tmp/backup.key --database=finance_restore_check
+
+docker compose exec scheduler rm /tmp/backup.key
+```
+
+Docker kurulumu `<MYSQL_DATABASE>_restore_check` veritabanını ve
+yetkisini ilk açılışta hazırlar. Docker'sız kurulumda bu veritabanı elle
+oluşturulup uygulama kullanıcısına yetki verilir. Prova dosyalara
+dokunmaz.
+
+**4. Canlı geri yükleme.** Ad verilmezse en yeni yedek kullanılır:
+
+```bash
+php artisan finance:backup:restore fm-20261205-033000 --key-file=/güvenli/bir/yer/backup.key
+```
+
+Önce bütün parçalar çözülüp doğrulanır, onay istenir ve mevcut durumun
+güvenlik yedeği alınır. Ardından veritabanı yeniden yüklenir; dosya
+klasörü değiştirilir, eskisi `public.before-restore-<zaman>` olarak
+kenarda kalır. Seçenekler:
+
+- `--no-files`: dosyaları geri yükleme;
+- `--no-safety-backup`: güvenlik yedeği alma;
+- `--force`: etkileşimsiz ortamda onay sorma;
+- `--allow-unsigned`: `APP_KEY` kaybolduysa imzasız manifesti kabul et.
+  Parçaların şifrelemesi bütünlüğü yine korur.
+
+> Eski bir yedek yüklendiğinde, yedek tarihinden sonra silinmiş hesaplar
+> geri gelir; bunların yeniden silinmesi gerekir (tehdit modeli, açık risk 6).
 
 ---
 
@@ -890,14 +1035,22 @@ tests/
 │   │   ├── TransactionApiTest.php
 │   │   ├── TransactionFilterTest.php
 │   │   ├── TransferApiTest.php
+│   │   ├── TrustedProxiesTest.php       # X-Forwarded-* yalnızca güvenilen vekilden
 │   │   └── TwoFactorTest.php            # iki adımlı doğrulama, giriş sınırları
 │   ├── Auth/ApiAuthControllerTest.php
-│   ├── Console/MonthlySummaryTest.php
+│   ├── Console/
+│   │   ├── BackupTest.php               # yedek, doğrulama, geri yükleme, saklama, anahtar
+│   │   ├── BackupToolsTest.php          # gerçek tar/mysqldump/mysql ile uçtan uca
+│   │   └── MonthlySummaryTest.php
 │   └── Security/AuthorizationTest.php   # IDOR, Policy
 ├── Unit/
 │   ├── BudgetServiceTest.php
 │   ├── MoneyTest.php
-│   └── TotpTest.php                     # RFC 6238 test vektörleri
+│   ├── TotpTest.php                     # RFC 6238 test vektörleri
+│   └── Backup/
+│       ├── BackupCipherTest.php         # şifreleme; değiştirme, kesme, sıra bozma
+│       ├── BackupRetentionTest.php      # dede–baba–oğul saklama
+│       └── StreamingProcessTest.php     # kabuksuz süreç, akış, hata
 └── TestCase.php
 ```
 
@@ -905,7 +1058,14 @@ tests/
 
 ```bash
 php artisan test
+# Yedek testleri sodium eklentisi ister; php.ini'de kapalıysa:
+php -d extension=sodium vendor/bin/phpunit
 ```
+
+`BackupToolsTest` gerçek `tar`, `mysqldump` ve `mysql` programlarını
+kullanır; bulunamazlarsa atlanır. CI'da hepsi çalışır. CI'daki `docker`
+işi ise yığını kurar ve şu adımları gerçekten dener: duman testi, yedek,
+doğrulama ve prova veritabanına geri yükleme.
 
 ---
 
@@ -1006,7 +1166,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 5 | — | Demo modu, ADR'ler, tehdit modeli, ekran görüntüleri | ✅ Tamamlandı |
 | **Faz 6 — Canlıya hazırlık** | — | Parola sıfırlama, iki adımlı doğrulama (TOTP), hesap+IP giriş sınırı | ✅ Tamamlandı |
 | Faz 6 | — | Hesap silme ve veri dışa aktarma (KVKK) | ✅ Tamamlandı |
-| Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | 🔄 Planlandı |
+| Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | ✅ Tamamlandı |
 | Faz 6 | — | Ön yüzde nonce tabanlı CSP; ön yüz testleri | 🔄 Planlandı |
 
 ---

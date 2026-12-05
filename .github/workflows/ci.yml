@@ -70,6 +70,13 @@ jobs:
       - name: Statik analiz (Larastan)
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
+      - name: Yedekleme araçları (sodium, mysqldump, tar)
+        run: |
+          php -r 'exit(extension_loaded("sodium") ? 0 : 1);'
+          mysqldump --version
+          mysql --version
+          tar --version | head -1
+
       - name: Testler
         run: php artisan test
 
@@ -118,3 +125,69 @@ jobs:
 
       - name: Güvenlik denetimi (npm, üretim bağımlılıkları)
         run: npm audit --omit=dev --audit-level=high
+
+  docker:
+    name: Docker (yığın, yedek, geri yükleme provası)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: İmajlar
+        run: docker compose build
+
+      - name: Ortam ve anahtarlar (yalnızca bu çalıştırma için)
+        run: |
+          app_key="base64:$(openssl rand -base64 32)"
+          db_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$app_key"
+          echo "::add-mask::$db_password"
+          mkdir -p "$RUNNER_TEMP/keys" && chmod 777 "$RUNNER_TEMP/keys"
+          docker run --rm -v "$RUNNER_TEMP/keys:/keys" --entrypoint php financemaster-app:latest \
+            artisan finance:backup:keygen --output=/keys/backup.key > "$RUNNER_TEMP/keygen.out"
+          # Dosya kapsayıcı kullanıcısına ait ve 600; çalıştırıcı okuyabilsin.
+          sudo chown "$(id -u):$(id -g)" "$RUNNER_TEMP/keys/backup.key"
+          public_key="$(sed -n 's/^BACKUP_PUBLIC_KEY=//p' "$RUNNER_TEMP/keygen.out")"
+          test -n "$public_key"
+          sed -e "s|^APP_KEY=.*|APP_KEY=$app_key|" \
+              -e "s|^MYSQL_PASSWORD=.*|MYSQL_PASSWORD=$db_password|" \
+              -e "s|^BACKUP_PUBLIC_KEY=.*|BACKUP_PUBLIC_KEY=$public_key|" \
+              .env.docker.example > .env.docker
+
+      - name: Yığını başlat
+        run: docker compose up -d --wait --wait-timeout 300
+
+      - name: Duman testi
+        run: |
+          check() { code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8080$1"); echo "$1 → $code"; test "$code" = "$2"; }
+          check /up 200
+          check /login 200
+          check /api/v1/profile 401
+          check /sanctum/csrf-cookie 204
+          check /.env 404
+          ! curl -sI http://localhost:8080/login | grep -iE '^(server|x-powered-by):'
+
+      - name: Örnek veri, yedek, doğrulama ve geri yükleme provası
+        run: |
+          set -o pipefail
+          docker compose exec -T -e XDG_CONFIG_HOME=/tmp app php artisan tinker --execute='
+            $u = App\Models\User::forceCreate(["name" => "CI", "email" => "ci@example.test", "password" => bin2hex(random_bytes(16))]);
+            app(App\Services\Demo\DemoData::class)->populate($u->refresh(), 2);'
+          docker compose exec -T scheduler php artisan finance:backup
+          # "compose cp" dosyayı root'a ait yazar; uygulama kullanıcısı okuyamaz.
+          # Anahtar, kapsayıcı kullanıcısıyla ve yalnızca ona okunur biçimde aktarılır.
+          docker compose exec -T scheduler sh -c 'umask 077 && cat > /tmp/backup.key' < "$RUNNER_TEMP/keys/backup.key"
+          docker compose exec -T scheduler php artisan finance:backup:restore --key-file=/tmp/backup.key --verify-only
+          docker compose exec -T scheduler php artisan finance:backup:restore --key-file=/tmp/backup.key --database=finance_restore_check \
+            | tee "$RUNNER_TEMP/drill.out"
+          ! grep -q FARKLI "$RUNNER_TEMP/drill.out"
+          docker compose exec -T scheduler rm /tmp/backup.key
+
+      - name: Günlükler
+        if: failure()
+        run: docker compose logs --no-color | grep -v 'GENERATED ROOT PASSWORD' | tail -300
+
+      - name: Temizlik
+        if: always()
+        run: docker compose down -v
