@@ -124,6 +124,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **I** Bağlantıdaki belirtecin Referer ile sızması | API `Referrer-Policy: no-referrer`; e-posta doğrulama ve şifre yenileme sayfaları `no-referrer` + belirteci adres çubuğundan siler | ADR 0011, ADR 0013 |
 | **I** HTTPS'ten HTTP'ye düşürme | HTTPS isteklerinde HSTS (1 yıl) | `SecurityHeadersTest::test_hsts_is_sent_only_over_https` |
 | **T** XSS | React metni kaçışlar; `dangerouslySetInnerHTML` kullanılmaz; API yalnızca JSON döner ve `default-src 'none'` CSP'si taşır | kod incelemesi |
+| **T** XSS sızsa bile betiğin çalışması | Ön yüzde istek başına nonce'lu CSP: `script-src 'nonce-…' 'strict-dynamic'`, üretimde `eval` yok, satır içi olay işleyicileri engelli; `object-src`/`base-uri`/`frame-ancestors` kapalı (ADR 0017) | `scripts/csp.test.mjs` (10 test), CI'da `scripts/check-csp.mjs` (next start + Docker) |
 
 ### 4.6 Demo modu
 
@@ -192,10 +193,16 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      kurtarma kodlarını kaybeden kullanıcı için self-servis yol yoktur.
      `APP_KEY` değişirse anahtarlar çözülemez (`APP_PREVIOUS_KEYS` gerekir).
    - Öneri: WebAuthn/passkey; başarısız giriş ve yeni cihaz uyarısı.
-3. **Ön yüzde içerik güvenlik politikası (CSP) yok.**
-   - Durum: Next.js satır içi betikler kullandığından CSP için nonce
-     altyapısı gerekir.
-   - Öneri: nonce tabanlı `script-src` ile CSP.
+3. **Ön yüz CSP'sinde stiller için `'unsafe-inline'`.**
+   - Durum: betikler nonce ile sıkı biçimde kısıtlı (ADR 0017), ama
+     `style-src` satır içi stillere izin verir; React ve grafik kitaplığı
+     sunucuda `style="…"` yazar. Sızan HTML betik çalıştıramaz, yalnızca
+     görünümü bozabilir ya da CSS seçicileriyle sınırlı veri sızdırmayı
+     deneyebilir (dış kökene istek `img-src`/`connect-src` ile kapalıdır).
+     Nonce her sayfanın istek anında üretilmesini gerektirir; sayfalar
+     CDN'de önbelleklenemez.
+   - Öneri: stil özniteliklerini sınıflara taşıyıp `style-src` için de
+     nonce; ihlal raporlama (`report-to`).
 4. **Günlüklerde kişisel finansal veri.**
    - Durum: API günlüğü istek gövdelerini (işlem açıklamaları, tutarlar)
      14 gün, kimlik günlüğü giriş ve kayıt olaylarındaki e-posta adresini

@@ -31,5 +31,6 @@ yeni kayda bağlantı verilir.
 | [0014](0014-iki-adimli-dogrulama.md) | İki adımlı doğrulama: TOTP, şifreli anahtar, tek kullanımlık kodlar | Kabul edildi |
 | [0015](0015-veri-disa-aktarma-ve-hesap-silme.md) | Veri dışa aktarma ve bekleme süreli hesap silme | Kabul edildi |
 | [0016](0016-docker-ve-sifreli-yedekleme.md) | Docker ile tek kaynaklı dağıtım ve şifreli otomatik yedekleme | Kabul edildi |
+| [0017](0017-on-yuz-csp.md) | Ön yüzde istek başına nonce'lu içerik güvenlik politikası | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

@@ -414,6 +414,15 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   ile hiçbir önbellekte saklanmaz; HTTPS'te HSTS gönderilir. Ön yüz sayfaları
   çerçeve içine alınamaz, kamera/mikrofon/konum izinleri kapalıdır
   (`next.config.ts`).
+- **Ön yüzde CSP (nonce)** — `src/proxy.ts` her sayfa isteğine 128 bit
+  rastgele bir nonce üretir; `script-src 'nonce-…' 'strict-dynamic'`
+  yalnızca o nonce'u taşıyan betikleri çalıştırır. Sayfaya HTML ya da betik
+  sızsa bile (XSS) çalışmaz; satır içi olay işleyicileri (`onerror=` …)
+  engellenir. Üretimde `eval` yoktur; `object-src`, `base-uri`,
+  `frame-ancestors` kapalıdır. CI hem `next start` hem Docker yığınında her
+  `<script>` etiketinin o isteğin nonce'unu taşıdığını denetler
+  (`scripts/check-csp.mjs`). Ayrıntı:
+  [ADR 0017](docs/adr/0017-on-yuz-csp.md).
 - **Günlükte gizleme** — API günlüğü giriş, kayıt, parola, iki adımlı
   doğrulama ve e-posta onayı isteklerinin gövdesini hiç yazmaz; diğer
   yollarda `password*`, `token`, `code`, `recovery_code`, `challenge`,
@@ -425,7 +434,7 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 
 ### Açık riskler
 
-Bilerek açık bırakılan riskler ve öneriler (sızıntı denetiminin dış servise bağlılığı, ön yüzde CSP,
+Bilerek açık bırakılan riskler ve öneriler (sızıntı denetiminin dış servise bağlılığı, CSP'deki stil ödünü,
 günlüklerdeki finansal veri, diskteki veritabanı …) önem sırasıyla
 [tehdit modelinin 5. bölümündedir](docs/tehdit-modeli.md#5-bilerek-açık-bırakılan-riskler-ve-öneriler).
 Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
@@ -796,8 +805,11 @@ FinanceMaster/
 │   │   ├── hooks/                    # useApi (TanStack Query), useDebouncedValue
 │   │   ├── i18n/                     # next-intl sağlayıcısı, ileti tipleri
 │   │   ├── messages/                 # tr/ ve en/ altında sayfa başına ileti dosyası
+│   │   ├── security/                 # CSP üreticisi (csp.ts)
+│   │   ├── proxy.ts                  # her sayfa isteğine CSP nonce'u
 │   │   ├── styles/
 │   │   └── utils/
+│   ├── scripts/                      # i18n denetimi, CSP birim testleri ve canlı CSP denetimi
 │   ├── public/
 │   ├── package.json
 │   ├── next.config.ts
@@ -1136,8 +1148,11 @@ composer audit                      # bilinen güvenlik açıkları
 npm run lint                        # ESLint
 npm run typecheck                   # tsc --noEmit
 npm run i18n:check                  # tr/en ileti anahtarları eşleşiyor mu
+npm test                            # birim testleri (CSP üreticisi, node --test)
 npm run api:types && git diff --exit-code src/api/schema.d.ts
 npm run build                       # Next üretim derlemesi
+npm run start                       # (ayrı terminalde) derlenmiş sürümü çalıştırır
+node scripts/check-csp.mjs http://127.0.0.1:3000   # CSP gerçekten uygulanıyor mu
 npm audit --omit=dev --audit-level=high
 ```
 
@@ -1184,7 +1199,8 @@ npm audit --omit=dev --audit-level=high
 | **Faz 6 — Canlıya hazırlık** | — | Parola sıfırlama, iki adımlı doğrulama (TOTP), hesap+IP giriş sınırı | ✅ Tamamlandı |
 | Faz 6 | — | Hesap silme ve veri dışa aktarma (KVKK) | ✅ Tamamlandı |
 | Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | ✅ Tamamlandı |
-| Faz 6 | — | Ön yüzde nonce tabanlı CSP; ön yüz testleri | 🔄 Planlandı |
+| Faz 6 | — | Ön yüzde nonce tabanlı CSP ve CI denetimi | ✅ Tamamlandı |
+| Faz 6 | — | Ön yüz uçtan uca testleri (Playwright) | 🔄 Planlandı |
 
 ---
 
