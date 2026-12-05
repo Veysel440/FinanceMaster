@@ -63,4 +63,31 @@ class AuthLogger
             'email' => $email,
         ]));
     }
+
+    public function twoFactorChallenged(int $userId): void
+    {
+        Log::channel('auth_log')->info('AUTH_TWO_FACTOR_CHALLENGED', $this->context([
+            'user_id' => $userId,
+        ]));
+    }
+
+    public function twoFactorFailed(int $userId): void
+    {
+        Log::channel('auth_log')->warning('AUTH_TWO_FACTOR_FAILED', $this->context([
+            'user_id' => $userId,
+        ]));
+    }
+
+    public function passwordResetRequested(): void
+    {
+        // Adres yazılmaz: kayıtlı olmayan adreslerin listesi günlükte birikmesin.
+        Log::channel('auth_log')->info('AUTH_PASSWORD_RESET_REQUESTED', $this->context([]));
+    }
+
+    public function passwordReset(int $userId): void
+    {
+        Log::channel('auth_log')->info('AUTH_PASSWORD_RESET', $this->context([
+            'user_id' => $userId,
+        ]));
+    }
 }

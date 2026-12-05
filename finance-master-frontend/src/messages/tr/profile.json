@@ -47,6 +47,47 @@
     },
     "demo": {
         "note": "Demo hesabı",
-        "locked": "Bu bir demo hesabı: e-posta, ad, parola ve fotoğraf değiştirilemez. Hesaplar, işlemler, bütçeler ve hedeflerle dilediğiniz gibi oynayabilirsiniz."
+        "locked": "Bu bir demo hesabı: e-posta, ad, parola, fotoğraf ve iki adımlı doğrulama değiştirilemez. Hesaplar, işlemler, bütçeler ve hedeflerle dilediğiniz gibi oynayabilirsiniz."
+    },
+    "twoFactor": {
+        "title": "İki adımlı doğrulama",
+        "on": "Açık",
+        "off": "Kapalı",
+        "offIntro": "Açınca girişte şifrenin yanında telefonundaki doğrulayıcı uygulamanın (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…) ürettiği kod da istenir. Şifren ele geçse bile hesabına girilemez.",
+        "onIntro": "Girişte şifrenin yanında doğrulayıcı uygulamadaki kod isteniyor. Telefonuna ulaşamazsan kurtarma kodlarından birini kullanabilirsin.",
+        "enable": "İki adımlı doğrulamayı aç",
+        "regenerate": "Kurtarma kodlarını yenile",
+        "disable": "Kapat",
+        "password": "Mevcut şifre",
+        "passwordHint": "(onay için)",
+        "continue": "Devam",
+        "cancel": "Vazgeç",
+        "working": "İşleniyor…",
+        "failed": "İşlem tamamlanamadı.",
+        "enabled": "İki adımlı doğrulama açıldı.",
+        "disabled": "İki adımlı doğrulama kapatıldı.",
+        "regenerated": "Yeni kurtarma kodları üretildi; eskiler artık geçersiz.",
+        "disableIntro": "Kapatmak için şifreni ve uygulamadaki güncel kodu (ya da bir kurtarma kodunu) gir.",
+        "disableCode": "Doğrulama kodu ya da kurtarma kodu",
+        "disableConfirm": "İki adımlı doğrulamayı kapat",
+        "scan": {
+            "step1": "Doğrulayıcı uygulamanda yeni hesap ekle ve karekodu tara.",
+            "step2": "Uygulamanın gösterdiği 6 haneli kodu aşağıya yaz.",
+            "qrAlt": "Doğrulayıcı uygulama için karekod",
+            "qrLoading": "Karekod hazırlanıyor…",
+            "manual": "Karekodu tarayamıyorsan bu anahtarı elle gir:",
+            "code": "Uygulamadaki kod",
+            "confirm": "Doğrula ve aç"
+        },
+        "codes": {
+            "title": "Kurtarma kodların",
+            "intro": "Telefonunu kaybedersen bu kodlarla giriş yapabilirsin. Her kod bir kez kullanılır. Kodlar bir daha gösterilmez: şimdi kopyala ya da indir ve güvenli bir yerde sakla.",
+            "copy": "Kopyala",
+            "download": "İndir (.txt)",
+            "done": "Kaydettim",
+            "copied": "Kodlar panoya kopyalandı.",
+            "copyFailed": "Kopyalanamadı; kodları elle not al.",
+            "fileHeader": "FinanceMaster kurtarma kodları ({email}). Her kod bir kez kullanılabilir."
+        }
     }
 }

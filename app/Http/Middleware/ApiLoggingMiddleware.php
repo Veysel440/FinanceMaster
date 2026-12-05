@@ -12,15 +12,16 @@ use Symfony\Component\HttpFoundation\Response;
  * status, user_id and a sanitised body. Emits a 'SLOW_REQUEST' warning when
  * the round-trip exceeds 1000ms.
  *
- * Login / register payloads are entirely redacted regardless of field names
- * so a leaked log never reveals credentials even on validation failures.
+ * Login / register / password / two-factor / e-posta onay gövdeleri alan
+ * adından bağımsız olarak tamamen gizlenir: sızan bir günlük, doğrulama
+ * hatasında bile kimlik bilgisi ya da tek kullanımlık kod göstermez.
  */
 class ApiLoggingMiddleware
 {
     /**
      * Path fragments whose request body must never be logged.
      */
-    private const SENSITIVE_PATHS = ['login', 'register', 'password', 'photo'];
+    private const SENSITIVE_PATHS = ['login', 'register', 'password', 'photo', 'two-factor', 'email-change'];
 
     /**
      * Field names whose values are always replaced with [REDACTED].
@@ -31,6 +32,11 @@ class ApiLoggingMiddleware
         'current_password',
         'token',
         'api_token',
+        // İki adımlı doğrulama: tek kullanımlık kodlar ve giriş belirteci.
+        'code',
+        'recovery_code',
+        'challenge',
+        'secret',
     ];
 
     public function handle(Request $request, Closure $next): Response

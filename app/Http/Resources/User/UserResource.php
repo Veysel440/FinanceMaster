@@ -23,6 +23,8 @@ class UserResource extends JsonResource
             'locale' => $this->locale,
             /** Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
             'is_demo' => (bool) $this->is_demo,
+            /** Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
+            'two_factor_enabled' => $this->resource->hasTwoFactorEnabled(),
             'created_at' => $this->created_at,
         ];
     }

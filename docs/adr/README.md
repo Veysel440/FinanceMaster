@@ -27,5 +27,7 @@ yeni kayda bağlantı verilir.
 | [0010](0010-openapi-ve-uretilen-tipler.md) | OpenAPI koddan üretilir, ön yüz tipleri ondan türetilir | Kabul edildi |
 | [0011](0011-e-posta-degisikligi-dogrulama.md) | E-posta değişikliği yeni adres doğrulanınca tamamlanır | Kabul edildi |
 | [0012](0012-demo-modu.md) | Demo modu: ziyaretçi başına geçici, yalıtılmış hesap | Kabul edildi |
+| [0013](0013-parola-sifirlama.md) | Parola sıfırlama: hesabın varlığını söylemeyen, tek kullanımlık bağlantı | Kabul edildi |
+| [0014](0014-iki-adimli-dogrulama.md) | İki adımlı doğrulama: TOTP, şifreli anahtar, tek kullanımlık kodlar | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

@@ -47,6 +47,47 @@
     },
     "demo": {
         "note": "Demo account",
-        "locked": "This is a demo account: email, name, password and photo can't be changed. Feel free to play with accounts, transactions, budgets and goals."
+        "locked": "This is a demo account: email, name, password, photo and two-step verification can't be changed. Feel free to play with accounts, transactions, budgets and goals."
+    },
+    "twoFactor": {
+        "title": "Two-step verification",
+        "on": "On",
+        "off": "Off",
+        "offIntro": "When on, logging in also asks for a code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…). Even if your password leaks, nobody can get in without it.",
+        "onIntro": "Logging in asks for a code from your authenticator app as well as your password. If you can't reach your phone, use one of your recovery codes.",
+        "enable": "Turn on two-step verification",
+        "regenerate": "Regenerate recovery codes",
+        "disable": "Turn off",
+        "password": "Current password",
+        "passwordHint": "(to confirm)",
+        "continue": "Continue",
+        "cancel": "Cancel",
+        "working": "Working…",
+        "failed": "Couldn't complete the request.",
+        "enabled": "Two-step verification is on.",
+        "disabled": "Two-step verification is off.",
+        "regenerated": "New recovery codes created; the old ones no longer work.",
+        "disableIntro": "To turn it off, enter your password and the current app code (or a recovery code).",
+        "disableCode": "Verification or recovery code",
+        "disableConfirm": "Turn off two-step verification",
+        "scan": {
+            "step1": "Add a new account in your authenticator app and scan the QR code.",
+            "step2": "Type the 6-digit code the app shows below.",
+            "qrAlt": "QR code for the authenticator app",
+            "qrLoading": "Preparing QR code…",
+            "manual": "Can't scan it? Enter this key manually:",
+            "code": "Code from the app",
+            "confirm": "Verify and turn on"
+        },
+        "codes": {
+            "title": "Your recovery codes",
+            "intro": "If you lose your phone you can log in with these codes. Each works once. They won't be shown again: copy or download them now and keep them somewhere safe.",
+            "copy": "Copy",
+            "download": "Download (.txt)",
+            "done": "I've saved them",
+            "copied": "Codes copied to the clipboard.",
+            "copyFailed": "Couldn't copy; write the codes down instead.",
+            "fileHeader": "FinanceMaster recovery codes ({email}). Each code works once."
+        }
     }
 }

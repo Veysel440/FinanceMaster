@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Actions\Auth\TwoFactor;
 use App\Actions\Demo\StartDemoSession;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
+use App\Services\Auth\TwoFactorChallenge;
 use App\Services\AuthLogger;
 use App\Services\Demo\DemoData;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +31,7 @@ class ApiAuthController extends Controller
         protected AuthLogger $authLogger
     ) {}
 
-    public function login(Request $request): JsonResponse
+    public function login(Request $request, TwoFactorChallenge $challenges): JsonResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -47,9 +49,58 @@ class ApiAuthController extends Controller
             ]);
         }
 
+        $deviceName = $credentials['device_name'] ?? 'api-token';
+
+        // İki adımlı doğrulama açıksa oturum henüz açılmaz: kısa ömürlü bir
+        // doğrulama belirteci döner, giriş POST /two-factor-challenge ile tamamlanır.
+        if ($user->hasTwoFactorEnabled()) {
+            $this->authLogger->twoFactorChallenged($user->id);
+
+            return response()->json(['data' => [
+                'two_factor' => true,
+                'challenge' => $challenges->create($user->id, $deviceName),
+                'expires_in' => TwoFactorChallenge::TTL_SECONDS,
+            ]]);
+        }
+
         $this->authLogger->loginSuccess($user->id, $user->email);
 
-        return $this->authenticatedResponse($request, $user, $credentials['device_name'] ?? 'api-token');
+        return $this->authenticatedResponse($request, $user, $deviceName);
+    }
+
+    /**
+     * Girişin ikinci adımı: doğrulayıcı uygulamadaki 6 haneli kod ya da bir
+     * kurtarma kodu. "challenge" alanında hata dönerse belirteç geçersizdir ve
+     * kullanıcı yeniden şifresiyle giriş yapmalıdır.
+     */
+    public function twoFactorChallenge(Request $request, TwoFactorChallenge $challenges, TwoFactor $twoFactor): JsonResponse
+    {
+        $validated = $request->validate([
+            'challenge' => ['required', 'string', 'max:128'],
+            'code' => ['nullable', 'required_without:recovery_code', 'string', 'max:16'],
+            'recovery_code' => ['nullable', 'required_without:code', 'string', 'max:32'],
+        ]);
+
+        $resolved = $challenges->resolve($validated['challenge'], function (int $userId) use ($validated, $twoFactor) {
+            $user = User::find($userId);
+            if ($user === null) {
+                return null;
+            }
+
+            $method = $twoFactor->verifyForLogin($user, $validated['code'] ?? null, $validated['recovery_code'] ?? null);
+            if ($method === null) {
+                $this->authLogger->twoFactorFailed($user->id);
+
+                return null;
+            }
+
+            return $user;
+        });
+
+        $user = $resolved['result'];
+        $this->authLogger->loginSuccess($user->id, $user->email);
+
+        return $this->authenticatedResponse($request, $user, $resolved['device_name']);
     }
 
     public function register(Request $request): JsonResponse
