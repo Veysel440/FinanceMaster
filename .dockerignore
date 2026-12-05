@@ -1,0 +1,33 @@
+# Arka uç imajının yapı bağlamı. Gizli bilgi, yerel bağımlılık ve üretilen
+# dosyalar imaja girmez; ön yüzün kendi imajı ve .dockerignore dosyası vardır.
+.git
+.github
+.idea
+.vscode
+.claude
+.env
+.env.*
+!.env.example
+*.key
+auth.json
+
+vendor
+node_modules
+finance-master-frontend
+
+storage
+bootstrap/cache/*.php
+public/storage
+public/hot
+
+tests
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+phpstan.neon
+pint.json
+
+docs
+README.md
+compose.yaml
+docker/**/*.md

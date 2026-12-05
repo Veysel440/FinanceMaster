@@ -24,6 +24,7 @@ Son gözden geçirme: 2026-12. Mimari kararlar için bkz. [ADR'ler](adr/README.m
 | E-posta adresi | Hesabın kurtarma kanalı; kişisel veri |
 | Dışa aktarma dosyası | Bütün finansal geçmiş tek dosyada; indirildikten sonra kullanıcının sorumluluğunda |
 | Denetim kaydı | Kim neyi değiştirdi sorusunun tek cevabı |
+| Yedekler ve yedek gizli anahtarı | Bütün veritabanı tek dosyada; çoğu zaman sunucu dışına kopyalanır |
 | Sunucu kaynakları (CPU, bellek, veritabanı, e-posta kotası) | Tükenirse hizmet durur ya da kötüye kullanılır |
 
 Kapsam dışı: barındırma altyapısı (işletim sistemi, ağ, veritabanı sunucusu
@@ -39,6 +40,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **Oturumu çalan saldırgan** | Kullanıcının açık oturumunu ya da token'ını ele geçirmiş |
 | **Kötü niyetli site** | Kullanıcının tarayıcısında, başka bir sekmede çalışır (CSRF, tıklama kaçırma) |
 | **Ele geçirilmiş bağımlılık** | npm/composer paketi içinden kod çalıştırır |
+| **Yedek deposuna erişen** | Yedek dosyalarını okuyabilir, değiştirebilir ya da silebilir; sunucuya erişimi yok |
 
 ## 3. Güven sınırları
 
@@ -148,7 +150,24 @@ Ayrıntılı tasarım ADR 0015'tedir.
 | **I** Silinen hesaba sonradan e-posta gitmesi ya da `failed_jobs`'a düşmesi | Kuyruktaki bildirim silinmiş alıcıyı atlar | `AccountDeletionTest::test_queued_notifications_of_a_deleted_account_are_dropped_not_failed` |
 | **E** Silme tarihini toplu atamayla değiştirmek | `deletion_scheduled_at` `$fillable` dışında | `AccountDeletionTest::test_deletion_scheduled_at_cannot_be_mass_assigned` |
 
-### 4.8 Tedarik zinciri ve süreç
+### 4.8 Dağıtım (Docker) ve yedekleme
+
+Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
+
+| Tehdit | Önlem | Kanıt |
+|--------|-------|-------|
+| **I** Yedek deposundan ya da sunucudan yedeğin okunması | Açık anahtarla şifreleme (X25519 + XChaCha20-Poly1305); gizli anahtar sunucuda durmaz; düz metin döküm diske yazılmaz | `BackupCipherTest`, `BackupTest::test_backup_writes_encrypted_parts_and_signed_manifest` |
+| **T** Yedeğin değiştirilmesi, kesilmesi, parçalarının yer değiştirmesi | Parça başına doğrulama etiketi, başlık ek veri olarak bağlı, `FINAL` etiketi; manifestte SHA-256 ve HMAC imzası | `BackupCipherTest` (bayt değiştirme, kesme, ekleme, sıra), `BackupTest` |
+| **T** Bozuk ya da yarım yedeğin canlıya yüklenmesi | Önce bütün parçalar çözülüp doğrulanır, sonra yazılır; döküm sonu satırı aranır; canlıya yüklemeden önce güvenlik yedeği ve onay | `BackupTest`, `BackupToolsTest` |
+| **E** Kötü niyetli arşivle dosya sistemine yazmak (`../.env`, sembolik bağ) | Ayrı geçici klasöre açılır; beklenen klasör dışı öğe, sembolik bağ ve özel dosya reddedilir | `BackupToolsTest::test_archive_with_unexpected_top_level_entry_is_rejected`, `test_symlinks_in_archive_are_rejected` |
+| **I** Veritabanı parolasının süreç listesinde ya da hata iletisinde görünmesi | Parola 0600 seçenek dosyasında, değerler kaçışlı, iş bitince silinir; komutlar kabuksuz çalışır | `BackupToolsTest::test_wrong_database_password_fails_without_leaking_it`, `StreamingProcessTest` |
+| **D** Yedeğin sessizce durması | Başarısızlıkta günlük + kuyruksuz e-posta; `withoutOverlapping`, `onOneServer` | `BackupTest` |
+| **S** Sahte `X-Forwarded-For` ile hız sınırını atlatmak | `TRUSTED_PROXIES` yalnızca belirtilen vekile güvenir; boşsa başlık yok sayılır | `TrustedProxiesTest` |
+| **E** Yüklenen dosyanın PHP olarak çalıştırılması | Caddy `/storage/*` yolunu yalnızca dosya olarak sunar; `nosniff` + CSP `sandbox` | CI Docker işi, `docker/app/Caddyfile` |
+| **E** Konteynerden kaçış etkisinin büyümesi | Kök olmayan kullanıcı, salt okunur kod, `no-new-privileges`, MySQL kökü yalnızca `localhost` | `docker/app/Dockerfile`, `compose.yaml` |
+| **I** Yazılım sürümünün sızması | `Server`, `X-Powered-By` gönderilmez | CI Docker işi |
+
+### 4.9 Tedarik zinciri ve süreç
 
 | Tehdit | Önlem |
 |--------|-------|
@@ -181,15 +200,18 @@ Ayrıntılı tasarım ADR 0015'tedir.
 5. **Denetim kaydının değiştirilemezliği yalnızca uygulama katmanında.**
    - Öneri: ayrı, yalnızca-ekleme yetkili veritabanı kullanıcısı ya da
      harici günlük hedefi.
-6. **Veri şifreleme ve yedek.**
-   - Durum: veriler veritabanında şifresiz durur (disk şifrelemesi
-     barındırmaya bırakılmıştır); otomatik yedek ve geri yükleme provası
-     tanımlı değildir.
-   - Öneri: günlük şifreli yedek + aylık geri yükleme testi.
-   - Silinen hesaplar yedeklerde kalır. Yedek geri yüklenirse, o tarihten
-     sonra silinmiş hesaplar yeniden silinmelidir. Bunu otomatik yapan bir
-     "silinen hesaplar" listesi tutulmuyor, çünkü liste kendisi kişisel
-     veri olurdu.
+6. **Veritabanı diskte şifresiz; yedekler aynı makinede.**
+   - Durum: otomatik şifreli yedek ve geri yükleme provası var (ADR 0016),
+     ama veritabanı diskte şifresiz durur (disk şifrelemesi barındırmaya
+     bırakılmıştır) ve yedekler varsayılan olarak aynı makineye yazılır.
+     Yedek gizli anahtarı kaybedilirse yedekler açılamaz. Manifest tablo
+     satır sayılarını açık gösterir.
+   - Öneri: yedek klasörünü başka bir depoya kopyalamak; gizli anahtarı
+     iki ayrı yerde saklamak.
+   - Silinen hesaplar yedeklerde kalır (en fazla 6 ay). Yedek geri
+     yüklenirse, o tarihten sonra silinmiş hesaplar yeniden silinmelidir.
+     Bunu otomatik yapan bir "silinen hesaplar" listesi tutulmuyor, çünkü
+     liste kendisi kişisel veri olurdu.
 7. **Demo kapasite denetimi kilitsiz.**
    - Durum: eşzamanlı isteklerde sınır birkaç hesap aşılabilir (ADR 0012).
 
@@ -200,8 +222,9 @@ Ayrıntılı tasarım ADR 0015'tedir.
 - [ ] `SESSION_SECURE_COOKIE=true`, `SESSION_DOMAIN` ve
       `SANCTUM_STATEFUL_DOMAINS` gerçek alan adları
 - [ ] `CORS_ALLOWED_ORIGINS` yalnızca ön yüz adresi (joker yok)
-- [ ] Ters vekil sunucunun arkasındaysa `TrustProxies` ayarı (IP tabanlı
-      hız sınırları ve denetim kaydındaki IP için)
+- [ ] Ters vekil sunucunun arkasındaysa `TRUSTED_PROXIES` yalnızca o
+      vekilin adresi (IP tabanlı hız sınırları ve denetim kaydındaki IP
+      için); `*` kullanılmaz
 - [ ] `DEMO_MODE` yalnızca tanıtım sunucusunda `true`
 - [ ] Zamanlayıcı (`schedule:run`) ve kuyruk işçisi çalışıyor: bütçe
       uyarıları, tekrarlayan işlemler, demo temizliği, anahtar temizliği,
@@ -214,5 +237,10 @@ Ayrıntılı tasarım ADR 0015'tedir.
       (iki adımlı doğrulama anahtarları onunla şifreli)
 - [ ] E-posta gönderimi (`MAIL_*`) çalışıyor; SPF/DKIM ayarlı
 - [ ] Veritabanı kullanıcısının yetkileri yalnızca uygulama şeması
-- [ ] Yedekleme ve geri yükleme provası
+- [ ] `BACKUP_ENABLED=true`, `BACKUP_PUBLIC_KEY` ayarlı; gizli anahtar
+      sunucuda değil, iki ayrı yerde saklanıyor
+- [ ] `BACKUP_ALERT_EMAIL` ayarlı; yedek klasörü başka bir depoya
+      kopyalanıyor
+- [ ] Geri yükleme provası (`finance:backup:restore --database=…_restore_check`)
+      en az ayda bir yapılıyor
 - [ ] `composer audit` / `npm audit` temiz

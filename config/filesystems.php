@@ -47,6 +47,14 @@ return [
             'report' => false,
         ],
 
+        // Şifreli yedekler. Herkese açık değildir; Docker'da ayrı bir birime bağlanır.
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_PATH', storage_path('app/backups')),
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

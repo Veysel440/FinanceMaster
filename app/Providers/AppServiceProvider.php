@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Services\Backup\Contracts\DatabaseBackupDriver;
+use App\Services\Backup\Contracts\FileArchiver;
+use App\Services\Backup\MysqlBackupDriver;
+use App\Services\Backup\TarFileArchiver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);
         }
+
+        // Yedekleme araçları (testlerde sahteleriyle değiştirilir).
+        $this->app->bind(DatabaseBackupDriver::class, MysqlBackupDriver::class);
+        $this->app->bind(FileArchiver::class, TarFileArchiver::class);
     }
 
     /**
