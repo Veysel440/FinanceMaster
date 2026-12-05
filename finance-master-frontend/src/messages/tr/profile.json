@@ -36,7 +36,7 @@
         "title": "Şifre değiştir",
         "current": "Mevcut şifre",
         "new": "Yeni şifre",
-        "newHint": "(en az 8 karakter)",
+        "newHint": "(en az 8 karakter, bilinen bir sızıntıda geçmeyen)",
         "confirm": "Yeni şifre (tekrar)",
         "note": "Şifren değişince diğer cihazlardaki oturumların kapanır.",
         "changing": "Değiştiriliyor…",

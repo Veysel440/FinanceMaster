@@ -122,4 +122,23 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Parola kuralı (kayıt, parola değiştirme, sıfırlama)
+    |--------------------------------------------------------------------------
+    |
+    | check_breached: parola, Have I Been Pwned veritabanında aranır
+    | (k-anonimlik: yalnızca SHA-1 özetinin ilk 5 karakteri gönderilir,
+    | parola ya da tam özeti sunucudan çıkmaz). Servis yanıt vermezse
+    | parola kabul edilir; kayıt dış servise bağımlı kalmaz.
+    |
+    */
+
+    'password_policy' => [
+        'min' => 8,
+        'max' => 255,
+        'check_breached' => (bool) env('PASSWORD_BREACH_CHECK', true),
+        'breach_timeout' => (int) env('PASSWORD_BREACH_TIMEOUT', 3),
+    ],
+
 ];
