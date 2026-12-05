@@ -7,7 +7,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * Ad ve e-posta güncellemesi. Şifre buradan değişmez (bkz. UpdatePasswordRequest).
- * E-posta hesabın kurtarma kanalı olduğu için değiştirilirken mevcut şifre istenir.
+ * E-posta hesabın kurtarma kanalı olduğu için değiştirilirken mevcut şifre istenir
+ * ve yeni adres hemen yazılmaz: doğrulama bağlantısı açılana kadar beklemede kalır
+ * (bkz. ChangeEmail).
  */
 class UpdateProfileRequest extends FormRequest
 {
@@ -39,9 +41,17 @@ class UpdateProfileRequest extends FormRequest
         ];
     }
 
-    /** Doğrulanmış alanlardan yalnızca profil sütunlarını döner. */
+    /** Hemen yazılan profil alanları (e-posta hariç). */
     public function profileData(): array
     {
-        return $this->safe()->only(['name', 'email']);
+        return $this->safe()->only(['name']);
+    }
+
+    /** Değiştirilmek istenen yeni e-posta; değişmiyorsa null. */
+    public function newEmail(): ?string
+    {
+        $email = (string) $this->validated('email');
+
+        return strcasecmp($email, (string) $this->user()?->email) === 0 ? null : $email;
     }
 }

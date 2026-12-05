@@ -288,6 +288,9 @@ export interface paths {
          * Dosyayı çözer; sütun eşlemesini, her satırın tarih/tutar/türünü, hatalarını,
          *     hesapta zaten var olup olmadığını (`duplicate`) ve önerilen kategoriyi döner
          * @description Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
+         *
+         *     Dosya sınırları: en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; metin
+         *     olmayan dosyalar reddedilir; ilk 2000 veri satırından sonrası okunmaz (`truncated`).
          */
         post: operations["import.preview"];
         delete?: never;
@@ -578,6 +581,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/email-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * E-postadaki bağlantıyla yeni adresi onaylar. Oturum gerekmez; yetki
+         *     tek kullanımlık, süreli belirteçtir. Onaydan sonra API belirteçleri iptal edilir
+         */
+        post: operations["user.confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile": {
         parameters: {
             query?: never;
@@ -587,10 +610,31 @@ export interface paths {
         };
         /** Kullanıcı profilini getirir */
         get: operations["user.profile"];
-        /** Profil güncelleme */
+        /**
+         * Profil güncelleme. Ad hemen yazılır. E-posta değişiyorsa (mevcut şifre
+         *     gerekir) yeni adres beklemeye alınır ve yeni adrese doğrulama bağlantısı,
+         *     eski adrese uyarı gider; adres bağlantı açılınca değişir
+         */
         put: operations["user.updateProfile"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Bekleyen e-posta değişikliğini iptal eder */
+        delete: operations["user.cancelEmailChange"];
         options?: never;
         head?: never;
         patch?: never;
@@ -750,6 +794,11 @@ export interface components {
              * @enum {string|null}
              */
             match: "exact" | "prefix" | "word" | null;
+        };
+        /** ConfirmEmailChangeRequest */
+        ConfirmEmailChangeRequest: {
+            /** @description E-postadaki bağlantıda gelen belirteç. */
+            token: string;
         };
         /** ForecastItemResource */
         ForecastItemResource: {
@@ -1135,7 +1184,9 @@ export interface components {
         /**
          * UpdateProfileRequest
          * @description Ad ve e-posta güncellemesi. Şifre buradan değişmez (bkz. UpdatePasswordRequest).
-         *     E-posta hesabın kurtarma kanalı olduğu için değiştirilirken mevcut şifre istenir.
+         *     E-posta hesabın kurtarma kanalı olduğu için değiştirilirken mevcut şifre istenir
+         *     ve yeni adres hemen yazılmaz: doğrulama bağlantısı açılana kadar beklemede kalır
+         *     (bkz. ChangeEmail).
          */
         UpdateProfileRequest: {
             name: string;
@@ -1185,6 +1236,8 @@ export interface components {
             id: number;
             name: string;
             email: string;
+            /** @description Doğrulanmayı bekleyen yeni e-posta adresi; yoksa null. */
+            pending_email: string | null;
             profile_photo_url: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
@@ -3445,6 +3498,42 @@ export interface operations {
             };
         };
     };
+    "user.confirmEmailChange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEmailChangeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "E-posta adresiniz güncellendi.";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "user.profile": {
         parameters: {
             query?: never;
@@ -3497,6 +3586,15 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "Profil güncellendi.";
+                        data: {
+                            email_change_pending: boolean;
+                        };
+                    } | {
+                        /** @constant */
+                        message: "Profil güncellendi. Yeni e-posta adresine doğrulama bağlantısı gönderildi.";
+                        data: {
+                            email_change_pending: boolean;
+                        };
                     };
                 };
             };
@@ -3512,6 +3610,38 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "user.cancelEmailChange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "E-posta değişikliği iptal edildi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

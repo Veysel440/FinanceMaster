@@ -68,7 +68,9 @@ class PasswordAndProfileTest extends TestCase
             'name' => $user->name, 'email' => 'yeni@example.test', 'current_password' => 'eski-sifre-123',
         ])->assertOk();
 
-        $this->assertSame('yeni@example.test', $user->fresh()->email);
+        // Adres hemen değişmez; doğrulama bağlantısını bekler (bkz. EmailChangeTest).
+        $this->assertSame('yeni@example.test', $user->fresh()->pending_email);
+        $this->assertNotSame('yeni@example.test', $user->fresh()->email);
     }
 
     public function test_password_is_hashed_once(): void

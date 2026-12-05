@@ -182,8 +182,11 @@ anahtar üretir, başarıdan sonra yeniler.
 geçtiğinde `budget_alerts` tablosuna işlemle **aynı DB işlemi içinde** `pending`
 satır yazılır. Bildirim işlem tamamlandıktan sonra (`afterCommit`) gönderilir;
 geri alınan işlem bildirim üretmez. Gönderilemeyenleri her dakika çalışan
-`finance:deliver-budget-alerts` komutu yeniden dener (en çok 5 deneme). Satır
-koşullu UPDATE ile sahiplenildiğinden aynı uyarı iki kez gönderilmez.
+`finance:deliver-budget-alerts` komutu yeniden dener (en çok 5 deneme; sonra
+`failed` olur ve hata günlüğe yazılır). Satır gönderilmeden önce koşullu UPDATE
+ile `sending` olarak sahiplenilir; iki süreç aynı uyarıyı göndermez. Süreç
+gönderimden önce çökerse sahiplenme 10 dakika sonra geri alınır, uyarı
+kaybolmaz (teslim "en az bir kez").
 
 **Tekrarlayan işlemler.** Kira, maaş ve abonelik gibi kayıtlar kural olarak
 tanımlanır (haftalık, aylık, yıllık; aralık ve bitiş tarihi). Her gün 00:10'da
@@ -205,7 +208,10 @@ olabilir. Hesapta aynı gün, tür ve tutarda kayıt varsa satır `duplicate`
 işaretlenir (sayarak: hesapta bir, dosyada iki aynı kayıt varsa biri).
 Kategori, kullanıcının aynı açıklamaya verdiği son kategoriden önerilir.
 `POST /imports` onaylanan satırları tek DB işleminde yazar; bir satır
-geçersizse hiçbiri yazılmaz.
+geçersizse hiçbiri yazılmaz. Kaynak sınırları: dosya en fazla 2 MB, kayıt
+başına 4096 bayt, 50 sütun; metin olmayan dosya reddedilir, ilk 2000 veri
+satırından sonrası okunmaz (`truncated`). Kapanmamış tırnak gibi bozuk
+dosyalar işlemciyi meşgul etmeden 422 ile döner.
 
 **Hedef katkıları.** Hedefin biriken tutarı elle yazılmaz, katkıların
 toplamıdır: artı katkı hedefe ayrılan, eksi katkı geri alınan tutardır.
@@ -325,6 +331,13 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   generic "These credentials do not match our records." mesajı,
   kullanıcı varlığı sızdırılmaz.
 - **Bcrypt** — `BCRYPT_ROUNDS=12`.
+- **E-posta değişikliği doğrulaması** — `PUT /profile` adresi hemen
+  değiştirmez: mevcut parola istenir, yeni adrese 60 dakika geçerli tek
+  kullanımlık bağlantı, eski adrese bilgi e-postası gider. Veritabanında
+  yalnızca bağlantı belirtecinin SHA-256 özeti saklanır. Onayda adres
+  değişir, tüm oturumlar kapatılır ve eski adrese bildirim gider. Doğrulama
+  sayfası belirteci adres çubuğundan siler, `Referrer-Policy: no-referrer`
+  ve `noindex` kullanır. Onay uç noktası `throttle:6,1` ile sınırlıdır.
 - **CORS** — `config/cors.php` `allowed_origins: [localhost:3000,
   localhost:3001]`, `supports_credentials: true`; SPA için stateful
   Sanctum domain'leri `config/sanctum.php`'de tanımlı.
@@ -573,6 +586,7 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 |--------|-----|-----------|----------|
 | `POST` | `/api/v1/login` | `throttle:5,1` | Email + parola → Bearer token |
 | `POST` | `/api/v1/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
+| `POST` | `/api/v1/email-change/confirm` | `throttle:6,1` | E-postadaki bağlantının belirteciyle yeni adresi onayla (oturum gerekmez) |
 | `POST` | `/api/v1/logout` | `auth:sanctum` | Mevcut token'ı revoke et |
 
 ### 7.2 Transactions
@@ -611,7 +625,7 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `GET`    | `/api/v1/recurring-rules/suggestions` | `auth:sanctum` | Elle girilmiş kayıtlarda bulunan düzenli ödemeler/gelirler (sıklık, ortanca tutar, sonraki beklenen tarih) |
 | `GET`    | `/api/v1/categories/suggest`   | `auth:sanctum` | `description` (ve isteğe bağlı `type`) için önerilen kategori ve eşleşme türü |
 | `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`) |
-| `POST`   | `/api/v1/imports`              | `auth:sanctum` | Onaylanan satırları tek işlemde yaz (en çok 2000). `Idempotency-Key` desteklenir |
+| `POST`   | `/api/v1/imports`              | `auth:sanctum`, `throttle:10,1` | Onaylanan satırları tek işlemde yaz (en çok 2000). `Idempotency-Key` desteklenir |
 
 ### 7.2.3 Planlama (takvim, nakit akışı)
 
@@ -669,7 +683,8 @@ Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
 | `GET`    | `/api/v1/profile`         | `auth:sanctum` | Mevcut kullanıcı |
-| `PUT`    | `/api/v1/profile`         | `auth:sanctum` | Profil güncelle (name, email) |
+| `PUT`    | `/api/v1/profile`         | `auth:sanctum`, `throttle:10,1` | Profil güncelle. `email` değişirse `current_password` gerekir; adres doğrulanana kadar `pending_email` olarak bekler (`data.email_change_pending`) |
+| `DELETE` | `/api/v1/profile/email-change` | `auth:sanctum` | Bekleyen e-posta değişikliğini iptal et |
 | `POST`   | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafı yükle (multipart) |
 | `DELETE` | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafını sil |
 | `GET`    | `/api/v1/settings`        | `auth:sanctum` | currency + locale |

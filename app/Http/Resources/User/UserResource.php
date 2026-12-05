@@ -14,6 +14,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            /** Doğrulanmayı bekleyen yeni e-posta adresi; yoksa null. */
+            'pending_email' => $this->pending_email,
             'profile_photo_url' => $this->profile_photo_url,
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $this->currency,

@@ -24,7 +24,13 @@
         "saving": "Saving…",
         "save": "Save",
         "updated": "Profile updated.",
-        "updateFailed": "Couldn't update your profile."
+        "updateFailed": "Couldn't update your profile.",
+        "verificationSent": "We sent a verification link to the new address.",
+        "pendingTitle": "Email change pending",
+        "pending": "We sent a verification link to {email}. Your account keeps using the current address until the link is opened; it is valid for 60 minutes.",
+        "cancelPending": "Cancel the change",
+        "cancelled": "Email change cancelled.",
+        "cancelFailed": "Couldn't cancel the change."
     },
     "password": {
         "title": "Change password",

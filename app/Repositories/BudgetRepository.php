@@ -54,6 +54,48 @@ class BudgetRepository implements BudgetRepositoryInterface
         return (int) $sum;
     }
 
+    public function getSpentMinorForBudgets(int $userId, iterable $budgets): array
+    {
+        $result = [];
+        $categories = [];
+        $from = $to = null;
+        foreach ($budgets as $budget) {
+            $result[$budget->id] = 0;
+            $categories[$budget->category_id] = true;
+            $start = Carbon::parse($budget->month)->startOfMonth();
+            $from = $from === null || $start->lt($from) ? $start : $from;
+            $end = $start->copy()->endOfMonth();
+            $to = $to === null || $end->gt($to) ? $end : $to;
+        }
+        if ($result === []) {
+            return [];
+        }
+
+        // Kategori, para birimi ve ay başına toplam; ay sınırı PHP'de çizilir ki
+        // sorgu veritabanına özgü tarih işlevlerine bağlı kalmasın.
+        $rows = Transaction::where('user_id', $userId)
+            ->whereIn('category_id', array_keys($categories))
+            ->where('type', 'expense')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->groupBy('category_id', 'currency', 'date')
+            ->selectRaw('category_id, currency, date, SUM(amount_minor) as total')
+            ->toBase()
+            ->get();
+
+        $sums = [];
+        foreach ($rows as $row) {
+            $key = $row->category_id.'|'.$row->currency.'|'.substr((string) $row->date, 0, 7);
+            $sums[$key] = ($sums[$key] ?? 0) + (int) $row->total;
+        }
+
+        foreach ($budgets as $budget) {
+            $key = $budget->category_id.'|'.$budget->amount->currency->value.'|'.Carbon::parse($budget->month)->format('Y-m');
+            $result[$budget->id] = $sums[$key] ?? 0;
+        }
+
+        return $result;
+    }
+
     public function existsForMonth(int $userId, int $categoryId, string $month, ?int $ignoreId = null): bool
     {
         return Budget::where('user_id', $userId)
