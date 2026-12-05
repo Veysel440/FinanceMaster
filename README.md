@@ -338,8 +338,22 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   constructor'larında middleware çağrısı bulunmaz (Laravel 11+ yapısı).
 - **FormRequest validation** — `app/Http/Requests/*` altında her
   endpoint için kurallar tanımlanır; controller validation'ı görmez.
-- **Brute-force throttle** — `POST /api/v1/login` için `throttle:5,1`
-  (dakikada 5 deneme), `POST /api/v1/register` için `throttle:10,1`.
+- **Brute-force throttle** — `POST /api/v1/login` için (adres + IP) başına
+  dakikada 5 ve IP başına dakikada 20 deneme; `POST /api/v1/register` için
+  `throttle:10,1`. Sınırlayıcılar `AppServiceProvider` içinde adlandırılmıştır.
+- **Parola sıfırlama** — `POST /forgot-password` adres kayıtlı olsun olmasın
+  aynı yanıtı verir, bağlantıyı kuyrukta hazırlar (süre farkı yok) ve adres
+  başına saatte 5 istekle sınırlıdır. Bağlantı 60 dakika geçerli, tek
+  kullanımlıktır; veritabanında yalnızca özeti durur. Sıfırlama bütün
+  oturumları kapatır, oturum açmaz, iki adımlı doğrulamayı kapatmaz.
+  Ayrıntı: [ADR 0013](docs/adr/0013-parola-sifirlama.md).
+- **İki adımlı doğrulama (TOTP)** — Profil sayfasından açılır; yaygın
+  doğrulayıcı uygulamalarla çalışır. Gizli anahtar `APP_KEY` ile şifreli,
+  8 kurtarma kodu yalnızca özetiyle saklanır. Aynı kod iki kez kabul
+  edilmez; girişteki doğrulama belirteci 5 dakika ve 5 deneme geçerlidir.
+  Açma, kapama ve kurtarma kodu kullanımı denetim kaydına yazılır,
+  kullanıcıya e-posta gider. Ayrıntı:
+  [ADR 0014](docs/adr/0014-iki-adimli-dogrulama.md).
 - **CSRF** — Laravel 13 `PreventRequestForgery`, default `web` grubunda otomatik etkin
   (Blade login akışı için).
 - **Hash::check + ValidationException** — yanlış kimlik bilgilerinde
@@ -364,15 +378,19 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   ile hiçbir önbellekte saklanmaz; HTTPS'te HSTS gönderilir. Ön yüz sayfaları
   çerçeve içine alınamaz, kamera/mikrofon/konum izinleri kapalıdır
   (`next.config.ts`).
+- **Günlükte gizleme** — API günlüğü giriş, kayıt, parola, iki adımlı
+  doğrulama ve e-posta onayı isteklerinin gövdesini hiç yazmaz; diğer
+  yollarda `password*`, `token`, `code`, `recovery_code`, `challenge`,
+  `secret` alanları `[REDACTED]` olur.
 - **Demo modu** — Her ziyaretçiye ayrı, geçici hesap; ortak demo parolası
-  yoktur. Demo hesabı e-posta, parola ve fotoğraf değiştiremez, ona e-posta
+  yoktur. Demo hesabı e-posta, parola, fotoğraf ve iki adımlı doğrulamayı değiştiremez, ona e-posta
   gitmez; IP başına ve toplam kapasite sınırı vardır. Ayrıntı:
   [ADR 0012](docs/adr/0012-demo-modu.md).
 
 ### Açık riskler
 
-Bilerek açık bırakılan riskler ve öneriler (parola sıfırlama ve 2FA yokluğu,
-ön yüzde CSP, günlüklerdeki finansal veri, yedekleme …) önem sırasıyla
+Bilerek açık bırakılan riskler ve öneriler (parola kuralı, ön yüzde CSP,
+günlüklerdeki finansal veri, yedekleme …) önem sırasıyla
 [tehdit modelinin 5. bölümündedir](docs/tehdit-modeli.md#5-bilerek-açık-bırakılan-riskler-ve-öneriler).
 Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
 
@@ -457,6 +475,15 @@ npm run dev
   gördüğü geçici bir hesap açılır. Her sayfanın üstündeki bant hesabın
   geçici olduğunu söyler; "Kendi defterini aç" demodan çıkıp kayıt sayfasına
   götürür. Çıkış yapınca demo verisi hemen silinir.
+- **Şifremi unuttum:** giriş sayfasındaki bağlantı `/sifremi-unuttum`
+  sayfasını açar; e-postadaki bağlantı `/sifre-yenile` sayfasında yeni şifre
+  belirletir. Yerelde e-postalar `MAIL_MAILER=log` ile
+  `storage/logs/laravel.log` dosyasına yazılır; bağlantı oradan açılabilir.
+- **İki adımlı doğrulama:** Profil → "İki adımlı doğrulamayı aç": şifre,
+  karekod (ya da elle girilecek anahtar), uygulamadaki kod. Ardından 8
+  kurtarma kodu bir kez gösterilir; kopyalanabilir ya da `.txt` olarak
+  indirilebilir. Girişte şifreden sonra kod istenir; "Kurtarma kodu kullan"
+  ile telefonsuz giriş yapılır.
 - **İlk giriş:** yeni kullanıcı `/welcome` adımlarıyla karşılanır (para birimi,
   ilk hesap, ilk kayıt, ilk bütçe); her adım atlanabilir.
 - **Veri:** sayfalar TanStack Query önbelleğini paylaşır. Para hareketini
@@ -540,7 +567,7 @@ FinanceMaster/
 │   ├── Http/
 │   │   ├── Controllers/
 │   │   │   ├── Api/
-│   │   │   │   ├── Auth/             # ApiAuthController (login/register/logout)
+│   │   │   │   ├── Auth/             # ApiAuthController (login/2FA/register/logout), PasswordReset, TwoFactor
 │   │   │   │   ├── Budget/           # BudgetController
 │   │   │   │   ├── Category/         # CategoryController
 │   │   │   │   ├── Goal/             # GoalController
@@ -609,7 +636,10 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `POST` | `/api/v1/login` | `throttle:5,1` | Email + parola → Bearer token |
+| `POST` | `/api/v1/login` | `throttle:login` | Email + parola → Bearer token (ya da SPA oturumu). 2FA açıksa oturum açılmaz, `data.two_factor: true` ve `data.challenge` döner |
+| `POST` | `/api/v1/two-factor-challenge` | `throttle:two-factor` | `challenge` + `code` (6 hane) ya da `recovery_code` → girişi tamamlar. `challenge` alanında hata: belirteç geçersiz, yeniden giriş gerekir |
+| `POST` | `/api/v1/forgot-password` | `throttle:forgot-password` | Sıfırlama bağlantısı ister; yanıt hesabın varlığını söylemez |
+| `POST` | `/api/v1/reset-password` | `throttle:reset-password` | `token`, `email`, `password`, `password_confirmation` → yeni şifre (oturum açmaz) |
 | `POST` | `/api/v1/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
 | `GET`  | `/api/v1/demo` | `throttle:30,1` | Demo modu açık mı ve demo hesaplarının ömrü (`enabled`, `ttl_hours`) |
 | `POST` | `/api/v1/demo` | `throttle:3,10` | Örnek verili geçici demo hesabı açıp oturum başlatır (kapalıysa 404, kapasite doluysa 503) |
@@ -712,6 +742,11 @@ Tümü `?period=daily|weekly|monthly|yearly|custom` ve opsiyonel
 | `GET`    | `/api/v1/profile`         | `auth:sanctum` | Mevcut kullanıcı |
 | `PUT`    | `/api/v1/profile`         | `auth:sanctum`, `throttle:10,1` | Profil güncelle. `email` değişirse `current_password` gerekir; adres doğrulanana kadar `pending_email` olarak bekler (`data.email_change_pending`) |
 | `DELETE` | `/api/v1/profile/email-change` | `auth:sanctum` | Bekleyen e-posta değişikliğini iptal et |
+| `PUT`    | `/api/v1/profile/password` | `auth:sanctum`, `throttle:6,1` | Şifre değiştir (`current_password` gerekir); kullanıcıya bilgi e-postası gider |
+| `POST`   | `/api/v1/profile/two-factor` | `auth:sanctum`, `throttle:6,1` | 2FA kurulumunu başlat (`password`) → `secret`, `otpauth_url` |
+| `POST`   | `/api/v1/profile/two-factor/confirm` | `auth:sanctum`, `throttle:6,1` | Uygulamadaki `code` ile etkinleştir → `recovery_codes` (yalnızca bu yanıtta) |
+| `DELETE` | `/api/v1/profile/two-factor` | `auth:sanctum`, `throttle:6,1` | 2FA'yı kapat (`password` + `code` ya da kurtarma kodu) |
+| `POST`   | `/api/v1/profile/two-factor/recovery-codes` | `auth:sanctum`, `throttle:6,1` | Kurtarma kodlarını yenile (`password`); eskiler geçersiz olur |
 | `POST`   | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafı yükle (multipart) |
 | `DELETE` | `/api/v1/profile/photo`   | `auth:sanctum` | Profil fotoğrafını sil |
 | `GET`    | `/api/v1/settings`        | `auth:sanctum` | currency + locale |
@@ -802,16 +837,38 @@ Testler MySQL üzerinde, ayrı `finance_test` veritabanında çalışır (`phpun
 tests/
 ├── Feature/
 │   ├── Api/
+│   │   ├── AccountApiTest.php           # hesaplar, türetilen bakiye
+│   │   ├── ApiLoggingTest.php           # günlükte parola/kod/belirteç gizleme
+│   │   ├── AuditLogTest.php             # değiştirilemez denetim kaydı
 │   │   ├── BudgetIntegrityTest.php
+│   │   ├── BudgetListTest.php           # bütçe durumları tek sorguda
+│   │   ├── BudgetOutboxTest.php
+│   │   ├── DemoModeTest.php             # demo hesabı yalıtımı ve kısıtları
+│   │   ├── EmailChangeTest.php          # e-posta değişikliği doğrulaması
+│   │   ├── GoalContributionTest.php
+│   │   ├── IdempotencyTest.php
+│   │   ├── ImportTest.php               # CSV ekstre, kaynak sınırları
 │   │   ├── NotificationApiTest.php
 │   │   ├── PasswordAndProfileTest.php
+│   │   ├── PasswordResetTest.php        # şifremi unuttum
+│   │   ├── PlanningTest.php             # takvim, nakit akışı
+│   │   ├── RecoveryTest.php             # yarıda kalan işlem, outbox kurtarma
+│   │   ├── RecurringRuleTest.php
 │   │   ├── ReportApiTest.php
 │   │   ├── ResponseEnvelopeTest.php     # yanıt/hata zarfı, /api/v1
-│   │   └── TransactionApiTest.php
+│   │   ├── SecurityHeadersTest.php      # güvenlik başlıkları, CORS
+│   │   ├── SmartSuggestionTest.php
+│   │   ├── TransactionApiTest.php
+│   │   ├── TransactionFilterTest.php
+│   │   ├── TransferApiTest.php
+│   │   └── TwoFactorTest.php            # iki adımlı doğrulama, giriş sınırları
 │   ├── Auth/ApiAuthControllerTest.php
 │   ├── Console/MonthlySummaryTest.php
 │   └── Security/AuthorizationTest.php   # IDOR, Policy
-├── Unit/BudgetServiceTest.php
+├── Unit/
+│   ├── BudgetServiceTest.php
+│   ├── MoneyTest.php
+│   └── TotpTest.php                     # RFC 6238 test vektörleri
 └── TestCase.php
 ```
 
@@ -918,7 +975,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 5 | — | Takvim, nakit akışı tahmini, akıllı kategori ve düzenli ödeme önerileri | ✅ Tamamlandı |
 | Faz 5 | — | Sağlamlaştırma: e-posta değişikliği doğrulaması, CSV kaynak sınırları, bütçe N+1, outbox kurtarma, güvenlik başlıkları | ✅ Tamamlandı |
 | Faz 5 | — | Demo modu, ADR'ler, tehdit modeli, ekran görüntüleri | ✅ Tamamlandı |
-| **Faz 6 — Canlıya hazırlık** | — | Parola sıfırlama, iki adımlı doğrulama (TOTP) | 🔄 Planlandı |
+| **Faz 6 — Canlıya hazırlık** | — | Parola sıfırlama, iki adımlı doğrulama (TOTP), hesap+IP giriş sınırı | ✅ Tamamlandı |
 | Faz 6 | — | Hesap silme ve veri dışa aktarma (KVKK) | 🔄 Planlandı |
 | Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | 🔄 Planlandı |
 | Faz 6 | — | Ön yüzde nonce tabanlı CSP; ön yüz testleri | 🔄 Planlandı |

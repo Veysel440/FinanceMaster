@@ -65,13 +65,18 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 
 | Tehdit | Önlem (yerinde) | Kanıt |
 |--------|-----------------|-------|
-| **S** Parola deneme (brute force) | `POST /login` `throttle:5,1`, `POST /register` `throttle:10,1`; hatalı girişte "e-posta veya şifre hatalı" (hangisinin yanlış olduğu söylenmez) | `ApiAuthControllerTest` |
+| **S** Parola deneme (brute force) | `POST /login`: (adres + IP) başına 5/dk ve IP başına 20/dk; `POST /register` `throttle:10,1`; hatalı girişte "e-posta veya şifre hatalı" (hangisinin yanlış olduğu söylenmez) | `TwoFactorTest::test_login_is_limited_per_account_and_per_ip` |
+| **S** Sızmış ya da oltalanmış parolayla giriş | İsteğe bağlı TOTP iki adımlı doğrulama; anahtar `APP_KEY` ile şifreli, kod tekrar kullanılamaz, doğrulama belirteci 5 dk ve 5 deneme | ADR 0014, `TwoFactorTest` (28 test), `TotpTest` |
+| **S** Kurtarma kodlarının çalınması | Yalnızca bir kez gösterilir; veritabanında SHA-256 özeti, şifreli; kullanılınca silinir ve kullanıcı e-postayla uyarılır | `TwoFactorTest::test_recovery_code_logs_in_once_and_warns_user` |
+| **S** Parola sıfırlama bağlantısının ele geçirilmesi | Belirteç bcrypt özeti, 60 dk, tek kullanımlık; sayfa belirteci adres çubuğundan siler, `no-referrer`; sıfırlama oturum açmaz ve 2FA'yı kapatmaz | ADR 0013, `PasswordResetTest` (20 test) |
+| **I** Parola sıfırlamayla hesap keşfi | Kayıtlı/kayıtsız adrese aynı yanıt; bağlantı kuyrukta hazırlanır (süre farkı yok); hatalı belirteç ile kayıtsız adres aynı hatayı alır | `PasswordResetTest::test_response_does_not_reveal_whether_account_exists` |
+| **R** "Şifremi ben değiştirmedim" | Parola değişikliği/sıfırlaması, 2FA açma/kapama, kurtarma kodu kullanımı denetim kaydına yazılır ve kullanıcıya e-posta gider | `AccountSecurityNotification` |
 | **S** Oturum çerezinin XSS ile çalınması | Çerez `HttpOnly`; ön yüz token saklamaz | ADR 0007 |
 | **S** Oturum sabitleme | Girişte oturum kimliği yenilenir | `ApiAuthController::authenticatedResponse` |
 | **S** CSRF (başka siteden istek) | Sanctum stateful + `XSRF-TOKEN`; `SameSite=Lax`; CORS yalnızca `CORS_ALLOWED_ORIGINS` | `SecurityHeadersTest::test_cors_allows_only_configured_origins` |
 | **S** Çalınan oturumla hesabın kalıcı ele geçirilmesi | E-posta değişikliği parola + yeni adres doğrulaması ister, eski adres bilgilendirilir; onayda bütün oturum ve token'lar silinir | `EmailChangeTest` (16 test) |
 | **S** Parola değiştikten sonra eski oturumların sürmesi | API token'ları silinir; tarayıcı oturumları Sanctum `AuthenticateSession` (parola özeti) ile sonraki istekte kapanır | `PasswordAndProfileTest` |
-| **I** Parolanın sızması | Bcrypt (12 tur); günlükte `password*`, `token` alanları ve giriş/kayıt/parola gövdeleri `[REDACTED]` | `ApiLoggingMiddleware` |
+| **I** Parolanın ya da tek kullanımlık kodun sızması | Bcrypt (12 tur); günlükte `password*`, `token`, `code`, `recovery_code`, `challenge`, `secret` alanları ve giriş/kayıt/parola/iki adımlı doğrulama/e-posta onayı gövdeleri `[REDACTED]` | `ApiLoggingTest` |
 
 ### 4.2 Yetkilendirme (yatay yetki yükseltme, IDOR)
 
@@ -103,7 +108,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** Yüklenen dosyayla kod çalıştırma | Ekstre diske yazılmaz; profil fotoğrafı `image|mimes:jpg,jpeg,png|max:2048`, rastgele adla saklanır | `UpdateProfilePhotoRequest` |
 | **D** API'ye istek yağdırma | Genel sınır: oturumlu 120/dk (kullanıcı), oturumsuz 30/dk (IP); uç nokta başına ek sınırlar | `AppServiceProvider` |
 | **D** Bütçe listesinde N+1 sorgu | Durumlar tek toplam sorgusunda | `BudgetListTest` |
-| **D** E-posta gönderimini spam aracına çevirmek | E-posta değişikliği parola ister ve `throttle:10,1`; demo hesaplarına e-posta gitmez, demo adres değiştiremez | `DemoModeTest` |
+| **D** E-posta gönderimini spam aracına çevirmek | E-posta değişikliği parola ister ve `throttle:10,1`; şifre sıfırlama IP başına 5/dk, adres başına 5/saat, hesap başına 60 sn'de bir; demo hesaplarına e-posta gitmez, demo adres değiştiremez | `DemoModeTest`, `PasswordResetTest` |
 
 ### 4.5 Tarayıcı tarafı
 
@@ -112,7 +117,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** Tıklama kaçırma (çerçeve içine alma) | API ve ön yüzde `X-Frame-Options: DENY`; API'de `frame-ancestors 'none'` | `SecurityHeadersTest`, `next.config.ts` |
 | **I** İçerik türü tahmini (MIME sniffing) | `X-Content-Type-Options: nosniff` | aynı |
 | **I** Finansal yanıtların ara önbellekte kalması | Oturumlu API yanıtları `Cache-Control: no-store, private` | `SecurityHeadersTest::test_authenticated_responses_are_never_cached` |
-| **I** Bağlantıdaki belirtecin Referer ile sızması | API `Referrer-Policy: no-referrer`; doğrulama sayfası `no-referrer` + belirteci adres çubuğundan siler | ADR 0011 |
+| **I** Bağlantıdaki belirtecin Referer ile sızması | API `Referrer-Policy: no-referrer`; e-posta doğrulama ve şifre yenileme sayfaları `no-referrer` + belirteci adres çubuğundan siler | ADR 0011, ADR 0013 |
 | **I** HTTPS'ten HTTP'ye düşürme | HTTPS isteklerinde HSTS (1 yıl) | `SecurityHeadersTest::test_hsts_is_sent_only_over_https` |
 | **T** XSS | React metni kaçışlar; `dangerouslySetInnerHTML` kullanılmaz; API yalnızca JSON döner ve `default-src 'none'` CSP'si taşır | kod incelemesi |
 
@@ -123,7 +128,7 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
 | Tehdit | Önlem |
 |--------|-------|
 | **T/I** Ziyaretçilerin birbirinin verisini görmesi/bozması | Ziyaretçi başına ayrı hesap |
-| **S** Ortak demo hesabının ele geçirilmesi | Ortak hesap yok; rastgele parola; adres/parola değiştirilemez |
+| **S** Ortak demo hesabının ele geçirilmesi | Ortak hesap yok; rastgele parola; adres, parola ve 2FA değiştirilemez; sıfırlama bağlantısı gönderilmez |
 | **D** Toplu demo hesabı açma | IP başına 3/10 dk; en fazla `DEMO_MAX_ACTIVE` etkin hesap; 24 saat sonra silme |
 | **E** Demo bayrağını kaldırıp kısıtlardan kurtulmak | `is_demo` toplu atamaya kapalı |
 
@@ -138,38 +143,35 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
 
 Önem sırasıyla:
 
-1. **Parola sıfırlama ve iki adımlı doğrulama yok.**
-   - Durum: parolasını unutan kullanıcı hesabına dönemez; ele geçirilmiş
-     parolaya karşı ikinci bir katman yoktur.
-   - Öneri: zaman sınırlı, özeti saklanan sıfırlama bağlantısı (e-posta
-     değişikliğiyle aynı desen) ve TOTP ile 2FA.
-2. **Parola kuralı yalnızca en az 8 karakter.**
+1. **Parola kuralı yalnızca en az 8 karakter.**
    - Öneri: `Password::min(10)->uncompromised()` ile sızmış parolaları
      reddetmek. Bunun için HIBP k-anonimlik API'sine dış istek gerekir.
-3. **Hesap kilitleme e-posta başına değil, IP başına.**
-   - Durum: dağıtık (çok IP'li) parola denemesi tek hesaba yönelebilir.
-   - Öneri: e-posta + IP anahtarlı ek sınır ve başarısız giriş uyarısı.
-4. **Ön yüzde içerik güvenlik politikası (CSP) yok.**
+2. **İki adımlı doğrulama isteğe bağlı ve oltalamaya dayanıklı değil.**
+   - Durum: TOTP kodu gerçek zamanlı aktarılabilir; hem telefonunu hem
+     kurtarma kodlarını kaybeden kullanıcı için self-servis yol yoktur.
+     `APP_KEY` değişirse anahtarlar çözülemez (`APP_PREVIOUS_KEYS` gerekir).
+   - Öneri: WebAuthn/passkey; başarısız giriş ve yeni cihaz uyarısı.
+3. **Ön yüzde içerik güvenlik politikası (CSP) yok.**
    - Durum: Next.js satır içi betikler kullandığından CSP için nonce
      altyapısı gerekir.
    - Öneri: nonce tabanlı `script-src` ile CSP.
-5. **Günlüklerde kişisel finansal veri.**
+4. **Günlüklerde kişisel finansal veri.**
    - Durum: API günlüğü istek gövdelerini (işlem açıklamaları, tutarlar)
      30 gün saklar; parola ve belirteçler gizlidir.
    - Öneri: gövdeyi yalnızca hata yanıtlarında ya da alan beyaz listesiyle
      yazmak; günlük dosyalarına erişimi kısıtlamak.
-6. **Denetim kaydının değiştirilemezliği yalnızca uygulama katmanında.**
+5. **Denetim kaydının değiştirilemezliği yalnızca uygulama katmanında.**
    - Öneri: ayrı, yalnızca-ekleme yetkili veritabanı kullanıcısı ya da
      harici günlük hedefi.
-7. **Veri şifreleme ve yedek.**
+6. **Veri şifreleme ve yedek.**
    - Durum: veriler veritabanında şifresiz durur (disk şifrelemesi
      barındırmaya bırakılmıştır); otomatik yedek ve geri yükleme provası
      tanımlı değildir.
    - Öneri: günlük şifreli yedek + aylık geri yükleme testi.
-8. **Hesap silme ve veri dışa aktarma (KVKK/GDPR hakları) yok.**
+7. **Hesap silme ve veri dışa aktarma (KVKK/GDPR hakları) yok.**
    - Öneri: `DemoData::purge` deseniyle kullanıcı tarafından tetiklenen
      tam silme ve JSON dışa aktarma.
-9. **Demo kapasite denetimi kilitsiz.**
+8. **Demo kapasite denetimi kilitsiz.**
    - Durum: eşzamanlı isteklerde sınır birkaç hesap aşılabilir (ADR 0012).
 
 ## 6. Canlıya alma denetim listesi
@@ -183,7 +185,11 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
       hız sınırları ve denetim kaydındaki IP için)
 - [ ] `DEMO_MODE` yalnızca tanıtım sunucusunda `true`
 - [ ] Zamanlayıcı (`schedule:run`) ve kuyruk işçisi çalışıyor: bütçe
-      uyarıları, tekrarlayan işlemler, demo temizliği, anahtar temizliği
+      uyarıları, tekrarlayan işlemler, demo temizliği, anahtar temizliği,
+      şifre sıfırlama ve güvenlik e-postaları
+- [ ] `APP_KEY` yedekli; döndürülürse eskisi `APP_PREVIOUS_KEYS` içinde
+      (iki adımlı doğrulama anahtarları onunla şifreli)
+- [ ] E-posta gönderimi (`MAIL_*`) çalışıyor; SPF/DKIM ayarlı
 - [ ] Veritabanı kullanıcısının yetkileri yalnızca uygulama şeması
 - [ ] Yedekleme ve geri yükleme provası
 - [ ] `composer audit` / `npm audit` temiz

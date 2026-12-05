@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -67,13 +68,24 @@ class AuditLogger
     }
 
     /**
+     * Hesabın güvenliğiyle ilgili olaylar (parola, iki adımlı doğrulama).
+     * Gizli değerler (parola, anahtar, kod) asla kayda yazılmaz.
+     *
+     * @param  array<string, mixed>|null  $after
+     */
+    public function account(User $user, string $action, ?array $after = null): AuditLog
+    {
+        return $this->write($action, 'user', $user, null, $after, $user->id);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $before
      * @param  array<string, mixed>|null  $after
      */
-    private function write(string $action, string $type, Model $model, ?array $before, ?array $after): AuditLog
+    private function write(string $action, string $type, Model $model, ?array $before, ?array $after, ?int $userId = null): AuditLog
     {
         return AuditLog::create([
-            'user_id' => $model->getAttribute('user_id'),
+            'user_id' => $userId ?? $model->getAttribute('user_id'),
             'action' => $action,
             'subject_type' => $type,
             'subject_id' => $model->getKey(),

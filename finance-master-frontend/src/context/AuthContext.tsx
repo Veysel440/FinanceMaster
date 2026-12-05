@@ -15,6 +15,8 @@ export type User = {
     pending_email?: string | null;
     /** Demo modunda açılmış geçici hesap. */
     is_demo?: boolean;
+    /** İki adımlı doğrulama açık mı? */
+    two_factor_enabled?: boolean;
     created_at?: string;
 };
 
@@ -25,10 +27,18 @@ type RegisterInput = {
     password_confirmation: string;
 };
 
+/** Şifre doğru ama iki adımlı doğrulama bekleniyor: giriş henüz tamamlanmadı. */
+export type TwoFactorPending = { challenge: string; expiresIn: number };
+
+/** Girişin ikinci adımı: doğrulayıcı kodu ya da kurtarma kodu. */
+export type TwoFactorAnswer = { code: string } | { recovery_code: string };
+
 type AuthContextType = {
     user: User | null;
     loading: boolean;
-    login: (email: string, password: string) => Promise<void>;
+    /** İki adımlı doğrulama açıksa oturum açılmaz, doğrulama belirteci döner. */
+    login: (email: string, password: string) => Promise<TwoFactorPending | null>;
+    completeTwoFactor: (challenge: string, answer: TwoFactorAnswer) => Promise<void>;
     register: (input: RegisterInput) => Promise<void>;
     startDemo: (locale: "tr" | "en") => Promise<void>;
     logout: () => Promise<void>;
@@ -65,9 +75,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const loadMe = () => queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: fetchMe, staleTime: 0 });
 
     // Hatalar çağıran sayfaya iletilir; mesajı sayfa gösterir.
-    const login = async (email: string, password: string) => {
+    const login = async (email: string, password: string): Promise<TwoFactorPending | null> => {
         await authClient.get("/sanctum/csrf-cookie");
-        await api.post("/login", { email, password });
+        const res = unwrap<{ two_factor?: boolean; challenge?: string; expires_in?: number }>(
+            await api.post("/login", { email, password }),
+        );
+        if (res?.two_factor && res.challenge) {
+            return { challenge: res.challenge, expiresIn: res.expires_in ?? 300 };
+        }
+        await loadMe();
+        return null;
+    };
+
+    // Belirteç yalnızca bellekte tutulur; sayfa yenilenirse kullanıcı yeniden şifre girer.
+    const completeTwoFactor = async (challenge: string, answer: TwoFactorAnswer) => {
+        await api.post("/two-factor-challenge", { challenge, ...answer });
         await loadMe();
     };
 
@@ -97,7 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     return (
-        <AuthContext.Provider value={{ user: me.data ?? null, loading: me.isPending, login, register, startDemo, logout, refreshUser }}>
+        <AuthContext.Provider value={{ user: me.data ?? null, loading: me.isPending, login, completeTwoFactor, register, startDemo, logout, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

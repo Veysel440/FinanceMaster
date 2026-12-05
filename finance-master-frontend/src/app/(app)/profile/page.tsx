@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "@/api/axios";
 import ProfileAvatar from "@/components/ProfileAvatar";
+import TwoFactorSection from "@/components/TwoFactorSection";
 import { Button, PageHeader, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 
@@ -191,6 +192,9 @@ const Profile = () => {
                     <Button type="submit" disabled={savingPw}>{savingPw ? t("password.changing") : t("password.submit")}</Button>
                 </form>
             </fieldset>
+
+            {/* Demo hesabında iki adımlı doğrulama kapalıdır (sunucu da 403 döner). */}
+            {user && !user.is_demo && <TwoFactorSection />}
         </div>
     );
 };

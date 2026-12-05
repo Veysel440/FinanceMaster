@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\Account\AccountController;
 use App\Http\Controllers\Api\AuditLog\AuditLogController;
 use App\Http\Controllers\Api\Auth\ApiAuthController;
+use App\Http\Controllers\Api\Auth\PasswordResetController;
+use App\Http\Controllers\Api\Auth\TwoFactorController;
 use App\Http\Controllers\Api\Budget\BudgetController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Goal\GoalController;
@@ -20,7 +22,17 @@ use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [ApiAuthController::class, 'login'])
-    ->middleware('throttle:5,1');
+    ->middleware('throttle:login');
+
+// Girişin ikinci adımı (iki adımlı doğrulama açık hesaplar).
+Route::post('two-factor-challenge', [ApiAuthController::class, 'twoFactorChallenge'])
+    ->middleware('throttle:two-factor');
+
+// Şifremi unuttum: yanıt adresin kayıtlı olup olmadığını söylemez.
+Route::post('forgot-password', [PasswordResetController::class, 'forgot'])
+    ->middleware('throttle:forgot-password');
+Route::post('reset-password', [PasswordResetController::class, 'reset'])
+    ->middleware('throttle:reset-password');
 
 Route::post('register', [ApiAuthController::class, 'register'])
     ->middleware('throttle:10,1');
@@ -81,6 +93,15 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         ->middleware(['throttle:6,1', RestrictDemoAccount::class]);
     Route::post('profile/photo', [UserController::class, 'updateProfilePhoto'])->middleware(RestrictDemoAccount::class);
     Route::delete('profile/photo', [UserController::class, 'deleteProfilePhoto'])->middleware(RestrictDemoAccount::class);
+
+    // İki adımlı doğrulama: demo hesabında kapalı, şifre gerektiren uçlar hız sınırlı.
+    Route::middleware(['throttle:6,1', RestrictDemoAccount::class])->group(function () {
+        Route::post('profile/two-factor', [TwoFactorController::class, 'store']);
+        Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm']);
+        Route::delete('profile/two-factor', [TwoFactorController::class, 'destroy']);
+        Route::post('profile/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes']);
+    });
+
     Route::get('settings', [UserController::class, 'settings']);
     Route::put('settings', [UserController::class, 'updateSettings']);
 });

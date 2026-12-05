@@ -68,5 +68,27 @@ class AppServiceProvider extends ServiceProvider
                 ? Limit::perMinute(120)->by($request->user()->id)
                 : Limit::perMinute(30)->by($request->ip());
         });
+
+        // Adlandırılmış sınırlayıcıların sayaçları birbirinden ayrıdır; "throttle:5,1"
+        // gibi sayılı sınırlar ise aynı IP için tek sayacı paylaşır.
+        // Dizi gibi beklenmeyen girdiler sınırlayıcıyı çökertmesin.
+        $email = fn (Request $request) => is_string($value = $request->input('email')) ? mb_strtolower(trim($value)) : '';
+
+        // Aynı hesaba farklı IP'lerden de, aynı IP'den farklı hesaplara da sınır.
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by('login:'.$email($request).'|'.$request->ip()),
+            Limit::perMinute(20)->by('login-ip:'.$request->ip()),
+        ]);
+
+        // Her doğrulama belirteci ayrıca en fazla 5 denemeye izin verir (TwoFactorChallenge).
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor:'.$request->ip()));
+
+        // Bir adrese çok sayıda IP'den bağlantı yağdırılmasın diye adres başına da saatlik sınır.
+        RateLimiter::for('forgot-password', fn (Request $request) => [
+            Limit::perMinute(5)->by('forgot:'.$request->ip()),
+            Limit::perHour(5)->by('forgot-email:'.hash('sha256', $email($request))),
+        ]);
+
+        RateLimiter::for('reset-password', fn (Request $request) => Limit::perMinute(6)->by('reset:'.$request->ip()));
     }
 }

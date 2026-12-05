@@ -10,6 +10,8 @@ use App\Http\Requests\User\UpdateProfilePhotoRequest;
 use App\Http\Requests\User\UpdateProfileRequest;
 use App\Http\Requests\User\UpdateSettingsRequest;
 use App\Http\Resources\User\UserResource;
+use App\Notifications\AccountSecurityNotification;
+use App\Services\AuditLogger;
 use App\Services\Contracts\UserServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -81,7 +83,7 @@ class UserController extends Controller
     /**
      * Şifre değiştir: mevcut şifre doğrulanır, diğer cihazların token'ları silinir.
      */
-    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
+    public function updatePassword(UpdatePasswordRequest $request, AuditLogger $audit): JsonResponse
     {
         $result = $this->userService->updatePassword(Auth::id(), $request->validated('password'));
 
@@ -89,6 +91,9 @@ class UserController extends Controller
             if ($request->hasSession()) {
                 $request->session()->regenerate();
             }
+            $user = $request->user();
+            $audit->account($user, 'user.password_changed');
+            $user->notify(new AccountSecurityNotification(AccountSecurityNotification::PASSWORD_CHANGED));
 
             return response()->json(['message' => 'Şifren değiştirildi.']);
         }

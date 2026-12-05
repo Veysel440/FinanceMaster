@@ -27,7 +27,8 @@ parolayla girdiği tek bir demo hesabıdır. Bunun sorunları:
 - `is_demo` toplu atamaya kapalıdır; kayıt ya da ayarlar isteğiyle
   açılıp kapatılamaz.
 - Demo hesabı şunları **yapamaz** (`RestrictDemoAccount`, 403
-  `demo_restricted`): e-posta, ad, parola ve profil fotoğrafı değişikliği.
+  `demo_restricted`): e-posta, ad, parola ve profil fotoğrafı değişikliği,
+  iki adımlı doğrulama. Parola sıfırlama bağlantısı da gönderilmez.
   Finansal veriyle serbestçe oynanabilir.
 - Demo hesabına **hiç e-posta gitmez** (`routeNotificationForMail` null);
   aylık özet de hazırlanmaz.
