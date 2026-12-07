@@ -1,0 +1,215 @@
+# Ücretsiz canlıya alma (tanıtım sunucusu)
+
+Bu rehber FinanceMaster'ı **para ödemeden**, HTTPS ile ve herkese açık bir
+**demo sunucusu** olarak yayına alır. Ziyaretçiler yalnızca geçici demo
+hesabıyla dener; yeni hesap açma kapalıdır. Bu yüzden sunucuya gerçek
+finansal veri girmez.
+
+| Parça | Hizmet | Ücret |
+|-------|--------|-------|
+| Sunucu | Oracle Cloud **Always Free** (ARM, Ubuntu) | Ücretsiz (kart doğrulaması istenir, ücret çekilmez) |
+| Alan adı | **DuckDNS** alt alan adı (`ad.duckdns.org`) | Ücretsiz |
+| HTTPS | Let's Encrypt, `compose.public.yaml` içindeki Caddy alır ve yeniler | Ücretsiz |
+| E-posta (isteğe bağlı) | Brevo SMTP (günde 300 e-posta) | Ücretsiz |
+| Erişilebilirlik takibi | UptimeRobot (5 dakikada bir `/up`) | Ücretsiz |
+
+> Kendi alan adın varsa DuckDNS yerine onu kullanabilirsin; adımlar aynıdır.
+> Bu belgedeki ücretsiz plan koşulları değişebilir; hesap açarken
+> hizmetin güncel koşullarını oku.
+
+---
+
+## 1. Oracle Cloud'da sunucu aç
+
+1. <https://www.oracle.com/cloud/free/> adresinden hesap aç. **Ana bölgeni**
+   (home region) dikkatli seç: Always Free kaynakları yalnızca orada açılır.
+2. **Compute → Instances → Create instance**:
+   - Image: **Canonical Ubuntu 24.04**
+   - Shape: **Ampere (VM.Standard.A1.Flex)**, 2 OCPU, 12 GB bellek
+     (Always Free sınırları içinde)
+   - SSH anahtarı: kendi açık anahtarını yükle ya da Oracle'ın ürettiğini
+     indir (bu dosyayı kimseyle paylaşma).
+   - "Out of capacity" hatası alırsan birkaç saat sonra ya da başka bir
+     erişilebilirlik alanında (AD) yeniden dene.
+3. Sunucunun **genel IP adresini** not al.
+4. **Networking → Virtual cloud network → Security list → Ingress rules**:
+   `0.0.0.0/0` için TCP **80** ve **443** aç. SSH (22) zaten açıktır.
+
+> Oracle, uzun süre neredeyse hiç işlemci kullanmayan Always Free
+> sunucuları geri alabileceğini söylüyor. Demo sunucusunun düzenli
+> ziyaret alması ve zamanlanmış işler bu riski azaltır, sıfırlamaz;
+> yedekleri sunucu dışında da tut (§8).
+
+## 2. Ücretsiz alan adı (DuckDNS)
+
+1. <https://www.duckdns.org> adresinde giriş yap, bir alt alan adı al
+   (ör. `financemaster-demo`).
+2. "current ip" alanına Oracle sunucusunun genel IP'sini yaz, **update ip**.
+3. Birkaç dakika sonra kendi bilgisayarında denetle:
+
+   ```bash
+   nslookup financemaster-demo.duckdns.org   # sunucunun IP'si dönmeli
+   ```
+
+## 3. Sunucuyu hazırla
+
+```bash
+ssh ubuntu@<SUNUCU_IP>
+
+sudo apt update && sudo apt -y upgrade
+
+# Oracle'ın Ubuntu imajı INPUT zincirinde 22 dışını reddeder; 80/443 açılır.
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+sudo netfilter-persistent save
+
+# Docker (resmî depo, compose eklentisiyle)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker ubuntu
+exit   # yeniden bağlan ki grup üyeliği geçerli olsun
+```
+
+Yeniden bağlandıktan sonra `docker compose version` en az **2.24**
+olmalı (`compose.public.yaml` içindeki `!reset` için).
+
+## 4. Depoyu çek ve ayarları doldur
+
+```bash
+git clone https://github.com/Veysel440/FinanceMaster.git
+cd FinanceMaster
+
+# Bu sunucuda her docker compose komutu iki dosyayı birlikte kullanır.
+echo 'export COMPOSE_FILE=compose.yaml:compose.public.yaml' >> ~/.bashrc
+source ~/.bashrc
+
+cp .env.docker.example .env.docker
+cp .env.public.example .env.public
+chmod 600 .env.docker .env.public
+```
+
+`.env.public`:
+
+```dotenv
+PUBLIC_DOMAIN=financemaster-demo.duckdns.org
+```
+
+`.env.docker` içinde değiştirilecek satırlar (alan adını kendininkiyle
+değiştir):
+
+```dotenv
+APP_KEY=                      # aşağıdaki komutla üret
+MYSQL_PASSWORD=               # aşağıdaki komutla üret
+APP_URL=https://financemaster-demo.duckdns.org
+FRONTEND_URL=https://financemaster-demo.duckdns.org
+SESSION_SECURE_COOKIE=true
+SANCTUM_STATEFUL_DOMAINS=financemaster-demo.duckdns.org
+CORS_ALLOWED_ORIGINS=https://financemaster-demo.duckdns.org
+TRUSTED_PROXIES=172.30.0.10   # yalnızca ön kapı (compose.public.yaml)
+
+# Tanıtım sunucusu: yalnızca demo
+REGISTRATION_ENABLED=false
+DEMO_MODE=true
+```
+
+Gizli değerleri üret ve dosyaya yaz (ekrana basmadan):
+
+```bash
+sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.docker
+sed -i "s|^MYSQL_PASSWORD=.*|MYSQL_PASSWORD=$(openssl rand -hex 24)|" .env.docker
+```
+
+> `.env.docker` ve `.env.public` depoya girmez (`.gitignore`). Bu
+> değerleri kimseyle paylaşma; ekran görüntüsüne de alma.
+
+## 5. Başlat
+
+```bash
+docker compose up -d --build --wait --wait-timeout 900
+docker compose ps
+```
+
+ARM sunucuda ilk derleme 10–15 dakika sürebilir. `tls` kapsayıcısı ilk
+açılışta Let's Encrypt'ten sertifikayı alır; günlükte görebilirsin:
+
+```bash
+docker compose logs tls | grep -i certificate
+```
+
+## 6. Dışarıdan denetle
+
+Kendi bilgisayarından:
+
+```bash
+D=https://financemaster-demo.duckdns.org
+curl -s -o /dev/null -w "%{http_code}\n" $D/up                    # 200
+curl -s $D/api/v1/registration                                     # {"data":{"enabled":false}}
+curl -s $D/api/v1/demo                                             # "enabled":true
+curl -s -o /dev/null -w "%{http_code}\n" http://financemaster-demo.duckdns.org/   # 308 (HTTPS'e)
+curl -s -o /dev/null -w "%{http_code}\n" --max-time 5 http://<SUNUCU_IP>:8080/up  # 000 (kapalı olmalı)
+curl -sI $D/login | grep -i strict-transport                      # HSTS var
+node finance-master-frontend/scripts/check-csp.mjs $D --same-origin   # CSP denetimi
+```
+
+Tarayıcıda alan adını aç, **Kayıt olmadan demoyu dene** ile gir.
+
+## 7. Bağlı hizmetler (isteğe bağlı, ücretsiz)
+
+**UptimeRobot** — <https://uptimerobot.com>: "HTTP(s)" izleyici, adres
+`https://…/up`, 5 dakika aralık. Sunucu düşerse e-posta gelir.
+
+**E-posta (Brevo)** — Demo kipinde e-posta gerekmez (demo hesaplarına
+e-posta gitmez). Yedek uyarıları için istersen: Brevo'da hesap aç,
+gönderici adresini doğrula, **SMTP & API** sayfasındaki bilgileri
+`.env.docker`'a yaz:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_PORT=587
+MAIL_USERNAME=<Brevo SMTP kullanıcı adı>
+MAIL_PASSWORD=<Brevo SMTP anahtarı>
+MAIL_FROM_ADDRESS=<doğrulanmış gönderici>
+```
+
+Ardından `docker compose up -d`.
+
+**Gizlilik bildirimi iletişim adresi** — İstersen:
+
+```bash
+PRIVACY_CONTACT_EMAIL=ornek@alanadi.com docker compose build web && docker compose up -d
+```
+
+## 8. Yedek
+
+Demo verisi 24 saatte silindiği için yedek bu sunucuda kritik değildir;
+yine de kurulumu denemek için README §5.8'deki anahtar üretme ve
+geri yükleme provası adımları burada da aynen çalışır. Gerçek kullanıcı
+kabul etmeden önce yedeklerin sunucu dışına kopyalanması şarttır.
+
+## 9. Güncelleme
+
+```bash
+cd ~/FinanceMaster
+git pull --ff-only
+docker compose up -d --build --wait
+docker image prune -f
+```
+
+Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır.
+
+## 10. Gerçek kullanıcı kabul etmeden önce
+
+Bu rehber yalnızca demo içindir. `REGISTRATION_ENABLED=true` yapmadan önce
+[tehdit modelindeki canlıya alma denetim listesi](tehdit-modeli.md#6-canlıya-alma-denetim-listesi)
+eksiksiz uygulanmalıdır: sunucu dışı yedek ve prova, izleme, e-posta,
+gizlilik bildiriminin bu kurulumla uyumu.
+
+## Sorun giderme
+
+| Belirti | Olası neden |
+|---------|-------------|
+| Sertifika alınamıyor | DNS kaydı sunucuyu göstermiyor; Security list ya da `iptables`'ta 80/443 kapalı |
+| Giriş yapınca hemen çıkış | `APP_URL`, `SANCTUM_STATEFUL_DOMAINS` ya da `SESSION_SECURE_COOKIE` alan adıyla uyumsuz |
+| Hız sınırları herkese aynı anda takılıyor | `TRUSTED_PROXIES` boş ya da yanlış; Laravel herkesi ön kapının IP'si sanıyor |
+| `!reset` hatası | `docker compose` 2.24'ten eski; Docker'ı güncelle |
+| Demo düğmesi görünmüyor | `DEMO_MODE=true` değil; değiştirdikten sonra `docker compose up -d` |

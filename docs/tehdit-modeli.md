@@ -102,7 +102,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** Yarıda kalan işlemle tutarsız veri | Para yazan her işlem tek DB işleminde; denetim ve uyarı aynı işlemde | `RecoveryTest::test_failed_transfer_rolls_back_completely` |
 | **T** Eşzamanlı transferde kilitlenme/yarış | Kimlik sırasıyla `FOR UPDATE` | ADR 0003 |
 | **T** Tekrarlayan işlemin iki kez yazılması | (kural, tarih) tekil dizini + kural kilidi | ADR 0008 |
-| **R** "Bu kaydı ben değiştirmedim" | Değiştirilemez denetim kaydı (önce/sonra, istek kimliği, IP) | ADR 0006 |
+| **R** "Bu kaydı ben değiştirmedim" | Yalnızca eklenebilir denetim kaydı (önce/sonra, istek kimliği, IP) | ADR 0006 |
 
 ### 4.4 Güvenilmeyen girdi ve kaynak tüketimi
 
@@ -210,7 +210,7 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      bu dosyalar temizlenmez, süreleri dolunca döner (ADR 0015).
    - Öneri: gövdeyi yalnızca hata yanıtlarında ya da alan beyaz listesiyle
      yazmak; günlük dosyalarına erişimi kısıtlamak.
-5. **Denetim kaydının değiştirilemezliği yalnızca uygulama katmanında.**
+5. **Denetim kaydı yalnızca uygulama katmanında eklenebilir-yalnız (append-only).**
    - Öneri: ayrı, yalnızca-ekleme yetkili veritabanı kullanıcısı ya da
      harici günlük hedefi.
 6. **Veritabanı diskte şifresiz; yedekler aynı makinede.**
@@ -238,7 +238,10 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 - [ ] Ters vekil sunucunun arkasındaysa `TRUSTED_PROXIES` yalnızca o
       vekilin adresi (IP tabanlı hız sınırları ve denetim kaydındaki IP
       için); `*` kullanılmaz
-- [ ] `DEMO_MODE` yalnızca tanıtım sunucusunda `true`
+- [ ] `DEMO_MODE` yalnızca tanıtım sunucusunda `true`; tanıtım sunucusunda
+      `REGISTRATION_ENABLED=false` (gerçek finansal veri girilmez)
+- [ ] Herkese açık sunucuda `compose.public.yaml`: 8080 dışarıya kapalı,
+      `TRUSTED_PROXIES=172.30.0.10` (yalnızca ön kapı)
 - [ ] Zamanlayıcı (`schedule:run`) ve kuyruk işçisi çalışıyor: bütçe
       uyarıları, tekrarlayan işlemler, demo temizliği, anahtar temizliği,
       zamanı gelen hesapların silinmesi

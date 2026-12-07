@@ -1,4 +1,4 @@
-# 0006 — Değiştirilemez denetim kaydı
+# 0006 — Yalnızca eklenebilir (append-only) denetim kaydı
 
 **Durum:** Kabul edildi
 
@@ -17,7 +17,10 @@ görmesi hem de bir hata ya da kötüye kullanım sonrası inceleme için.
 - Kayıt, değiştirdiği veriyle **aynı DB işlemi içinde** yazılır. İşlem geri
   alınırsa denetim satırı da kalmaz; kayıt olmadan değişiklik de olmaz.
 - Model düzeyinde güncelleme ve silme yasaktır: `updating` ve `deleting`
-  olayları istisna fırlatır.
+  olayları istisna fırlatır. Bu koruma **uygulama katmanındadır**;
+  veritabanına doğrudan erişen biri satırları değiştirebilir. Bu yüzden
+  kayıt "değiştirilemez" değil, "yalnızca eklenebilir"dir (tehdit modeli
+  §5, madde 5).
 - Kullanıcı yalnızca kendi kayıtlarını görür (`GET /audit-log`).
 
 ## Sonuçlar

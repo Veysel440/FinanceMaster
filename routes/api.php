@@ -35,6 +35,7 @@ Route::post('forgot-password', [PasswordResetController::class, 'forgot'])
 Route::post('reset-password', [PasswordResetController::class, 'reset'])
     ->middleware('throttle:reset-password');
 
+Route::get('registration', [ApiAuthController::class, 'registrationStatus'])->middleware('throttle:30,1');
 Route::post('register', [ApiAuthController::class, 'register'])
     ->middleware('throttle:10,1');
 

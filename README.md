@@ -1,11 +1,12 @@
 <h1 align="center">FinanceMaster</h1>
 
 <p align="center">
-  <strong>Kişisel ve kurumsal finansı tek yerden yönet.</strong><br/>
+  <strong>Kişisel finans defteri: gelir, gider, hesaplar, bütçeler, hedefler.</strong><br/>
   Laravel 13 REST API · Next.js 16 SPA · MySQL · Sanctum · PHP 8.4
 </p>
 
 <p align="center">
+  <a href="https://github.com/Veysel440/FinanceMaster/actions/workflows/ci.yml"><img src="https://github.com/Veysel440/FinanceMaster/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
   <img src="https://img.shields.io/badge/PHP-%5E8.4-777BB4?logo=php&logoColor=white" alt="PHP 8.4">
   <img src="https://img.shields.io/badge/Laravel-%5E13.0-FF2D20?logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/Sanctum-%5E4.3-FF2D20" alt="Sanctum 4.3">
@@ -15,7 +16,7 @@
   <img src="https://img.shields.io/badge/Tailwind-%5E4.1-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind 4">
   <img src="https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white" alt="MySQL 8+">
   <img src="https://img.shields.io/badge/PHPUnit-%5E12.0-3776AB" alt="PHPUnit 12">
-  <img src="https://img.shields.io/badge/License-MIT-green" alt="License MIT">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License MIT"></a>
 </p>
 
 <p align="center">
@@ -30,8 +31,35 @@ Diğer ekranlar: [giriş ve demo](docs/screenshots/01-giris.jpg),
 [işlemler](docs/screenshots/03-islemler.jpg), [takvim](docs/screenshots/06-takvim.jpg),
 [hedefler](docs/screenshots/07-hedefler.jpg).
 
+**Öne çıkanlar**
+
+- **Para doğruluğu:** tutarlar kuruş cinsinden tamsayı (`Money` değer
+  nesnesi); bakiye saklanmaz, hareketlerden türetilir; transferler kilit
+  sırasıyla ve tekrar anahtarıyla (idempotency) çift kayda karşı korunur.
+- **Türk kullanıcısına göre:** Windows-1254 ve Türk sayı biçimli banka
+  ekstresi (CSV) içe aktarma, mükerrer tespiti, Türkçe/İngilizce arayüz.
+- **Güvenlik:** iki adımlı doğrulama, sızmış parola denetimi, istek başına
+  nonce'lu CSP, şifreli otomatik yedek ve geri yükleme provası, STRIDE
+  tehdit modeli.
+- **KVKK:** gizlilik bildirimi, verinin tamamını dışa aktarma, bekleme
+  süreli hesap silme.
+- **Kayıtsız demo:** her ziyaretçiye örnek verili, 24 saatlik yalıtılmış
+  hesap.
+- **Mühendislik:** 400+ PHPUnit testi, Larastan, OpenAPI'den üretilen
+  TypeScript tipleri, Docker, her PR'da CI (yedek-geri yükleme provası dâhil).
+
+> **In English:** FinanceMaster is a personal finance ledger (Laravel 13
+> REST API + Next.js 16). Integer money with a `Money` value object,
+> derived balances, idempotent transfers, outbox-based budget alerts,
+> Turkish bank statement import, TOTP 2FA, breached-password check, nonce
+> CSP, encrypted backups with restore drills, KVKK/GDPR export and
+> deletion, and a no-signup demo mode. Docs are in Turkish; see the ADRs
+> for design decisions.
+
 **Belgeler:** [Mimari karar kayıtları (ADR)](docs/adr/README.md) ·
-[Tehdit modeli](docs/tehdit-modeli.md) · [OpenAPI](docs/openapi.json)
+[Tehdit modeli](docs/tehdit-modeli.md) · [OpenAPI](docs/openapi.json) ·
+[Ücretsiz canlıya alma](docs/canliya-alma.md) ·
+[Güvenlik politikası](SECURITY.md) · [Değişiklik günlüğü](CHANGELOG.md)
 
 ---
 
@@ -52,9 +80,8 @@ Diğer ekranlar: [giriş ve demo](docs/screenshots/01-giris.jpg),
 
 ## 1. Proje Kimliği
 
-**FinanceMaster**, bireylerin ve küçük işletmelerin para akışlarını tek bir
-arayüzden yönetmek için tasarlanmış, **API-first** bir finans takip
-platformudur. Gelir-gider kaydı, kategorize edilmiş aylık bütçeler,
+**FinanceMaster**, bireylerin para akışlarını tek bir arayüzden yönetmek
+için tasarlanmış, **API-first** bir kişisel finans takip uygulamasıdır. Gelir-gider kaydı, kategorize edilmiş aylık bütçeler,
 finansal hedefler ve dönemsel raporlama mevcut sürümün temel modülleridir.
 
 ### Vizyon
@@ -573,6 +600,7 @@ npm run dev
 | `MAIL_MAILER` | Mail driver (dev için `log`) | `log` |
 | `BCRYPT_ROUNDS` | Bcrypt cost factor | `12` |
 | `CORS_ALLOWED_ORIGINS` | API'yi çağırabilecek ön yüz adresleri (virgülle) | `http://localhost:3000,http://localhost:3001` |
+| `REGISTRATION_ENABLED` | Yeni hesap açılabilir mi; tanıtım sunucusunda `false` (yalnızca demo) | `true` |
 | `DEMO_MODE` | Giriş sayfasında "demoyu dene" ve geçici demo hesapları | `false` |
 | `DEMO_TTL_HOURS` | Demo hesabının ömrü (saat) | `24` |
 | `DEMO_MAX_ACTIVE` | Aynı anda en fazla demo hesabı | `200` |
@@ -656,10 +684,13 @@ Notlar:
   hiçbir `.env` dosyası kopyalanmaz.
 - Giriş betiği `APP_KEY` ya da veritabanı parolası yoksa, ya da
   `APP_ENV=production` iken `APP_DEBUG=true` ise kapsayıcıyı başlatmaz.
-- Yığın TLS sonlandırmaz. Canlıda önüne HTTPS yapan bir ters vekil konur;
-  o zaman `APP_URL`/`FRONTEND_URL` `https://…`, `SESSION_SECURE_COOKIE=true`,
-  `SANCTUM_STATEFUL_DOMAINS` gerçek alan adı ve `TRUSTED_PROXIES` vekilin
-  adresi olmalıdır.
+- `compose.yaml` TLS sonlandırmaz. Herkese açık sunucuda
+  `compose.public.yaml` eklenir: Let's Encrypt sertifikasını kendisi alan
+  bir Caddy ön kapısı 80/443'ü dinler, 8080 dışarıya kapanır. Adım adım
+  ücretsiz kurulum: [docs/canliya-alma.md](docs/canliya-alma.md). O zaman
+  `APP_URL`/`FRONTEND_URL` `https://…`, `SESSION_SECURE_COOKIE=true`,
+  `SANCTUM_STATEFUL_DOMAINS` gerçek alan adı ve `TRUSTED_PROXIES` ön
+  kapının adresi (`172.30.0.10`) olmalıdır.
 - Ön yüz aynı kaynaktan çalıştığı için göreli adreslerle derlenir
   (`NEXT_PUBLIC_API_ORIGIN=""`).
 - Gizlilik bildirimindeki veri sorumlusu adresi ön yüz derlenirken verilir:
@@ -835,7 +866,8 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `POST` | `/api/v1/two-factor-challenge` | `throttle:two-factor` | `challenge` + `code` (6 hane) ya da `recovery_code` → girişi tamamlar. `challenge` alanında hata: belirteç geçersiz, yeniden giriş gerekir |
 | `POST` | `/api/v1/forgot-password` | `throttle:forgot-password` | Sıfırlama bağlantısı ister; yanıt hesabın varlığını söylemez |
 | `POST` | `/api/v1/reset-password` | `throttle:reset-password` | `token`, `email`, `password`, `password_confirmation` → yeni şifre (oturum açmaz) |
-| `POST` | `/api/v1/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token |
+| `GET`  | `/api/v1/registration` | `throttle:30,1` | Yeni hesap açma açık mı (`enabled`) |
+| `POST` | `/api/v1/register` | `throttle:10,1` | Yeni kullanıcı + Bearer token. `REGISTRATION_ENABLED=false` iken doğrulamadan önce 403 |
 | `GET`  | `/api/v1/demo` | `throttle:30,1` | Demo modu açık mı ve demo hesaplarının ömrü (`enabled`, `ttl_hours`) |
 | `POST` | `/api/v1/demo` | `throttle:3,10` | Örnek verili geçici demo hesabı açıp oturum başlatır (kapalıysa 404, kapasite doluysa 503) |
 | `POST` | `/api/v1/email-change/confirm` | `throttle:6,1` | E-postadaki bağlantının belirteciyle yeni adresi onayla (oturum gerekmez) |
@@ -1039,7 +1071,7 @@ tests/
 │   │   ├── AccountDeletionTest.php      # bekleme süreli hesap silme, iptal
 │   │   ├── AccountEraserTest.php        # silmede hiçbir tabloda artık kalmaması
 │   │   ├── ApiLoggingTest.php           # günlükte parola/kod/belirteç gizleme
-│   │   ├── AuditLogTest.php             # değiştirilemez denetim kaydı
+│   │   ├── AuditLogTest.php             # yalnızca eklenebilir denetim kaydı
 │   │   ├── BudgetIntegrityTest.php
 │   │   ├── BudgetListTest.php           # bütçe durumları tek sorguda
 │   │   ├── BudgetOutboxTest.php
@@ -1200,10 +1232,11 @@ npm audit --omit=dev --audit-level=high
 | Faz 6 | — | Hesap silme ve veri dışa aktarma (KVKK) | ✅ Tamamlandı |
 | Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | ✅ Tamamlandı |
 | Faz 6 | — | Ön yüzde nonce tabanlı CSP ve CI denetimi | ✅ Tamamlandı |
+| Faz 6 | — | Yayın hazırlığı: HTTPS ön kapısı, kayıt kapatma, ücretsiz yayın rehberi, LICENSE/SECURITY/CHANGELOG | ✅ Tamamlandı |
 | Faz 6 | — | Ön yüz uçtan uca testleri (Playwright) | 🔄 Planlandı |
 
 ---
 
 ## Lisans
 
-MIT — kaynak için `composer.json`'daki `license` alanına bakın.
+[MIT](LICENSE)

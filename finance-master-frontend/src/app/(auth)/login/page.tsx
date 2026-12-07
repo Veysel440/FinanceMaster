@@ -11,6 +11,7 @@ import { errorMessage, type ApiError } from "@/api/axios";
 import AuthLayout from "@/components/AuthLayout";
 import { Button, fieldClass, labelClass } from "@/components/ui";
 import { useDemoStatus } from "@/hooks/useDemoStatus";
+import { useRegistrationStatus } from "@/hooks/useRegistrationStatus";
 
 const Login = () => {
     const { login, completeTwoFactor, startDemo, user } = useAuth();
@@ -19,6 +20,7 @@ const Login = () => {
     const td = useTranslations("demo.start");
     const locale = useLocale() === "en" ? "en" : "tr";
     const demo = useDemoStatus();
+    const registration = useRegistrationStatus();
     const [startingDemo, setStartingDemo] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -167,11 +169,13 @@ const Login = () => {
                 <Button type="submit" disabled={submitting} className="w-full py-2.5">
                     {submitting ? t("login.submitting") : t("login.submit")}
                 </Button>
-                <p className="pt-2 text-sm text-ink-2">
-                    {t.rich("login.noAccount", {
-                        link: (c) => <Link href="/register" className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">{c}</Link>,
-                    })}
-                </p>
+                {registration.data?.enabled !== false && (
+                    <p className="pt-2 text-sm text-ink-2">
+                        {t.rich("login.noAccount", {
+                            link: (c) => <Link href="/register" className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">{c}</Link>,
+                        })}
+                    </p>
+                )}
             </form>
             {demo.data?.enabled && (
                 <div className="mt-6 border-t border-rule pt-5">
