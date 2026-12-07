@@ -35,18 +35,21 @@ Route::post('forgot-password', [PasswordResetController::class, 'forgot'])
 Route::post('reset-password', [PasswordResetController::class, 'reset'])
     ->middleware('throttle:reset-password');
 
-Route::get('registration', [ApiAuthController::class, 'registrationStatus'])->middleware('throttle:30,1');
+Route::get('registration', [ApiAuthController::class, 'registrationStatus'])->middleware('throttle:30,1,registration-status');
 Route::post('register', [ApiAuthController::class, 'register'])
-    ->middleware('throttle:10,1');
+    ->middleware('throttle:10,1,register');
 
 // Demo modu (config/demo.php): her ziyaretçiye geçici, yalıtılmış bir hesap.
-Route::get('demo', [ApiAuthController::class, 'demoStatus'])->middleware('throttle:30,1');
-Route::post('demo', [ApiAuthController::class, 'startDemo'])->middleware('throttle:3,10');
+Route::get('demo', [ApiAuthController::class, 'demoStatus'])->middleware('throttle:30,1,demo-status');
+Route::post('demo', [ApiAuthController::class, 'startDemo'])->middleware('throttle:3,10,demo-start');
 
 // E-postadaki bağlantı başka bir cihazda açılabilir: oturum gerekmez, belirteç tek kullanımlıktır.
 Route::post('email-change/confirm', [UserController::class, 'confirmEmailChange'])
-    ->middleware('throttle:6,1');
+    ->middleware('throttle:6,1,email-change-confirm');
 
+// Sayısal sınırların üçüncü parametresi (önek) zorunludur: önek olmadan
+// Laravel sayacı yalnızca IP'ye ya da kullanıcıya bağlar ve bütün bu uçlar
+// tek sayacı paylaşır (RateLimitIsolationTest).
 Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group(function () {
     Route::post('logout', [ApiAuthController::class, 'logout']);
 
@@ -56,7 +59,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
         Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
         Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
-        Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1')->name('imports.store');
+        Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('imports.store');
         Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('goals.contributions.store');
     });
 
@@ -66,7 +69,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('recurring-rules/suggestions', [RecurringRuleController::class, 'suggestions']);
     Route::apiResource('recurring-rules', RecurringRuleController::class)->except('store');
     Route::get('audit-log', [AuditLogController::class, 'index']);
-    Route::post('imports/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1');
+    Route::post('imports/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1,imports-preview');
     Route::get('categories/suggest', [CategoryController::class, 'suggest']);
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('budgets', BudgetController::class);
@@ -89,15 +92,15 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead']);
 
     Route::get('profile', [UserController::class, 'profile']);
-    Route::put('profile', [UserController::class, 'updateProfile'])->middleware(['throttle:10,1', RestrictDemoAccount::class]);
+    Route::put('profile', [UserController::class, 'updateProfile'])->middleware(['throttle:10,1,profile-update', RestrictDemoAccount::class]);
     Route::delete('profile/email-change', [UserController::class, 'cancelEmailChange'])->middleware(RestrictDemoAccount::class);
     Route::put('profile/password', [UserController::class, 'updatePassword'])
-        ->middleware(['throttle:6,1', RestrictDemoAccount::class]);
+        ->middleware(['throttle:6,1,password-change', RestrictDemoAccount::class]);
     Route::post('profile/photo', [UserController::class, 'updateProfilePhoto'])->middleware(RestrictDemoAccount::class);
     Route::delete('profile/photo', [UserController::class, 'deleteProfilePhoto'])->middleware(RestrictDemoAccount::class);
 
     // İki adımlı doğrulama: demo hesabında kapalı, şifre gerektiren uçlar hız sınırlı.
-    Route::middleware(['throttle:6,1', RestrictDemoAccount::class])->group(function () {
+    Route::middleware(['throttle:6,1,two-factor-manage', RestrictDemoAccount::class])->group(function () {
         Route::post('profile/two-factor', [TwoFactorController::class, 'store']);
         Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm']);
         Route::delete('profile/two-factor', [TwoFactorController::class, 'destroy']);
@@ -107,8 +110,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     // Kişisel veri hakları: verilerin kopyası ve hesap silme. Demo hesabında kapalı.
     Route::middleware(RestrictDemoAccount::class)->group(function () {
         Route::post('profile/export', [AccountDataController::class, 'export'])->middleware('throttle:data-export');
-        Route::post('profile/deletion', [AccountDataController::class, 'requestDeletion'])->middleware('throttle:6,1');
-        Route::delete('profile/deletion', [AccountDataController::class, 'cancelDeletion'])->middleware('throttle:6,1');
+        Route::post('profile/deletion', [AccountDataController::class, 'requestDeletion'])->middleware('throttle:6,1,account-deletion');
+        Route::delete('profile/deletion', [AccountDataController::class, 'cancelDeletion'])->middleware('throttle:6,1,account-deletion');
     });
 
     Route::get('settings', [UserController::class, 'settings']);

@@ -69,7 +69,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | Tehdit | Önlem (yerinde) | Kanıt |
 |--------|-----------------|-------|
 | **S** Sızmış ya da çok yaygın parolayla hesap açmak | Kayıt, parola değiştirme ve sıfırlamada Have I Been Pwned denetimi (k-anonimlik: SHA-1 özetinin yalnızca ilk 5 karakteri gönderilir); servis 3 sn içinde yanıt vermezse parola kabul edilir ve hata günlüğe yazılır | `PasswordPolicyTest` (11 test) |
-| **S** Parola deneme (brute force) | `POST /login`: (adres + IP) başına 5/dk ve IP başına 20/dk; `POST /register` `throttle:10,1`; hatalı girişte "e-posta veya şifre hatalı" (hangisinin yanlış olduğu söylenmez) | `TwoFactorTest::test_login_is_limited_per_account_and_per_ip` |
+| **S** Parola deneme (brute force) | `POST /login`: (adres + IP) başına 5/dk ve IP başına 20/dk; `POST /register` 10/dk; hatalı girişte "e-posta veya şifre hatalı" (hangisinin yanlış olduğu söylenmez) | `TwoFactorTest::test_login_is_limited_per_account_and_per_ip` |
 | **S** Sızmış ya da oltalanmış parolayla giriş | İsteğe bağlı TOTP iki adımlı doğrulama; anahtar `APP_KEY` ile şifreli, kod tekrar kullanılamaz, doğrulama belirteci 5 dk ve 5 deneme | ADR 0014, `TwoFactorTest` (28 test), `TotpTest` |
 | **S** Kurtarma kodlarının çalınması | Yalnızca bir kez gösterilir; veritabanında SHA-256 özeti, şifreli; kullanılınca silinir ve kullanıcı e-postayla uyarılır | `TwoFactorTest::test_recovery_code_logs_in_once_and_warns_user` |
 | **S** Parola sıfırlama bağlantısının ele geçirilmesi | Belirteç bcrypt özeti, 60 dk, tek kullanımlık; sayfa belirteci adres çubuğundan siler, `no-referrer`; sıfırlama oturum açmaz ve 2FA'yı kapatmaz | ADR 0013, `PasswordResetTest` (20 test) |
@@ -112,6 +112,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** Yüklenen dosyayla kod çalıştırma | Ekstre diske yazılmaz; profil fotoğrafı `image|mimes:jpg,jpeg,png|max:2048`, rastgele adla saklanır | `UpdateProfilePhotoRequest` |
 | **D** API'ye istek yağdırma | Genel sınır: oturumlu 120/dk (kullanıcı), oturumsuz 30/dk (IP); uç nokta başına ek sınırlar | `AppServiceProvider` |
 | **D** Bütçe listesinde N+1 sorgu | Durumlar tek toplam sorgusunda | `BudgetListTest` |
+| **D** Bir ucun hız sınırının başka bir uca taşması (meşru kullanıcının kilitlenmesi) | Her sayısal sınırın kendi öneki var (`throttle:N,M,önek`); önek yoksa Laravel sayacı yalnızca IP'ye ya da kullanıcıya bağlar | `RateLimitIsolationTest` (öneksiz sınır bulursa kalır) |
 | **D** E-posta gönderimini spam aracına çevirmek | E-posta değişikliği parola ister ve `throttle:10,1`; şifre sıfırlama IP başına 5/dk, adres başına 5/saat, hesap başına 60 sn'de bir; demo hesaplarına e-posta gitmez, demo adres değiştiremez | `DemoModeTest`, `PasswordResetTest` |
 
 ### 4.5 Tarayıcı tarafı
