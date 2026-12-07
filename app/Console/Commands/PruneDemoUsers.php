@@ -4,22 +4,27 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Services\Demo\DemoData;
+use App\Services\Demo\DemoPool;
 use Illuminate\Console\Command;
 
-/** Süresi dolan demo hesaplarını bütün verileriyle siler. Gerçek hesaplara dokunmaz. */
+/**
+ * Ömrü dolan demo hesaplarını (ziyaretçiye verildiği andan sayılır) ve
+ * artık verilmeyecek havuz hesaplarını bütün verileriyle siler. Gerçek
+ * hesaplara dokunmaz.
+ */
 class PruneDemoUsers extends Command
 {
     protected $signature = 'finance:prune-demo-users';
 
     protected $description = 'Süresi dolan demo hesaplarını ve verilerini siler';
 
-    public function handle(DemoData $data): int
+    public function handle(DemoData $data, DemoPool $pool): int
     {
         $cutoff = now()->subHours((int) config('demo.ttl_hours'));
         $count = 0;
 
         User::where('is_demo', true)
-            ->where('created_at', '<', $cutoff)
+            ->where('demo_claimed_at', '<', $cutoff)
             ->chunkById(100, function ($users) use ($data, &$count) {
                 foreach ($users as $user) {
                     $data->purge($user, deleteUser: true);
@@ -27,7 +32,9 @@ class PruneDemoUsers extends Command
                 }
             });
 
-        $this->info("{$count} demo hesabı silindi.");
+        $stale = $pool->pruneStale();
+
+        $this->info("{$count} demo hesabı ve {$stale} eski havuz hesabı silindi.");
 
         return self::SUCCESS;
     }

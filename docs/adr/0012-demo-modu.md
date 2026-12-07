@@ -61,12 +61,36 @@ parolayla girdiği tek bir demo hesabıdır. Bunun sorunları:
   - Her demo yaklaşık 150 satır yazar. Saldırgan çok sayıda IP ile kapasiteyi
     doldurabilir, ama en fazla `DEMO_MAX_ACTIVE` kadar.
 
+## Ek: hazır demo havuzu (2026-12)
+
+Canlı tanıtım sunucusu (1 GB RAM) bir demo hesabını 30–60 saniyede
+hazırlıyordu: örnek veri yüzlerce satır yazar ve bellek takasa taşar.
+Ziyaretçi bu sürede sayfayı kapatıyordu.
+
+- `DemoPool` hesapları önceden hazırlar. Zamanlayıcı her dakika
+  `finance:demo-pool` ile havuzu `DEMO_POOL_SIZE`'a (varsayılan 3) tamamlar;
+  komut arka planda çalışır, diğer görevleri bekletmez.
+- Havuzdaki hesap `is_demo = true`, `demo_claimed_at = null`. Rastgele
+  parolası ve `.invalid` adresi olduğu için oturum açılamaz.
+- Ziyaretçi bastığında hesap `FOR UPDATE SKIP LOCKED` ile kilitlenip aynı
+  işlemde sahiplenilir; aynı hesap iki ziyaretçiye verilemez. Havuz boşsa
+  hesap eskisi gibi istek anında hazırlanır.
+- Örnek verinin tarihleri hazırlandığı güne göredir. Yalnızca bugün
+  hazırlananlar verilir; eskileri ve demo modu kapanınca hepsi silinir.
+- Ömür ve kapasite `demo_claimed_at`'e göre sayılır: havuz hesapları
+  `DEMO_MAX_ACTIVE`'e girmez, ömür ziyaretçiye verildiği anda başlar.
+- Havuz sabit boyutludur ve ziyaretçi isteğiyle büyümez; toplu hesap açma
+  sınırlarını değiştirmez.
+
 ## Kodda
 
 - `app/Actions/Demo/StartDemoSession.php`, `app/Services/Demo/DemoData.php`,
+  `app/Services/Demo/DemoPool.php`, `app/Console/Commands/FillDemoPool.php`,
   `app/Http/Middleware/RestrictDemoAccount.php`,
   `app/Console/Commands/PruneDemoUsers.php`, `config/demo.php`
 - Ön yüz: `src/app/(auth)/login/page.tsx`, `src/components/DemoBanner.tsx`
 - Testler: `tests/Feature/Api/DemoModeTest.php` (19 test: kapalıyken erişim,
   yalıtım, toplu atama, hız ve kapasite sınırı, kısıtlı işlemler, e-posta
-  gönderilmemesi, çıkışta ve süre dolunca silme, gerçek hesapların korunması)
+  gönderilmemesi, çıkışta ve süre dolunca silme, gerçek hesapların korunması),
+  `tests/Feature/Api/DemoPoolTest.php` (havuz: fazla doldurmama, çift
+  dağıtmama, eski hesabı vermeme, kapasite, ömür, mod kapalıyken temizlik)

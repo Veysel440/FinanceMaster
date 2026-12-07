@@ -79,6 +79,8 @@ git clone https://github.com/Veysel440/FinanceMaster.git
 cd FinanceMaster
 
 # Bu sunucuda her docker compose komutu iki dosyayı birlikte kullanır.
+# 1 GB RAM'li sunucuda üçüncüsünü de ekle: ...:compose.small.yaml
+# (aşağıda "Küçük sunucu").
 echo 'export COMPOSE_FILE=compose.yaml:compose.public.yaml' >> ~/.bashrc
 source ~/.bashrc
 
@@ -203,6 +205,38 @@ Bu rehber yalnızca demo içindir. `REGISTRATION_ENABLED=true` yapmadan önce
 [tehdit modelindeki canlıya alma denetim listesi](tehdit-modeli.md#6-canlıya-alma-denetim-listesi)
 eksiksiz uygulanmalıdır: sunucu dışı yedek ve prova, izleme, e-posta,
 gizlilik bildiriminin bu kurulumla uyumu.
+
+## Küçük sunucu (1 GB RAM)
+
+Google Cloud e2-micro gibi 1 GB RAM'li makinede yığının tamamı belleğe
+sığmaz ve takas (swap) kullanılır; istekler yavaşlar. `compose.small.yaml`
+yalnızca bellek ayarlarını değiştirir, davranışa dokunmaz:
+
+| Kapsayıcı | Ayar | Etki |
+|-----------|------|------|
+| `mysql` | `performance_schema` kapalı, InnoDB önbelleği 64 MB, az bağlantı | ~470 MB → ~140 MB (ölçüldü, boş veritabanı) |
+| `web` | Node yığını en fazla 160 MB | Ön yüz belleği sınırsız büyümez |
+| `worker` | İş başına 128 MB üstünde yeniden başlar | Bellek sızıntısı birikmez |
+
+```bash
+sed -i 's|^export COMPOSE_FILE=.*|export COMPOSE_FILE=compose.yaml:compose.public.yaml:compose.small.yaml|' ~/.bashrc
+source ~/.bashrc
+docker compose up -d mysql web worker
+docker stats --no-stream
+```
+
+Takas dosyası yine de açık kalsın (4 GB önerilir): imaj derlemesi bellek
+ister. Veri büyürse `--innodb-buffer-pool-size` değerini veriden biraz büyük
+tut.
+
+Demo hesabını hazırlamak yüzlerce satır yazar; küçük sunucuda bu yarım
+dakikayı bulabilir. Zamanlayıcı bu yüzden `DEMO_POOL_SIZE` (varsayılan 3)
+hesabı önceden hazırlar; "demoyu dene"ye basan ziyaretçiye hazır hesap
+verilir. Havuzun dolduğunu görmek için:
+
+```bash
+docker compose exec scheduler php artisan finance:demo-pool
+```
 
 ## Sorun giderme
 

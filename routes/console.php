@@ -31,6 +31,15 @@ Schedule::command('finance:prune-demo-users')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Hazır demo havuzu: ziyaretçi "demoyu dene"ye bastığında beklemesin.
+// Küçük sunucuda bir hesabı hazırlamak dakikalar sürebilir: arka planda
+// çalışır (diğer görevleri bekletmez), kilit en geç 15 dakikada düşer.
+Schedule::command('finance:demo-pool')
+    ->everyMinute()
+    ->withoutOverlapping(15)
+    ->runInBackground()
+    ->onOneServer();
+
 // Silme bekleme süresi (config/accounts.php) dolan hesaplar bütün verileriyle silinir.
 Schedule::command('finance:delete-scheduled-accounts')
     ->hourly()

@@ -6,6 +6,18 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Değişenler
+- "Demoyu dene" artık beklemez: zamanlayıcı birkaç demo hesabını önceden
+  hazırlar (`finance:demo-pool`, `DEMO_POOL_SIZE`), ziyaretçiye hazır hesap
+  verilir. Küçük sunucuda bu 30–60 saniyelik bekleyişi kaldırır. Demo
+  süresi hesabın ziyaretçiye verildiği andan sayılır (`DemoPoolTest`).
+- 1 GB RAM'li sunucu için bellek katmanı (`compose.small.yaml`): MySQL
+  ~470 MB yerine ~140 MB kullanır.
+
+### Düzeltilenler
+- Uygulama ve ön yüz kapsayıcılarında sağlık denetiminin `wget` süreçleri
+  zombi olarak birikiyordu; kapsayıcılar artık `init: true` ile çalışıyor.
+
 ### Düzeltilenler
 - Sayısal hız sınırları tek sayacı paylaşıyordu: giriş sayfasındaki durum
   sorguları demo açma hakkını tüketiyor, ziyaretçi ilk denemede 429

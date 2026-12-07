@@ -20,6 +20,9 @@ x-app: &app
   image: financemaster-app:latest
   env_file: .env.docker
   restart: unless-stopped
+  # Küçük bir init (tini) 1 numaralı süreç olur: sağlık denetiminin wget
+  # süreçleri biçilir, zombi süreç birikmez; durdurma sinyali iletilir.
+  init: true
   volumes:
     - storage:/app/storage
   depends_on:
@@ -72,6 +75,7 @@ services:
         NEXT_PUBLIC_PRIVACY_CONTACT: ${PRIVACY_CONTACT_EMAIL:-}
     image: financemaster-web:latest
     restart: unless-stopped
+    init: true
     security_opt:
       - no-new-privileges:true
 

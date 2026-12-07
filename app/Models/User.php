@@ -43,6 +43,7 @@ class User extends Authenticatable
         'email_change_expires_at' => 'datetime',
         'password' => 'hashed',
         'is_demo' => 'boolean',
+        'demo_claimed_at' => 'datetime',
         'deletion_scheduled_at' => 'datetime',
         // APP_KEY ile şifrelenir: veritabanı sızsa bile gizli anahtar okunamaz.
         'two_factor_secret' => 'encrypted',

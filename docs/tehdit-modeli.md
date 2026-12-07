@@ -135,7 +135,7 @@ Ayrıntılı tasarım ADR 0012'dedir. Özet:
 |--------|-------|
 | **T/I** Ziyaretçilerin birbirinin verisini görmesi/bozması | Ziyaretçi başına ayrı hesap |
 | **S** Ortak demo hesabının ele geçirilmesi | Ortak hesap yok; rastgele parola; adres, parola ve 2FA değiştirilemez; sıfırlama bağlantısı gönderilmez |
-| **D** Toplu demo hesabı açma | IP başına 3/10 dk; en fazla `DEMO_MAX_ACTIVE` etkin hesap; 24 saat sonra silme |
+| **D** Toplu demo hesabı açma | IP başına 3/10 dk; en fazla `DEMO_MAX_ACTIVE` etkin hesap; 24 saat sonra silme; hazır havuz sabit boyutlu (`DEMO_POOL_SIZE`), ziyaretçi isteğiyle büyümez |
 | **E** Demo bayrağını kaldırıp kısıtlardan kurtulmak | `is_demo` toplu atamaya kapalı |
 
 ### 4.7 Veri dışa aktarma ve hesap silme

@@ -552,7 +552,8 @@ npm run dev
   düğmesi çıkar; ziyaretçiye 6 aylık örnek verili, yalnızca kendisinin
   gördüğü geçici bir hesap açılır. Her sayfanın üstündeki bant hesabın
   geçici olduğunu söyler; "Kendi defterini aç" demodan çıkıp kayıt sayfasına
-  götürür. Çıkış yapınca demo verisi hemen silinir.
+  götürür. Çıkış yapınca demo verisi hemen silinir. Zamanlayıcı birkaç hesabı
+  önceden hazırlar; düğmeye basan ziyaretçi beklemez.
 - **Şifremi unuttum:** giriş sayfasındaki bağlantı `/sifremi-unuttum`
   sayfasını açar; e-postadaki bağlantı `/sifre-yenile` sayfasında yeni şifre
   belirletir. Yerelde e-postalar `MAIL_MAILER=log` ile
@@ -604,6 +605,7 @@ npm run dev
 | `DEMO_MODE` | Giriş sayfasında "demoyu dene" ve geçici demo hesapları | `false` |
 | `DEMO_TTL_HOURS` | Demo hesabının ömrü (saat) | `24` |
 | `DEMO_MAX_ACTIVE` | Aynı anda en fazla demo hesabı | `200` |
+| `DEMO_POOL_SIZE` | Önceden hazırlanan demo hesabı (`0`: havuz kapalı) | `3` |
 | `ACCOUNT_DELETION_GRACE_DAYS` | Hesap silme isteği ile silme arasındaki gün (`0`: hemen sil) | `7` |
 | `DATA_EXPORT_PER_HOUR` | Kullanıcı başına saatlik veri dışa aktarma sınırı | `3` |
 | `PASSWORD_BREACH_CHECK` | Parolayı Have I Been Pwned'de ara (testlerde kapalı) | `true` |
@@ -691,6 +693,8 @@ Notlar:
   `APP_URL`/`FRONTEND_URL` `https://…`, `SESSION_SECURE_COOKIE=true`,
   `SANCTUM_STATEFUL_DOMAINS` gerçek alan adı ve `TRUSTED_PROXIES` ön
   kapının adresi (`172.30.0.10`) olmalıdır.
+- 1 GB RAM'li sunucuda `compose.small.yaml` da eklenir (MySQL ~470 MB yerine
+  ~140 MB; ayrıntı rehberde).
 - Ön yüz aynı kaynaktan çalıştığı için göreli adreslerle derlenir
   (`NEXT_PUBLIC_API_ORIGIN=""`).
 - Gizlilik bildirimindeki veri sorumlusu adresi ön yüz derlenirken verilir:
