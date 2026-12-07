@@ -78,12 +78,41 @@ taksitleri planlanan gider sayar ve değişken harcama hızından çıkarır.
 - Kesim günü sonradan değişirse var olan planların `anchor_on` tarihi
   değişmez; yeni alışverişler yeni günü kullanır.
 
+## Performans ve sağlamlaştırma
+
+İlk sürüm her kart için son ekstre, açık dönem ve ödemeleri ayrı sorgularla
+topluyordu; takvim her kesim için planları yeniden yüklüyordu (N+1) ve
+`transactions` tablosunda hesap + tarih dizini yoktu. Ölçüm (5 kart, 60 aktif
+plan, 20 bin işlem, 300 ödeme):
+
+| | Önce | Sonra |
+|---|---|---|
+| `GET /cards` | 135 ms, 21 sorgu | 56 ms, 8 sorgu |
+| `GET /calendar` | 68 ms, 17 sorgu | 34 ms, 10 sorgu |
+| Zamanlayıcı (108 taksit) | 536 ms, 757 sorgu | 374 ms, 577 sorgu |
+
+- **Dizinler:** `transactions (account_id, date)`, `transfers (to_account_id, date)`.
+- **Kart defteri (`CardLedger`):** gereken pencere için tek "kart × gün →
+  net harcama" ve tek "kart × gün → gelen ödeme" sorgusu. Her kart için
+  sıralı günler ve önek toplamları tutulur; herhangi bir aralığın toplamı
+  ikili aramayla O(log g) bulunur. Sorgu sayısı kart ve dönem sayısıyla
+  artmaz. Doğruluğu 120 rastgele pencerede doğrudan SQL toplamıyla
+  karşılaştırılır (`CardLedgerTest`).
+- **Zamanlayıcı:** sıradaki tarih bellekte ilerletilir, plan sonda bir kez
+  kaydedilir; plan para birimini yalnızca kart değişince sorar.
+- **Kalan borç:** döngü yerine kapalı formül, taban × kalan sayı + (1.
+  taksitten başlıyorsa) artan kuruş.
+- **Sağlamlaştırma:** kategori sahipliği eylemde de kilit altında
+  denetlenir; kullanıcı başına en çok 300 aktif plan; `--date` ileri ya da
+  taşan tarih almaz; kartın plan sahibine ait olduğu yazmadan önce yeniden
+  denetlenir; açıklamada kontrol karakteri yok.
+
 ## Kodda
 
 - `app/Domain/Card/StatementCycle.php`, `InstallmentSchedule.php`
 - `app/Models/InstallmentPlan.php`
 - `app/Actions/Installments/SaveInstallmentPlan.php`, `PostDueInstallments.php`
-- `app/Services/Cards/CardOverview.php`
+- `app/Services/Cards/CardOverview.php`, `CardLedger.php`
 - `app/Http/Controllers/Api/Card/CardController.php`
-- `tests/Unit/Card/*`, `tests/Feature/Api/CreditCardTest.php`
+- `tests/Unit/Card/*`, `tests/Feature/Api/CreditCardTest.php`, `CardLedgerTest.php`
 - Ön yüz: `finance-master-frontend/src/app/(app)/cards/page.tsx`

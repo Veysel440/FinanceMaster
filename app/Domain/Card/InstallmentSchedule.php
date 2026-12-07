@@ -64,15 +64,20 @@ final readonly class InstallmentSchedule
             : $purchase->addMonthsNoOverflow($index - 1);
     }
 
-    /** $from (dahil) sonraki taksitlerin toplamı; ödenmemiş kalan borç. */
+    /**
+     * $from (dahil) sonraki taksitlerin toplamı; ödenmemiş kalan borç.
+     * Kapalı biçim: taban taksit × kalan sayı, artan kuruş yalnızca 1. taksitte.
+     */
     public function remainingFrom(int $from): Money
     {
-        $sum = Money::zero($this->total->currency);
-        for ($i = max(1, $from); $i <= $this->count; $i++) {
-            $sum = $sum->plus($this->amount($i));
+        $from = max(1, $from);
+        if ($from > $this->count) {
+            return Money::zero($this->total->currency);
         }
+        $base = intdiv($this->total->minor, $this->count);
+        $remainder = $this->total->minor - $base * $this->count;
 
-        return $sum;
+        return Money::ofMinor($base * ($this->count - $from + 1) + ($from === 1 ? $remainder : 0), $this->total->currency);
     }
 
     private function assertIndex(int $index): void

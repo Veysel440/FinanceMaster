@@ -6,6 +6,7 @@ use App\Actions\Transactions\DeleteTransaction;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
+use App\Models\Category;
 use App\Models\InstallmentPlan;
 use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
@@ -37,6 +38,17 @@ class SaveInstallmentPlan
             $card = Account::whereKey($data['account_id'])->where('user_id', $userId)->lockForUpdate()->first();
             if ($card === null || ! $card->isCreditCard() || $card->isArchived()) {
                 throw ValidationException::withMessages(['account_id' => 'Taksit yalnızca etkin bir kredi kartına eklenebilir.']);
+            }
+            // İstek katmanı da denetler; eylem başka yoldan çağrılsa bile başkasının kategorisi kullanılamaz.
+            $categoryOk = Category::whereKey($data['category_id'])
+                ->where(fn ($q) => $q->where('user_id', $userId)->orWhere('is_default', true))
+                ->exists();
+            if (! $categoryOk) {
+                throw ValidationException::withMessages(['category_id' => 'Kategori bulunamadı.']);
+            }
+            // Özet, takvim ve tahmin her istekte aktif planları gezer: sayı sınırlıdır.
+            if (InstallmentPlan::where('user_id', $userId)->where('status', InstallmentPlan::ACTIVE)->count() >= InstallmentPlan::MAX_ACTIVE_PER_USER) {
+                throw ValidationException::withMessages(['account_id' => 'En fazla '.InstallmentPlan::MAX_ACTIVE_PER_USER.' aktif taksit planı olabilir.']);
             }
 
             $purchase = CarbonImmutable::parse($data['purchase_date'])->startOfDay();

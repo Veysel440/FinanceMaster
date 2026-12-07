@@ -33,6 +33,9 @@ class InstallmentPlan extends Model
 
     public const CANCELLED = 'cancelled';
 
+    /** Kullanıcı başına en fazla aktif plan. */
+    public const MAX_ACTIVE_PER_USER = 300;
+
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'description', 'total',
         'installment_count', 'purchase_date', 'anchor_on', 'posted_count', 'status',
@@ -50,8 +53,10 @@ class InstallmentPlan extends Model
     protected static function booted(): void
     {
         static::saving(function (InstallmentPlan $plan) {
-            // Para birimi her zaman kartınki.
-            $plan->currency = (string) Account::whereKey($plan->account_id)->value('currency');
+            // Para birimi her zaman kartınki; kart değişmedikçe yeniden sorulmaz.
+            if (! isset($plan->getAttributes()['currency']) || $plan->isDirty('account_id')) {
+                $plan->currency = (string) Account::whereKey($plan->account_id)->value('currency');
+            }
 
             if ($plan->status === self::ACTIVE && $plan->posted_count >= $plan->installment_count) {
                 $plan->status = self::COMPLETED;
