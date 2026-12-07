@@ -9,12 +9,14 @@ import { useAuth } from "@/context/AuthContext";
 import { errorMessage } from "@/api/axios";
 import AuthLayout from "@/components/AuthLayout";
 import { Button, fieldClass, labelClass } from "@/components/ui";
+import { useRegistrationStatus } from "@/hooks/useRegistrationStatus";
 
 const Register = () => {
     const { register, user } = useAuth();
     const router = useRouter();
     const t = useTranslations("auth");
     const tp = useTranslations("privacy");
+    const registration = useRegistrationStatus();
     const [form, setForm] = useState({ name: "", email: "", password: "", password_confirmation: "" });
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -44,6 +46,20 @@ const Register = () => {
             setSubmitting(false);
         }
     };
+
+    // Tanıtım sunucusu: yeni hesap yok, ziyaretçi demoya yönlendirilir.
+    if (registration.data?.enabled === false) {
+        return (
+            <AuthLayout title={t("register.title")}>
+                <p role="status" className="leading-relaxed text-ink-2">{t("register.closed")}</p>
+                <p className="mt-6">
+                    <Link href="/login" className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">
+                        {t("register.closedCta")}
+                    </Link>
+                </p>
+            </AuthLayout>
+        );
+    }
 
     return (
         <AuthLayout title={t("register.title")}>

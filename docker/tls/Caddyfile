@@ -1,0 +1,29 @@
+# Herkese açık sunucunun ön kapısı (compose.public.yaml). Let's Encrypt
+# sertifikasını kendisi alır ve yeniler; HTTP isteklerini HTTPS'e yönlendirir.
+# Arkadaki uygulama kapsayıcısı (app:8080) dışarıya hiç açılmaz.
+
+{
+	admin off
+}
+
+{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# Tarayıcı bu alan adına bir yıl boyunca yalnızca HTTPS ile gelir.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+		defer
+	}
+
+	# X-Forwarded-For/Proto/Host başlıklarını Caddy kendisi yazar; istemcinin
+	# gönderdiği aynı adlı başlıklar atılır. Laravel bu vekile
+	# TRUSTED_PROXIES ile güvenir.
+	reverse_proxy app:8080
+
+	log {
+		output stdout
+		format json
+	}
+}

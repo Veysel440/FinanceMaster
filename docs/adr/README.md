@@ -20,7 +20,7 @@ yeni kayda bağlantı verilir.
 | [0003](0003-transfer-ayri-varlik-ve-kilit-sirasi.md) | Transfer ayrı varlık; hesaplar kimlik sırasıyla kilitlenir | Kabul edildi |
 | [0004](0004-idempotency-key.md) | Para yazan isteklerde `Idempotency-Key` | Kabul edildi |
 | [0005](0005-butce-uyarisi-outbox.md) | Bütçe uyarıları için outbox, en az bir kez teslim | Kabul edildi |
-| [0006](0006-degistirilemez-denetim-kaydi.md) | Değiştirilemez denetim kaydı | Kabul edildi |
+| [0006](0006-degistirilemez-denetim-kaydi.md) | Yalnızca eklenebilir (append-only) denetim kaydı | Kabul edildi |
 | [0007](0007-sanctum-cerez-ve-token.md) | SPA için çerezli oturum, diğer istemciler için Bearer token | Kabul edildi |
 | [0008](0008-tekrarlayan-islemler.md) | Tekrarlar başlangıçtan hesaplanır, (kural, tarih) tekildir | Kabul edildi |
 | [0009](0009-ekstre-ice-aktarma.md) | Ekstre önizlemesi saklanmaz; kaynak sınırları ayrıştırıcıda | Kabul edildi |
@@ -31,5 +31,6 @@ yeni kayda bağlantı verilir.
 | [0014](0014-iki-adimli-dogrulama.md) | İki adımlı doğrulama: TOTP, şifreli anahtar, tek kullanımlık kodlar | Kabul edildi |
 | [0015](0015-veri-disa-aktarma-ve-hesap-silme.md) | Veri dışa aktarma ve bekleme süreli hesap silme | Kabul edildi |
 | [0016](0016-docker-ve-sifreli-yedekleme.md) | Docker ile tek kaynaklı dağıtım ve şifreli otomatik yedekleme | Kabul edildi |
+| [0017](0017-on-yuz-csp.md) | Ön yüzde istek başına nonce'lu içerik güvenlik politikası | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

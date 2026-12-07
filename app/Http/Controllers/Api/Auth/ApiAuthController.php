@@ -105,6 +105,9 @@ class ApiAuthController extends Controller
 
     public function register(Request $request): JsonResponse
     {
+        // Doğrulamadan önce: kapalıyken adresin kayıtlı olup olmadığı da sızmaz.
+        abort_unless(config('accounts.registration_enabled'), 403, 'Yeni hesap açma bu sunucuda kapalı.');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
@@ -120,6 +123,14 @@ class ApiAuthController extends Controller
         $this->authLogger->registered($user->id, $user->email);
 
         return $this->authenticatedResponse($request, $user, 'api-token', 201);
+    }
+
+    /** Yeni hesap açmanın bu sunucuda açık olup olmadığı. */
+    public function registrationStatus(): JsonResponse
+    {
+        return response()->json(['data' => [
+            'enabled' => (bool) config('accounts.registration_enabled'),
+        ]]);
     }
 
     /** Demo modunun açık olup olmadığı ve demo hesaplarının ömrü (saat). */

@@ -5,15 +5,17 @@ import { useTranslations } from "next-intl";
 import { FlaskConical } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useDemoStatus } from "@/hooks/useDemoStatus";
+import { useRegistrationStatus } from "@/hooks/useRegistrationStatus";
 import { Button } from "@/components/ui";
 
 /**
  * Demo hesabında her sayfanın üstünde durur: verinin örnek ve geçici olduğunu,
- * çıkışta silineceğini söyler ve kendi hesabını açmaya yönlendirir.
+ * çıkışta silineceğini söyler ve (kayıt açıksa) kendi hesabını açmaya yönlendirir.
  */
 export default function DemoBanner() {
     const { user, logout } = useAuth();
     const status = useDemoStatus();
+    const registration = useRegistrationStatus();
     const t = useTranslations("demo.banner");
     const [leaving, setLeaving] = useState(false);
 
@@ -40,7 +42,9 @@ export default function DemoBanner() {
                 <p className="min-w-0 flex-1">
                     <span className="font-semibold">{t("title")}</span> {t("body", { hours })}
                 </p>
-                <Button variant="link" onClick={createOwn} disabled={leaving}>{t("createOwn")}</Button>
+                {registration.data?.enabled !== false && (
+                    <Button variant="link" onClick={createOwn} disabled={leaving}>{t("createOwn")}</Button>
+                )}
             </div>
         </div>
     );

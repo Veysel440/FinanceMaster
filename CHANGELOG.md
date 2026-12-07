@@ -1,0 +1,52 @@
+# Değişiklik günlüğü
+
+Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/)'a,
+sürümleme [Semantic Versioning](https://semver.org/lang/tr/)'e dayanır.
+Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
+
+## [Yayımlanmadı]
+
+### Eklenenler
+- Herkese açık sunucu için HTTPS ön kapısı (`compose.public.yaml`, Let's
+  Encrypt) ve adım adım ücretsiz yayın rehberi ([docs/canliya-alma.md](docs/canliya-alma.md)).
+- Yeni hesap açmayı kapatma (`REGISTRATION_ENABLED`): tanıtım sunucusu
+  yalnızca demo hesabıyla çalışır.
+- Ön yüzde istek başına nonce'lu içerik güvenlik politikası (CSP) ve CI
+  denetimi (ADR 0017).
+- `LICENSE`, `SECURITY.md`, bu değişiklik günlüğü.
+
+## 2026-12-05
+
+### Eklenenler
+- Sızmış parola denetimi (Have I Been Pwned, k-anonimlik) ve KVKK
+  gizlilik bildirimi (#27).
+- Docker ile tek kaynaklı dağıtım, şifreli otomatik yedek ve geri yükleme
+  provası (#26, ADR 0016).
+- Veri dışa aktarma ve bekleme süreli hesap silme (#25, ADR 0015).
+- Parola sıfırlama ve iki adımlı doğrulama (TOTP) (#24, ADR 0013–0014).
+- Demo modu, güvenlik başlıkları, ADR'ler ve tehdit modeli (#23).
+- Sağlamlaştırma: e-posta değişikliği doğrulaması, CSV sınırları, bütçe
+  N+1, outbox kurtarma (#22).
+
+## 2026-12-04
+
+### Eklenenler
+- Akıllı öneriler: kategori önerisi ve düzenli ödeme tespiti (#21).
+- Takvim ve nakit akışı tahmini (#20).
+- Hedef katkıları ve birikim hızı (#19).
+- Tekrarlayan işlemler ve banka ekstresi (CSV) içe aktarma (#18).
+- FinanceMaster 2.0 arayüzü: App Router, TanStack Query, Türkçe/İngilizce (#17).
+- Finansal alan modeli: kuruş cinsinden tutar, hesaplar, transfer,
+  idempotency, outbox, denetim kaydı (#16).
+- `/api/v1`, tek tip yanıt zarfı, OpenAPI'den üretilen TS tipleri ve CI (#14).
+- "Finans Defteri" arayüz tasarımı (#13).
+
+### Değişenler
+- Laravel 13'e yükseltme (#15).
+- Güvenlik ve doğruluk düzeltmeleri (#12), uçtan uca çalışır hâle getirme (#11).
+
+## 2026-06
+
+### Eklenenler
+- Sanctum ile SPA/token kimlik doğrulaması, yapılandırılmış günlük,
+  alan test paketi, kategori sahipliği (IDOR) denetimi (#1–#10).

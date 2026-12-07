@@ -120,8 +120,17 @@ jobs:
           npm run api:types
           git diff --exit-code src/api/schema.d.ts
 
+      - name: Birim testleri (CSP)
+        run: npm test
+
       - name: Üretim derlemesi
         run: npm run build
+
+      - name: CSP üretim sunucusunda uygulanıyor mu
+        run: |
+          npm run start -- --port 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/login && break; sleep 1; done
+          node scripts/check-csp.mjs http://127.0.0.1:3000 || { cat "$RUNNER_TEMP/next.log"; exit 1; }
 
       - name: Güvenlik denetimi (npm, üretim bağımlılıkları)
         run: npm audit --omit=dev --audit-level=high
@@ -167,6 +176,7 @@ jobs:
           check /sanctum/csrf-cookie 204
           check /.env 404
           ! curl -sI http://localhost:8080/login | grep -iE '^(server|x-powered-by):'
+          node finance-master-frontend/scripts/check-csp.mjs http://localhost:8080 --same-origin
 
       - name: Örnek veri, yedek, doğrulama ve geri yükleme provası
         run: |

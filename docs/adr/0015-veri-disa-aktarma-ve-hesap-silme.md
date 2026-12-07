@@ -99,7 +99,7 @@ kimsenin fark etmeyeceği bir artık bırakır.
 
 ### Denetim kaydının silinmesi
 
-ADR 0006 denetim kaydını değiştirilemez yapar; bu kural **model
+ADR 0006 denetim kaydını yalnızca eklenebilir yapar; bu kural **model
 düzeyindedir** (`update`/`delete` engellenir). Hesap silinirken kayıt
 sorguyla silinir. Bunun gerekçeleri:
 

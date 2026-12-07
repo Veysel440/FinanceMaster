@@ -1,0 +1,46 @@
+# Herkese açık sunucu: HTTPS (Let's Encrypt) ön kapısı. Ayrıntı: docs/canliya-alma.md
+#
+#   cp .env.public.example .env.public     # PUBLIC_DOMAIN=alan.adi
+#   docker compose -f compose.yaml -f compose.public.yaml up -d --build
+#
+# Uygulamanın 8080 bağlantı noktası dışarıya kapanır; tek giriş 80/443'tür.
+# .env.docker'da TRUSTED_PROXIES=172.30.0.10 olmalıdır: Laravel yalnızca bu
+# kapsayıcının yazdığı X-Forwarded-* başlıklarına güvenir.
+
+services:
+  app:
+    ports: !reset []
+
+  tls:
+    image: caddy:2-alpine
+    env_file: .env.public
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls_data:/data
+      - tls_config:/config
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
+    depends_on:
+      app:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  default:
+    ipam:
+      config:
+        # Sabit alt ağ ve ön kapı adresi: güvenilen vekil (TRUSTED_PROXIES) tek bir IP.
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
+
+volumes:
+  # Sertifikalar ve ACME hesabı; silinirse Let's Encrypt'ten yeniden alınır.
+  tls_data:
+  tls_config:

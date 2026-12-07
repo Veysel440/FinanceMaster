@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
 import "@/styles/globals.css";
 import Script from "next/script";
+import { headers } from "next/headers";
 import Providers from "./providers";
 
 // Arayüz yazısı: sade, Türkçe karakterleri tam bir iş yazı tipi.
@@ -30,11 +31,17 @@ export const viewport: Viewport = {
  */
 const themeScript = `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");var l=localStorage.getItem("locale");if(l==="en"||l==="tr")document.documentElement.lang=l;}catch(e){}})();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Kök layout istek başlığını okur; bu yüzden her sayfa istek anında üretilir.
+ * CSP nonce'u (proxy.ts) ancak böyle her yanıta yeni değerle yazılabilir.
+ */
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+    const nonce = (await headers()).get("x-nonce") ?? undefined;
+
     return (
         <html lang="tr" className={`${ui.variable} ${ledger.variable}`} suppressHydrationWarning>
             <body className="min-h-screen bg-paper font-sans text-ink">
-                <Script id="tema" strategy="beforeInteractive">{themeScript}</Script>
+                <Script id="tema" strategy="beforeInteractive" nonce={nonce}>{themeScript}</Script>
                 <Providers>{children}</Providers>
             </body>
         </html>

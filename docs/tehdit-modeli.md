@@ -102,7 +102,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** Yarıda kalan işlemle tutarsız veri | Para yazan her işlem tek DB işleminde; denetim ve uyarı aynı işlemde | `RecoveryTest::test_failed_transfer_rolls_back_completely` |
 | **T** Eşzamanlı transferde kilitlenme/yarış | Kimlik sırasıyla `FOR UPDATE` | ADR 0003 |
 | **T** Tekrarlayan işlemin iki kez yazılması | (kural, tarih) tekil dizini + kural kilidi | ADR 0008 |
-| **R** "Bu kaydı ben değiştirmedim" | Değiştirilemez denetim kaydı (önce/sonra, istek kimliği, IP) | ADR 0006 |
+| **R** "Bu kaydı ben değiştirmedim" | Yalnızca eklenebilir denetim kaydı (önce/sonra, istek kimliği, IP) | ADR 0006 |
 
 ### 4.4 Güvenilmeyen girdi ve kaynak tüketimi
 
@@ -124,6 +124,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **I** Bağlantıdaki belirtecin Referer ile sızması | API `Referrer-Policy: no-referrer`; e-posta doğrulama ve şifre yenileme sayfaları `no-referrer` + belirteci adres çubuğundan siler | ADR 0011, ADR 0013 |
 | **I** HTTPS'ten HTTP'ye düşürme | HTTPS isteklerinde HSTS (1 yıl) | `SecurityHeadersTest::test_hsts_is_sent_only_over_https` |
 | **T** XSS | React metni kaçışlar; `dangerouslySetInnerHTML` kullanılmaz; API yalnızca JSON döner ve `default-src 'none'` CSP'si taşır | kod incelemesi |
+| **T** XSS sızsa bile betiğin çalışması | Ön yüzde istek başına nonce'lu CSP: `script-src 'nonce-…' 'strict-dynamic'`, üretimde `eval` yok, satır içi olay işleyicileri engelli; `object-src`/`base-uri`/`frame-ancestors` kapalı (ADR 0017) | `scripts/csp.test.mjs` (10 test), CI'da `scripts/check-csp.mjs` (next start + Docker) |
 
 ### 4.6 Demo modu
 
@@ -192,10 +193,16 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      kurtarma kodlarını kaybeden kullanıcı için self-servis yol yoktur.
      `APP_KEY` değişirse anahtarlar çözülemez (`APP_PREVIOUS_KEYS` gerekir).
    - Öneri: WebAuthn/passkey; başarısız giriş ve yeni cihaz uyarısı.
-3. **Ön yüzde içerik güvenlik politikası (CSP) yok.**
-   - Durum: Next.js satır içi betikler kullandığından CSP için nonce
-     altyapısı gerekir.
-   - Öneri: nonce tabanlı `script-src` ile CSP.
+3. **Ön yüz CSP'sinde stiller için `'unsafe-inline'`.**
+   - Durum: betikler nonce ile sıkı biçimde kısıtlı (ADR 0017), ama
+     `style-src` satır içi stillere izin verir; React ve grafik kitaplığı
+     sunucuda `style="…"` yazar. Sızan HTML betik çalıştıramaz, yalnızca
+     görünümü bozabilir ya da CSS seçicileriyle sınırlı veri sızdırmayı
+     deneyebilir (dış kökene istek `img-src`/`connect-src` ile kapalıdır).
+     Nonce her sayfanın istek anında üretilmesini gerektirir; sayfalar
+     CDN'de önbelleklenemez.
+   - Öneri: stil özniteliklerini sınıflara taşıyıp `style-src` için de
+     nonce; ihlal raporlama (`report-to`).
 4. **Günlüklerde kişisel finansal veri.**
    - Durum: API günlüğü istek gövdelerini (işlem açıklamaları, tutarlar)
      14 gün, kimlik günlüğü giriş ve kayıt olaylarındaki e-posta adresini
@@ -203,7 +210,7 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      bu dosyalar temizlenmez, süreleri dolunca döner (ADR 0015).
    - Öneri: gövdeyi yalnızca hata yanıtlarında ya da alan beyaz listesiyle
      yazmak; günlük dosyalarına erişimi kısıtlamak.
-5. **Denetim kaydının değiştirilemezliği yalnızca uygulama katmanında.**
+5. **Denetim kaydı yalnızca uygulama katmanında eklenebilir-yalnız (append-only).**
    - Öneri: ayrı, yalnızca-ekleme yetkili veritabanı kullanıcısı ya da
      harici günlük hedefi.
 6. **Veritabanı diskte şifresiz; yedekler aynı makinede.**
@@ -231,7 +238,10 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 - [ ] Ters vekil sunucunun arkasındaysa `TRUSTED_PROXIES` yalnızca o
       vekilin adresi (IP tabanlı hız sınırları ve denetim kaydındaki IP
       için); `*` kullanılmaz
-- [ ] `DEMO_MODE` yalnızca tanıtım sunucusunda `true`
+- [ ] `DEMO_MODE` yalnızca tanıtım sunucusunda `true`; tanıtım sunucusunda
+      `REGISTRATION_ENABLED=false` (gerçek finansal veri girilmez)
+- [ ] Herkese açık sunucuda `compose.public.yaml`: 8080 dışarıya kapalı,
+      `TRUSTED_PROXIES=172.30.0.10` (yalnızca ön kapı)
 - [ ] Zamanlayıcı (`schedule:run`) ve kuyruk işçisi çalışıyor: bütçe
       uyarıları, tekrarlayan işlemler, demo temizliği, anahtar temizliği,
       zamanı gelen hesapların silinmesi

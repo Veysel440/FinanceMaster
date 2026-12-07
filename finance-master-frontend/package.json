@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"scripts/*.test.mjs\"",
     "api:types": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts",
     "i18n:check": "node scripts/check-messages.mjs"
   },
