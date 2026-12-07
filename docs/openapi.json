@@ -4857,10 +4857,19 @@
             },
             "post": {
                 "operationId": "transactionRule.store",
-                "description": "⚠️ Cannot generate request documentation: Cannot evaluate validation rules (2 evaluators failed):\n  [FormRequestRulesEvaluator] Attempt to read property \"id\" on null (at C:\\Users\\VİCTUS\\Herd\\FinanceMaster\\app\\Http\\Requests\\Concerns\\MoneyRules.php:39)\n  [NodeRulesEvaluator] Cannot access private constant App\\Http\\Requests\\Rule\\StoreTransactionRuleRequest::NO_CONTROL (at C:\\Users\\VİCTUS\\Herd\\FinanceMaster\\vendor\\dedoc\\scramble\\src\\Support\\OperationExtensions\\RulesEvaluator\\ConstFetchEvaluator.php:42)",
                 "tags": [
                     "TransactionRule"
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreTransactionRuleRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "201": {
                         "description": "",
@@ -4991,10 +5000,28 @@
             },
             "put": {
                 "operationId": "transactionRule.update",
-                "description": "⚠️ Cannot generate request documentation: Cannot evaluate validation rules (2 evaluators failed):\n  [FormRequestRulesEvaluator] Attempt to read property \"id\" on null (at C:\\Users\\VİCTUS\\Herd\\FinanceMaster\\app\\Http\\Requests\\Concerns\\MoneyRules.php:39)\n  [NodeRulesEvaluator] Undefined constant App\\Http\\Requests\\Rule\\UpdateTransactionRuleRequest::NO_CONTROL (at C:\\Users\\VİCTUS\\Herd\\FinanceMaster\\vendor\\dedoc\\scramble\\src\\Support\\OperationExtensions\\RulesEvaluator\\ConstFetchEvaluator.php:42)",
                 "tags": [
                     "TransactionRule"
                 ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTransactionRuleRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -8133,6 +8160,104 @@
                 ],
                 "title": "StoreTransactionRequest"
             },
+            "StoreTransactionRuleRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "description": "Küçük sayı önce denenir (1–1000, varsayılan 100).",
+                        "minimum": 1,
+                        "maximum": 1000
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "match_type": {
+                        "type": "string",
+                        "description": "Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.",
+                        "enum": [
+                            "contains",
+                            "starts_with",
+                            "equals"
+                        ]
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "description": "Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır.",
+                        "maxLength": 100
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.",
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca bu hesaptaki kayıtlar; boşsa hepsi."
+                    },
+                    "amount_min": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "amount_max": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR",
+                            null
+                        ]
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "rename_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Uyan kayda yazılacak temiz açıklama (\"MIGROS SUBE 1234\" → \"Migros\"); boşsa açıklama değişmez.",
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "name",
+                    "match_type",
+                    "pattern",
+                    "category_id"
+                ],
+                "title": "StoreTransactionRuleRequest"
+            },
             "StoreTransferRequest": {
                 "type": "object",
                 "properties": {
@@ -8698,6 +8823,98 @@
                     "date"
                 ],
                 "title": "UpdateTransactionRequest"
+            },
+            "UpdateTransactionRuleRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "description": "Küçük sayı önce denenir (1–1000, varsayılan 100).",
+                        "minimum": 1,
+                        "maximum": 1000
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "match_type": {
+                        "type": "string",
+                        "description": "Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.",
+                        "enum": [
+                            "contains",
+                            "starts_with",
+                            "equals"
+                        ]
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "description": "Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır.",
+                        "maxLength": 100
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.",
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca bu hesaptaki kayıtlar; boşsa hepsi."
+                    },
+                    "amount_min": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "amount_max": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR",
+                            null
+                        ]
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "rename_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Uyan kayda yazılacak temiz açıklama (\"MIGROS SUBE 1234\" → \"Migros\"); boşsa açıklama değişmez.",
+                        "maxLength": 200
+                    }
+                },
+                "title": "UpdateTransactionRuleRequest"
             },
             "UserResource": {
                 "type": "object",

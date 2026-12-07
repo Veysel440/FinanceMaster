@@ -784,11 +784,6 @@ export interface paths {
         /** Kullanıcının bütün kuralları, denenme sırasıyla */
         get: operations["transactionRule.index"];
         put?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (2 evaluators failed):
-         *       [FormRequestRulesEvaluator] Attempt to read property "id" on null (at C:\Users\VİCTUS\Herd\FinanceMaster\app\Http\Requests\Concerns\MoneyRules.php:39)
-         *       [NodeRulesEvaluator] Cannot access private constant App\Http\Requests\Rule\StoreTransactionRuleRequest::NO_CONTROL (at C:\Users\VİCTUS\Herd\FinanceMaster\vendor\dedoc\scramble\src\Support\OperationExtensions\RulesEvaluator\ConstFetchEvaluator.php:42)
-         */
         post: operations["transactionRule.store"];
         delete?: never;
         options?: never;
@@ -804,11 +799,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["transactionRule.show"];
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (2 evaluators failed):
-         *       [FormRequestRulesEvaluator] Attempt to read property "id" on null (at C:\Users\VİCTUS\Herd\FinanceMaster\app\Http\Requests\Concerns\MoneyRules.php:39)
-         *       [NodeRulesEvaluator] Undefined constant App\Http\Requests\Rule\UpdateTransactionRuleRequest::NO_CONTROL (at C:\Users\VİCTUS\Herd\FinanceMaster\vendor\dedoc\scramble\src\Support\OperationExtensions\RulesEvaluator\ConstFetchEvaluator.php:42)
-         */
         put: operations["transactionRule.update"];
         post?: never;
         /** Kural silinir; daha önce kategorisi değiştirilen kayıtlar olduğu gibi kalır */
@@ -1575,6 +1565,37 @@ export interface components {
             date: string;
             description?: string | null;
         };
+        /** StoreTransactionRuleRequest */
+        StoreTransactionRuleRequest: {
+            name: string;
+            /** @description Küçük sayı önce denenir (1–1000, varsayılan 100). */
+            priority?: number;
+            is_active?: boolean;
+            /**
+             * @description Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.
+             * @enum {string}
+             */
+            match_type: "contains" | "starts_with" | "equals";
+            /** @description Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır. */
+            pattern: string;
+            /**
+             * @description Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.
+             * @enum {string|null}
+             */
+            type?: "income" | "expense" | null;
+            /** @description Yalnızca bu hesaptaki kayıtlar; boşsa hepsi. */
+            account_id?: number | null;
+            amount_min?: number | null;
+            amount_max?: number | null;
+            /**
+             * @description Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.
+             * @enum {string|null}
+             */
+            currency?: "TRY" | "USD" | "EUR" | null;
+            category_id: number;
+            /** @description Uyan kayda yazılacak temiz açıklama ("MIGROS SUBE 1234" → "Migros"); boşsa açıklama değişmez. */
+            rename_to?: string | null;
+        };
         /** StoreTransferRequest */
         StoreTransferRequest: {
             from_account_id: number;
@@ -1744,6 +1765,37 @@ export interface components {
             /** Format: date-time */
             date: string;
             description?: string | null;
+        };
+        /** UpdateTransactionRuleRequest */
+        UpdateTransactionRuleRequest: {
+            name?: string;
+            /** @description Küçük sayı önce denenir (1–1000, varsayılan 100). */
+            priority?: number;
+            is_active?: boolean;
+            /**
+             * @description Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.
+             * @enum {string}
+             */
+            match_type?: "contains" | "starts_with" | "equals";
+            /** @description Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır. */
+            pattern?: string;
+            /**
+             * @description Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.
+             * @enum {string|null}
+             */
+            type?: "income" | "expense" | null;
+            /** @description Yalnızca bu hesaptaki kayıtlar; boşsa hepsi. */
+            account_id?: number | null;
+            amount_min?: number | null;
+            amount_max?: number | null;
+            /**
+             * @description Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.
+             * @enum {string|null}
+             */
+            currency?: "TRY" | "USD" | "EUR" | null;
+            category_id?: number;
+            /** @description Uyan kayda yazılacak temiz açıklama ("MIGROS SUBE 1234" → "Migros"); boşsa açıklama değişmez. */
+            rename_to?: string | null;
         };
         /** UserResource */
         UserResource: {
@@ -4610,7 +4662,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTransactionRuleRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -4684,10 +4740,16 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: number;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateTransactionRuleRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

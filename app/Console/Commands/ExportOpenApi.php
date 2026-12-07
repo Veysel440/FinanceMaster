@@ -34,6 +34,15 @@ class ExportOpenApi extends Command
             return self::FAILURE;
         }
 
+        $broken = $this->undocumentedOperations($document);
+        if ($broken !== []) {
+            // Scramble bir isteği çözemezse belgeye hata metnini (yerel dosya yollarıyla) yazar;
+            // böyle bir belge hem eksiktir hem de makineye göre değişir.
+            $this->error('Şu uçların istek belgesi üretilemedi: '.implode(', ', $broken));
+
+            return self::FAILURE;
+        }
+
         $document = $this->withErrorEnvelope($document);
         $document['servers'] = [['url' => '/api/v1', 'description' => 'Bu sunucu']];
 
@@ -59,6 +68,24 @@ class ExportOpenApi extends Command
         $this->info("OpenAPI belgesi yazıldı: {$this->option('path')}");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @param  array<string, mixed>  $document
+     * @return list<string>
+     */
+    private function undocumentedOperations(array $document): array
+    {
+        $broken = [];
+        foreach ($document['paths'] ?? [] as $path => $operations) {
+            foreach ($operations as $method => $operation) {
+                if (is_array($operation) && str_contains((string) ($operation['description'] ?? ''), 'Cannot generate')) {
+                    $broken[] = $operation['operationId'] ?? strtoupper($method).' '.$path;
+                }
+            }
+        }
+
+        return $broken;
     }
 
     /**

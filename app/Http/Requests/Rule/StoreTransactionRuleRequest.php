@@ -13,7 +13,7 @@ class StoreTransactionRuleRequest extends FormRequest
     use MoneyRules;
 
     /** Satır sonu ve görünmez kontrol karakterleri: kayıtlara ve günlüğe taşınmasın. */
-    private const NO_CONTROL = 'not_regex:/[\x00-\x1F\x7F]/u';
+    public const NO_CONTROL = 'not_regex:/[\x00-\x1F\x7F]/u';
 
     public function authorize(): bool
     {
