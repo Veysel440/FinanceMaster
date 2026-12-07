@@ -26,7 +26,8 @@
         "close": "Close",
         "logout": "Log out",
         "loggedOut": "Logged out.",
-        "cards": "Cards"
+        "cards": "Cards",
+        "rules": "Rules"
     },
     "theme": {
         "label": "Theme",

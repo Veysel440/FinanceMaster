@@ -4,7 +4,9 @@ namespace App\Repositories;
 
 use App\Interface\CategoryRepositoryInterface;
 use App\Models\Category;
+use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
+use App\Models\TransactionRule;
 use Illuminate\Database\Eloquent\Collection;
 
 class CategoryRepository implements CategoryRepositoryInterface
@@ -47,8 +49,11 @@ class CategoryRepository implements CategoryRepositoryInterface
 
     public function hasTransactions(Category $category): bool
     {
-        // Tekrarlayan kural da kategoriyi kullanır; silinirse kural yetim kalırdı.
+        // Tekrarlayan kural, taksit planı ve kategori kuralı da kategoriyi
+        // kullanır; silinirse yetim kalırlardı (veritabanı da reddeder).
         return $category->transactions()->exists()
-            || RecurringRule::where('category_id', $category->id)->exists();
+            || RecurringRule::where('category_id', $category->id)->exists()
+            || InstallmentPlan::where('category_id', $category->id)->exists()
+            || TransactionRule::where('category_id', $category->id)->exists();
     }
 }

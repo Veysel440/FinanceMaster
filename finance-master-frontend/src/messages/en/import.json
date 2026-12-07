@@ -36,6 +36,8 @@
         "duplicate": "Already there",
         "duplicateHint": "This account already has an entry on the same day for the same amount; skipped by default.",
         "suggested": "Suggested",
+        "rule": "Rule",
+        "ruleHint": "In file: {original}",
         "noDescription": "(no description)",
         "error": {
             "columns_missing": "Choose the date and amount columns",

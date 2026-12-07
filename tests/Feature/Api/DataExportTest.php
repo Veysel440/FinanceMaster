@@ -80,6 +80,7 @@ class DataExportTest extends TestCase
             'transfers' => DB::table('transfers')->where('user_id', $id)->count(),
             'recurring_rules' => DB::table('recurring_rules')->where('user_id', $id)->count(),
             'installment_plans' => DB::table('installment_plans')->where('user_id', $id)->count(),
+            'transaction_rules' => DB::table('transaction_rules')->where('user_id', $id)->count(),
             'budgets' => DB::table('budgets')->where('user_id', $id)->count(),
             'goals' => DB::table('goals')->where('user_id', $id)->count(),
             'goal_contributions' => DB::table('goal_contributions')->where('user_id', $id)->count(),
@@ -91,6 +92,7 @@ class DataExportTest extends TestCase
         }
         $this->assertGreaterThan(50, $expected['transactions']);
         $this->assertGreaterThan(0, $expected['transfers']);
+        $this->assertGreaterThan(0, $expected['transaction_rules']);
     }
 
     public function test_amounts_are_exact_decimal_strings_with_currency_and_names(): void

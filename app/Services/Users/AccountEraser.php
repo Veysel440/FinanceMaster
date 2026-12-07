@@ -13,6 +13,7 @@ use App\Models\IdempotencyKey;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
+use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Models\User;
 use Closure;
@@ -47,6 +48,8 @@ class AccountEraser
             Transaction::where('user_id', $user->id)->delete();
             // Taksit planı karta (restrict) bağlıdır: hesaplardan önce silinir.
             InstallmentPlan::where('user_id', $user->id)->delete();
+            // Kategori kuralı kategoriye (restrict) bağlıdır: kategorilerden önce silinir.
+            TransactionRule::where('user_id', $user->id)->delete();
             GoalContribution::where('user_id', $user->id)->delete();
             Goal::where('user_id', $user->id)->delete();
             Account::where('user_id', $user->id)->delete();

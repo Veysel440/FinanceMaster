@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Api\Category;
 
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\SuggestCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\Category\CategoryResource;
 use App\Http\Resources\Category\CategorySuggestionResource;
+use App\Models\Account;
 use App\Services\Categorization\CategorySuggester;
 use App\Services\CategoryService;
+use App\Services\Rules\TransactionRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -27,13 +31,28 @@ class CategoryController extends Controller
     }
 
     /**
-     * Açıklamaya göre kategori önerisi: kullanıcının aynı ya da benzer
-     * açıklamaya en son verdiği kategori. Yazarken çağrılır.
+     * Açıklamaya göre kategori önerisi. Önce kullanıcının kuralları (hesap ve
+     * tutar verilirse onlara bağlı kurallar da), kural uymazsa aynı ya da
+     * benzer açıklamaya en son verilen kategori. Yazarken çağrılır.
      */
-    public function suggest(SuggestCategoryRequest $request, CategorySuggester $suggester): JsonResponse
+    public function suggest(SuggestCategoryRequest $request, CategorySuggester $suggester, TransactionRules $rules): JsonResponse
     {
-        $match = $suggester->history($request->user()->id)
-            ->match((string) $request->input('description'), $request->input('type'));
+        $userId = $request->user()->id;
+        $description = (string) $request->input('description');
+        $type = $request->input('type');
+
+        // Başkasının hesabı verilirse yok sayılır; varlığı sızdırılmaz.
+        $account = $request->filled('account_id')
+            ? Account::whereKey($request->integer('account_id'))->where('user_id', $userId)->first()
+            : null;
+        $amount = $account !== null && $request->filled('amount')
+            ? Money::of((string) $request->input('amount'), Currency::from($account->currency))
+            : null;
+
+        $rule = $rules->forUser($userId)->match($description, $type, $account?->id, $amount);
+        $match = $rule !== null
+            ? ['category_id' => $rule->category_id, 'match' => 'rule', 'rule_id' => (int) $rule->id, 'rename_to' => $rule->rename_to]
+            : $suggester->history($userId)->match($description, $type);
 
         return response()->json(['data' => new CategorySuggestionResource($match)]);
     }

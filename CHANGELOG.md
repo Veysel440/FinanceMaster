@@ -7,6 +7,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- Kategori kuralları: açıklama (içerir / ile başlar / aynısı), tür, hesap
+  ve tutar aralığına göre kategori ve temiz ad veren kurallar. İçe aktarma
+  önizlemesinde ve kayıt fişindeki öneride geçmişten önce gelir; var olan
+  kayıtlara önizlemeli ve toplu uygulanır. Yeni `/rules` sayfasında canlı
+  deneme kutusu var. Eşleştirme kelime dizinlidir (2000 satır × 201 kural:
+  3971 ms → 11 ms); toplu uygulama 500 kayıtta 2510 sorgu yerine 9 sorgu
+  atar ([ADR 0019](docs/adr/0019-kategori-kurallari.md), `TransactionRuleTest`,
+  `RuleMatchingTest`).
 - Kredi kartı ve taksit takvimi: kart hesabına kesim günü, son ödeme günü
   ve limit; 2–36 taksitli alışveriş planı. Taksitler her gün
   `finance:post-installments` ile vadesinde yazılır (önceden borç
@@ -26,6 +34,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   ~470 MB yerine ~140 MB kullanır.
 
 ### Düzeltilenler
+- Kategori önerisi Türkçe harf farklarını (ş/s, ç/c, ğ/g, ö/o, ü/u) ayırıyordu;
+  "MİGROS ŞUBE" ile "MIGROS SUBE" artık aynı sayılıyor.
+- Yalnızca taksit planının kullandığı kategori silinmeye çalışılınca 409
+  yerine veritabanı hatası (500) dönüyordu.
 - Uygulama ve ön yüz kapsayıcılarında sağlık denetiminin `wget` süreçleri
   zombi olarak birikiyordu; kapsayıcılar artık `init: true` ile çalışıyor.
 
