@@ -183,7 +183,7 @@ class DemoModeTest extends TestCase
     {
         config(['demo.max_active' => 1]);
         [$old] = $this->startDemo('10.0.0.1');
-        $old->forceFill(['created_at' => now()->subHours(25)])->save();
+        $old->forceFill(['created_at' => now()->subHours(25), 'demo_claimed_at' => now()->subHours(25)])->save();
 
         $this->startDemo('10.0.0.2');
     }
@@ -274,11 +274,11 @@ class DemoModeTest extends TestCase
     {
         [$expired] = $this->startDemo('10.0.0.1');
         [$fresh] = $this->startDemo('10.0.0.2');
-        $expired->forceFill(['created_at' => now()->subHours(25)])->save();
+        $expired->forceFill(['created_at' => now()->subHours(25), 'demo_claimed_at' => now()->subHours(25)])->save();
         $oldRealUser = User::factory()->create(['created_at' => now()->subYears(2)]);
         $sharedCategory = Category::where('is_default', true)->firstOrFail();
 
-        $this->artisan('finance:prune-demo-users')->expectsOutputToContain('1 demo hesabı silindi')->assertSuccessful();
+        $this->artisan('finance:prune-demo-users')->expectsOutputToContain('1 demo hesabı ve 0 eski havuz hesabı silindi')->assertSuccessful();
 
         $this->assertNull(User::find($expired->id));
         foreach ([Account::class, Transaction::class, Transfer::class, Budget::class, Goal::class, GoalContribution::class, AuditLog::class] as $model) {
