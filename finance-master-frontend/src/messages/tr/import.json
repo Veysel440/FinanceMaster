@@ -36,6 +36,8 @@
         "duplicate": "Zaten var",
         "duplicateHint": "Bu hesapta aynı gün ve tutarda bir kayıt var; varsayılan olarak atlanır.",
         "suggested": "Önerildi",
+        "rule": "Kural",
+        "ruleHint": "Dosyada: {original}",
         "noDescription": "(açıklama yok)",
         "error": {
             "columns_missing": "Tarih ve tutar sütunlarını seçin",

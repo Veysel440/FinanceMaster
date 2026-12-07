@@ -19,6 +19,10 @@ class SuggestCategoryRequest extends FormRequest
             'description' => ['required', 'string', 'max:255'],
             /** Verilirse aynı türdeki kayıtlar öne alınır. */
             'type' => ['sometimes', 'in:income,expense'],
+            /** Verilirse hesaba bağlı kurallar da denenir. */
+            'account_id' => ['sometimes', 'integer'],
+            /** Verilirse tutar koşullu kurallar da denenir. */
+            'amount' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999.99'],
         ];
     }
 }

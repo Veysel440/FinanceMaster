@@ -26,7 +26,8 @@
         "close": "Kapat",
         "logout": "Çıkış",
         "loggedOut": "Çıkış yapıldı.",
-        "cards": "Kartlar"
+        "cards": "Kartlar",
+        "rules": "Kurallar"
     },
     "theme": {
         "label": "Tema",

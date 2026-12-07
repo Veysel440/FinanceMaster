@@ -277,6 +277,12 @@ export default function ImportPage() {
                                                                 <Tag tone="accent">{t("rows.duplicate")}</Tag>
                                                             </span>
                                                         )}
+                                                        {r.rule_id !== null && (
+                                                            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-3">
+                                                                <Tag>{t("rows.rule")}</Tag>
+                                                                {r.original_description && <span className="truncate">{t("rows.ruleHint", { original: r.original_description })}</span>}
+                                                            </span>
+                                                        )}
                                                     </td>
                                                     <td className="py-2 pr-3">
                                                         {r.error !== null ? (

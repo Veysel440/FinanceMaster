@@ -13,6 +13,13 @@ class CategorySuggester
     /** Taranan en yeni işlem sayısı. */
     public const HISTORY = 1000;
 
+    /** Büyük/küçük ve Türkçe harf farkları tek biçime indirilir. */
+    private const FOLD = [
+        'İ' => 'i', 'I' => 'i', 'ı' => 'i',
+        'Ç' => 'c', 'ç' => 'c', 'Ğ' => 'g', 'ğ' => 'g', 'Ö' => 'o', 'ö' => 'o',
+        'Ş' => 's', 'ş' => 's', 'Ü' => 'u', 'ü' => 'u',
+    ];
+
     public function history(int $userId): CategoryHistory
     {
         $entries = [];
@@ -43,8 +50,9 @@ class CategorySuggester
         if ($description === null) {
             return '';
         }
-        // Bankalar Türkçe harfleri tutarsız yazar (MIGROS / MİGROS / Migros): i ve ı birleştirilir.
-        $text = mb_strtolower(strtr($description, ['İ' => 'i', 'I' => 'i', 'ı' => 'i']));
+        // Bankalar Türkçe harfleri tutarsız yazar (MİGROS ŞUBE / MIGROS SUBE / Migros Şube):
+        // i/ı birleştirilir, ç ğ ö ş ü sade karşılığına indirilir.
+        $text = mb_strtolower(strtr($description, self::FOLD));
         $text = (string) preg_replace('/[^\p{L}\s]+/u', ' ', $text);
 
         return trim((string) preg_replace('/\s+/', ' ', $text));

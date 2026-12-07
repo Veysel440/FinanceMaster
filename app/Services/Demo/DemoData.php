@@ -4,6 +4,7 @@ namespace App\Services\Demo;
 
 use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Installments\SaveInstallmentPlan;
+use App\Actions\Rules\SaveTransactionRule;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -169,6 +170,13 @@ class DemoData
         $plan('kart', 'elektronik', 54000, 12, 95, 'Telefon');
         $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
         $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
+
+        // Kategori kuralları: ekstre içe aktarılırken banka metinleri kendiliğinden
+        // kategorilenir ve temizlenir ("MIGROS SANAL 1234" → "Migros").
+        $rules = app(SaveTransactionRule::class);
+        $rules->create($user->id, ['name' => 'Market zincirleri', 'match_type' => 'contains', 'pattern' => 'migros', 'type' => 'expense', 'category_id' => $c['market']->id, 'rename_to' => 'Migros', 'priority' => 10]);
+        $rules->create($user->id, ['name' => 'Elektrik faturası', 'match_type' => 'contains', 'pattern' => 'elektrik', 'type' => 'expense', 'category_id' => $c['fatura']->id, 'priority' => 20]);
+        $rules->create($user->id, ['name' => 'Küçük kahve harcamaları', 'match_type' => 'starts_with', 'pattern' => 'kahve', 'type' => 'expense', 'amount_max' => '500', 'category_id' => $c['kafe']->id, 'priority' => 30]);
 
         // Hedefler katkılarla dolar: açılış birikimi + son ayların düzenli katkıları.
         $contribute = app(RecordGoalContribution::class);

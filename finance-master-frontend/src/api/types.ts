@@ -46,6 +46,9 @@ export type CardOverview = Schemas["CardOverviewResource"];
 export type InstallmentPlan = Schemas["InstallmentPlanResource"];
 export type InstallmentStatus = InstallmentPlan["status"];
 export type CardsData = DataOf<"/cards">;
+export type TransactionRule = Schemas["TransactionRuleResource"];
+export type RuleMatchType = TransactionRule["match_type"];
+export type RuleApplyResult = Schemas["RuleApplyResultResource"];
 
 export type Summary = Schemas["ReportSummaryResource"];
 export type Trend = DataOf<"/reports/trend">;

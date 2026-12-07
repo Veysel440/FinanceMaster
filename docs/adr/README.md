@@ -33,5 +33,6 @@ yeni kayda bağlantı verilir.
 | [0016](0016-docker-ve-sifreli-yedekleme.md) | Docker ile tek kaynaklı dağıtım ve şifreli otomatik yedekleme | Kabul edildi |
 | [0017](0017-on-yuz-csp.md) | Ön yüzde istek başına nonce'lu içerik güvenlik politikası | Kabul edildi |
 | [0018](0018-kredi-karti-ve-taksit.md) | Kredi kartı ekstre döngüsü ve taksitli alışveriş | Kabul edildi |
+| [0019](0019-kategori-kurallari.md) | Kategori kuralları ve dizinli eşleştirme | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

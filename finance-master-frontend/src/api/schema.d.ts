@@ -331,8 +331,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Açıklamaya göre kategori önerisi: kullanıcının aynı ya da benzer
-         *     açıklamaya en son verdiği kategori. Yazarken çağrılır
+         * Açıklamaya göre kategori önerisi. Önce kullanıcının kuralları (hesap ve
+         *     tutar verilirse onlara bağlı kurallar da), kural uymazsa aynı ya da
+         *     benzer açıklamaya en son verilen kategori. Yazarken çağrılır
          */
         get: operations["category.suggest"];
         put?: never;
@@ -773,6 +774,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transaction-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kullanıcının bütün kuralları, denenme sırasıyla */
+        get: operations["transactionRule.index"];
+        put?: never;
+        post: operations["transactionRule.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transaction-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transactionRule.show"];
+        put: operations["transactionRule.update"];
+        post?: never;
+        /** Kural silinir; daha önce kategorisi değiştirilen kayıtlar olduğu gibi kalır */
+        delete: operations["transactionRule.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transaction-rules/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kuralı var olan kayıtlara uygular (kategori ve varsa temiz açıklama).
+         *     `dry_run: true` önce kaç kaydın değişeceğini gösterir. Bir seferde en
+         *     fazla 500 kayıt değişir; `truncated` ise yeniden çalıştırılır
+         */
+        post: operations["transactionRule.apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transfers": {
         parameters: {
             query?: never;
@@ -1000,13 +1056,18 @@ export interface components {
             /** @description Yalnızca kredi kartında dolu: kart limiti, ondalık metin. */
             credit_limit: string | null;
         };
+        /** ApplyTransactionRuleRequest */
+        ApplyTransactionRuleRequest: {
+            /** @description true: hiçbir şey yazılmaz, yalnızca kaç kaydın değişeceği döner. */
+            dry_run?: boolean;
+        };
         /** AuditLogResource */
         AuditLogResource: {
             id: number;
             /** @description Örn. transaction.created, transfer.deleted, account.archived. */
             action: string;
             /** @enum {string} */
-            subject_type: "transaction" | "transfer" | "account" | "budget" | "goal" | "goal_contribution" | "recurring_rule";
+            subject_type: "transaction" | "transfer" | "account" | "budget" | "goal" | "goal_contribution" | "recurring_rule" | "installment_plan" | "transaction_rule";
             subject_id: number;
             /** @description Değişen alanların önceki değerleri. Tutarlar alt birim (`*_minor`, kuruş) cinsindendir. */
             before: {
@@ -1118,10 +1179,14 @@ export interface components {
             /** @description Önerilen kategori; geçmişte benzer kayıt yoksa null. */
             category_id: number | null;
             /**
-             * @description Eşleşme türü: aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.
+             * @description Eşleşme türü: kullanıcının kuralı, aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.
              * @enum {string|null}
              */
-            match: "exact" | "prefix" | "word" | null;
+            match: "rule" | "exact" | "prefix" | "word" | null;
+            /** @description Uyan kural (yalnızca `match` = rule). */
+            rule_id: number | null;
+            /** @description Kuralın önerdiği temiz açıklama. */
+            rename_to: string | null;
         };
         /** ConfirmEmailChangeRequest */
         ConfirmEmailChangeRequest: {
@@ -1256,8 +1321,12 @@ export interface components {
             error: "columns_missing" | "date_invalid" | "amount_invalid" | "amount_zero" | null;
             /** @description Hesapta aynı gün, tür ve tutarda kayıt zaten var. */
             duplicate: boolean;
-            /** @description Geçmiş kayıtlardan önerilen kategori. */
+            /** @description Kuraldan ya da geçmiş kayıtlardan önerilen kategori. */
             category_id: number | null;
+            /** @description Satıra uyan kural; kategori geçmişten geldiyse null. */
+            rule_id: number | null;
+            /** @description Kural açıklamayı temizlediyse dosyadaki asıl metin. */
+            original_description: string | null;
         };
         /** InstallmentPlanResource */
         InstallmentPlanResource: {
@@ -1368,6 +1437,19 @@ export interface components {
             balance: string;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
+        };
+        /** RuleApplyResultResource */
+        RuleApplyResultResource: {
+            /** @description Kurala uyan kayıt sayısı (taksit ve düzenli işlem kayıtları hariç). */
+            matched: number;
+            /** @description Kategorisi ya da açıklaması değişecek kayıt sayısı. */
+            changed: number;
+            /** @description Bu istekte değiştirilen kayıt sayısı (önizlemede 0). */
+            applied: number;
+            /** @description true: sınır aşıldı, kalanlar için yeniden çalıştırılmalı. */
+            truncated: boolean;
+            /** @description Değişecek kayıtlardan ilk birkaçı (en yeniden). */
+            sample: components["schemas"]["TransactionResource"][];
         };
         /** StoreAccountRequest */
         StoreAccountRequest: {
@@ -1483,6 +1565,37 @@ export interface components {
             date: string;
             description?: string | null;
         };
+        /** StoreTransactionRuleRequest */
+        StoreTransactionRuleRequest: {
+            name: string;
+            /** @description Küçük sayı önce denenir (1–1000, varsayılan 100). */
+            priority?: number;
+            is_active?: boolean;
+            /**
+             * @description Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.
+             * @enum {string}
+             */
+            match_type: "contains" | "starts_with" | "equals";
+            /** @description Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır. */
+            pattern: string;
+            /**
+             * @description Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.
+             * @enum {string|null}
+             */
+            type?: "income" | "expense" | null;
+            /** @description Yalnızca bu hesaptaki kayıtlar; boşsa hepsi. */
+            account_id?: number | null;
+            amount_min?: number | null;
+            amount_max?: number | null;
+            /**
+             * @description Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.
+             * @enum {string|null}
+             */
+            currency?: "TRY" | "USD" | "EUR" | null;
+            category_id: number;
+            /** @description Uyan kayda yazılacak temiz açıklama ("MIGROS SUBE 1234" → "Migros"); boşsa açıklama değişmez. */
+            rename_to?: string | null;
+        };
         /** StoreTransferRequest */
         StoreTransferRequest: {
             from_account_id: number;
@@ -1512,6 +1625,32 @@ export interface components {
             installment_plan_id: number | null;
             /** @description Kaçıncı taksit (1'den başlar); taksit değilse null. */
             installment_number: number | null;
+        };
+        /** TransactionRuleResource */
+        TransactionRuleResource: {
+            id: number;
+            name: string;
+            priority: number;
+            is_active: boolean;
+            /** @enum {string} */
+            match_type: "contains" | "starts_with" | "equals";
+            pattern: string;
+            /** @enum {string|null} */
+            type: "income" | "expense" | null;
+            account_id: number | null;
+            /** @description Hesap adı (hesaba bağlıysa). */
+            account?: string | null;
+            /** @description Ondalık metin ("150.00") ya da null. */
+            amount_min: string | null;
+            amount_max: string | null;
+            /** @description Tutar koşulunun birimi; tutar koşulu yoksa null. */
+            currency: string | null;
+            category_id: number;
+            category?: string | null;
+            /** @description Uyan kayda yazılacak temiz açıklama. */
+            rename_to: string | null;
+            last_applied_at: string | null;
+            created_at: string | null;
         };
         /** TransferResource */
         TransferResource: {
@@ -1626,6 +1765,37 @@ export interface components {
             /** Format: date-time */
             date: string;
             description?: string | null;
+        };
+        /** UpdateTransactionRuleRequest */
+        UpdateTransactionRuleRequest: {
+            name?: string;
+            /** @description Küçük sayı önce denenir (1–1000, varsayılan 100). */
+            priority?: number;
+            is_active?: boolean;
+            /**
+             * @description Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.
+             * @enum {string}
+             */
+            match_type?: "contains" | "starts_with" | "equals";
+            /** @description Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır. */
+            pattern?: string;
+            /**
+             * @description Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.
+             * @enum {string|null}
+             */
+            type?: "income" | "expense" | null;
+            /** @description Yalnızca bu hesaptaki kayıtlar; boşsa hepsi. */
+            account_id?: number | null;
+            amount_min?: number | null;
+            amount_max?: number | null;
+            /**
+             * @description Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.
+             * @enum {string|null}
+             */
+            currency?: "TRY" | "USD" | "EUR" | null;
+            category_id?: number;
+            /** @description Uyan kayda yazılacak temiz açıklama ("MIGROS SUBE 1234" → "Migros"); boşsa açıklama değişmez. */
+            rename_to?: string | null;
         };
         /** UserResource */
         UserResource: {
@@ -2893,6 +3063,10 @@ export interface operations {
                 description: string;
                 /** @description Verilirse aynı türdeki kayıtlar öne alınır. */
                 type?: "income" | "expense";
+                /** @description Verilirse hesaba bağlı kurallar da denenir. */
+                account_id?: number;
+                /** @description Verilirse tutar koşullu kurallar da denenir. */
+                amount?: number;
             };
             header?: never;
             path?: never;
@@ -4439,6 +4613,259 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactionRule.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TransactionRuleResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactionRule.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTransactionRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kural eklendi.";
+                        data: components["schemas"]["TransactionRuleResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactionRule.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TransactionRuleResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactionRule.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateTransactionRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kural güncellendi.";
+                        data: components["schemas"]["TransactionRuleResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactionRule.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kural silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactionRule.apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyTransactionRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RuleApplyResultResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

@@ -293,6 +293,17 @@ taksit başına değil, bir kez kaydeder. `--date` yalnızca geçmiş ya da bug�
 bir gün alır (geri doldurma); gelecek taksit erken yazılamaz. Kullanıcı başına
 en çok 300 aktif plan.
 
+**Kategori kuralları.** Kullanıcı "açıklamasında migros geçen giderler
+Market'e, adı Migros olsun" gibi kurallar yazar: açıklama içerir / ile başlar /
+aynısı; isteğe bağlı tür, hesap ve tutar aralığı. Kurallar öncelik sırasıyla
+denenir, ilk uyan kazanır. Karşılaştırmada büyük/küçük harf, Türkçe harf
+farkları (ş/s, ı/i), rakam ve noktalama yok sayılır; kelimeler bütün olarak
+eşleşir. Kurallar ekstre önizlemesinde ve kayıt fişindeki öneride geçmişten
+önce gelir. Eşleştirme kelime dizinlidir: kurallar ilk kelimelerine göre
+dizinlenir, satır başına maliyet kural sayısıyla büyümez. Var olan kayıtlara
+uygulama önce önizlenir; sonra tek işlemde, kilit altında yeniden denetlenerek,
+her kayıt için denetim satırıyla ve bütçe uyarılarıyla toplu yazılır (ADR 0019).
+
 **Takvim ve nakit akışı.** İkisi de yalnızca okur ve aynı planlanan kalem
 listesini (`App\Services\Planning\PlannedItems`) kullanır: durdurulmamış,
 aktif hesaptaki tekrarlayan kuralların henüz yazılmamış tekrarları ve aktif
@@ -563,6 +574,11 @@ npm run dev
   taksit planları (erken kapama, iptal, silme) ve önümüzdeki 12 ayın taksit
   yükünü gösterir. Taksitli alışveriş formu taksit tutarını önceden hesaplar.
   Kesim günü ve limit Hesaplar sayfasında kart hesabı düzenlenirken girilir.
+- **Kurallar:** `/rules` kuralları cümle olarak listeler ("Açıklama migros
+  içeriyorsa → Market"). Üstteki deneme kutusuna banka metni yazılınca onu
+  hangi kuralın yakaladığı gösterilir. Sihirli değnek kuralı var olan kayıtlara
+  uygular: önce kaç kaydın değişeceği sorulur. İçe aktarma ekranında kuralın
+  seçtiği satırlar "Kural" etiketi ve dosyadaki asıl metinle görünür.
 - **Takvim:** `/calendar` ayın gerçekleşen gelir/giderlerini, yaklaşan düzenli
   işlemleri, taksitleri, kart son ödeme günlerini ve hedef son tarihlerini gün ızgarasında gösterir; gün seçilince
   ayrıntısı açılır. Dar ekranda tutarlar yerine renkli işaretler görünür.
@@ -957,6 +973,20 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `POST`   | `/api/v1/installment-plans/{id}/cancel`  | `auth:sanctum` | Gelecek taksitleri durdurur |
 | `DELETE` | `/api/v1/installment-plans/{id}`         | `auth:sanctum` | Planı ve yazdığı işlemleri siler |
 
+### 7.2.5 Kategori kuralları
+
+| Method | Endpoint | Middleware | Açıklama |
+|--------|----------|------------|----------|
+| `GET`    | `/api/v1/transaction-rules`            | `auth:sanctum` | Kurallar, denenme sırasıyla |
+| `POST`   | `/api/v1/transaction-rules`            | `auth:sanctum`, `throttle:30,1` | Kural ekle (kullanıcı başına en çok 200) |
+| `GET`    | `/api/v1/transaction-rules/{id}`       | `auth:sanctum` | Tek kural |
+| `PUT`    | `/api/v1/transaction-rules/{id}`       | `auth:sanctum`, `throttle:30,1` | Verilen alanları değiştir (`is_active` ile aç/kapat) |
+| `DELETE` | `/api/v1/transaction-rules/{id}`       | `auth:sanctum` | Kuralı sil; değiştirdiği kayıtlar kalır |
+| `POST`   | `/api/v1/transaction-rules/{id}/apply` | `auth:sanctum`, `throttle:10,1` | Var olan kayıtlara uygula; `dry_run: true` önce sayar. Bir seferde en çok 500 kayıt (`truncated`) |
+
+`GET /categories/suggest` isteğe bağlı `account_id` ve `amount` alır; kural
+uyarsa `match: "rule"`, `rule_id` ve `rename_to` döner.
+
 ### 7.3 Budgets
 
 | Method | URI | Middleware | Açıklama |
@@ -1274,6 +1304,8 @@ npm audit --omit=dev --audit-level=high
 | Faz 6 | — | Yayın hazırlığı: HTTPS ön kapısı, kayıt kapatma, ücretsiz yayın rehberi, LICENSE/SECURITY/CHANGELOG | ✅ Tamamlandı |
 | Faz 6 | — | Ön yüz uçtan uca testleri (Playwright) | 🔄 Planlandı |
 | **Faz 7 — Türkiye modülleri** | — | Kredi kartı ekstre döngüsü ve taksit takvimi | ✅ Tamamlandı |
+| Faz 7 | — | Otomatik giriş: kategori kuralları (dizinli eşleştirme, toplu uygulama) | ✅ Tamamlandı |
+| Faz 7 | — | Otomatik giriş: banka ekstre şablonları ve PDF, SMS ile kayıt | 🔄 Planlandı |
 
 ---
 

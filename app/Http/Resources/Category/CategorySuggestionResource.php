@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Açıklamaya göre önerilen kategori.
  *
- * @property array{category_id: int, match: string}|null $resource
+ * @property array{category_id: int, match: string, rule_id?: int, rename_to?: string|null}|null $resource
  */
 class CategorySuggestionResource extends JsonResource
 {
@@ -19,11 +19,15 @@ class CategorySuggestionResource extends JsonResource
             /** Önerilen kategori; geçmişte benzer kayıt yoksa null. */
             'category_id' => $r === null ? null : (int) $r['category_id'],
             /**
-             * Eşleşme türü: aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.
+             * Eşleşme türü: kullanıcının kuralı, aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.
              *
-             * @var 'exact'|'prefix'|'word'|null
+             * @var 'rule'|'exact'|'prefix'|'word'|null
              */
             'match' => $r['match'] ?? null,
+            /** Uyan kural (yalnızca `match` = rule). */
+            'rule_id' => isset($r['rule_id']) ? (int) $r['rule_id'] : null,
+            /** Kuralın önerdiği temiz açıklama. */
+            'rename_to' => isset($r['rename_to']) ? (string) $r['rename_to'] : null,
         ];
     }
 }

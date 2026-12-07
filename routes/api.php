@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Planning\PlanningController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Report\ReportController;
+use App\Http\Controllers\Api\Rule\TransactionRuleController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\AccountDataController;
@@ -66,6 +67,13 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     });
 
     // Kredi kartları ve taksitler (ADR 0018).
+    Route::get('transaction-rules', [TransactionRuleController::class, 'index']);
+    Route::post('transaction-rules', [TransactionRuleController::class, 'store'])->middleware('throttle:30,1,rules-create');
+    Route::get('transaction-rules/{id}', [TransactionRuleController::class, 'show'])->whereNumber('id');
+    Route::put('transaction-rules/{id}', [TransactionRuleController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1,rules-update');
+    Route::delete('transaction-rules/{id}', [TransactionRuleController::class, 'destroy'])->whereNumber('id');
+    Route::post('transaction-rules/{id}/apply', [TransactionRuleController::class, 'apply'])->whereNumber('id')->middleware('throttle:10,1,rules-apply');
+
     Route::get('cards', [CardController::class, 'overview']);
     Route::get('installment-plans', [CardController::class, 'index']);
     Route::get('installment-plans/{id}', [CardController::class, 'show'])->whereNumber('id');

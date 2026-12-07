@@ -2064,7 +2064,7 @@
         "/categories/suggest": {
             "get": {
                 "operationId": "category.suggest",
-                "summary": "Açıklamaya göre kategori önerisi: kullanıcının aynı ya da benzer\naçıklamaya en son verdiği kategori. Yazarken çağrılır",
+                "summary": "Açıklamaya göre kategori önerisi. Önce kullanıcının kuralları (hesap ve\ntutar verilirse onlara bağlı kurallar da), kural uymazsa aynı ya da\nbenzer açıklamaya en son verilen kategori. Yazarken çağrılır",
                 "tags": [
                     "Category"
                 ],
@@ -2089,6 +2089,24 @@
                                 "income",
                                 "expense"
                             ]
+                        }
+                    },
+                    {
+                        "name": "account_id",
+                        "in": "query",
+                        "description": "Verilirse hesaba bağlı kurallar da denenir.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "amount",
+                        "in": "query",
+                        "description": "Verilirse tutar koşullu kurallar da denenir.",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 999999999.99
                         }
                     }
                 ],
@@ -4793,6 +4811,422 @@
                 }
             }
         },
+        "/transaction-rules": {
+            "get": {
+                "operationId": "transactionRule.index",
+                "summary": "Kullanıcının bütün kuralları, denenme sırasıyla",
+                "tags": [
+                    "TransactionRule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/TransactionRuleResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "transactionRule.store",
+                "tags": [
+                    "TransactionRule"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreTransactionRuleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Kural eklendi."
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransactionRuleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "account",
+                                                        "category"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/transaction-rules/{id}": {
+            "get": {
+                "operationId": "transactionRule.show",
+                "tags": [
+                    "TransactionRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransactionRuleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "account",
+                                                        "category"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "transactionRule.update",
+                "tags": [
+                    "TransactionRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTransactionRuleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Kural güncellendi."
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransactionRuleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "account",
+                                                        "category"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "transactionRule.destroy",
+                "summary": "Kural silinir; daha önce kategorisi değiştirilen kayıtlar olduğu gibi kalır",
+                "tags": [
+                    "TransactionRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Kural silindi."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/transaction-rules/{id}/apply": {
+            "post": {
+                "operationId": "transactionRule.apply",
+                "summary": "Kuralı var olan kayıtlara uygular (kategori ve varsa temiz açıklama).\n`dry_run: true` önce kaç kaydın değişeceğini gösterir. Bir seferde en\nfazla 500 kayıt değişir; `truncated` ise yeniden çalıştırılır",
+                "tags": [
+                    "TransactionRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTransactionRuleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/RuleApplyResultResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/transfers": {
             "post": {
                 "operationId": "transfers.store",
@@ -5917,6 +6351,16 @@
                 ],
                 "title": "AccountResource"
             },
+            "ApplyTransactionRuleRequest": {
+                "type": "object",
+                "properties": {
+                    "dry_run": {
+                        "type": "boolean",
+                        "description": "true: hiçbir şey yazılmaz, yalnızca kaç kaydın değişeceği döner."
+                    }
+                },
+                "title": "ApplyTransactionRuleRequest"
+            },
             "AuditLogResource": {
                 "type": "object",
                 "properties": {
@@ -5936,7 +6380,9 @@
                             "budget",
                             "goal",
                             "goal_contribution",
-                            "recurring_rule"
+                            "recurring_rule",
+                            "installment_plan",
+                            "transaction_rule"
                         ]
                     },
                     "subject_id": {
@@ -6363,18 +6809,35 @@
                             "string",
                             "null"
                         ],
-                        "description": "Eşleşme türü: aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.",
+                        "description": "Eşleşme türü: kullanıcının kuralı, aynı açıklama, yazılanla başlayan açıklama ya da aynı ilk kelime.",
                         "enum": [
+                            "rule",
                             "exact",
                             "prefix",
                             "word",
                             null
                         ]
+                    },
+                    "rule_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Uyan kural (yalnızca `match` = rule)."
+                    },
+                    "rename_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kuralın önerdiği temiz açıklama."
                     }
                 },
                 "required": [
                     "category_id",
-                    "match"
+                    "match",
+                    "rule_id",
+                    "rename_to"
                 ],
                 "title": "CategorySuggestionResource"
             },
@@ -6848,7 +7311,21 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Geçmiş kayıtlardan önerilen kategori."
+                        "description": "Kuraldan ya da geçmiş kayıtlardan önerilen kategori."
+                    },
+                    "rule_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Satıra uyan kural; kategori geçmişten geldiyse null."
+                    },
+                    "original_description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kural açıklamayı temizlediyse dosyadaki asıl metin."
                     }
                 },
                 "required": [
@@ -6859,7 +7336,9 @@
                     "amount",
                     "error",
                     "duplicate",
-                    "category_id"
+                    "category_id",
+                    "rule_id",
+                    "original_description"
                 ],
                 "title": "ImportRowResource"
             },
@@ -7261,6 +7740,42 @@
                 ],
                 "title": "ReportSummaryResource"
             },
+            "RuleApplyResultResource": {
+                "type": "object",
+                "properties": {
+                    "matched": {
+                        "type": "integer",
+                        "description": "Kurala uyan kayıt sayısı (taksit ve düzenli işlem kayıtları hariç)."
+                    },
+                    "changed": {
+                        "type": "integer",
+                        "description": "Kategorisi ya da açıklaması değişecek kayıt sayısı."
+                    },
+                    "applied": {
+                        "type": "integer",
+                        "description": "Bu istekte değiştirilen kayıt sayısı (önizlemede 0)."
+                    },
+                    "truncated": {
+                        "type": "boolean",
+                        "description": "true: sınır aşıldı, kalanlar için yeniden çalıştırılmalı."
+                    },
+                    "sample": {
+                        "type": "array",
+                        "description": "Değişecek kayıtlardan ilk birkaçı (en yeniden).",
+                        "items": {
+                            "$ref": "#/components/schemas/TransactionResource"
+                        }
+                    }
+                },
+                "required": [
+                    "matched",
+                    "changed",
+                    "applied",
+                    "truncated",
+                    "sample"
+                ],
+                "title": "RuleApplyResultResource"
+            },
             "StoreAccountRequest": {
                 "type": "object",
                 "properties": {
@@ -7645,6 +8160,104 @@
                 ],
                 "title": "StoreTransactionRequest"
             },
+            "StoreTransactionRuleRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "description": "Küçük sayı önce denenir (1–1000, varsayılan 100).",
+                        "minimum": 1,
+                        "maximum": 1000
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "match_type": {
+                        "type": "string",
+                        "description": "Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.",
+                        "enum": [
+                            "contains",
+                            "starts_with",
+                            "equals"
+                        ]
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "description": "Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır.",
+                        "maxLength": 100
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.",
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca bu hesaptaki kayıtlar; boşsa hepsi."
+                    },
+                    "amount_min": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "amount_max": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR",
+                            null
+                        ]
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "rename_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Uyan kayda yazılacak temiz açıklama (\"MIGROS SUBE 1234\" → \"Migros\"); boşsa açıklama değişmez.",
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "name",
+                    "match_type",
+                    "pattern",
+                    "category_id"
+                ],
+                "title": "StoreTransactionRuleRequest"
+            },
             "StoreTransferRequest": {
                 "type": "object",
                 "properties": {
@@ -7759,6 +8372,124 @@
                     "installment_number"
                 ],
                 "title": "TransactionResource"
+            },
+            "TransactionRuleResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "priority": {
+                        "type": "integer"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "match_type": {
+                        "type": "string",
+                        "enum": [
+                            "contains",
+                            "starts_with",
+                            "equals"
+                        ]
+                    },
+                    "pattern": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "account": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Hesap adı (hesaba bağlıysa)."
+                    },
+                    "amount_min": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Ondalık metin (\"150.00\") ya da null."
+                    },
+                    "amount_max": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Tutar koşulunun birimi; tutar koşulu yoksa null."
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "rename_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Uyan kayda yazılacak temiz açıklama."
+                    },
+                    "last_applied_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "priority",
+                    "is_active",
+                    "match_type",
+                    "pattern",
+                    "type",
+                    "account_id",
+                    "amount_min",
+                    "amount_max",
+                    "currency",
+                    "category_id",
+                    "rename_to",
+                    "last_applied_at",
+                    "created_at"
+                ],
+                "title": "TransactionRuleResource"
             },
             "TransferResource": {
                 "type": "object",
@@ -8092,6 +8823,98 @@
                     "date"
                 ],
                 "title": "UpdateTransactionRequest"
+            },
+            "UpdateTransactionRuleRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "description": "Küçük sayı önce denenir (1–1000, varsayılan 100).",
+                        "minimum": 1,
+                        "maximum": 1000
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "match_type": {
+                        "type": "string",
+                        "description": "Açıklama nasıl eşleşsin: içerir, ile başlar, aynısı. Kelimeler bütün olarak eşleşir.",
+                        "enum": [
+                            "contains",
+                            "starts_with",
+                            "equals"
+                        ]
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "description": "Aranan metin; büyük/küçük harf, i/ı, rakam ve noktalama yok sayılır.",
+                        "maxLength": 100
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca gelir ya da yalnızca gider; boşsa ikisi de.",
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca bu hesaptaki kayıtlar; boşsa hepsi."
+                    },
+                    "amount_min": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "amount_max": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Tutar koşulunun birimi; hesap seçiliyse hesabınki kullanılır.",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR",
+                            null
+                        ]
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "rename_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Uyan kayda yazılacak temiz açıklama (\"MIGROS SUBE 1234\" → \"Migros\"); boşsa açıklama değişmez.",
+                        "maxLength": 200
+                    }
+                },
+                "title": "UpdateTransactionRuleRequest"
             },
             "UserResource": {
                 "type": "object",

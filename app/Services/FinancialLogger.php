@@ -47,6 +47,15 @@ class FinancialLogger
         ]));
     }
 
+    public function transactionRuleApplied(int $userId, int $ruleId, int $count): void
+    {
+        Log::channel('financial')->info('TRANSACTION_RULE_APPLIED', $this->context([
+            'user_id' => $userId,
+            'rule_id' => $ruleId,
+            'count' => $count,
+        ]));
+    }
+
     public function transferCreated(int $userId, int $transferId, int $fromAccountId, int $toAccountId, string $amount, string $currency): void
     {
         Log::channel('financial')->info('TRANSFER_CREATED', $this->context([

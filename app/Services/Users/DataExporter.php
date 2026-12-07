@@ -12,6 +12,7 @@ use App\Models\GoalContribution;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
+use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\AccountService;
@@ -154,6 +155,25 @@ class DataExporter
                 'category_id' => $p->category_id,
                 'category' => $this->categoryNames[$p->category_id] ?? null,
                 'created_at' => $this->time($p->created_at),
+            ]),
+            'transaction_rules' => $this->map(TransactionRule::where('user_id', $id), fn (TransactionRule $r) => [
+                'id' => $r->id,
+                'name' => $r->name,
+                'priority' => $r->priority,
+                'is_active' => $r->is_active,
+                'match_type' => $r->match_type,
+                'pattern' => $r->pattern,
+                'type' => $r->type,
+                'account_id' => $r->account_id,
+                'account' => $r->account_id === null ? null : ($this->accountNames[$r->account_id] ?? null),
+                'amount_min_minor' => $r->amount_min_minor,
+                'amount_max_minor' => $r->amount_max_minor,
+                'currency' => $r->currency,
+                'category_id' => $r->category_id,
+                'category' => $this->categoryNames[$r->category_id] ?? null,
+                'rename_to' => $r->rename_to,
+                'last_applied_at' => $this->time($r->last_applied_at),
+                'created_at' => $this->time($r->created_at),
             ]),
             'budgets' => $this->map(Budget::where('user_id', $id), fn (Budget $b) => [
                 'id' => $b->id,

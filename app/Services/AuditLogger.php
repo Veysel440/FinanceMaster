@@ -42,23 +42,65 @@ class AuditLogger
     /** @param  array<string, mixed>  $before */
     public function updated(string $type, Model $model, array $before, ?string $action = null): ?AuditLog
     {
-        $after = $this->snapshot($model);
-
-        // Yalnızca değişen alanlar saklanır; değişiklik yoksa kayıt da yok.
-        $normalize = fn (array $values) => array_map(fn ($v) => (string) ($v ?? ''), $values);
-        $changed = array_keys(array_diff_assoc($normalize($after), $normalize($before)));
-
-        if ($changed === []) {
+        $diff = $this->diff($before, $this->snapshot($model));
+        if ($diff === null) {
             return null;
         }
 
-        return $this->write(
-            $action ?? "{$type}.updated",
-            $type,
-            $model,
-            array_intersect_key($before, array_flip($changed)),
-            array_intersect_key($after, array_flip($changed)),
-        );
+        return $this->write($action ?? "{$type}.updated", $type, $model, $diff[0], $diff[1]);
+    }
+
+    /**
+     * Çok sayıda kaydın güncellenmesini tek sorguda yazar (toplu işlemler).
+     * Her kayıt için ayrı satır oluşur; içerik updated() ile aynıdır.
+     *
+     * @param  list<array{0: Model, 1: array<string, mixed>}>  $changes  [güncellenmiş model, önceki görüntü]
+     * @return int Yazılan satır sayısı.
+     */
+    public function updatedMany(string $type, array $changes): int
+    {
+        $now = now();
+        $requestId = app()->bound('request_id') ? app('request_id') : null;
+        $ip = app()->runningInConsole() ? null : request()->ip();
+
+        $rows = [];
+        foreach ($changes as [$model, $before]) {
+            $diff = $this->diff($before, $this->snapshot($model));
+            if ($diff === null) {
+                continue;
+            }
+            $rows[] = [
+                'user_id' => $model->getAttribute('user_id'),
+                'action' => "{$type}.updated",
+                'subject_type' => $type,
+                'subject_id' => $model->getKey(),
+                'before' => json_encode($diff[0], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'after' => json_encode($diff[1], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'request_id' => $requestId,
+                'ip' => $ip,
+                'created_at' => $now,
+            ];
+        }
+        foreach (array_chunk($rows, 500) as $chunk) {
+            AuditLog::insert($chunk);
+        }
+
+        return count($rows);
+    }
+
+    /**
+     * Yalnızca değişen alanlar saklanır; değişiklik yoksa null.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>}|null
+     */
+    private function diff(array $before, array $after): ?array
+    {
+        $normalize = fn (array $values) => array_map(fn ($v) => (string) ($v ?? ''), $values);
+        $changed = array_flip(array_keys(array_diff_assoc($normalize($after), $normalize($before))));
+
+        return $changed === [] ? null : [array_intersect_key($before, $changed), array_intersect_key($after, $changed)];
     }
 
     /** @param  array<string, mixed>  $before */
