@@ -26,6 +26,12 @@ class AccountResource extends JsonResource
              */
             'balance' => $this->balance?->toDecimal() ?? $this->opening_balance->toDecimal(),
             'archived' => $this->archived_at !== null,
+            /** Yalnızca kredi kartında dolu: hesap kesim günü (1–28). */
+            'statement_day' => $this->statement_day,
+            /** Yalnızca kredi kartında dolu: son ödeme, kesimden kaç gün sonra. */
+            'payment_due_days' => $this->payment_due_days,
+            /** Yalnızca kredi kartında dolu: kart limiti, ondalık metin. */
+            'credit_limit' => $this->credit_limit?->toDecimal(),
         ];
     }
 }

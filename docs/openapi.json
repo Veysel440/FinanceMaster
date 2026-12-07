@@ -1587,6 +1587,480 @@
                 }
             }
         },
+        "/installment-plans": {
+            "post": {
+                "operationId": "installment-plans.store",
+                "summary": "Alışveriş günü geldiyse 1. taksit (ve vadesi geçenler) hemen yazılır",
+                "tags": [
+                    "Card"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreInstallmentPlanRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Taksitli alışveriş eklendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/InstallmentPlanResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "card.index",
+                "summary": "Taksitli alışverişler: etkinler önce, sıradaki taksite göre",
+                "tags": [
+                    "Card"
+                ],
+                "parameters": [
+                    {
+                        "name": "account_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "active",
+                                "completed",
+                                "cancelled",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InstallmentPlanResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cards": {
+            "get": {
+                "operationId": "card.overview",
+                "summary": "Kartların özeti ve önümüzdeki 12 ayın taksit yükü (para birimine göre toplam)",
+                "tags": [
+                    "Card"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cards": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/CardOverviewResource"
+                                                    }
+                                                },
+                                                "schedule": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "month": {
+                                                                "type": "string"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "TRY",
+                                                                    "USD",
+                                                                    "EUR"
+                                                                ]
+                                                            },
+                                                            "amount_minor": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "month",
+                                                            "currency",
+                                                            "amount_minor"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "cards",
+                                                "schedule"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/installment-plans/{id}": {
+            "get": {
+                "operationId": "card.show",
+                "tags": [
+                    "Card"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InstallmentPlanResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "card.destroy",
+                "summary": "Yanlış girilen alışveriş: plan ve yazılmış taksit işlemleri silinir",
+                "tags": [
+                    "Card"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Taksitli alışveriş silindi."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/installment-plans/{id}/close": {
+            "post": {
+                "operationId": "card.close",
+                "summary": "Erken kapama: kalan taksitlerin hepsi bugün yazılır",
+                "tags": [
+                    "Card"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Kalan taksitler kapatıldı."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/InstallmentPlanResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/installment-plans/{id}/cancel": {
+            "post": {
+                "operationId": "card.cancel",
+                "summary": "İptal ya da iade: kalan taksitler yazılmaz; yazılmış olanlar yerinde kalır",
+                "tags": [
+                    "Card"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Kalan taksitler iptal edildi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/InstallmentPlanResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/categories/suggest": {
             "get": {
                 "operationId": "category.suggest",
@@ -5406,6 +5880,27 @@
                     },
                     "archived": {
                         "type": "boolean"
+                    },
+                    "statement_day": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında dolu: hesap kesim günü (1–28)."
+                    },
+                    "payment_due_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında dolu: son ödeme, kesimden kaç gün sonra."
+                    },
+                    "credit_limit": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında dolu: kart limiti, ondalık metin."
                     }
                 },
                 "required": [
@@ -5415,7 +5910,10 @@
                     "currency",
                     "opening_balance",
                     "balance",
-                    "archived"
+                    "archived",
+                    "statement_day",
+                    "payment_due_days",
+                    "credit_limit"
                 ],
                 "title": "AccountResource"
             },
@@ -5597,6 +6095,8 @@
                         "type": "string",
                         "enum": [
                             "recurring",
+                            "installment",
+                            "card_due",
                             "goal_deadline"
                         ]
                     },
@@ -5619,7 +6119,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Planlanan tutar; hedefte kalan tutar."
+                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin)."
                     },
                     "currency": {
                         "type": "string",
@@ -5631,7 +6131,7 @@
                     },
                     "ref_id": {
                         "type": "integer",
-                        "description": "Kural ya da hedef kimliği."
+                        "description": "Kural, taksit planı, kart (hesap) ya da hedef kimliği."
                     }
                 },
                 "required": [
@@ -5671,6 +6171,162 @@
                     "events"
                 ],
                 "title": "CalendarResource"
+            },
+            "CardOverviewResource": {
+                "type": "object",
+                "properties": {
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "debt_minor": {
+                        "type": "integer",
+                        "description": "Kartın toplam borcu (negatif bakiye); borç yoksa 0."
+                    },
+                    "pending_installments_minor": {
+                        "type": "integer",
+                        "description": "Henüz ekstreye düşmemiş taksitlerin toplamı."
+                    },
+                    "limit_minor": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "available_minor": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Limit − borç − bekleyen taksitler; limit girilmemişse null."
+                    },
+                    "statement_day": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "payment_due_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "last_statement": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Kesilmiş son ekstre; kesim günü girilmemişse null.",
+                        "properties": {
+                            "closing_on": {
+                                "type": "string"
+                            },
+                            "due_on": {
+                                "type": "string"
+                            },
+                            "days_left": {
+                                "type": "integer"
+                            },
+                            "amount_minor": {
+                                "type": "integer"
+                            },
+                            "paid_minor": {
+                                "type": "integer"
+                            },
+                            "remaining_minor": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "closing_on",
+                            "due_on",
+                            "days_left",
+                            "amount_minor",
+                            "paid_minor",
+                            "remaining_minor"
+                        ]
+                    },
+                    "current_period": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Açık dönem; kesim günü girilmemişse null.",
+                        "properties": {
+                            "start_on": {
+                                "type": "string"
+                            },
+                            "closing_on": {
+                                "type": "string"
+                            },
+                            "due_on": {
+                                "type": "string"
+                            },
+                            "spent_minor": {
+                                "type": "integer"
+                            },
+                            "upcoming_installments_minor": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "start_on",
+                            "closing_on",
+                            "due_on",
+                            "spent_minor",
+                            "upcoming_installments_minor"
+                        ]
+                    },
+                    "active_plans": {
+                        "type": "integer"
+                    },
+                    "schedule": {
+                        "type": "array",
+                        "description": "Önümüzdeki 12 ayda bu karta düşecek taksitler (ay: \"2027-01\").",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "month": {
+                                    "type": "string"
+                                },
+                                "amount_minor": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "month",
+                                "amount_minor"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "account_id",
+                    "name",
+                    "currency",
+                    "debt_minor",
+                    "pending_installments_minor",
+                    "limit_minor",
+                    "available_minor",
+                    "statement_day",
+                    "payment_due_days",
+                    "last_statement",
+                    "current_period",
+                    "active_plans",
+                    "schedule"
+                ],
+                "title": "CardOverviewResource"
             },
             "CategoryResource": {
                 "type": "object",
@@ -5743,8 +6399,23 @@
                     "date": {
                         "type": "string"
                     },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "recurring",
+                            "installment"
+                        ]
+                    },
+                    "ref_id": {
+                        "type": "integer",
+                        "description": "Kural ya da taksit planı kimliği."
+                    },
                     "rule_id": {
-                        "type": "integer"
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca tekrarlayan kuralda dolu (eski istemciler için)."
                     },
                     "title": {
                         "type": "string"
@@ -5762,6 +6433,8 @@
                 },
                 "required": [
                     "date",
+                    "source",
+                    "ref_id",
                     "rule_id",
                     "title",
                     "type",
@@ -6190,6 +6863,100 @@
                 ],
                 "title": "ImportRowResource"
             },
+            "InstallmentPlanResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "account": {
+                        "type": "string"
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "total": {
+                        "type": "string",
+                        "description": "Toplam tutar, ondalık metin."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "installment_count": {
+                        "type": "integer"
+                    },
+                    "first_installment": {
+                        "type": "string",
+                        "description": "İlk taksit (bölünemeyen kuruşlar buna eklenir)."
+                    },
+                    "installment": {
+                        "type": "string",
+                        "description": "Diğer taksitlerin her biri."
+                    },
+                    "purchase_date": {
+                        "type": "string"
+                    },
+                    "posted_count": {
+                        "type": "integer",
+                        "description": "Yazılmış taksit sayısı."
+                    },
+                    "remaining": {
+                        "type": "string",
+                        "description": "Henüz yazılmamış taksitlerin toplamı."
+                    },
+                    "next_charge_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Sıradaki taksitin tarihi; plan bittiyse null."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "completed",
+                            "cancelled"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "account_id",
+                    "account",
+                    "category_id",
+                    "category",
+                    "description",
+                    "total",
+                    "currency",
+                    "installment_count",
+                    "first_installment",
+                    "installment",
+                    "purchase_date",
+                    "posted_count",
+                    "remaining",
+                    "next_charge_on",
+                    "status"
+                ],
+                "title": "InstallmentPlanResource"
+            },
             "NotificationResource": {
                 "type": "object",
                 "properties": {
@@ -6531,6 +7298,33 @@
                         "description": "Kredi kartı borcu için negatif olabilir.",
                         "minimum": -999999999.99,
                         "maximum": 999999999.99
+                    },
+                    "statement_day": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında: hesap kesim günü (1–28).",
+                        "minimum": 1,
+                        "maximum": 28
+                    },
+                    "payment_due_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10).",
+                        "minimum": 1,
+                        "maximum": 31
+                    },
+                    "credit_limit": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında: kart limiti.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
                     }
                 },
                 "required": [
@@ -6689,6 +7483,57 @@
                     "rows"
                 ],
                 "title": "StoreImportRequest"
+            },
+            "StoreInstallmentPlanRequest": {
+                "type": "object",
+                "properties": {
+                    "account_id": {
+                        "type": "integer",
+                        "description": "Kullanıcının etkin kredi kartı."
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "amount": {
+                        "type": "number",
+                        "description": "Alışverişin toplam tutarı.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "installment_count": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 36
+                    },
+                    "purchase_date": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Alışveriş günü; gelecekte olamaz, en fazla üç yıl geriye gider."
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "already_charged": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Plan açılmadan önce ekstreye yansımış ve zaten kaydedilmiş taksit\nsayısı (eski bir alışverişi sonradan girerken). Bunlar yeniden yazılmaz.",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "account_id",
+                    "category_id",
+                    "amount",
+                    "installment_count",
+                    "purchase_date"
+                ],
+                "title": "StoreInstallmentPlanRequest"
             },
             "StoreRecurringRuleRequest": {
                 "type": "object",
@@ -6883,6 +7728,20 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "installment_plan_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Kredi kartı taksitiyse taksit planı; değilse null."
+                    },
+                    "installment_number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Kaçıncı taksit (1'den başlar); taksit değilse null."
                     }
                 },
                 "required": [
@@ -6895,7 +7754,9 @@
                     "amount",
                     "currency",
                     "date",
-                    "description"
+                    "description",
+                    "installment_plan_id",
+                    "installment_number"
                 ],
                 "title": "TransactionResource"
             },
@@ -6976,6 +7837,33 @@
                     },
                     "currency": {
                         "type": "string"
+                    },
+                    "statement_day": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında: hesap kesim günü (1–28).",
+                        "minimum": 1,
+                        "maximum": 28
+                    },
+                    "payment_due_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10).",
+                        "minimum": 1,
+                        "maximum": 31
+                    },
+                    "credit_limit": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Yalnızca kredi kartında: kart limiti.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
                     }
                 },
                 "title": "UpdateAccountRequest"

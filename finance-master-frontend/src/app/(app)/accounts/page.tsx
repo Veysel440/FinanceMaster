@@ -23,7 +23,11 @@ const TYPE_KEYS = {
 
 const CURRENCIES = ["TRY", "USD", "EUR"] as const;
 
-const emptyAccount = (currency: string) => ({ name: "", type: "bank" as AccountType, currency, opening_balance: "" });
+const emptyAccount = (currency: string) => ({
+    name: "", type: "bank" as AccountType, currency, opening_balance: "",
+    // Yalnızca kredi kartında gönderilir.
+    statement_day: "", payment_due_days: "10", credit_limit: "",
+});
 const emptyTransfer = () => ({ from_account_id: "", to_account_id: "", amount: "", date: isoDate(new Date()), description: "" });
 
 type Totals = Record<string, number>;
@@ -68,11 +72,17 @@ const Accounts = () => {
     const submitAccount = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving("account");
+        const isCard = accountForm.type === "credit_card";
         const payload = {
             name: accountForm.name.trim(),
             type: accountForm.type,
             opening_balance: accountForm.opening_balance.trim().replace(",", ".") || "0",
             ...(editId ? {} : { currency: accountForm.currency }),
+            ...(isCard ? {
+                statement_day: accountForm.statement_day ? Number(accountForm.statement_day) : null,
+                payment_due_days: accountForm.payment_due_days ? Number(accountForm.payment_due_days) : null,
+                credit_limit: accountForm.credit_limit.trim().replace(",", ".") || null,
+            } : {}),
         };
         try {
             if (editId) {
@@ -93,7 +103,12 @@ const Accounts = () => {
     };
 
     const startEdit = (a: Account) => {
-        setAccountForm({ name: a.name, type: a.type, currency: a.currency, opening_balance: a.opening_balance });
+        setAccountForm({
+            name: a.name, type: a.type, currency: a.currency, opening_balance: a.opening_balance,
+            statement_day: a.statement_day ? String(a.statement_day) : "",
+            payment_due_days: a.payment_due_days ? String(a.payment_due_days) : "10",
+            credit_limit: a.credit_limit ?? "",
+        });
         setEditId(a.id);
     };
 
@@ -301,6 +316,23 @@ const Accounts = () => {
                             <input name="opening_balance" type="text" inputMode="decimal" pattern="-?\d+([.,]\d{1,2})?" value={accountForm.opening_balance} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
                             <span className="mt-1 block text-xs font-normal text-ink-3">{t("accountForm.openingBalanceHint")}</span>
                         </label>
+                        {accountForm.type === "credit_card" && (
+                            <fieldset className="space-y-4 border-l-2 border-accent/40 pl-3">
+                                <legend className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{t("accountForm.cardTitle")}</legend>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <label className={labelClass}>{t("accountForm.statementDay")}
+                                        <input name="statement_day" type="number" min={1} max={28} value={accountForm.statement_day} onChange={changeAccount} placeholder="15" className={`${fieldClass} figures`} />
+                                    </label>
+                                    <label className={labelClass}>{t("accountForm.paymentDueDays")}
+                                        <input name="payment_due_days" type="number" min={1} max={31} value={accountForm.payment_due_days} onChange={changeAccount} className={`${fieldClass} figures`} />
+                                    </label>
+                                </div>
+                                <span className="-mt-2 block text-xs font-normal text-ink-3">{t("accountForm.statementDayHint")}</span>
+                                <label className={labelClass}>{t("accountForm.creditLimit")}
+                                    <input name="credit_limit" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={accountForm.credit_limit} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
+                                </label>
+                            </fieldset>
+                        )}
                         <div className="flex gap-2">
                             <Button type="submit" disabled={saving !== null} className="flex-1">
                                 {saving === "account" ? t("accountForm.saving") : editId ? t("accountForm.save") : t("accountForm.create")}

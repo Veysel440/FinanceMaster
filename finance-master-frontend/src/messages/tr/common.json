@@ -25,7 +25,8 @@
         "sections": "Bölümler",
         "close": "Kapat",
         "logout": "Çıkış",
-        "loggedOut": "Çıkış yapıldı."
+        "loggedOut": "Çıkış yapıldı.",
+        "cards": "Kartlar"
     },
     "theme": {
         "label": "Tema",

@@ -6,6 +6,17 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Eklenenler
+- Kredi kartı ve taksit takvimi: kart hesabına kesim günü, son ödeme günü
+  ve limit; 2–36 taksitli alışveriş planı. Taksitler her gün
+  `finance:post-installments` ile vadesinde yazılır (önceden borç
+  yazılmaz), erken kapama, iptal ve silme desteklenir. Yeni `/cards`
+  sayfası son/açık ekstreyi, kullanılabilir limiti ve 12 aylık taksit
+  yükünü gösterir; takvim ve nakit akışı taksitleri ve kart son ödeme
+  günlerini içerir. Demo verisine iki kart ve üç taksitli alışveriş
+  eklendi ([ADR 0018](docs/adr/0018-kredi-karti-ve-taksit.md),
+  `CreditCardTest`, `StatementCycleTest`, `InstallmentScheduleTest`).
+
 ### Değişenler
 - "Demoyu dene" artık beklemez: zamanlayıcı birkaç demo hesabını önceden
   hazırlar (`finance:demo-pool`, `DEMO_POOL_SIZE`), ziyaretçiye hazır hesap

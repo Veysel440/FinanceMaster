@@ -2,6 +2,7 @@ import trAccounts from "@/messages/tr/accounts.json";
 import trAuth from "@/messages/tr/auth.json";
 import trBudgets from "@/messages/tr/budgets.json";
 import trCalendar from "@/messages/tr/calendar.json";
+import trCards from "@/messages/tr/cards.json";
 import trCashflow from "@/messages/tr/cashflow.json";
 import trCategories from "@/messages/tr/categories.json";
 import trCommon from "@/messages/tr/common.json";
@@ -23,6 +24,7 @@ import enAccounts from "@/messages/en/accounts.json";
 import enAuth from "@/messages/en/auth.json";
 import enBudgets from "@/messages/en/budgets.json";
 import enCalendar from "@/messages/en/calendar.json";
+import enCards from "@/messages/en/cards.json";
 import enCashflow from "@/messages/en/cashflow.json";
 import enCategories from "@/messages/en/categories.json";
 import enCommon from "@/messages/en/common.json";
@@ -65,6 +67,7 @@ const tr = {
     recurring: trRecurring,
     import: trImport,
     calendar: trCalendar,
+    cards: trCards,
     cashflow: trCashflow,
     demo: trDemo,
     dataRights: trDataRights,
@@ -90,6 +93,7 @@ const en: Messages = {
     recurring: enRecurring,
     import: enImport,
     calendar: enCalendar,
+    cards: enCards,
     cashflow: enCashflow,
     demo: enDemo,
     dataRights: enDataRights,

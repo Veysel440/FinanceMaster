@@ -3,18 +3,20 @@
 namespace App\Services\Planning;
 
 use App\Models\Account;
+use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
 use Carbon\CarbonImmutable;
 
 /**
- * Tekrarlayan kurallardan henüz yazılmamış (planlanan) gelir/giderler.
- * Takvim ve nakit akışı tahmini aynı listeyi kullanır. Durdurulmuş
- * kurallar ve arşivlenmiş hesapların kuralları plana girmez.
+ * Henüz yazılmamış (planlanan) gelir/giderler: tekrarlayan kuralların
+ * tekrarları ve kredi kartı taksitleri. Takvim ve nakit akışı tahmini aynı
+ * listeyi kullanır. Durdurulmuş kurallar, bitmiş ya da iptal edilmiş
+ * taksitler ve arşivlenmiş hesaplar plana girmez.
  */
 class PlannedItems
 {
     /**
-     * @return list<array{date: CarbonImmutable, rule_id: int, title: string, type: string, amount_minor: int, currency: string, account_id: int}>
+     * @return list<array{date: CarbonImmutable, source: 'recurring'|'installment', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int}>
      */
     public function until(int $userId, CarbonImmutable $to): array
     {
@@ -33,6 +35,8 @@ class PlannedItems
             foreach ($rule->pendingOccurrencesUntil($to) as $date) {
                 $items[] = [
                     'date' => $date,
+                    'source' => 'recurring',
+                    'ref_id' => $rule->id,
                     'rule_id' => $rule->id,
                     'title' => $rule->description ?: (string) $rule->category?->name,
                     'type' => $rule->type,
@@ -43,7 +47,30 @@ class PlannedItems
             }
         }
 
-        usort($items, fn ($a, $b) => [$a['date'], $a['rule_id']] <=> [$b['date'], $b['rule_id']]);
+        $plans = InstallmentPlan::with('category')
+            ->where('user_id', $userId)
+            ->where('status', InstallmentPlan::ACTIVE)
+            ->whereIn('account_id', $activeAccounts)
+            ->whereDate('next_charge_on', '<=', $to->toDateString())
+            ->get();
+
+        foreach ($plans as $plan) {
+            foreach ($plan->pendingInstallments($to) as $installment) {
+                $items[] = [
+                    'date' => $installment['date'],
+                    'source' => 'installment',
+                    'ref_id' => $plan->id,
+                    'rule_id' => null,
+                    'title' => $plan->installmentDescription($installment['number']),
+                    'type' => 'expense',
+                    'amount_minor' => $installment['amount']->minor,
+                    'currency' => $plan->currency,
+                    'account_id' => $plan->account_id,
+                ];
+            }
+        }
+
+        usort($items, fn ($a, $b) => [$a['date'], $a['source'], $a['ref_id']] <=> [$b['date'], $b['source'], $b['ref_id']]);
 
         return $items;
     }

@@ -237,6 +237,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/installment-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Taksitli alışverişler: etkinler önce, sıradaki taksite göre */
+        get: operations["card.index"];
+        put?: never;
+        /** Alışveriş günü geldiyse 1. taksit (ve vadesi geçenler) hemen yazılır */
+        post: operations["installment-plans.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kartların özeti ve önümüzdeki 12 ayın taksit yükü (para birimine göre toplam) */
+        get: operations["card.overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installment-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["card.show"];
+        put?: never;
+        post?: never;
+        /** Yanlış girilen alışveriş: plan ve yazılmış taksit işlemleri silinir */
+        delete: operations["card.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installment-plans/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erken kapama: kalan taksitlerin hepsi bugün yazılır */
+        post: operations["card.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installment-plans/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** İptal ya da iade: kalan taksitler yazılmaz; yazılmış olanlar yerinde kalır */
+        post: operations["card.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories/suggest": {
         parameters: {
             query?: never;
@@ -907,6 +993,12 @@ export interface components {
             /** @description Açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur. */
             balance: string;
             archived: boolean;
+            /** @description Yalnızca kredi kartında dolu: hesap kesim günü (1–28). */
+            statement_day: number | null;
+            /** @description Yalnızca kredi kartında dolu: son ödeme, kesimden kaç gün sonra. */
+            payment_due_days: number | null;
+            /** @description Yalnızca kredi kartında dolu: kart limiti, ondalık metin. */
+            credit_limit: string | null;
         };
         /** AuditLogResource */
         AuditLogResource: {
@@ -958,15 +1050,15 @@ export interface components {
         CalendarEventResource: {
             date: string;
             /** @enum {string} */
-            kind: "recurring" | "goal_deadline";
+            kind: "recurring" | "installment" | "card_due" | "goal_deadline";
             title: string;
             /** @enum {string|null} */
             type: "income" | "expense" | null;
-            /** @description Planlanan tutar; hedefte kalan tutar. */
+            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin). */
             amount: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
-            /** @description Kural ya da hedef kimliği. */
+            /** @description Kural, taksit planı, kart (hesap) ya da hedef kimliği. */
             ref_id: number;
         };
         /** CalendarResource */
@@ -975,6 +1067,45 @@ export interface components {
             month: string;
             days: components["schemas"]["CalendarDayResource"][];
             events: components["schemas"]["CalendarEventResource"][];
+        };
+        /** CardOverviewResource */
+        CardOverviewResource: {
+            account_id: number;
+            name: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Kartın toplam borcu (negatif bakiye); borç yoksa 0. */
+            debt_minor: number;
+            /** @description Henüz ekstreye düşmemiş taksitlerin toplamı. */
+            pending_installments_minor: number;
+            limit_minor: number | null;
+            /** @description Limit − borç − bekleyen taksitler; limit girilmemişse null. */
+            available_minor: number | null;
+            statement_day: number | null;
+            payment_due_days: number | null;
+            /** @description Kesilmiş son ekstre; kesim günü girilmemişse null. */
+            last_statement: {
+                closing_on: string;
+                due_on: string;
+                days_left: number;
+                amount_minor: number;
+                paid_minor: number;
+                remaining_minor: number;
+            } | null;
+            /** @description Açık dönem; kesim günü girilmemişse null. */
+            current_period: {
+                start_on: string;
+                closing_on: string;
+                due_on: string;
+                spent_minor: number;
+                upcoming_installments_minor: number;
+            } | null;
+            active_plans: number;
+            /** @description Önümüzdeki 12 ayda bu karta düşecek taksitler (ay: "2027-01"). */
+            schedule: {
+                month: string;
+                amount_minor: number;
+            }[];
         };
         /** CategoryResource */
         CategoryResource: {
@@ -1000,7 +1131,12 @@ export interface components {
         /** ForecastItemResource */
         ForecastItemResource: {
             date: string;
-            rule_id: number;
+            /** @enum {string} */
+            source: "recurring" | "installment";
+            /** @description Kural ya da taksit planı kimliği. */
+            ref_id: number;
+            /** @description Yalnızca tekrarlayan kuralda dolu (eski istemciler için). */
+            rule_id: number | null;
             title: string;
             /** @enum {string} */
             type: "income" | "expense";
@@ -1123,6 +1259,33 @@ export interface components {
             /** @description Geçmiş kayıtlardan önerilen kategori. */
             category_id: number | null;
         };
+        /** InstallmentPlanResource */
+        InstallmentPlanResource: {
+            id: number;
+            account_id: number;
+            account: string;
+            category_id: number;
+            category: string;
+            description: string | null;
+            /** @description Toplam tutar, ondalık metin. */
+            total: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            installment_count: number;
+            /** @description İlk taksit (bölünemeyen kuruşlar buna eklenir). */
+            first_installment: string;
+            /** @description Diğer taksitlerin her biri. */
+            installment: string;
+            purchase_date: string;
+            /** @description Yazılmış taksit sayısı. */
+            posted_count: number;
+            /** @description Henüz yazılmamış taksitlerin toplamı. */
+            remaining: string;
+            /** @description Sıradaki taksitin tarihi; plan bittiyse null. */
+            next_charge_on: string | null;
+            /** @enum {string} */
+            status: "active" | "completed" | "cancelled";
+        };
         /** NotificationResource */
         NotificationResource: {
             id: string;
@@ -1218,6 +1381,12 @@ export interface components {
             currency?: "TRY" | "USD" | "EUR" | null;
             /** @description Kredi kartı borcu için negatif olabilir. */
             opening_balance?: number | null;
+            /** @description Yalnızca kredi kartında: hesap kesim günü (1–28). */
+            statement_day?: number | null;
+            /** @description Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10). */
+            payment_due_days?: number | null;
+            /** @description Yalnızca kredi kartında: kart limiti. */
+            credit_limit?: number | null;
         };
         /** StoreBudgetRequest */
         StoreBudgetRequest: {
@@ -1259,6 +1428,26 @@ export interface components {
                 description?: string | null;
                 category_id: number;
             }[];
+        };
+        /** StoreInstallmentPlanRequest */
+        StoreInstallmentPlanRequest: {
+            /** @description Kullanıcının etkin kredi kartı. */
+            account_id: number;
+            category_id: number;
+            /** @description Alışverişin toplam tutarı. */
+            amount: number;
+            installment_count: number;
+            /**
+             * Format: date
+             * @description Alışveriş günü; gelecekte olamaz, en fazla üç yıl geriye gider.
+             */
+            purchase_date: string;
+            description?: string | null;
+            /**
+             * @description Plan açılmadan önce ekstreye yansımış ve zaten kaydedilmiş taksit
+             *     sayısı (eski bir alışverişi sonradan girerken). Bunlar yeniden yazılmaz.
+             */
+            already_charged?: number | null;
         };
         /** StoreRecurringRuleRequest */
         StoreRecurringRuleRequest: {
@@ -1319,6 +1508,10 @@ export interface components {
             currency: "TRY" | "USD" | "EUR";
             date: string;
             description: string | null;
+            /** @description Kredi kartı taksitiyse taksit planı; değilse null. */
+            installment_plan_id: number | null;
+            /** @description Kaçıncı taksit (1'den başlar); taksit değilse null. */
+            installment_number: number | null;
         };
         /** TransferResource */
         TransferResource: {
@@ -1344,6 +1537,12 @@ export interface components {
             type?: "cash" | "bank" | "credit_card" | "savings";
             opening_balance?: number;
             currency?: string;
+            /** @description Yalnızca kredi kartında: hesap kesim günü (1–28). */
+            statement_day?: number | null;
+            /** @description Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10). */
+            payment_due_days?: number | null;
+            /** @description Yalnızca kredi kartında: kart limiti. */
+            credit_limit?: number | null;
         };
         /** UpdateBudgetRequest */
         UpdateBudgetRequest: {
@@ -2381,6 +2580,292 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.index": {
+        parameters: {
+            query?: {
+                account_id?: number | null;
+                status?: "active" | "completed" | "cancelled" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstallmentPlanResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "installment-plans.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreInstallmentPlanRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Taksitli alışveriş eklendi.";
+                        data: components["schemas"]["InstallmentPlanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            cards: components["schemas"]["CardOverviewResource"][];
+                            schedule: {
+                                month: string;
+                                /** @enum {string} */
+                                currency: "TRY" | "USD" | "EUR";
+                                amount_minor: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstallmentPlanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Taksitli alışveriş silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kalan taksitler kapatıldı.";
+                        data: components["schemas"]["InstallmentPlanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kalan taksitler iptal edildi.";
+                        data: components["schemas"]["InstallmentPlanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Hata */
             404: {
                 headers: {

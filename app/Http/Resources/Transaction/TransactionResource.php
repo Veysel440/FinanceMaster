@@ -24,6 +24,18 @@ class TransactionResource extends JsonResource
             'currency' => $this->currency,
             'date' => $this->date->format('Y-m-d'),
             'description' => $this->description,
+            /**
+             * Kredi kartı taksitiyse taksit planı; değilse null.
+             *
+             * @var int|null
+             */
+            'installment_plan_id' => $this->installment_plan_id,
+            /**
+             * Kaçıncı taksit (1'den başlar); taksit değilse null.
+             *
+             * @var int|null
+             */
+            'installment_number' => $this->installment_number,
         ];
     }
 }

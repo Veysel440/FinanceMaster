@@ -79,7 +79,8 @@ export default function CalendarPage() {
 
     const data = calendar.data;
     const mainDays = (data?.days ?? []).filter((d) => d.currency === currency);
-    const mainEvents = (data?.events ?? []).filter((e) => e.kind === "recurring" && e.currency === currency);
+    // Kart son ödemesi toplama girmez: ekstredeki harcamalar zaten gider ya da taksit olarak sayılıyor.
+    const mainEvents = (data?.events ?? []).filter((e) => (e.kind === "recurring" || e.kind === "installment") && e.currency === currency);
     const totals = {
         income: sum(mainDays.map((d) => d.income)),
         expense: sum(mainDays.map((d) => d.expense)),
@@ -170,6 +171,7 @@ export default function CalendarPage() {
                                 <li className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-ink" />{t("legend.expense")}</li>
                                 <li className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full border-[1.5px] border-accent" />{t("legend.planned")}</li>
                                 <li className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rotate-45 bg-accent" />{t("legend.goal")}</li>
+                                <li className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-[1px] border-[1.5px] border-ink" />{t("legend.cardDue")}</li>
                             </ul>
                         </div>
 
@@ -244,8 +246,9 @@ function DayCell({
             <span className="flex justify-center gap-1 sm:hidden" aria-hidden>
                 {hasIncome && <i className="h-1.5 w-1.5 rounded-full bg-income" />}
                 {hasExpense && <i className="h-1.5 w-1.5 rounded-full bg-ink" />}
-                {events.some((e) => e.kind === "recurring") && <i className="h-1.5 w-1.5 rounded-full border border-accent" />}
+                {events.some((e) => e.kind === "recurring" || e.kind === "installment") && <i className="h-1.5 w-1.5 rounded-full border border-accent" />}
                 {events.some((e) => e.kind === "goal_deadline") && <i className="h-1.5 w-1.5 rotate-45 bg-accent" />}
+                {events.some((e) => e.kind === "card_due") && <i className="h-1.5 w-1.5 rounded-[1px] border border-ink" />}
             </span>
 
             {/* Geniş ekran: tutarlar ve olaylar */}
@@ -257,7 +260,11 @@ function DayCell({
                         key={i}
                         className={
                             "truncate border-l-2 pl-1 text-[0.68rem] leading-tight " +
-                            (e.kind === "goal_deadline" ? "border-accent font-semibold text-accent" : "border-dashed border-accent/70 text-ink-2")
+                            (e.kind === "goal_deadline"
+                                ? "border-accent font-semibold text-accent"
+                                : e.kind === "card_due"
+                                    ? "border-ink font-semibold text-ink"
+                                    : "border-dashed border-accent/70 text-ink-2")
                         }
                     >
                         {e.title}
@@ -313,7 +320,11 @@ function DayDetail({ title, days, events, locale }: { title: string; days: Calen
                                         <p className="mt-0.5">
                                             {e.kind === "goal_deadline"
                                                 ? <Tag tone="accent">{t("goalDeadline")}</Tag>
-                                                : <Tag>{t("recurring")}</Tag>}
+                                                : e.kind === "card_due"
+                                                    ? <Tag tone="bad">{t("cardDue")}</Tag>
+                                                    : e.kind === "installment"
+                                                        ? <Tag>{t("installment")}</Tag>
+                                                        : <Tag>{t("recurring")}</Tag>}
                                         </p>
                                     </div>
                                     {e.kind === "goal_deadline" ? (
@@ -331,6 +342,7 @@ function DayDetail({ title, days, events, locale }: { title: string; days: Calen
                         <p className="mt-3 flex gap-4 text-xs">
                             {events.some((e) => e.kind === "recurring") && <Link href="/recurring" className="text-ink-2 underline decoration-rule-strong hover:text-ink">{t("manageRules")}</Link>}
                             {events.some((e) => e.kind === "goal_deadline") && <Link href="/goals" className="text-ink-2 underline decoration-rule-strong hover:text-ink">{t("seeGoals")}</Link>}
+                            {events.some((e) => e.kind === "installment" || e.kind === "card_due") && <Link href="/cards" className="text-ink-2 underline decoration-rule-strong hover:text-ink">{t("seeCards")}</Link>}
                         </p>
                     </section>
                 )}

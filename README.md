@@ -276,12 +276,27 @@ gün) olan, tutarı iki katından fazla oynamayan ve hâlâ süren seriler öner
 Bir kez erken ya da geç ödeme seriyi bozmaz. Aynı açıklamalı ya da aynı
 kategoride benzer tutarlı (±%20) bir kuralı olan seri önerilmez.
 
+**Kredi kartı ve taksit.** Kart hesabına kesim günü (1–28), son ödeme için
+kesimden sonraki gün sayısı (varsayılan 10) ve isteğe bağlı limit girilir.
+Taksitli alışveriş (2–36 taksit) plan olarak kaydedilir; taksitler önceden
+borç yazılmaz. 1. taksit alışveriş günü, sonrakiler alışverişin girdiği
+ekstrenin kesim gününden itibaren her ay yazılır; artan kuruş ilk taksite
+eklenir. Her gün 00:15'te `finance:post-installments` vadesi gelen taksitleri
+normal kayıt yolundan yazar; (plan, taksit no) tekildir ve plan satırı
+kilitlenir. Erken kapama kalan taksitleri bugün yazar, iptal gelecektekileri
+durdurur, silme planın yazdığı işlemleri de siler. `/cards` her kart için
+borcu, kullanılabilir limiti (limit − borç − bekleyen taksitler), son ve
+açık ekstreyi ve 12 aylık taksit takvimini gösterir. Asgari ödeme ve faiz
+modellenmez (ADR 0018).
+
 **Takvim ve nakit akışı.** İkisi de yalnızca okur ve aynı planlanan kalem
 listesini (`App\Services\Planning\PlannedItems`) kullanır: durdurulmamış,
-aktif hesaptaki tekrarlayan kuralların henüz yazılmamış tekrarları. Vadesi
+aktif hesaptaki tekrarlayan kuralların henüz yazılmamış tekrarları ve aktif
+taksit planlarının bekleyen taksitleri. Vadesi
 geçmiş ama zamanlayıcının henüz yazmadığı tekrar bugüne düşer. Takvim ayın
 her günü için gerçekleşen gelir/gider toplamını (para birimine göre),
-planlanan tekrarları ve hedef son tarihlerini verir. Nakit akışı tahmini her
+planlanan tekrarları, taksitleri, kart son ödeme günlerini ve hedef son
+tarihlerini verir. Nakit akışı tahmini her
 para birimi için ayrı hesaplanır: aktif hesapların bugünkü bakiyesine
 planlanan kalemler gününde eklenir, kurala bağlı olmayan günlük harcama ise
 son üç tam ayın günlük ortalamalarından çıkarılır (beklenen çizgi ortanca
@@ -540,8 +555,12 @@ npm run dev
   yanında gösterilir. `/recurring` sayfası elle girilmiş düzenli ödemeleri
   listeler; "Kural yap" formu doldurur (ilk tarih bir sonraki beklenen gün),
   gizlenen öneriler tarayıcıda saklanır.
+- **Kartlar:** `/cards` kart başına limit çubuğu, son ve açık ekstre, aktif
+  taksit planları (erken kapama, iptal, silme) ve önümüzdeki 12 ayın taksit
+  yükünü gösterir. Taksitli alışveriş formu taksit tutarını önceden hesaplar.
+  Kesim günü ve limit Hesaplar sayfasında kart hesabı düzenlenirken girilir.
 - **Takvim:** `/calendar` ayın gerçekleşen gelir/giderlerini, yaklaşan düzenli
-  işlemleri ve hedef son tarihlerini gün ızgarasında gösterir; gün seçilince
+  işlemleri, taksitleri, kart son ödeme günlerini ve hedef son tarihlerini gün ızgarasında gösterir; gün seçilince
   ayrıntısı açılır. Dar ekranda tutarlar yerine renkli işaretler görünür.
 - **Nakit akışı:** `/cashflow` önümüzdeki 30/60/90 gün için bakiye tahminini
   olası aralığıyla çizer; bakiyenin eksiye düşeceği gün varsa uyarır.
@@ -922,6 +941,18 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `GET`  | `/api/v1/calendar`          | `auth:sanctum` | `month=YYYY-AA` (varsayılan bu ay): günlük gerçekleşen toplamlar (`days`), planlanan tekrarlar ve hedef son tarihleri (`events`) |
 | `GET`  | `/api/v1/cashflow/forecast` | `auth:sanctum` | `days=7..90` (varsayılan 30): para birimi başına başlangıç bakiyesi, planlanan gelir/gider, günlük değişken harcama, dönem sonu bakiye aralığı, en düşük nokta, gün gün bakiye ve planlanan kalemler |
 
+### 7.2.4 Kartlar ve taksitler
+
+| Method | Endpoint | Middleware | Açıklama |
+|--------|----------|------------|----------|
+| `GET`    | `/api/v1/cards`                          | `auth:sanctum` | Kart başına borç, limit, son/açık ekstre, aktif plan sayısı ve 12 aylık taksit takvimi |
+| `GET`    | `/api/v1/installment-plans`              | `auth:sanctum` | Taksit planları (`account_id`, `status=active\|completed\|cancelled` süzgeçleri) |
+| `POST`   | `/api/v1/installment-plans`              | `auth:sanctum` | Taksitli alışveriş: kart, kategori, tutar, 2–36 taksit, tarih, `already_charged`. `Idempotency-Key` desteklenir |
+| `GET`    | `/api/v1/installment-plans/{id}`         | `auth:sanctum` | Tek plan |
+| `POST`   | `/api/v1/installment-plans/{id}/close`   | `auth:sanctum` | Erken kapama: kalan taksitleri bugün yazar |
+| `POST`   | `/api/v1/installment-plans/{id}/cancel`  | `auth:sanctum` | Gelecek taksitleri durdurur |
+| `DELETE` | `/api/v1/installment-plans/{id}`         | `auth:sanctum` | Planı ve yazdığı işlemleri siler |
+
 ### 7.3 Budgets
 
 | Method | URI | Middleware | Açıklama |
@@ -1238,6 +1269,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 6 | — | Ön yüzde nonce tabanlı CSP ve CI denetimi | ✅ Tamamlandı |
 | Faz 6 | — | Yayın hazırlığı: HTTPS ön kapısı, kayıt kapatma, ücretsiz yayın rehberi, LICENSE/SECURITY/CHANGELOG | ✅ Tamamlandı |
 | Faz 6 | — | Ön yüz uçtan uca testleri (Playwright) | 🔄 Planlandı |
+| **Faz 7 — Türkiye modülleri** | — | Kredi kartı ekstre döngüsü ve taksit takvimi | ✅ Tamamlandı |
 
 ---
 

@@ -27,6 +27,12 @@ class StoreAccountRequest extends FormRequest
             'currency' => ['nullable', Rule::in(Currency::codes())],
             /** Kredi kartı borcu için negatif olabilir. */
             'opening_balance' => ['nullable', ...$this->signedAmount()],
+            /** Yalnızca kredi kartında: hesap kesim günü (1–28). */
+            'statement_day' => ['nullable', 'integer', 'min:1', 'max:28'],
+            /** Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10). */
+            'payment_due_days' => ['nullable', 'integer', 'min:1', 'max:31'],
+            /** Yalnızca kredi kartında: kart limiti. */
+            'credit_limit' => ['nullable', ...$this->nonNegativeAmount()],
         ];
     }
 }

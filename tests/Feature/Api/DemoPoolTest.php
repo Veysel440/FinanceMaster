@@ -58,7 +58,7 @@ class DemoPoolTest extends TestCase
         foreach ($pool as $user) {
             $this->assertTrue($user->is_demo);
             $this->assertStringEndsWith('@'.DemoPool::EMAIL_DOMAIN, $user->email);
-            $this->assertSame(5, Account::where('user_id', $user->id)->count());
+            $this->assertSame(6, Account::where('user_id', $user->id)->count());
             $this->assertGreaterThan(50, Transaction::where('user_id', $user->id)->count());
         }
     }

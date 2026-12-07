@@ -94,7 +94,7 @@ class AccountService
         }
     }
 
-    /** @param  array{name: string, type: string, currency?: string, opening_balance?: string|int|float}  $data */
+    /** @param  array{name: string, type: string, currency?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null}  $data */
     public function create(int $userId, array $data): Account
     {
         return DB::transaction(function () use ($userId, $data) {
@@ -105,6 +105,7 @@ class AccountService
                 'name' => $data['name'],
                 'type' => $data['type'],
                 'opening_balance' => Money::of($data['opening_balance'] ?? 0, $currency),
+                ...$this->cardFields($data['type'], $data, $currency),
             ]);
 
             $this->audit->created('account', $account);
@@ -116,15 +117,23 @@ class AccountService
     /**
      * Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı.
      *
-     * @param  array{name?: string, type?: string, opening_balance?: string|int|float}  $data
+     * @param  array{name?: string, type?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null}  $data
      */
     public function update(Account $account, array $data): Account
     {
         return DB::transaction(function () use ($account, $data) {
             $before = $this->audit->snapshot($account);
 
+            $currency = $account->opening_balance->currency;
             if (array_key_exists('opening_balance', $data)) {
-                $data['opening_balance'] = Money::of($data['opening_balance'], $account->opening_balance->currency);
+                $data['opening_balance'] = Money::of($data['opening_balance'], $currency);
+            }
+            $type = $data['type'] ?? $account->type;
+            if ($type !== Account::CREDIT_CARD) {
+                // Kart olmaktan çıkan hesapta kart ayarları kalmaz.
+                $data = [...$data, 'statement_day' => null, 'payment_due_days' => null, 'credit_limit' => null];
+            } else {
+                $data = [...$data, ...$this->cardFields($type, $data, $currency, onlyGiven: true)];
             }
             $account->update($data);
 
@@ -132,6 +141,31 @@ class AccountService
 
             return $account;
         });
+    }
+
+    /**
+     * Kredi kartı ayarları; başka hesap türünde hepsi null.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{statement_day?: int|null, payment_due_days?: int|null, credit_limit?: Money|null}
+     */
+    private function cardFields(string $type, array $data, Currency $currency, bool $onlyGiven = false): array
+    {
+        if ($type !== Account::CREDIT_CARD) {
+            return ['statement_day' => null, 'payment_due_days' => null, 'credit_limit' => null];
+        }
+
+        $fields = [];
+        foreach (['statement_day', 'payment_due_days'] as $key) {
+            if (! $onlyGiven || array_key_exists($key, $data)) {
+                $fields[$key] = isset($data[$key]) ? (int) $data[$key] : null;
+            }
+        }
+        if (! $onlyGiven || array_key_exists('credit_limit', $data)) {
+            $fields['credit_limit'] = isset($data['credit_limit']) ? Money::of($data['credit_limit'], $currency) : null;
+        }
+
+        return $fields;
     }
 
     /**
