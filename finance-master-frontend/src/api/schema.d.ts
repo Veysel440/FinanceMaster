@@ -1617,13 +1617,16 @@ export interface components {
             /** @enum {string|null} */
             type: "income" | "expense" | null;
             account_id: number | null;
+            /** @description Hesap adı (hesaba bağlıysa). */
             account?: string | null;
             /** @description Ondalık metin ("150.00") ya da null. */
             amount_min: string | null;
             amount_max: string | null;
+            /** @description Tutar koşulunun birimi; tutar koşulu yoksa null. */
             currency: string | null;
             category_id: number;
-            category?: string;
+            category?: string | null;
+            /** @description Uyan kayda yazılacak temiz açıklama. */
             rename_to: string | null;
             last_applied_at: string | null;
             created_at: string | null;

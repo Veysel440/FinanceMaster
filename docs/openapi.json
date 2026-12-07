@@ -8295,7 +8295,8 @@
                         "type": [
                             "string",
                             "null"
-                        ]
+                        ],
+                        "description": "Hesap adı (hesaba bağlıysa)."
                     },
                     "amount_min": {
                         "type": [
@@ -8314,19 +8315,24 @@
                         "type": [
                             "string",
                             "null"
-                        ]
+                        ],
+                        "description": "Tutar koşulunun birimi; tutar koşulu yoksa null."
                     },
                     "category_id": {
                         "type": "integer"
                     },
                     "category": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "rename_to": {
                         "type": [
                             "string",
                             "null"
-                        ]
+                        ],
+                        "description": "Uyan kayda yazılacak temiz açıklama."
                     },
                     "last_applied_at": {
                         "type": [
