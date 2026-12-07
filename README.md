@@ -287,7 +287,11 @@ kilitlenir. Erken kapama kalan taksitleri bugün yazar, iptal gelecektekileri
 durdurur, silme planın yazdığı işlemleri de siler. `/cards` her kart için
 borcu, kullanılabilir limiti (limit − borç − bekleyen taksitler), son ve
 açık ekstreyi ve 12 aylık taksit takvimini gösterir. Asgari ödeme ve faiz
-modellenmez (ADR 0018).
+modellenmez (ADR 0018). Kart sayısı ne olursa olsun dönem toplamları tek
+"kart × gün" sorgusundan önek toplamlarıyla hesaplanır; zamanlayıcı planı
+taksit başına değil, bir kez kaydeder. `--date` yalnızca geçmiş ya da bugünkü
+bir gün alır (geri doldurma); gelecek taksit erken yazılamaz. Kullanıcı başına
+en çok 300 aktif plan.
 
 **Takvim ve nakit akışı.** İkisi de yalnızca okur ve aynı planlanan kalem
 listesini (`App\Services\Planning\PlannedItems`) kullanır: durdurulmamış,
