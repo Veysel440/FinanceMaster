@@ -18,6 +18,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   `CreditCardTest`, `StatementCycleTest`, `InstallmentScheduleTest`).
 
 ### Değişenler
+- Kart modülü hızlandı ve sağlamlaştı (ADR 0018, "Performans"):
+  `transactions (account_id, date)` ve `transfers (to_account_id, date)`
+  dizinleri; kart özeti ve son ödeme günleri tek "kart × gün" sorgusu ve
+  önek toplamlarıyla hesaplanır (`CardLedger`). 5 kart, 60 plan, 20 bin
+  işlemde kart özeti 135 ms / 21 sorgu → 56 ms / 8 sorgu, takvim 68 ms →
+  34 ms; zamanlayıcı 108 taksitte 757 → 577 sorgu. Kalan taksit tutarı
+  kapalı formülle hesaplanır. Kullanıcı başına en çok 300 aktif plan;
+  `finance:post-installments --date` ileri tarih almaz; kategori sahipliği
+  eylemde de denetlenir (`CardLedgerTest`).
 - "Demoyu dene" artık beklemez: zamanlayıcı birkaç demo hesabını önceden
   hazırlar (`finance:demo-pool`, `DEMO_POOL_SIZE`), ziyaretçiye hazır hesap
   verilir. Küçük sunucuda bu 30–60 saniyelik bekleyişi kaldırır. Demo

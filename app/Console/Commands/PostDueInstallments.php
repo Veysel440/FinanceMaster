@@ -16,7 +16,16 @@ class PostDueInstallments extends Command
 
     public function handle(Post $post): int
     {
-        $today = $this->option('date') ? CarbonImmutable::parse($this->option('date')) : CarbonImmutable::today();
+        $today = CarbonImmutable::today();
+        if ($this->option('date') !== null) {
+            $given = $this->pastDate((string) $this->option('date'), $today);
+            if ($given === null) {
+                $this->error('--date geçmiş ya da bugünkü bir gün olmalı (Y-m-d).');
+
+                return self::INVALID;
+            }
+            $today = $given;
+        }
         $total = 0;
         $failed = 0;
 
@@ -35,5 +44,21 @@ class PostDueInstallments extends Command
         $this->info("{$total} taksit yazıldı".($failed ? ", {$failed} plan hata verdi" : '').'.');
 
         return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** Geleceğin taksiti erken yazılmaz; geri doldurma yalnızca geçmiş ya da bugünkü günler için. */
+    private function pastDate(string $value, CarbonImmutable $today): ?CarbonImmutable
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+        try {
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        } catch (Throwable) {
+            return null;
+        }
+
+        // 2026-02-30 gibi taşan günler reddedilir.
+        return $date instanceof CarbonImmutable && $date->format('Y-m-d') === $value && ! $date->greaterThan($today) ? $date : null;
     }
 }

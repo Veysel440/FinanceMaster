@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Actions\Installments\SaveInstallmentPlan;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -14,7 +15,9 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\PendingCommand;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -68,6 +71,15 @@ class CreditCardTest extends TestCase
             'description' => 'Telefon',
             ...$overrides,
         ]);
+    }
+
+    /** Zamanlayıcıyı o günün gece yarısından sonra çalışmış gibi çalıştırır. */
+    private function runSchedulerOn(string $date): PendingCommand
+    {
+        $this->travelTo($date.' 00:15:00');
+        CarbonImmutable::setTestNow($date.' 00:15:00');
+
+        return $this->artisan('finance:post-installments');
     }
 
     /** @return list<array{string, string, int|null}> [tarih, tutar, taksit no] */
@@ -153,11 +165,11 @@ class CreditCardTest extends TestCase
     {
         $this->buy();
 
-        $this->artisan('finance:post-installments', ['--date' => '2026-05-14'])->expectsOutputToContain('0 taksit')->assertSuccessful();
-        $this->artisan('finance:post-installments', ['--date' => '2026-05-15'])->expectsOutputToContain('1 taksit')->assertSuccessful();
-        $this->artisan('finance:post-installments', ['--date' => '2026-05-15'])->expectsOutputToContain('0 taksit')->assertSuccessful();
+        $this->runSchedulerOn('2026-05-14')->expectsOutputToContain('0 taksit')->assertSuccessful();
+        $this->runSchedulerOn('2026-05-15')->expectsOutputToContain('1 taksit')->assertSuccessful();
+        $this->runSchedulerOn('2026-05-15')->expectsOutputToContain('0 taksit')->assertSuccessful();
         // Sunucu bir süre kapalı kaldıysa kaçan taksit yazılır.
-        $this->artisan('finance:post-installments', ['--date' => '2026-09-01'])->expectsOutputToContain('1 taksit')->assertSuccessful();
+        $this->runSchedulerOn('2026-09-01')->expectsOutputToContain('1 taksit')->assertSuccessful();
 
         $this->assertSame([
             ['2026-03-20', '333.34', 1],
@@ -285,7 +297,7 @@ class CreditCardTest extends TestCase
         // Bitmiş plan yeniden kapatılamaz ya da iptal edilemez.
         $this->actingAs($this->user)->postJson("/api/v1/installment-plans/{$id}/close")->assertUnprocessable();
         $this->actingAs($this->user)->postJson("/api/v1/installment-plans/{$id}/cancel")->assertUnprocessable();
-        $this->artisan('finance:post-installments', ['--date' => '2027-01-01'])->expectsOutputToContain('0 taksit');
+        $this->runSchedulerOn('2027-01-01')->expectsOutputToContain('0 taksit');
     }
 
     public function test_cancel_stops_future_installments_and_keeps_posted_ones(): void
@@ -298,7 +310,7 @@ class CreditCardTest extends TestCase
             ->assertJsonPath('data.next_charge_on', null)
             ->assertJsonPath('data.remaining', '0.00');
 
-        $this->artisan('finance:post-installments', ['--date' => '2027-01-01'])->expectsOutputToContain('0 taksit');
+        $this->runSchedulerOn('2027-01-01')->expectsOutputToContain('0 taksit');
         $this->assertCount(1, $this->postedInstallments());
         $this->assertSame(1, AuditLog::where('action', 'installment_plan.cancelled')->count());
     }
@@ -325,11 +337,11 @@ class CreditCardTest extends TestCase
         $this->buy();
         $this->card->update(['archived_at' => now()]);
 
-        $this->artisan('finance:post-installments', ['--date' => '2026-05-20'])->expectsOutputToContain('0 taksit')->assertSuccessful();
+        $this->runSchedulerOn('2026-05-20')->expectsOutputToContain('0 taksit')->assertSuccessful();
         $this->assertCount(1, $this->postedInstallments());
 
         $this->card->update(['archived_at' => null]);
-        $this->artisan('finance:post-installments', ['--date' => '2026-05-20'])->expectsOutputToContain('1 taksit')->assertSuccessful();
+        $this->runSchedulerOn('2026-05-20')->expectsOutputToContain('1 taksit')->assertSuccessful();
         $this->assertCount(2, $this->postedInstallments());
     }
 
@@ -446,5 +458,63 @@ class CreditCardTest extends TestCase
         $this->assertSame(['2026-05-15', '2026-06-15'], $items->pluck('date')->all());
         $this->assertNull($items[0]['rule_id']);
         $this->assertSame('300.00', $items[0]['amount']);
+    }
+
+    // --- Sağlamlaştırma ---
+
+    public function test_scheduler_refuses_future_or_malformed_dates(): void
+    {
+        $this->buy();
+
+        $this->artisan('finance:post-installments', ['--date' => '2026-03-21'])->assertExitCode(2);
+        $this->artisan('finance:post-installments', ['--date' => '2026-02-30'])->assertExitCode(2);
+        $this->artisan('finance:post-installments', ['--date' => '20.03.2026'])->assertExitCode(2);
+        $this->artisan('finance:post-installments', ['--date' => '2026-03-20'])->expectsOutputToContain('0 taksit')->assertSuccessful();
+        $this->assertCount(1, $this->postedInstallments());
+    }
+
+    public function test_action_rejects_someone_elses_category_even_without_the_request_layer(): void
+    {
+        $theirs = Category::factory()->create(['user_id' => User::factory()->create()->id]);
+
+        $this->expectException(ValidationException::class);
+        try {
+            app(SaveInstallmentPlan::class)->create($this->user->id, [
+                'account_id' => $this->card->id, 'category_id' => $theirs->id, 'amount' => '300',
+                'installment_count' => 3, 'purchase_date' => '2026-03-20',
+            ]);
+        } finally {
+            $this->assertSame(0, InstallmentPlan::count());
+        }
+    }
+
+    public function test_active_plans_are_limited_per_user(): void
+    {
+        $rows = array_map(fn (int $i) => [
+            'user_id' => $this->user->id, 'account_id' => $this->card->id, 'category_id' => $this->category->id,
+            'description' => "p{$i}", 'total_minor' => 30000, 'currency' => 'TRY', 'installment_count' => 3,
+            'purchase_date' => '2026-03-01', 'posted_count' => 1, 'status' => 'active',
+            'created_at' => now(), 'updated_at' => now(),
+        ], range(1, InstallmentPlan::MAX_ACTIVE_PER_USER));
+        InstallmentPlan::insert($rows);
+
+        $this->buy()->assertUnprocessable()->assertJsonValidationErrors('account_id');
+
+        InstallmentPlan::whereKey(InstallmentPlan::value('id'))->update(['status' => 'completed']);
+        $this->buy()->assertCreated();
+    }
+
+    public function test_scheduler_skips_a_plan_whose_card_no_longer_belongs_to_its_owner(): void
+    {
+        $this->buy();
+        $this->card->forceFill(['user_id' => User::factory()->create()->id])->save();
+
+        $this->runSchedulerOn('2026-05-15')->expectsOutputToContain('0 taksit')->assertSuccessful();
+        $this->assertCount(1, $this->postedInstallments());
+    }
+
+    public function test_description_rejects_control_characters(): void
+    {
+        $this->buy(['description' => "Telefon\nİkinci satır"])->assertUnprocessable()->assertJsonValidationErrors('description');
     }
 }

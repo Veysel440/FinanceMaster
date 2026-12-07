@@ -103,6 +103,8 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** Yarıda kalan işlemle tutarsız veri | Para yazan her işlem tek DB işleminde; denetim ve uyarı aynı işlemde | `RecoveryTest::test_failed_transfer_rolls_back_completely` |
 | **T** Eşzamanlı transferde kilitlenme/yarış | Kimlik sırasıyla `FOR UPDATE` | ADR 0003 |
 | **T** Tekrarlayan işlemin iki kez yazılması | (kural, tarih) tekil dizini + kural kilidi | ADR 0008 |
+| **T** Zamanlayıcıyla geleceğin taksitlerini erken yazmak | `finance:post-installments --date` yalnızca geçmiş ya da bugünkü, geçerli bir günü kabul eder; taşan günler (2026-02-30) reddedilir. Kartın hâlâ plan sahibine ait olduğu kilit altında denetlenir | `CreditCardTest::test_scheduler_refuses_future_or_malformed_dates`, `test_scheduler_skips_a_plan_whose_card_no_longer_belongs_to_its_owner` |
+| **D** Çok sayıda taksit planıyla özet/takvim/tahmini yavaşlatmak | Kullanıcı başına en çok 300 aktif plan; kart dönem toplamları kart sayısından bağımsız iki sorguda | ADR 0018, `CreditCardTest::test_active_plans_are_limited_per_user` |
 | **T** Taksidin iki kez yazılması ya da toplamın kayması | (plan, taksit no) tekil dizini + plan kilidi; kuruş bölüşümünde artan ilk taksite eklenir, toplam her zaman tutara eşit | ADR 0018, `InstallmentScheduleTest`, `CreditCardTest` |
 | **R** "Bu kaydı ben değiştirmedim" | Yalnızca eklenebilir denetim kaydı (önce/sonra, istek kimliği, IP) | ADR 0006 |
 

@@ -32,15 +32,20 @@ class PostDueInstallments
             $plan = InstallmentPlan::with('category')->whereKey($plan->id)->lockForUpdate()->first();
 
             // Kart arşivlendiyse plan bekler; kart geri açılınca devam eder.
-            if ($plan === null || ! $plan->isActive() || ! Account::whereKey($plan->account_id)->active()->exists()) {
+            // Kartın hâlâ planın sahibine ait olduğu da denetlenir.
+            if ($plan === null || ! $plan->isActive()
+                || ! Account::whereKey($plan->account_id)->where('user_id', $plan->user_id)->active()->exists()) {
                 return 0;
             }
 
+            // Sıradaki tarih bellekte ilerletilir; plan sonda bir kez kaydedilir.
+            // Hepsi tek işlemdedir: bir taksit hata verirse hiçbiri yazılmaz.
             $schedule = $plan->schedule();
-            $posted = 0;
-            while ($plan->next_charge_on !== null && ($all || $plan->next_charge_on->lessThanOrEqualTo($today))) {
-                $number = $plan->posted_count + 1;
-                $date = $all && $plan->next_charge_on->greaterThan($today) ? $today : $plan->next_charge_on;
+            $number = $plan->posted_count;
+            $next = $plan->next_charge_on;
+            while ($next !== null && ($all || $next->lessThanOrEqualTo($today))) {
+                $number++;
+                $date = $all && $next->greaterThan($today) ? $today : $next;
 
                 $this->create->handle($plan->user_id, [
                     'account_id' => $plan->account_id,
@@ -53,9 +58,13 @@ class PostDueInstallments
                     'installment_number' => $number,
                 ]);
 
+                $next = $number < $plan->installment_count ? $schedule->date($number + 1) : null;
+            }
+
+            $posted = $number - $plan->posted_count;
+            if ($posted > 0) {
                 $plan->posted_count = $number;
                 $plan->save(); // next_charge_on ve durum yeniden hesaplanır; son taksitte null olur.
-                $posted++;
             }
 
             return $posted;

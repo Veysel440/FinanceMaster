@@ -34,7 +34,7 @@ class StoreInstallmentPlanRequest extends FormRequest
             'installment_count' => ['required', 'integer', 'min:'.InstallmentSchedule::MIN_COUNT, 'max:'.InstallmentSchedule::MAX_COUNT],
             /** Alışveriş günü; gelecekte olamaz, en fazla üç yıl geriye gider. */
             'purchase_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.now()->subYears(3)->toDateString()],
-            'description' => ['nullable', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:200', 'not_regex:/[\x00-\x1F\x7F]/u'],
             /**
              * Plan açılmadan önce ekstreye yansımış ve zaten kaydedilmiş taksit
              * sayısı (eski bir alışverişi sonradan girerken). Bunlar yeniden yazılmaz.

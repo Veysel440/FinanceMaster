@@ -6,8 +6,6 @@ use App\Domain\Card\StatementCycle;
 use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
-use App\Models\Transaction;
-use App\Models\Transfer;
 use App\Services\AccountService;
 use Carbon\CarbonImmutable;
 
@@ -19,6 +17,11 @@ use Carbon\CarbonImmutable;
  * Ekstre tutarı yalnızca o dönemin hareketleridir (harcama − iade). Önceki
  * dönemden ödenmeden kalan borç ekstreye eklenmez; kartın toplam borcunda
  * (bakiye) görünür.
+ *
+ * Sorgu düzeni: kart sayısı ne olursa olsun dönem toplamları için tek
+ * "kart × gün → net harcama" ve tek "kart × gün → gelen ödeme" sorgusu
+ * atılır (CardLedger); son ekstre, açık dönem ve son ödeme tahminleri bu
+ * günlük tablolardan bellekte toplanır. Planlar da tek sorguda yüklenir.
  */
 class CardOverview
 {
@@ -33,8 +36,20 @@ class CardOverview
     public function forUser(int $userId, ?CarbonImmutable $today = null): array
     {
         $today = ($today ?? CarbonImmutable::today())->startOfDay();
-        $cards = $this->accounts->listFor($userId)->filter(fn (Account $a) => $a->isCreditCard())->values();
+        // Bakiye yalnızca kartlar için hesaplanır.
+        $cards = Account::where('user_id', $userId)->active()->where('type', Account::CREDIT_CARD)->orderBy('id')->get();
+        $this->accounts->attachBalances($cards);
         $until = $today->startOfMonth()->addMonths(self::SCHEDULE_MONTHS)->subDay();
+
+        // Bütün kartların son ekstre başından bugüne günlük hareketleri: iki sorgu.
+        $from = $today;
+        foreach ($cards as $card) {
+            $cycle = $card->statementCycle();
+            if ($cycle !== null) {
+                $from = $from->min($cycle->periodStart($cycle->lastClosing($today)));
+            }
+        }
+        $ledger = CardLedger::load($cards->modelKeys(), $from, $today);
 
         $plans = InstallmentPlan::with('category')
             ->where('user_id', $userId)
@@ -80,8 +95,8 @@ class CardOverview
                 'available_minor' => $limit?->minus($debt)->minus($pending)->minor,
                 'statement_day' => $card->statement_day,
                 'payment_due_days' => $cycle?->paymentDueDays,
-                'last_statement' => $cycle ? $this->lastStatement($card, $cycle, $today) : null,
-                'current_period' => $cycle ? $this->currentPeriod($card, $cycle, $today, $cardPlans) : null,
+                'last_statement' => $cycle ? $this->lastStatement($ledger, $card, $cycle, $today) : null,
+                'current_period' => $cycle ? $this->currentPeriod($ledger, $card, $cycle, $today, $cardPlans) : null,
                 'active_plans' => $cardPlans->count(),
                 'schedule' => array_map(
                     fn (string $month, int $minor) => ['month' => $month, 'amount_minor' => $minor],
@@ -107,15 +122,12 @@ class CardOverview
      *
      * @return array{closing_on: string, due_on: string, days_left: int, amount_minor: int, paid_minor: int, remaining_minor: int}
      */
-    private function lastStatement(Account $card, StatementCycle $cycle, CarbonImmutable $today): array
+    private function lastStatement(CardLedger $ledger, Account $card, StatementCycle $cycle, CarbonImmutable $today): array
     {
         $closing = $cycle->lastClosing($today);
         $due = $cycle->dueFor($closing);
-        $amount = $this->netSpending($card->id, $cycle->periodStart($closing), $closing);
-        $paid = (int) Transfer::where('to_account_id', $card->id)
-            ->where('date', '>', $closing->toDateString())
-            ->where('date', '<=', $today->toDateString())
-            ->sum('amount_minor');
+        $amount = $ledger->spent($card->id, $cycle->periodStart($closing), $closing);
+        $paid = $ledger->paid($card->id, $closing->addDay(), $today);
 
         return [
             'closing_on' => $closing->toDateString(),
@@ -134,7 +146,7 @@ class CardOverview
      * @param  iterable<InstallmentPlan>  $plans
      * @return array{start_on: string, closing_on: string, due_on: string, spent_minor: int, upcoming_installments_minor: int}
      */
-    private function currentPeriod(Account $card, StatementCycle $cycle, CarbonImmutable $today, iterable $plans): array
+    private function currentPeriod(CardLedger $ledger, Account $card, StatementCycle $cycle, CarbonImmutable $today, iterable $plans): array
     {
         $closing = $cycle->closingFor($today);
         $start = $cycle->periodStart($closing);
@@ -151,7 +163,7 @@ class CardOverview
             'start_on' => $start->toDateString(),
             'closing_on' => $closing->toDateString(),
             'due_on' => $cycle->dueFor($closing)->toDateString(),
-            'spent_minor' => $this->netSpending($card->id, $start, $today),
+            'spent_minor' => $ledger->spent($card->id, $start, $today),
             'upcoming_installments_minor' => $upcoming,
         ];
     }
@@ -169,9 +181,15 @@ class CardOverview
         $cards = Account::where('user_id', $userId)->active()
             ->where('type', Account::CREDIT_CARD)
             ->whereNotNull('statement_day')
+            ->orderBy('id')
             ->get();
+        if ($cards->isEmpty()) {
+            return [];
+        }
 
-        $events = [];
+        // Önce aralığa düşen kesimler bulunur; hareketler tek sorguda yüklenir.
+        $periods = [];
+        $windowStart = $today;
         foreach ($cards as $card) {
             $cycle = $card->statementCycle();
             if ($cycle === null) {
@@ -179,42 +197,49 @@ class CardOverview
             }
             // Son ödemesi aralığa düşebilecek ilk kesimden başlayıp ilerle.
             for ($closing = $cycle->closingFor($from->subDays($cycle->paymentDueDays)); $cycle->dueFor($closing)->lessThanOrEqualTo($to); $closing = $closing->addMonth()) {
-                $due = $cycle->dueFor($closing);
-                if ($due->lessThan($from)) {
+                if ($cycle->dueFor($closing)->lessThan($from)) {
                     continue;
                 }
-                $estimated = $closing->greaterThanOrEqualTo($today);
-                $amount = $this->netSpending($card->id, $cycle->periodStart($closing), $estimated ? $today : $closing);
-                if ($estimated) {
-                    foreach (InstallmentPlan::where('account_id', $card->id)->where('status', InstallmentPlan::ACTIVE)->get() as $plan) {
-                        foreach ($plan->pendingInstallments($closing) as $item) {
-                            if ($item['date']->greaterThanOrEqualTo($cycle->periodStart($closing))) {
-                                $amount += $item['amount']->minor;
-                            }
+                $periods[] = [$card, $cycle, $closing];
+                $windowStart = $windowStart->min($cycle->periodStart($closing));
+            }
+        }
+        if ($periods === []) {
+            return [];
+        }
+
+        $ledger = CardLedger::load($cards->modelKeys(), $windowStart, $today);
+        $plans = InstallmentPlan::whereIn('account_id', $cards->modelKeys())
+            ->where('status', InstallmentPlan::ACTIVE)
+            ->get()
+            ->groupBy('account_id');
+
+        $events = [];
+        foreach ($periods as [$card, $cycle, $closing]) {
+            $start = $cycle->periodStart($closing);
+            $estimated = $closing->greaterThanOrEqualTo($today);
+            $amount = $ledger->spent($card->id, $start, $estimated ? $today : $closing);
+            if ($estimated) {
+                // Açık dönem: bugünden sonra kesime kadar düşecek taksitler eklenir.
+                foreach ($plans->get($card->id, []) as $plan) {
+                    foreach ($plan->pendingInstallments($closing) as $item) {
+                        if ($item['date']->greaterThanOrEqualTo($start)) {
+                            $amount += $item['amount']->minor;
                         }
                     }
                 }
-                $events[] = [
-                    'date' => $due->toDateString(),
-                    'account_id' => $card->id,
-                    'name' => $card->name,
-                    'currency' => $card->currency,
-                    'amount_minor' => max(0, $amount),
-                    'closing_on' => $closing->toDateString(),
-                    'estimated' => $estimated,
-                ];
             }
+            $events[] = [
+                'date' => $cycle->dueFor($closing)->toDateString(),
+                'account_id' => $card->id,
+                'name' => $card->name,
+                'currency' => $card->currency,
+                'amount_minor' => max(0, $amount),
+                'closing_on' => $closing->toDateString(),
+                'estimated' => $estimated,
+            ];
         }
 
         return $events;
-    }
-
-    /** Dönemdeki harcamalar eksi iadeler (gelir olarak girilen tutarlar). */
-    private function netSpending(int $accountId, CarbonImmutable $from, CarbonImmutable $to): int
-    {
-        return (int) Transaction::where('account_id', $accountId)
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
-            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE -amount_minor END), 0) as net")
-            ->value('net');
     }
 }

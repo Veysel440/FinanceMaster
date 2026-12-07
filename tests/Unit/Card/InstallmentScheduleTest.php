@@ -49,6 +49,20 @@ class InstallmentScheduleTest extends TestCase
         $this->assertSame(Money::of($total, Currency::TRY)->minor, $schedule->remainingFrom(1)->minor);
     }
 
+    public function test_closed_form_remaining_matches_the_sum_of_installments(): void
+    {
+        foreach ([[2, 2], [3, 1000], [7, 100001], [12, 5400000], [36, 99999], [36, 36]] as [$count, $minor]) {
+            $schedule = new InstallmentSchedule(Money::ofMinor($minor, Currency::TRY), $count, CarbonImmutable::parse('2026-01-31'), null);
+            for ($from = -1; $from <= $count + 2; $from++) {
+                $sum = 0;
+                for ($i = max(1, $from); $i <= $count; $i++) {
+                    $sum += $schedule->amount($i)->minor;
+                }
+                $this->assertSame($sum, $schedule->remainingFrom($from)->minor, "{$minor}/{$count} taksit, {$from}. taksitten");
+            }
+        }
+    }
+
     public function test_leftover_cents_go_to_the_first_installment(): void
     {
         $schedule = $this->schedule('1000.00', 3);
