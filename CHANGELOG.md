@@ -6,6 +6,13 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Düzeltilenler
+- Sayısal hız sınırları tek sayacı paylaşıyordu: giriş sayfasındaki durum
+  sorguları demo açma hakkını tüketiyor, ziyaretçi ilk denemede 429
+  alıyordu; oturumlu kullanıcıda da sık uçlar parola/2FA sınırlarını
+  yiyordu. Her sınır artık kendi önekiyle ayrı sayılıyor
+  (`RateLimitIsolationTest`).
+
 ### Eklenenler
 - Herkese açık sunucu için HTTPS ön kapısı (`compose.public.yaml`, Let's
   Encrypt) ve adım adım ücretsiz yayın rehberi ([docs/canliya-alma.md](docs/canliya-alma.md)).
