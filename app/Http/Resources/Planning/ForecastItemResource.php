@@ -5,9 +5,10 @@ namespace App\Http\Resources\Planning;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Tahmin dönemindeki planlanan kalem (tekrarlayan kuralın bir tekrarı).
+ * Tahmin dönemindeki planlanan kalem: tekrarlayan kuralın bir tekrarı ya da
+ * kredi kartı taksiti.
  *
- * @property array{date: string, rule_id: int, title: string, type: string, amount_minor: int, currency: string} $resource
+ * @property array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string} $resource
  */
 class ForecastItemResource extends JsonResource
 {
@@ -17,7 +18,16 @@ class ForecastItemResource extends JsonResource
 
         return [
             'date' => (string) $r['date'],
-            'rule_id' => (int) $r['rule_id'],
+            /** @var 'recurring'|'installment' */
+            'source' => $r['source'],
+            /** Kural ya da taksit planı kimliği. */
+            'ref_id' => (int) $r['ref_id'],
+            /**
+             * Yalnızca tekrarlayan kuralda dolu (eski istemciler için).
+             *
+             * @var int|null
+             */
+            'rule_id' => $r['rule_id'] === null ? null : (int) $r['rule_id'],
             'title' => (string) $r['title'],
             /** @var 'income'|'expense' */
             'type' => $r['type'],

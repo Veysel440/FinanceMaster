@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Actions\Installments;
+
+use App\Actions\Transactions\DeleteTransaction;
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
+use App\Models\Account;
+use App\Models\InstallmentPlan;
+use App\Services\AuditLogger;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Taksitli alışverişi açar, erken kapatır, iptal eder ya da siler.
+ * Her değişiklik denetim kaydına yazılır.
+ */
+class SaveInstallmentPlan
+{
+    public function __construct(
+        private AuditLogger $audit,
+        private PostDueInstallments $post,
+        private DeleteTransaction $deleteTransaction,
+    ) {}
+
+    /**
+     * Alışveriş günü bugün ya da geçmişteyse vadesi gelmiş taksitler hemen
+     * yazılır. `already_charged`: plan açılmadan önce ekstreye yansımış ve
+     * kullanıcının zaten kaydettiği taksit sayısı; bunlar yeniden yazılmaz.
+     *
+     * @param  array{account_id: int, category_id: int, amount: string|int|float, installment_count: int, purchase_date: string, description?: string|null, already_charged?: int|null}  $data
+     */
+    public function create(int $userId, array $data, ?CarbonImmutable $today = null): InstallmentPlan
+    {
+        $plan = DB::transaction(function () use ($userId, $data) {
+            $card = Account::whereKey($data['account_id'])->where('user_id', $userId)->lockForUpdate()->first();
+            if ($card === null || ! $card->isCreditCard() || $card->isArchived()) {
+                throw ValidationException::withMessages(['account_id' => 'Taksit yalnızca etkin bir kredi kartına eklenebilir.']);
+            }
+
+            $purchase = CarbonImmutable::parse($data['purchase_date'])->startOfDay();
+            $total = Money::of($data['amount'], Currency::from($card->currency));
+            $count = (int) $data['installment_count'];
+            if ($total->minor < $count) {
+                throw ValidationException::withMessages(['amount' => 'Tutar taksit sayısına bölünemeyecek kadar küçük.']);
+            }
+
+            $plan = InstallmentPlan::create([
+                'user_id' => $userId,
+                'account_id' => $card->id,
+                'category_id' => (int) $data['category_id'],
+                'description' => $data['description'] ?? null,
+                'total' => $total,
+                'installment_count' => $count,
+                'purchase_date' => $purchase,
+                'anchor_on' => $card->statementCycle()?->closingFor($purchase),
+                'posted_count' => min((int) ($data['already_charged'] ?? 0), $count - 1),
+                'status' => InstallmentPlan::ACTIVE,
+            ]);
+            $this->audit->created('installment_plan', $plan);
+
+            return $plan;
+        });
+
+        $this->post->handle($plan, $today);
+
+        return $plan->refresh();
+    }
+
+    /**
+     * Erken kapama: kalan taksitlerin hepsi bugün yazılır, plan tamamlanır.
+     */
+    public function close(InstallmentPlan $plan, ?CarbonImmutable $today = null): InstallmentPlan
+    {
+        DB::transaction(function () use ($plan, $today) {
+            $locked = $this->lockActive($plan);
+            if (! Account::whereKey($locked->account_id)->active()->exists()) {
+                throw ValidationException::withMessages(['plan' => 'Arşivlenmiş kartın taksiti kapatılamaz.']);
+            }
+            $before = $this->audit->snapshot($locked);
+
+            $this->post->handle($locked, $today, all: true);
+
+            $locked->refresh();
+            $this->audit->updated('installment_plan', $locked, $before, 'installment_plan.closed');
+        });
+
+        return $plan->refresh();
+    }
+
+    /**
+     * İptal ya da iade: henüz yazılmamış taksitler yazılmaz. Yazılmış
+     * taksitler yerinde kalır (iade tutarı gelir olarak girilebilir).
+     */
+    public function cancel(InstallmentPlan $plan): InstallmentPlan
+    {
+        DB::transaction(function () use ($plan) {
+            $locked = $this->lockActive($plan);
+            $before = $this->audit->snapshot($locked);
+
+            $locked->status = InstallmentPlan::CANCELLED;
+            $locked->save();
+
+            $this->audit->updated('installment_plan', $locked, $before, 'installment_plan.cancelled');
+        });
+
+        return $plan->refresh();
+    }
+
+    /** Yanlış girilen plan: planı ve yazılmış bütün taksit işlemlerini siler. */
+    public function delete(InstallmentPlan $plan): void
+    {
+        DB::transaction(function () use ($plan) {
+            $locked = InstallmentPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            $before = $this->audit->snapshot($locked);
+
+            foreach ($locked->transactions()->get() as $transaction) {
+                $this->deleteTransaction->handle($transaction);
+            }
+            $locked->delete();
+
+            $this->audit->deleted('installment_plan', $locked, $before);
+        });
+    }
+
+    private function lockActive(InstallmentPlan $plan): InstallmentPlan
+    {
+        $locked = InstallmentPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+        if (! $locked->isActive()) {
+            throw ValidationException::withMessages(['plan' => 'Bu taksit planı artık etkin değil.']);
+        }
+
+        return $locked;
+    }
+}

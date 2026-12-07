@@ -1,6 +1,6 @@
 {
     "title": "Takvim",
-    "note": "Gerçekleşen gelir ve giderler, yaklaşan düzenli işlemler ve hedef son tarihleri tek bakışta.",
+    "note": "Gerçekleşen gelir ve giderler, yaklaşan düzenli işlemler, kart taksitleri ve son ödeme günleri tek bakışta.",
     "nav": {
         "previous": "Önceki ay",
         "next": "Sonraki ay",
@@ -27,7 +27,8 @@
         "income": "Gelir",
         "expense": "Gider",
         "planned": "Planlanan",
-        "goal": "Hedef son tarihi"
+        "goal": "Hedef son tarihi",
+        "cardDue": "Kart son ödeme"
     },
     "day": {
         "actual": "Gerçekleşen",
@@ -40,7 +41,10 @@
         "remaining": "Kalan {amount}",
         "goalDone": "Hedefe ulaşıldı",
         "manageRules": "Düzenli işlemler",
-        "seeGoals": "Hedefler"
+        "seeGoals": "Hedefler",
+        "installment": "Taksit",
+        "cardDue": "Kart son ödeme",
+        "seeCards": "Kartlar"
     },
     "error": "Takvim yüklenemedi."
 }

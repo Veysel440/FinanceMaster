@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Auth\ApiAuthController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
 use App\Http\Controllers\Api\Budget\BudgetController;
+use App\Http\Controllers\Api\Card\CardController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Goal\GoalController;
 use App\Http\Controllers\Api\Import\ImportController;
@@ -61,7 +62,16 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
         Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('imports.store');
         Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('goals.contributions.store');
+        Route::post('installment-plans', [CardController::class, 'store'])->name('installment-plans.store');
     });
+
+    // Kredi kartları ve taksitler (ADR 0018).
+    Route::get('cards', [CardController::class, 'overview']);
+    Route::get('installment-plans', [CardController::class, 'index']);
+    Route::get('installment-plans/{id}', [CardController::class, 'show'])->whereNumber('id');
+    Route::post('installment-plans/{id}/close', [CardController::class, 'close'])->whereNumber('id');
+    Route::post('installment-plans/{id}/cancel', [CardController::class, 'cancel'])->whereNumber('id');
+    Route::delete('installment-plans/{id}', [CardController::class, 'destroy'])->whereNumber('id');
 
     Route::apiResource('transactions', TransactionController::class)->except('store');
     Route::apiResource('accounts', AccountController::class)->except('store');

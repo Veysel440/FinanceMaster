@@ -83,7 +83,7 @@ class DemoModeTest extends TestCase
         $this->assertTrue($user->is_demo);
         $this->assertStringEndsWith('@'.StartDemoSession::EMAIL_DOMAIN, $user->email);
         $this->assertNotNull($user->email_verified_at);
-        $this->assertSame(5, Account::where('user_id', $user->id)->count());
+        $this->assertSame(6, Account::where('user_id', $user->id)->count());
         $this->assertGreaterThan(50, Transaction::where('user_id', $user->id)->count());
         $this->assertGreaterThan(0, Transfer::where('user_id', $user->id)->count());
         $this->assertSame(3, Goal::where('user_id', $user->id)->count());
@@ -299,7 +299,7 @@ class DemoModeTest extends TestCase
         $user = User::where('email', DemoSeeder::EMAIL)->firstOrFail();
 
         $this->assertFalse($user->is_demo, 'Sabit demo hesabı geçici değildir, temizlenmez.');
-        $this->assertSame(5, Account::where('user_id', $user->id)->count());
+        $this->assertSame(6, Account::where('user_id', $user->id)->count());
 
         // İkinci çalıştırma veriyi çoğaltmaz.
         $count = Transaction::where('user_id', $user->id)->count();

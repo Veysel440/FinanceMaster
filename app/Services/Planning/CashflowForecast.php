@@ -31,7 +31,7 @@ class CashflowForecast
     ) {}
 
     /**
-     * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, rule_id: int, title: string, type: string, amount_minor: int}>}>
+     * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int}>}>
      */
     public function forecast(int $userId, int $days, ?CarbonImmutable $today = null): array
     {
@@ -99,6 +99,8 @@ class CashflowForecast
                 'points' => $points,
                 'items' => array_map(fn ($i) => [
                     'date' => ($i['date']->lessThan($today) ? $today : $i['date'])->toDateString(),
+                    'source' => $i['source'],
+                    'ref_id' => $i['ref_id'],
                     'rule_id' => $i['rule_id'],
                     'title' => $i['title'],
                     'type' => $i['type'],
@@ -128,6 +130,8 @@ class CashflowForecast
                 ->where('currency', $currency)
                 ->where('type', 'expense')
                 ->whereNull('recurring_rule_id')
+                // Taksitler planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
+                ->whereNull('installment_plan_id')
                 ->whereBetween('date', [$month->toDateString(), $month->endOfMonth()->toDateString()])
                 ->sum('amount_minor');
             $rates[] = intdiv($sum, $month->daysInMonth);

@@ -182,6 +182,17 @@ a {
   );
 }
 
+/* Bekleyen (henüz ekstreye düşmemiş) taksit: vurgu renginde ince tarama. */
+.hatch-accent {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--accent) 0,
+    var(--accent) 1.5px,
+    transparent 1.5px,
+    transparent 5px
+  );
+}
+
 /* Yükleniyor iskeleti: kâğıt üzerinde soluk satır. */
 @keyframes ink-pulse {
   0%, 100% { opacity: 0.55; }

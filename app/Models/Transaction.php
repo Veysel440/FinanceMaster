@@ -25,12 +25,14 @@ class Transaction extends Model
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'type', 'amount', 'date', 'description',
         'recurring_rule_id', 'recurring_occurrence_on',
+        'installment_plan_id', 'installment_number',
     ];
 
     protected $casts = [
         'amount' => AsMoney::class.':amount_minor',
         'date' => 'date',
         'recurring_occurrence_on' => 'date',
+        'installment_number' => 'integer',
     ];
 
     protected static function booted(): void

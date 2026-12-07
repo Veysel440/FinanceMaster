@@ -22,6 +22,12 @@ Schedule::command('finance:generate-recurring')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Kredi kartı taksitleri düştükleri gün gider olarak yazılır (ADR 0018).
+Schedule::command('finance:post-installments')
+    ->dailyAt('00:15')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Süresi dolan idempotency anahtarları.
 Schedule::command('model:prune', ['--model' => [IdempotencyKey::class]])->hourly();
 

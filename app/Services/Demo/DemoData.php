@@ -3,6 +3,7 @@
 namespace App\Services\Demo;
 
 use App\Actions\Goals\RecordGoalContribution;
+use App\Actions\Installments\SaveInstallmentPlan;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -51,12 +52,13 @@ class DemoData
         ];
 
         $try = fn (int|float $v) => Money::of(round($v, 2), Currency::TRY);
-        $account = fn (string $name, string $type, Money $opening) => Account::create([
-            'user_id' => $user->id, 'name' => $name, 'type' => $type, 'opening_balance' => $opening,
+        $account = fn (string $name, string $type, Money $opening, array $card = []) => Account::create([
+            'user_id' => $user->id, 'name' => $name, 'type' => $type, 'opening_balance' => $opening, ...$card,
         ]);
         $a = [
             'banka' => $account('Maaş hesabı', 'bank', $try(24000)),
-            'kart' => $account('Kredi kartı', 'credit_card', $try(0)),
+            'kart' => $account('Kredi kartı', 'credit_card', $try(0), ['statement_day' => 15, 'payment_due_days' => 10, 'credit_limit' => $try(85000)]),
+            'kart2' => $account('Alışveriş kartı', 'credit_card', $try(0), ['statement_day' => 5, 'payment_due_days' => 10, 'credit_limit' => $try(40000)]),
             'nakit' => $account('Cüzdan', 'cash', $try(1500)),
             'birikim' => $account('Birikim', 'savings', $try(40000)),
             'dolar' => $account('Dolar hesabı', 'savings', Money::of('850.00', Currency::USD)),
@@ -118,7 +120,12 @@ class DemoData
             // Transferler gelir/gider değildir: yalnızca hesap bakiyelerini değiştirir.
             $move('banka', 'birikim', 6000, 2, 'Aylık birikim');
             $move('banka', 'nakit', 2500, 4, 'ATM');
-            $move('banka', 'kart', 9000 + $rng->getInt(0, 3000), 25, 'Kart borcu ödemesi');
+            // Kart ekstresi 15'inde kesilir, son ödeme 25'i: borç 22'sinde kapatılır.
+            $move('banka', 'kart', 19000 + $rng->getInt(0, 3000), 22, 'Kart borcu ödemesi');
+            if ($i <= 1) {
+                // Alışveriş kartı (kesim 5'i): yalnızca buzdolabı taksiti var.
+                $move('banka', 'kart2', 3600, 12, 'Alışveriş kartı ödemesi');
+            }
         }
 
         $thisMonth = $today->copy()->startOfMonth()->toDateString();
@@ -149,6 +156,19 @@ class DemoData
         $rule('kira', 'expense', 18500, 2, 'Ev kirası');
         $rule('fatura', 'expense', 449.90, 12, 'İnternet');
         $rule('ulasim', 'expense', 1300, 1, 'Aylık kart');
+
+        // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.
+        // Geçmiş taksitler plan açılırken yazılır; kalanlar zamanlayıcıyla düşer.
+        $c['elektronik'] = $own('Elektronik');
+        $c['ev'] = $own('Ev');
+        $installments = app(SaveInstallmentPlan::class);
+        $plan = fn (string $card, string $cat, int|float $amount, int $count, int $daysAgo, string $desc) => $installments->create($user->id, [
+            'account_id' => $a[$card]->id, 'category_id' => $c[$cat]->id, 'amount' => $amount,
+            'installment_count' => $count, 'purchase_date' => $today->copy()->subDays($daysAgo)->toDateString(), 'description' => $desc,
+        ]);
+        $plan('kart', 'elektronik', 54000, 12, 95, 'Telefon');
+        $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
+        $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
 
         // Hedefler katkılarla dolar: açılış birikimi + son ayların düzenli katkıları.
         $contribute = app(RecordGoalContribution::class);

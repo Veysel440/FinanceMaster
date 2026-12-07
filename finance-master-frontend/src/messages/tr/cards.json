@@ -1,0 +1,91 @@
+{
+    "title": "Kartlar",
+    "note": "Kredi kartlarının borcu, ekstreleri ve bütün kartlardaki taksitlerin önümüzdeki aylara dağılımı tek yerde.",
+    "empty": {
+        "title": "Henüz kredi kartı yok",
+        "hint": "Hesaplar sayfasında türü \"Kredi kartı\" olan bir hesap aç; kesim günü ve limitini de gir.",
+        "action": "Kart ekle"
+    },
+    "confirm": {
+        "close": "\"{name}\" için kalan bütün taksitler bugün kartına yazılacak. Erken kapatılsın mı?",
+        "cancel": "\"{name}\" için henüz düşmemiş taksitler iptal edilecek; yazılmış taksitler kalır. Devam edilsin mi?",
+        "delete": "\"{name}\" ve kartına yazılmış bütün taksitleri silinecek. Yalnızca yanlış girilen alışveriş için kullan. Emin misin?"
+    },
+    "toast": {
+        "close": "Kalan taksitler kapatıldı.",
+        "cancel": "Kalan taksitler iptal edildi.",
+        "delete": "Taksitli alışveriş silindi.",
+        "failed": "İşlem yapılamadı."
+    },
+    "schedule": {
+        "title": "Önümüzdeki 12 ayın taksitleri",
+        "total": "Toplam {amount}",
+        "empty": "Önümüzdeki aylara düşecek taksit yok.",
+        "hint": "Bütün kartlardaki taksitlerin ekstreye düşeceği aylar. Bu ay dolu, sonrakiler çizgili."
+    },
+    "card": {
+        "debt": "Borç",
+        "lastStatement": "Son ekstre",
+        "closedOn": "{date} kesim",
+        "statementAmount": "Dönem harcaması",
+        "paid": "Ödenen",
+        "remaining": "Kalan",
+        "openPeriod": "Açık dönem",
+        "periodRange": "{start} – {end}",
+        "spentSoFar": "Bugüne kadar",
+        "upcomingInstallments": "Gelecek taksitler",
+        "estimated": "Tahmini ekstre",
+        "noCycle": "Bu kartın kesim günü girilmemiş; ekstre ve son ödeme günü hesaplanamıyor.",
+        "setCycle": "Kesim gününü gir",
+        "installments": "{count, plural, =0 {Taksit yok} one {# taksitli alışveriş} other {# taksitli alışveriş}}",
+        "noInstallments": "Bu kartta süren taksit yok.",
+        "finished": "{count, plural, one {Biten ya da iptal edilen # alışveriş} other {Biten ya da iptal edilen # alışveriş}}",
+        "noLimit": "Limit girilmemiş; kullanılabilir limit hesaplanmıyor.",
+        "available": "Kullanılabilir limit",
+        "limitLabel": "Borç {debt}, bekleyen taksitler {pending}, kullanılabilir {available}",
+        "legendDebt": "Borç",
+        "legendPending": "Bekleyen taksit",
+        "dueOn": "Son ödeme {date}",
+        "settled": "Ödendi",
+        "daysLeft": "{count, plural, =0 {Bugün} one {# gün kaldı} other {# gün kaldı}}",
+        "late": "Gecikti"
+    },
+    "plan": {
+        "bought": "{date} alındı",
+        "perMonth": "Aylık {amount}",
+        "next": "Sıradaki {date}",
+        "status": {
+            "active": "Sürüyor",
+            "completed": "Bitti",
+            "cancelled": "İptal"
+        },
+        "progress": "{count} taksitin {posted} tanesi ekstreye düştü",
+        "remaining": "Kalan {amount}",
+        "close": "Erken kapat",
+        "cancel": "İptal / iade",
+        "delete": "Sil"
+    },
+    "form": {
+        "title": "Taksitli alışveriş",
+        "card": "Kart",
+        "category": "Kategori",
+        "chooseCategory": "Kategori seç",
+        "description": "Ne alındı?",
+        "optional": "(isteğe bağlı)",
+        "descriptionPlaceholder": "Örn. Telefon",
+        "amount": "Toplam tutar ({currency})",
+        "count": "Taksit",
+        "date": "Alışveriş günü",
+        "previewEven": "{count} × {amount}",
+        "previewUneven": "1. taksit {first}, sonra {rest} × {amount}",
+        "previewEmpty": "Tutarı ve taksit sayısını gir; aylık tutar burada görünür.",
+        "olderPurchase": "Daha önce yapılmış bir alışveriş mi?",
+        "alreadyCharged": "Zaten kaydettiğin taksit sayısı",
+        "alreadyChargedHint": "Bu taksitler yeniden yazılmaz. Sonraki taksitlerden tarihi geçmiş olanlar hemen yazılır.",
+        "saving": "Kaydediliyor…",
+        "submit": "Taksitlendir",
+        "noCycleHint": "Kartın kesim günü yok: taksitler alışveriş gününün her ayki karşılığında yazılır.",
+        "created": "Taksitli alışveriş eklendi.",
+        "failed": "Taksitli alışveriş eklenemedi."
+    }
+}

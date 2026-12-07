@@ -52,7 +52,12 @@
         "saving": "Kaydediliyor…",
         "save": "Kaydet",
         "create": "Hesap aç",
-        "cancel": "Vazgeç"
+        "cancel": "Vazgeç",
+        "cardTitle": "Kart ayarları",
+        "statementDay": "Hesap kesim günü",
+        "paymentDueDays": "Son ödeme (gün)",
+        "statementDayHint": "Kesim günü 1–28 arası; son ödeme kesimden kaç gün sonra. Ekstre ve taksit takvimi bunlarla hesaplanır.",
+        "creditLimit": "Kart limiti"
     },
     "toast": {
         "accountUpdated": "Hesap güncellendi.",

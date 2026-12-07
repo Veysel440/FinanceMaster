@@ -9,6 +9,7 @@ use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalContribution;
+use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\Transfer;
@@ -107,6 +108,8 @@ class DataExporter
                 'category' => $this->categoryNames[$t->category_id] ?? null,
                 'description' => $t->description,
                 'recurring_rule_id' => $t->recurring_rule_id,
+                'installment_plan_id' => $t->installment_plan_id,
+                'installment_number' => $t->installment_number,
                 'created_at' => $this->time($t->created_at),
             ]),
             'transfers' => $this->map(Transfer::where('user_id', $id), fn (Transfer $t) => [
@@ -136,6 +139,21 @@ class DataExporter
                 'account' => $this->accountNames[$r->account_id] ?? null,
                 'category_id' => $r->category_id,
                 'category' => $this->categoryNames[$r->category_id] ?? null,
+            ]),
+            'installment_plans' => $this->map(InstallmentPlan::where('user_id', $id), fn (InstallmentPlan $p) => [
+                'id' => $p->id,
+                'description' => $p->description,
+                ...$this->money('total', $p->total),
+                'installment_count' => $p->installment_count,
+                'purchase_date' => $this->date($p->purchase_date),
+                'posted_count' => $p->posted_count,
+                'next_charge_on' => $this->date($p->next_charge_on),
+                'status' => $p->status,
+                'account_id' => $p->account_id,
+                'account' => $this->accountNames[$p->account_id] ?? null,
+                'category_id' => $p->category_id,
+                'category' => $this->categoryNames[$p->category_id] ?? null,
+                'created_at' => $this->time($p->created_at),
             ]),
             'budgets' => $this->map(Budget::where('user_id', $id), fn (Budget $b) => [
                 'id' => $b->id,
@@ -213,6 +231,9 @@ class DataExporter
                 'type' => $a->type,
                 ...$this->money('opening_balance', $a->opening_balance),
                 'balance' => $a->balance?->toDecimal(),
+                'statement_day' => $a->statement_day,
+                'payment_due_days' => $a->payment_due_days,
+                'credit_limit' => $a->credit_limit?->toDecimal(),
                 'archived_at' => $this->time($a->archived_at),
                 'created_at' => $this->time($a->created_at),
             ];

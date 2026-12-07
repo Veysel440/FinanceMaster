@@ -25,7 +25,8 @@
         "sections": "Sections",
         "close": "Close",
         "logout": "Log out",
-        "loggedOut": "Logged out."
+        "loggedOut": "Logged out.",
+        "cards": "Cards"
     },
     "theme": {
         "label": "Theme",

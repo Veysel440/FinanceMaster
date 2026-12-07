@@ -52,7 +52,12 @@
         "saving": "Saving…",
         "save": "Save",
         "create": "Open account",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "cardTitle": "Card settings",
+        "statementDay": "Statement day",
+        "paymentDueDays": "Payment due (days)",
+        "statementDayHint": "Statement day is 1–28; payment is due this many days after it. Statements and the installment calendar use these.",
+        "creditLimit": "Credit limit"
     },
     "toast": {
         "accountUpdated": "Account updated.",

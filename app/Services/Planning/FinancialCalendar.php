@@ -4,6 +4,7 @@ namespace App\Services\Planning;
 
 use App\Models\Goal;
 use App\Models\Transaction;
+use App\Services\Cards\CardOverview;
 use Carbon\CarbonImmutable;
 
 /**
@@ -11,11 +12,15 @@ use Carbon\CarbonImmutable;
  * - Gerçekleşen: her gün için gelir ve gider toplamı (para birimine göre).
  * - Planlanan: tekrarlayan kuralların bugünden itibaren yazılacak tekrarları.
  *   Bugünden önce olup henüz yazılmamış tekrarlar bugüne düşer.
+ * - Kredi kartı taksitleri ve ekstrelerin son ödeme günleri.
  * - Hedeflerin son tarihleri.
  */
 class FinancialCalendar
 {
-    public function __construct(private PlannedItems $planned) {}
+    public function __construct(
+        private PlannedItems $planned,
+        private CardOverview $cards,
+    ) {}
 
     /**
      * @return array{month: string, days: list<array{date: string, currency: string, income_minor: int, expense_minor: int}>, events: list<array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool}>}
@@ -53,15 +58,29 @@ class FinancialCalendar
                 }
                 $events[] = [
                     'date' => $date->toDateString(),
-                    'kind' => 'recurring',
+                    'kind' => $item['source'],
                     'title' => $item['title'],
                     'type' => $item['type'],
                     'amount_minor' => $item['amount_minor'],
                     'currency' => $item['currency'],
-                    'ref_id' => $item['rule_id'],
+                    'ref_id' => $item['ref_id'],
                     'planned' => true,
                 ];
             }
+        }
+
+        foreach ($this->cards->dueDates($userId, $start, $end, $today) as $due) {
+            $events[] = [
+                'date' => $due['date'],
+                'kind' => 'card_due',
+                'title' => $due['name'],
+                'type' => 'expense',
+                'amount_minor' => $due['amount_minor'],
+                'currency' => $due['currency'],
+                'ref_id' => $due['account_id'],
+                // Kesilmemiş ekstrenin tutarı tahmindir.
+                'planned' => $due['estimated'],
+            ];
         }
 
         $goals = Goal::where('user_id', $userId)

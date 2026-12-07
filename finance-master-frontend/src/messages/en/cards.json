@@ -1,0 +1,91 @@
+{
+    "title": "Cards",
+    "note": "Credit card debt, statements and how installments across all cards spread over the coming months, in one place.",
+    "empty": {
+        "title": "No credit cards yet",
+        "hint": "Open an account of type \"Credit card\" on the Accounts page and enter its statement day and limit.",
+        "action": "Add a card"
+    },
+    "confirm": {
+        "close": "All remaining installments of \"{name}\" will be charged to the card today. Pay off early?",
+        "cancel": "Installments of \"{name}\" that have not been charged yet will be cancelled; charged ones stay. Continue?",
+        "delete": "\"{name}\" and every installment charged to the card will be deleted. Use this only for a purchase entered by mistake. Are you sure?"
+    },
+    "toast": {
+        "close": "Remaining installments paid off.",
+        "cancel": "Remaining installments cancelled.",
+        "delete": "Installment purchase deleted.",
+        "failed": "Could not complete the action."
+    },
+    "schedule": {
+        "title": "Installments over the next 12 months",
+        "total": "Total {amount}",
+        "empty": "No installments fall in the coming months.",
+        "hint": "The months in which installments on all cards reach a statement. This month is solid, later months are hatched."
+    },
+    "card": {
+        "debt": "Debt",
+        "lastStatement": "Last statement",
+        "closedOn": "closed {date}",
+        "statementAmount": "Period spending",
+        "paid": "Paid",
+        "remaining": "Remaining",
+        "openPeriod": "Open period",
+        "periodRange": "{start} – {end}",
+        "spentSoFar": "So far",
+        "upcomingInstallments": "Upcoming installments",
+        "estimated": "Estimated statement",
+        "noCycle": "This card has no statement day, so statements and due dates cannot be calculated.",
+        "setCycle": "Set the statement day",
+        "installments": "{count, plural, =0 {No installments} one {# installment purchase} other {# installment purchases}}",
+        "noInstallments": "No running installments on this card.",
+        "finished": "{count, plural, one {# finished or cancelled purchase} other {# finished or cancelled purchases}}",
+        "noLimit": "No limit entered; available credit is not calculated.",
+        "available": "Available credit",
+        "limitLabel": "Debt {debt}, pending installments {pending}, available {available}",
+        "legendDebt": "Debt",
+        "legendPending": "Pending installments",
+        "dueOn": "Due {date}",
+        "settled": "Paid",
+        "daysLeft": "{count, plural, =0 {Today} one {# day left} other {# days left}}",
+        "late": "Overdue"
+    },
+    "plan": {
+        "bought": "bought {date}",
+        "perMonth": "{amount} a month",
+        "next": "Next {date}",
+        "status": {
+            "active": "Running",
+            "completed": "Finished",
+            "cancelled": "Cancelled"
+        },
+        "progress": "{posted} of {count} installments charged",
+        "remaining": "{amount} remaining",
+        "close": "Pay off early",
+        "cancel": "Cancel / refund",
+        "delete": "Delete"
+    },
+    "form": {
+        "title": "Installment purchase",
+        "card": "Card",
+        "category": "Category",
+        "chooseCategory": "Choose a category",
+        "description": "What did you buy?",
+        "optional": "(optional)",
+        "descriptionPlaceholder": "e.g. Phone",
+        "amount": "Total amount ({currency})",
+        "count": "Installments",
+        "date": "Purchase date",
+        "previewEven": "{count} × {amount}",
+        "previewUneven": "First installment {first}, then {rest} × {amount}",
+        "previewEmpty": "Enter the amount and number of installments to see the monthly amount.",
+        "olderPurchase": "An earlier purchase?",
+        "alreadyCharged": "Installments you have already recorded",
+        "alreadyChargedHint": "These are not written again. Later installments whose date has passed are written right away.",
+        "saving": "Saving…",
+        "submit": "Split into installments",
+        "noCycleHint": "This card has no statement day: installments are charged on the same day each month as the purchase.",
+        "created": "Installment purchase added.",
+        "failed": "Could not add the installment purchase."
+    }
+}

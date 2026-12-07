@@ -92,6 +92,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **E** Toplu atama ile korumalı alan yazmak (`is_demo`, `user_id`, `email_verified_at`) | `$fillable` beyaz listesi; korumalı alanlar yalnızca `forceFill` ile kodda yazılır | `DemoModeTest::test_demo_flag_cannot_be_set_through_registration` |
 | **E** Başka kullanıcının e-posta onay bağlantısını kullanmak | Belirteç yalnızca kendi kaydını bulur; özeti saklanır | `EmailChangeTest` |
 | **E** Başka kullanıcının idempotency yanıtını tekrar oynatmak | Anahtarlar kullanıcıya özel | `IdempotencyTest::test_keys_are_scoped_per_user` |
+| **E** Başkasının taksit planını görmek, kapatmak, silmek ya da başkasının kartına taksit yazmak | Planlar `user_id` ile bulunur (yoksa 404); kart `ownActiveAccount` + `credit_card` kuralıyla doğrulanır ve kayıtta kilit altında yeniden denetlenir; kategori kendi ya da ortak olmalı | `CreditCardTest::test_plans_of_another_user_are_invisible`, `test_cannot_use_someone_elses_card_or_category` |
 
 ### 4.3 Finansal bütünlük
 
@@ -102,6 +103,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** Yarıda kalan işlemle tutarsız veri | Para yazan her işlem tek DB işleminde; denetim ve uyarı aynı işlemde | `RecoveryTest::test_failed_transfer_rolls_back_completely` |
 | **T** Eşzamanlı transferde kilitlenme/yarış | Kimlik sırasıyla `FOR UPDATE` | ADR 0003 |
 | **T** Tekrarlayan işlemin iki kez yazılması | (kural, tarih) tekil dizini + kural kilidi | ADR 0008 |
+| **T** Taksidin iki kez yazılması ya da toplamın kayması | (plan, taksit no) tekil dizini + plan kilidi; kuruş bölüşümünde artan ilk taksite eklenir, toplam her zaman tutara eşit | ADR 0018, `InstallmentScheduleTest`, `CreditCardTest` |
 | **R** "Bu kaydı ben değiştirmedim" | Yalnızca eklenebilir denetim kaydı (önce/sonra, istek kimliği, IP) | ADR 0006 |
 
 ### 4.4 Güvenilmeyen girdi ve kaynak tüketimi

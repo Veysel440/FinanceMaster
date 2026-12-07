@@ -1,6 +1,6 @@
 {
     "title": "Calendar",
-    "note": "Actual income and expenses, upcoming recurring items and goal deadlines at a glance.",
+    "note": "Actual income and expenses, upcoming recurring items, card installments and payment due dates at a glance.",
     "nav": {
         "previous": "Previous month",
         "next": "Next month",
@@ -27,7 +27,8 @@
         "income": "Income",
         "expense": "Expenses",
         "planned": "Planned",
-        "goal": "Goal deadline"
+        "goal": "Goal deadline",
+        "cardDue": "Card payment due"
     },
     "day": {
         "actual": "Actual",
@@ -40,7 +41,10 @@
         "remaining": "{amount} to go",
         "goalDone": "Goal reached",
         "manageRules": "Recurring items",
-        "seeGoals": "Goals"
+        "seeGoals": "Goals",
+        "installment": "Installment",
+        "cardDue": "Card payment due",
+        "seeCards": "Cards"
     },
     "error": "Couldn't load the calendar."
 }
