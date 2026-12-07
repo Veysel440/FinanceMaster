@@ -21,8 +21,8 @@ class PreviewImportRequest extends FormRequest
 
         return [
             'account_id' => ['required', 'integer', $this->ownActiveAccount()],
-            /** CSV (noktalı virgül, virgül ya da sekme ayraçlı), en fazla 2 MB. */
-            'file' => ['required', 'file', 'max:2048', 'mimetypes:text/plain,text/csv,application/csv,text/x-csv,application/vnd.ms-excel,text/tab-separated-values'],
+            /** CSV (noktalı virgül, virgül ya da sekme ayraçlı, en fazla 2 MB) ya da PDF ekstre (en fazla 4 MB, 50 sayfa; sunucunun yükleme sınırı). Biçim içerikten anlaşılır. */
+            'file' => ['required', 'file', 'max:4096', 'mimetypes:text/plain,text/csv,application/csv,text/x-csv,application/vnd.ms-excel,text/tab-separated-values,application/pdf'],
             /** Sütun eşlemesi (0'dan başlayan sütun sırası). Verilmezse başlıktan tahmin edilir. */
             'date_column' => $column,
             'description_column' => $column,

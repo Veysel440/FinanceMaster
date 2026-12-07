@@ -1,18 +1,17 @@
 {
     "title": "Import",
-    "note": "Bring the account statement (CSV) you downloaded from your online bank into the ledger.",
+    "note": "Bring the account statement (CSV) or card statement (PDF) you downloaded from your online bank into the ledger.",
     "upload": {
         "title": "File",
         "account": "Into which account?",
-        "file": "Statement file (CSV)",
-        "fileHint": "Semicolon or comma separated; Turkish-encoded files work too. Save Excel files as CSV first.",
+        "file": "Statement file (CSV or PDF)",
+        "fileHint": "CSV: semicolon or comma separated, up to 2 MB. PDF: the bank’s digital statement without a password, up to 4 MB and 50 pages. Save Excel files as CSV first.",
         "preview": "Preview",
         "previewing": "Reading…",
         "failed": "Couldn't read the file."
     },
     "mapping": {
         "title": "Columns",
-        "hint": "Columns were guessed from the headers. Correct them if needed; the preview refreshes.",
         "date": "Date",
         "description": "Description",
         "amount": "Amount (minus = expense)",
@@ -21,7 +20,16 @@
         "none": "—",
         "invert": "Flip signs (when a card statement lists spending as positive)",
         "dateFormat": "Date format: {format}",
-        "truncated": "The file is very long; only the first {max} rows are shown."
+        "truncated": "The file is very long; only the first {max} rows are shown.",
+        "source": {
+            "guess": "Columns were guessed from the headers. Fix them if wrong; the preview refreshes.",
+            "manual": "Using the mapping you chose.",
+            "user": "Recognised this file layout: your “{name}” template was used.",
+            "similar": "This file looks like your “{name}” template; the mapping was adapted from it. Please check.",
+            "bank": "Built-in template: {name}. Fix it if wrong."
+        },
+        "remember": "When you import, this mapping is remembered and the bank’s next file opens with it.",
+        "pdf": "PDF"
     },
     "rows": {
         "title": "Rows",
@@ -44,7 +52,10 @@
             "date_invalid": "Couldn't read the date",
             "amount_invalid": "Couldn't read the amount",
             "amount_zero": "Amount is zero"
-        }
+        },
+        "installmentDuplicate": "In a plan",
+        "installmentDuplicateHint": "This instalment is posted (or will be) by an instalment plan on your card; skipped by default.",
+        "installment": "instalment {number}/{count}"
     },
     "summary": {
         "selected": "{count, plural, =0 {No rows to import} one {# row will be imported} other {# rows will be imported}}",
@@ -56,5 +67,25 @@
         "failed": "Import failed; no rows were written.",
         "seeTransactions": "Go to transactions",
         "startOver": "New file"
+    },
+    "statement": {
+        "title": "Statement summary",
+        "totalDue": "Statement balance",
+        "previous": "Carried over",
+        "rowsNet": "Rows total",
+        "matched": "The statement total matches the rows.",
+        "difference": "The statement and the rows differ by {amount}: a row may have been missed or read twice.",
+        "unknown": "Could not compare: the rows were cut off or no statement balance was found."
+    },
+    "templates": {
+        "title": "Saved templates",
+        "note": "Column mappings of the files you imported. The files themselves are not kept.",
+        "empty": "No templates yet. They appear here after your first import.",
+        "uses": "{count, plural, one {used # time} other {used # times}}",
+        "delete": "Delete",
+        "deleteItem": "Delete template “{name}”",
+        "confirmDelete": "Delete template “{name}”? The bank’s next file will be guessed again.",
+        "deleted": "Template deleted.",
+        "failed": "Couldn’t delete the template."
     }
 }

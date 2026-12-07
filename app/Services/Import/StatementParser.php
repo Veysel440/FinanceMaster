@@ -2,8 +2,7 @@
 
 namespace App\Services\Import;
 
-use Carbon\CarbonImmutable;
-use Throwable;
+use DateTimeImmutable;
 
 /**
  * Banka ekstresi CSV'sini satırlara ayırır. Türk bankalarının dışa
@@ -40,6 +39,9 @@ class StatementParser
     /** Başlık, ilk bu kadar satırın içinde aranır. */
     private const HEADER_SCAN = 15;
 
+    /** @var array<string, string|null> "biçim|değer" → Y-m-d; her parseTable çağrısında sıfırlanır. */
+    private array $dates = [];
+
     /** Başlık adı eşleşmeleri (küçük harf, Türkçe karakterler sadeleştirilmiş). */
     private const KEYWORDS = [
         'date' => ['tarih', 'date', 'islem tarihi', 'valor', 'booking date', 'transaction date'],
@@ -59,17 +61,54 @@ class StatementParser
      */
     public function parse(string $contents, array $mapping = []): array
     {
+        return $this->parseTable($this->csvTable($contents), $mapping);
+    }
+
+    /**
+     * CSV metnini hücre tablosuna çevirir (kodlama, ayraç, tırnaklı satırlar).
+     *
+     * @return list<list<string>>
+     *
+     * @throws InvalidStatementFile
+     */
+    public function csvTable(string $contents): array
+    {
         if (str_contains($contents, "\0")) {
             throw new InvalidStatementFile(InvalidStatementFile::BINARY);
         }
 
         $lines = $this->lines($this->toUtf8($contents));
         $delimiter = $this->delimiter($lines);
-        $table = array_map(fn (string $line) => $this->cells($line, $delimiter), $lines);
 
-        [$headerIndex, $headers] = $this->header($table);
-        $headers = array_map(fn (string $h) => mb_substr($h, 0, self::MAX_HEADER_LENGTH), $headers);
+        return array_map(fn (string $line) => $this->cells($line, $delimiter), $lines);
+    }
+
+    /**
+     * Başlık satırının sırası ve (yanıtta dönecek uzunlukta) sütun adları.
+     *
+     * @param  list<list<string>>  $table
+     * @return array{0: int, 1: list<string>}
+     */
+    public function locateHeader(array $table): array
+    {
+        [$index, $headers] = $this->header($table);
+
+        return [$index, array_map(fn (string $h) => mb_substr($h, 0, self::MAX_HEADER_LENGTH), $headers)];
+    }
+
+    /**
+     * Hücre tablosundan (CSV ya da PDF) satırları okur.
+     *
+     * @param  list<list<string>>  $table
+     * @param  array<string, mixed>  $mapping
+     * @param  array{0: int, 1: list<string>}|null  $header  locateHeader() sonucu; verilmezse burada bulunur.
+     * @return array{headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, rows: list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>, truncated: bool}
+     */
+    public function parseTable(array $table, array $mapping = [], ?array $header = null): array
+    {
+        [$headerIndex, $headers] = $header ?? $this->locateHeader($table);
         $resolved = $this->resolveMapping($headers, $mapping);
+        $this->dates = [];
 
         $dataRows = array_slice($table, $headerIndex + 1);
         $truncated = count($dataRows) > self::MAX_ROWS;
@@ -193,16 +232,18 @@ class StatementParser
         return [0, $table[0] ?? []];
     }
 
-    private function normalize(string $text): string
+    /** Başlık adını karşılaştırma biçimine getirir: "İşlem Tarihi" → "islem tarihi". */
+    public static function normalizeHeader(string $text): string
     {
         $text = strtr($text, ['İ' => 'i', 'I' => 'i', 'ı' => 'i', 'Ş' => 's', 'ş' => 's', 'Ğ' => 'g', 'ğ' => 'g', 'Ü' => 'u', 'ü' => 'u', 'Ö' => 'o', 'ö' => 'o', 'Ç' => 'c', 'ç' => 'c']);
 
         return trim((string) preg_replace('/\s+/', ' ', mb_strtolower($text)));
     }
 
-    private function kindOf(string $header): ?string
+    /** Başlık adının türü: date, description, amount, debit, credit ya da null. */
+    public function kindOf(string $header): ?string
     {
-        $h = $this->normalize($header);
+        $h = self::normalizeHeader($header);
         if ($h === '') {
             return null;
         }
@@ -266,20 +307,38 @@ class StatementParser
         return $mapping;
     }
 
-    /** @param  array<int, string>  $values */
+    /**
+     * En çok değeri çözen biçim; eşitlikte listedeki sıra (gün önce) kazanır.
+     * Tek bir bozuk tarih bütün sütunu düşürmez, o satır hatalı görünür.
+     *
+     * Ekstrede aynı gün defalarca geçer: biçimler yalnızca farklı değerlerde
+     * denenir, her değer kaç kez geçtiğiyle sayılır. Tarih şekline uymayan
+     * değer (ör. "Toplam") hiçbir biçimle denenmez.
+     *
+     * @param  array<int, string>  $values
+     */
     private function dateFormat(array $values): ?string
     {
-        $values = array_values(array_filter(array_map(fn ($v) => $this->dateToken($v), $values)));
-        if ($values === []) {
+        $counts = [];
+        foreach ($values as $value) {
+            $token = $this->dateToken($value);
+            if ($token !== '' && preg_match('/^\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}$/', $token) === 1) {
+                $counts[$token] = ($counts[$token] ?? 0) + 1;
+            }
+        }
+        if ($counts === []) {
             return null;
         }
 
-        // En çok değeri çözen biçim; eşitlikte listedeki sıra (gün önce) kazanır.
-        // Tek bir bozuk tarih bütün sütunu düşürmez, o satır hatalı görünür.
         $best = null;
         $bestCount = 0;
         foreach (self::DATE_FORMATS as $format) {
-            $count = count(array_filter($values, fn ($v) => $this->parseDate($v, $format) !== null));
+            $count = 0;
+            foreach ($counts as $token => $n) {
+                if ($this->parseDate((string) $token, $format) !== null) {
+                    $count += $n;
+                }
+            }
             if ($count > $bestCount) {
                 [$best, $bestCount] = [$format, $count];
             }
@@ -294,19 +353,23 @@ class StatementParser
         return explode(' ', trim($value))[0];
     }
 
-    private function parseDate(string $value, string $format): ?CarbonImmutable
+    /**
+     * Biçime tam uyan tarih (Y-m-d) ya da null. Sonuç ayrıştırma boyunca akılda
+     * tutulur: biçim seçerken çözülen değer satırlarda yeniden çözülmez.
+     */
+    private function parseDate(string $value, string $format): ?string
     {
-        try {
-            $date = CarbonImmutable::createFromFormat('!'.$format, $value);
-        } catch (Throwable) {
-            return null;
-        }
-        $errors = CarbonImmutable::getLastErrors();
-        if (! $date || ($errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
-            return null;
+        $key = $format.'|'.$value;
+        if (array_key_exists($key, $this->dates)) {
+            return $this->dates[$key];
         }
 
-        return $date->year >= 1970 && $date->year <= 2100 ? $date : null;
+        $date = DateTimeImmutable::createFromFormat('!'.$format, $value);
+        $errors = DateTimeImmutable::getLastErrors();
+        $ok = $date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+            && (int) $date->format('Y') >= 1970 && (int) $date->format('Y') <= 2100;
+
+        return $this->dates[$key] = $ok ? $date->format('Y-m-d') : null;
     }
 
     /**
@@ -372,8 +435,7 @@ class StatementParser
         $row['description'] = $description === '' ? null : mb_substr((string) preg_replace('/\s+/', ' ', $description), 0, 255);
 
         $rawDate = $m['date_column'] !== null ? $this->dateToken($cells[$m['date_column']] ?? '') : '';
-        $date = $dateFormat !== null && $rawDate !== '' ? $this->parseDate($rawDate, $dateFormat) : null;
-        $row['date'] = $date?->toDateString();
+        $row['date'] = $dateFormat !== null && $rawDate !== '' ? $this->parseDate($rawDate, $dateFormat) : null;
 
         $minor = null;
         if ($m['amount_column'] !== null) {

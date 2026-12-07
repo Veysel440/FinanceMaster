@@ -2,11 +2,11 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { FileUp } from "lucide-react";
+import { FileUp, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
-import type { Account, Category, ImportPreview, ImportRow } from "@/api/types";
+import type { Account, Category, ImportPreview, ImportRow, ImportTemplate } from "@/api/types";
 import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -52,6 +52,8 @@ export default function ImportPage() {
 
     const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
     const categories = useApi(["categories"], async () => unwrap<Category[]>(await api.get("/categories")));
+    // İçe aktarma yeni şablon öğretir; "ledger" tazelenince liste de tazelenir.
+    const templates = useApi(["ledger", "import-templates"], async () => unwrap<ImportTemplate[]>(await api.get("/import-templates")));
 
     const [accountChoice, setAccountChoice] = useState("");
     const [file, setFile] = useState<File | null>(null);
@@ -130,6 +132,7 @@ export default function ImportPage() {
     const submit = async () => {
         if (!loaded) return;
         setImporting(true);
+        const { preview } = loaded;
         const payload = {
             account_id: Number(accountId),
             rows: selected.map((r) => ({
@@ -139,6 +142,14 @@ export default function ImportPage() {
                 description: r.description,
                 category_id: Number(effectiveCategory(r)),
             })),
+            // Kullanılan eşleme şablon olarak öğrenilir (dosyanın kendisi gönderilmez).
+            ...(preview.mapping.date_column !== null && {
+                template: {
+                    headers: preview.headers,
+                    mapping: preview.mapping,
+                    name: preview.template.source === "guess" || preview.template.source === "manual" ? null : preview.template.name,
+                },
+            }),
         };
         try {
             const res = unwrap<{ imported: number }>(await api.post("/imports", payload, idempotent(submitKey.current)));
@@ -156,10 +167,23 @@ export default function ImportPage() {
         }
     };
 
+    const removeTemplate = async (template: ImportTemplate) => {
+        if (!window.confirm(t("templates.confirmDelete", { name: template.name }))) return;
+        try {
+            await api.delete(`/import-templates/${template.id}`);
+            toast.success(t("templates.deleted"));
+            await templates.reload();
+        } catch (err) {
+            toast.error(errorMessage(err, t("templates.failed")));
+        }
+    };
+
     if (accounts.loading) return <LoadingState rows={4} />;
     if (accounts.error) return <ErrorState message={accounts.error} onRetry={accounts.reload} />;
 
     const mapping = loaded?.preview.mapping;
+    const source = loaded?.preview.template;
+    const statement = loaded?.preview.statement;
 
     return (
         <div className="settle">
@@ -177,7 +201,7 @@ export default function ImportPage() {
                             <input
                                 ref={fileInput}
                                 type="file"
-                                accept=".csv,.txt,text/csv,text/plain"
+                                accept=".csv,.txt,.pdf,text/csv,text/plain,application/pdf"
                                 onChange={chooseFile}
                                 className={`${fieldClass} file:mr-3 file:rounded-[3px] file:border-0 file:bg-paper-2 file:px-3 file:py-1 file:text-sm file:text-ink`}
                             />
@@ -197,7 +221,10 @@ export default function ImportPage() {
                     <>
                         <Sheet title={t("mapping.title")} id="sutunlar">
                             <div className="space-y-3 p-4">
-                                <p className="text-sm text-ink-2">{t("mapping.hint")}</p>
+                                <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+                                    {loaded.preview.source === "pdf" && <Tag>{t("mapping.pdf")}</Tag>}
+                                    {source && <span>{t(`mapping.source.${source.source}`, { name: source.name ?? "" })}</span>}
+                                </p>
                                 <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
                                     {COLUMNS.map(({ key, label }) => (
                                         <label key={key} className={labelClass}>{t(`mapping.${label}`)}
@@ -220,9 +247,36 @@ export default function ImportPage() {
                                 <p className="text-xs text-ink-3">
                                     {loaded.preview.date_format && t("mapping.dateFormat", { format: readableDateFormat(loaded.preview.date_format, locale) })}
                                     {loaded.preview.truncated && <> · {t("mapping.truncated", { max: MAX_ROWS })}</>}
+                                    {mapping.date_column !== null && <> · {t("mapping.remember")}</>}
                                 </p>
                             </div>
                         </Sheet>
+
+                        {statement && (
+                            <Sheet title={t("statement.title")} id="ozet">
+                                <div className="space-y-3 p-4">
+                                    <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                                        {([
+                                            ["totalDue", statement.total_due],
+                                            ["previous", statement.previous],
+                                            ["rowsNet", statement.rows_net],
+                                        ] as const).map(([key, value]) => (
+                                            <div key={key}>
+                                                <dt className="text-xs text-ink-3">{t(`statement.${key}`)}</dt>
+                                                <dd className="figures text-ink">{value === null ? "—" : formatMoney(value, currency, locale)}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    <p className={`text-sm ${statement.difference !== null && Number(statement.difference) !== 0 ? "text-danger" : "text-ink-2"}`} role="status">
+                                        {statement.difference === null
+                                            ? t("statement.unknown")
+                                            : Number(statement.difference) === 0
+                                                ? t("statement.matched")
+                                                : t("statement.difference", { amount: formatMoney(statement.difference, currency, locale) })}
+                                    </p>
+                                </div>
+                            </Sheet>
+                        )}
 
                         <Sheet
                             title={t("rows.title")}
@@ -272,9 +326,14 @@ export default function ImportPage() {
                                                     <td className="figures py-2 text-xs whitespace-nowrap">{r.date ? formatDate(r.date, locale) : "—"}</td>
                                                     <td className="max-w-0 py-2 pr-3">
                                                         <span className="block truncate">{r.description ?? t("rows.noDescription")}</span>
-                                                        {r.duplicate && (
-                                                            <span className="mt-0.5 inline-flex items-center gap-1.5 text-xs" title={t("rows.duplicateHint")}>
-                                                                <Tag tone="accent">{t("rows.duplicate")}</Tag>
+                                                        {(r.duplicate || r.installment) && (
+                                                            <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5 text-xs">
+                                                                {r.duplicate && (r.duplicate_reason === "installment" ? (
+                                                                    <span title={t("rows.installmentDuplicateHint")}><Tag tone="accent">{t("rows.installmentDuplicate")}</Tag></span>
+                                                                ) : (
+                                                                    <span title={t("rows.duplicateHint")}><Tag tone="accent">{t("rows.duplicate")}</Tag></span>
+                                                                ))}
+                                                                {r.installment && <span className="text-ink-3">{t("rows.installment", { number: r.installment.number, count: r.installment.count })}</span>}
                                                             </span>
                                                         )}
                                                         {r.rule_id !== null && (
@@ -324,6 +383,36 @@ export default function ImportPage() {
                         </Sheet>
                     </>
                 )}
+
+                <Sheet title={t("templates.title")} id="sablonlar">
+                    <p className="px-4 pt-3 text-xs text-ink-3">{t("templates.note")}</p>
+                    {templates.error ? (
+                        <div className="p-4"><ErrorState message={templates.error} onRetry={templates.reload} /></div>
+                    ) : (templates.data ?? []).length === 0 ? (
+                        <p className="p-4 text-sm text-ink-2">{templates.loading ? "…" : t("templates.empty")}</p>
+                    ) : (
+                        <ul className="divide-y divide-rule">
+                            {(templates.data ?? []).map((tpl) => (
+                                <li key={tpl.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-ink">{tpl.name}</p>
+                                        <p className="truncate text-xs text-ink-3">
+                                            {t("templates.uses", { count: tpl.uses })}
+                                            {tpl.last_used_at && <> · {formatDate(tpl.last_used_at.slice(0, 10), locale)}</>}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => void removeTemplate(tpl)}
+                                        className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-danger"
+                                    >
+                                        <Trash2 size={15} aria-hidden /><span className="sr-only">{t("templates.deleteItem", { name: tpl.name })}</span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Sheet>
             </div>
         </div>
     );

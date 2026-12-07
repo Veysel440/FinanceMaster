@@ -3016,7 +3016,7 @@
         "/imports": {
             "post": {
                 "operationId": "imports.store",
-                "summary": "Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir",
+                "summary": "Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir.\n`template` verilirse kullanılan sütun eşlemesi öğrenilir",
                 "tags": [
                     "Import"
                 ],
@@ -3086,8 +3086,8 @@
         "/imports/preview": {
             "post": {
                 "operationId": "import.preview",
-                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.\n\nDosya sınırları: en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; metin\nolmayan dosyalar reddedilir; ilk 2000 veri satırından sonrası okunmaz (`truncated`).",
-                "summary": "Dosyayı çözer; sütun eşlemesini, her satırın tarih/tutar/türünü, hatalarını,\nhesapta zaten var olup olmadığını (`duplicate`) ve önerilen kategoriyi döner",
+                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.\n\nDosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; PDF en fazla\n4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından\nsonrası okunmaz (`truncated`).",
+                "summary": "Dosyayı (CSV ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini\n(`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten\nvar olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.\nPDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`)",
                 "tags": [
                     "Import"
                 ],
@@ -3138,6 +3138,88 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/import-templates": {
+            "get": {
+                "operationId": "importTemplate.index",
+                "summary": "Kullanıcının şablonları, en son kullanılan önce (en fazla 50)",
+                "tags": [
+                    "ImportTemplate"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ImportTemplateResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ImportTemplateResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/import-templates/{id}": {
+            "delete": {
+                "operationId": "importTemplate.destroy",
+                "summary": "Şablonu siler; aynı bankanın sonraki dosyası yeniden tahminle açılır",
+                "tags": [
+                    "ImportTemplate"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -7165,6 +7247,14 @@
             "ImportPreviewResource": {
                 "type": "object",
                 "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "Dosyanın içeriğinden anlaşılan biçimi.",
+                        "enum": [
+                            "csv",
+                            "pdf"
+                        ]
+                    },
                     "headers": {
                         "type": "array",
                         "description": "Başlık satırındaki sütun adları.",
@@ -7219,6 +7309,40 @@
                             "invert"
                         ]
                     },
+                    "template": {
+                        "type": "object",
+                        "description": "Eşlemenin nereden geldiği: istekte verildi, öğrenilmiş şablon, hazır banka şablonu, benzer şablon ya da tahmin.",
+                        "properties": {
+                            "source": {
+                                "type": "string",
+                                "enum": [
+                                    "manual",
+                                    "user",
+                                    "bank",
+                                    "similar",
+                                    "guess"
+                                ]
+                            },
+                            "id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Öğrenilmiş şablonun kimliği."
+                            },
+                            "name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "source",
+                            "id",
+                            "name"
+                        ]
+                    },
                     "date_format": {
                         "type": [
                             "string",
@@ -7234,6 +7358,46 @@
                         "type": "string",
                         "description": "Hesabın para birimi."
                     },
+                    "statement": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "PDF ekstrenin özetiyle mutabakat; özet bulunamadıysa null. Tutarlar işaretli\nondalık metindir. difference ≠ 0 ise okunamayan ya da fazla okunan satır var.",
+                        "properties": {
+                            "total_due": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Dönem borcu."
+                            },
+                            "previous": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Önceki dönemden devreden borç."
+                            },
+                            "rows_net": {
+                                "type": "string",
+                                "description": "Satırların net toplamı (harcamalar − ödemeler)."
+                            },
+                            "difference": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Dönem borcu − devreden − satırlar; satırlar kesildiyse ya da dönem borcu yoksa null."
+                            }
+                        },
+                        "required": [
+                            "total_due",
+                            "previous",
+                            "rows_net",
+                            "difference"
+                        ]
+                    },
                     "rows": {
                         "type": "array",
                         "items": {
@@ -7242,11 +7406,14 @@
                     }
                 },
                 "required": [
+                    "source",
                     "headers",
                     "mapping",
+                    "template",
                     "date_format",
                     "truncated",
                     "currency",
+                    "statement",
                     "rows"
                 ],
                 "title": "ImportPreviewResource"
@@ -7304,7 +7471,38 @@
                     },
                     "duplicate": {
                         "type": "boolean",
-                        "description": "Hesapta aynı gün, tür ve tutarda kayıt zaten var."
+                        "description": "Hesapta bu kayıt zaten var (varsayılan olarak atlanır)."
+                    },
+                    "duplicate_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Aynı gün, tür ve tutarda kayıt var; ya da taksit planından yazılan/yazılacak taksit.",
+                        "enum": [
+                            "same_day",
+                            "installment",
+                            null
+                        ]
+                    },
+                    "installment": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Açıklamada bulunan taksit (\"3/12\" → number 3, count 12).",
+                        "properties": {
+                            "number": {
+                                "type": "integer"
+                            },
+                            "count": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "number",
+                            "count"
+                        ]
                     },
                     "category_id": {
                         "type": [
@@ -7336,11 +7534,96 @@
                     "amount",
                     "error",
                     "duplicate",
+                    "duplicate_reason",
+                    "installment",
                     "category_id",
                     "rule_id",
                     "original_description"
                 ],
                 "title": "ImportRowResource"
+            },
+            "ImportTemplateResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "headers": {
+                        "type": "array",
+                        "description": "Öğrenildiği dosyanın başlık satırı.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "mapping": {
+                        "type": "object",
+                        "properties": {
+                            "date_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "description_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "amount_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "debit_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "credit_column": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "date_column",
+                            "description_column",
+                            "amount_column",
+                            "debit_column",
+                            "credit_column"
+                        ]
+                    },
+                    "invert": {
+                        "type": "boolean"
+                    },
+                    "uses": {
+                        "type": "integer",
+                        "description": "Bu şablonla yapılan içe aktarma sayısı."
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "headers",
+                    "mapping",
+                    "invert",
+                    "uses",
+                    "last_used_at"
+                ],
+                "title": "ImportTemplateResource"
             },
             "InstallmentPlanResource": {
                 "type": "object",
@@ -7477,7 +7760,7 @@
                         "type": "string",
                         "format": "binary",
                         "contentMediaType": "application/octet-stream",
-                        "description": "CSV (noktalı virgül, virgül ya da sekme ayraçlı), en fazla 2 MB."
+                        "description": "CSV (noktalı virgül, virgül ya da sekme ayraçlı, en fazla 2 MB) ya da PDF ekstre (en fazla 4 MB, 50 sayfa; sunucunun yükleme sınırı). Biçim içerikten anlaşılır."
                     },
                     "date_column": {
                         "type": [
@@ -7991,11 +8274,84 @@
                         },
                         "minItems": 1,
                         "maxItems": 2000
+                    },
+                    "template": {
+                        "type": "object",
+                        "description": "Kullanılan sütun eşlemesi; verilirse şablon olarak öğrenilir, aynı bankanın sonraki dosyası bununla açılır.",
+                        "properties": {
+                            "headers": {
+                                "type": "array",
+                                "description": "Önizlemedeki başlık satırı.",
+                                "items": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 100
+                                },
+                                "minItems": 2,
+                                "maxItems": 50
+                            },
+                            "mapping": {
+                                "type": "object",
+                                "properties": {
+                                    "date_column": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 49
+                                    },
+                                    "description_column": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 49
+                                    },
+                                    "amount_column": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 49
+                                    },
+                                    "debit_column": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 49
+                                    },
+                                    "credit_column": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 49
+                                    },
+                                    "invert": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            },
+                            "name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Şablon adı; verilmezse başlıklardan üretilir.",
+                                "maxLength": 100
+                            }
+                        }
                     }
                 },
                 "required": [
                     "account_id",
-                    "rows"
+                    "rows",
+                    "template"
                 ],
                 "title": "StoreImportRequest"
             },

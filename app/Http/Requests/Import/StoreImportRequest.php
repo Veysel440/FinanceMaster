@@ -11,6 +11,9 @@ class StoreImportRequest extends FormRequest
 {
     use MoneyRules;
 
+    /** Satır sonu ve görünmez kontrol karakterleri reddedilir. */
+    public const NO_CONTROL = 'not_regex:/[\x00-\x1F\x7F]/u';
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -30,6 +33,20 @@ class StoreImportRequest extends FormRequest
             'rows.*.category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where(function ($query) {
                 $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
             })],
+            /** Kullanılan sütun eşlemesi; verilirse şablon olarak öğrenilir, aynı bankanın sonraki dosyası bununla açılır. */
+            'template' => ['sometimes', 'array:headers,mapping,name'],
+            /** Önizlemedeki başlık satırı. */
+            'template.headers' => ['required_with:template', 'array', 'min:2', 'max:'.StatementParser::MAX_COLUMNS],
+            'template.headers.*' => ['present', 'nullable', 'string', 'max:'.StatementParser::MAX_HEADER_LENGTH, self::NO_CONTROL],
+            'template.mapping' => ['required_with:template', 'array:date_column,description_column,amount_column,debit_column,credit_column,invert'],
+            'template.mapping.date_column' => ['required_with:template', 'integer', 'min:0', 'max:'.(StatementParser::MAX_COLUMNS - 1)],
+            'template.mapping.description_column' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.(StatementParser::MAX_COLUMNS - 1)],
+            'template.mapping.amount_column' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.(StatementParser::MAX_COLUMNS - 1)],
+            'template.mapping.debit_column' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.(StatementParser::MAX_COLUMNS - 1)],
+            'template.mapping.credit_column' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.(StatementParser::MAX_COLUMNS - 1)],
+            'template.mapping.invert' => ['sometimes', 'boolean'],
+            /** Şablon adı; verilmezse başlıklardan üretilir. */
+            'template.name' => ['sometimes', 'nullable', 'string', 'max:100', self::NO_CONTROL],
         ];
     }
 }
