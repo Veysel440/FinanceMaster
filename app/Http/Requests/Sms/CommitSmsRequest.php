@@ -46,6 +46,8 @@ class CommitSmsRequest extends FormRequest
             /** SMS'teki işyeri adaylarından hangisi (önizlemedeki `merchants` sırası). */
             'items.*.merchant_group' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:99'],
             'items.*.description' => ['sometimes', 'nullable', 'string', 'max:255', self::NO_CONTROL],
+            /** İptalde silinecek harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar. */
+            'items.*.reversal_of' => ['sometimes', 'nullable', 'integer', 'min:1', 'prohibited_unless:items.*.action,reverse'],
             /** Taksit sayısı; verilmezse SMS'teki. */
             'items.*.installment_count' => ['sometimes', 'nullable', 'integer', 'min:2', 'max:36'],
         ];

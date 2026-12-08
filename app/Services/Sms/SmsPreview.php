@@ -6,6 +6,7 @@ use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\InstallmentPlan;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
@@ -261,6 +262,7 @@ class SmsPreview
         }
 
         $used = [];
+        $unmatched = [];
         foreach ($items as $index => $item) {
             if (! isset($item['parse'])) {
                 continue;
@@ -274,10 +276,13 @@ class SmsPreview
             }
 
             if ($parse->class === SmsParse::REVERSAL) {
+                $items[$index]['reversal_plan_id'] = null;
                 $match = self::findReversal($existing, $item['account']?->id, $currencies, $item['amount'], $item['date'], $used);
                 if ($match !== null) {
                     $used[$match->id] = true;
                     $items[$index]['reversal_of'] = $match;
+                } else {
+                    $unmatched[] = $index;
                 }
 
                 continue;
@@ -299,6 +304,55 @@ class SmsPreview
                     $items[$index]['possible_duplicate'] = true;
                     break;
                 }
+            }
+        }
+
+        $this->markInstallmentReversals($userId, $items, $unmatched, $currencies);
+    }
+
+    /**
+     * Eşleşmeyen iptal taksitli alışverişin olabilir: taksitler tek tek
+     * silinemez (planın parçası), ama kullanıcı hangi planın iptal edildiğini
+     * görmeli. Aynı hesapta (ya da aynı birimde), toplamı iptal tutarına eşit,
+     * iptalden en çok REVERSAL_DAYS önce başlamış etkin plan aranır; tek sorgu.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  list<int>  $indexes  Eşleşmeyen iptal kalemleri.
+     * @param  array<int, string>  $currencies  Hesap → para birimi.
+     */
+    private function markInstallmentReversals(int $userId, array &$items, array $indexes, array $currencies): void
+    {
+        if ($indexes === [] || $currencies === []) {
+            return;
+        }
+        $dates = array_map(fn (int $i) => (string) $items[$i]['date'], $indexes);
+        $plans = InstallmentPlan::where('user_id', $userId)
+            ->whereIn('account_id', array_keys($currencies))
+            ->where('status', InstallmentPlan::ACTIVE)
+            ->whereBetween('purchase_date', [
+                CarbonImmutable::parse(min($dates))->subDays(self::REVERSAL_DAYS)->toDateString(),
+                max($dates),
+            ])
+            ->orderByDesc('purchase_date')->orderByDesc('id')
+            ->get(['id', 'account_id', 'total_minor', 'currency', 'purchase_date'])
+            ->all();
+
+        $used = [];
+        foreach ($indexes as $index) {
+            $item = $items[$index];
+            $until = CarbonImmutable::parse((string) $item['date']);
+            $since = $until->subDays(self::REVERSAL_DAYS);
+            foreach ($plans as $plan) {
+                $sameAccount = $item['account'] !== null
+                    ? $plan->account_id === $item['account']->id
+                    : ($currencies[$plan->account_id] ?? null) === $item['amount']['currency'];
+                if (isset($used[$plan->id]) || ! $sameAccount || $plan->currency !== $item['amount']['currency']
+                    || $plan->total->minor !== $item['amount']['minor'] || ! $plan->purchase_date->betweenIncluded($since, $until)) {
+                    continue;
+                }
+                $used[$plan->id] = true;
+                $items[$index]['reversal_plan_id'] = (int) $plan->id;
+                break;
             }
         }
     }
@@ -438,6 +492,10 @@ class SmsPreview
         if ($parse->class === SmsParse::REVERSAL) {
             /** @var Transaction|null $of */
             $of = $item['reversal_of'];
+            if ($of === null && ($item['reversal_plan_id'] ?? null) !== null) {
+                // Taksitli alışveriş: plan, taksit planları sayfasından iptal edilir.
+                return [...$base, 'status' => 'ignored', 'reason' => 'reversal_installment', 'action' => null, 'installment_plan_id' => $item['reversal_plan_id']];
+            }
             if ($of === null) {
                 return [...$base, 'status' => 'ignored', 'reason' => 'reversal_unmatched', 'action' => null];
             }

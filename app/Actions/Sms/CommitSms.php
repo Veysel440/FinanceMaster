@@ -223,8 +223,12 @@ class CommitSms
     {
         $amount = $this->money($k, $account, $parse, $item);
         $date = CarbonImmutable::parse((string) $item['date']);
+        // Önizlemede gösterilen harcama verildiyse o silinir (arada aynı tutarda
+        // yeni bir harcama girilmiş olsa da); yine aynı kurallardan geçer:
+        // kullanıcının, aynı hesabın, aynı tutarlı, taksitsiz, süre içindeki gideri.
         $candidates = Transaction::where('user_id', $userId)
             ->where('account_id', $account->id)
+            ->when(isset($item['reversal_of']), fn ($q) => $q->whereKey((int) $item['reversal_of']))
             ->whereBetween('date', [$date->subDays(SmsPreview::REVERSAL_DAYS)->toDateString(), $date->toDateString()])
             ->orderByDesc('date')->orderByDesc('id')
             ->lockForUpdate()

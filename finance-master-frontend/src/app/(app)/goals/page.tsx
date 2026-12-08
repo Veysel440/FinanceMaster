@@ -11,6 +11,7 @@ import { Button, PageHeader, Tag, fieldClass, labelClass } from "@/components/ui
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 const emptyForm = { title: "", target_amount: "", current_amount: "", end_date: "" };
 
@@ -36,7 +37,7 @@ function ContributionForm({ goal, onDone }: { goal: Goal; onDone: () => void }) 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
-        const amount = form.amount.trim().replace(",", ".");
+        const amount = normalizeAmountInput(form.amount);
         try {
             await api.post(
                 `/goals/${goal.id}/contributions`,
@@ -248,7 +249,7 @@ const Goals = () => {
         setSaving(true);
         const base = {
             title: form.title,
-            target_amount: form.target_amount.trim().replace(",", "."),
+            target_amount: normalizeAmountInput(form.target_amount),
             end_date: form.end_date,
         };
         try {
@@ -256,7 +257,7 @@ const Goals = () => {
                 await api.put(`/goals/${editId}`, base);
                 toast.success(t("toast.updated"));
             } else {
-                const opening = form.current_amount.trim().replace(",", ".");
+                const opening = normalizeAmountInput(form.current_amount);
                 await api.post("/goals", opening ? { ...base, current_amount: opening } : base);
                 toast.success(t("toast.created"));
             }

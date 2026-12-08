@@ -11,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { isoDate } from "@/utils/format";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 type Props = {
     /** Düzenlenen kayıt; yoksa yeni kayıt fişi. Değişince bileşen `key` ile yeniden kurulmalı. */
@@ -117,7 +118,7 @@ export default function TransactionForm({ editing, preferredAccountId, onDone, o
         // Tutar metin olarak gider: "0.1" kayan noktaya çevrilip bozulmaz.
         const payload = {
             ...form,
-            amount: form.amount.trim().replace(",", "."),
+            amount: normalizeAmountInput(form.amount),
             category_id: Number(form.category_id),
             account_id: formAccountId ? Number(formAccountId) : undefined,
             description: form.description.trim() || null,

@@ -298,7 +298,8 @@ Düzenli ödeme tespiti (`RecurringDetector`) son 200 günün kurala bağlı
 olmayan kayıtlarını hesap, tür ve açıklamaya göre gruplar; en az üç kaydı
 olan, aralarındaki sürelerin ortancası aylık (26-35 gün) ya da haftalık (6-8
 gün) olan, tutarı iki katından fazla oynamayan ve hâlâ süren seriler önerilir.
-Bir kez erken ya da geç ödeme seriyi bozmaz. Aynı açıklamalı ya da aynı
+Taksitler (plandan yazılan kayıtlar) zaten planlı olduğu için seriye
+girmez. Bir kez erken ya da geç ödeme seriyi bozmaz. Aynı açıklamalı ya da aynı
 kategoride benzer tutarlı (±%20) bir kuralı olan seri önerilmez.
 
 **Kredi kartı ve taksit.** Kart hesabına kesim günü (1–28), son ödeme için
@@ -1183,6 +1184,7 @@ tests/
 │   │   ├── DataExportTest.php           # JSON dışa aktarma, gizli alan yokluğu
 │   │   ├── DemoModeTest.php             # demo hesabı yalıtımı ve kısıtları
 │   │   ├── EmailChangeTest.php          # e-posta değişikliği doğrulaması
+│   │   ├── AutoEntryTest.php            # transfer tekrarı, ayraç, eksi, başlıksız dosya, toplu yazma, SMS iptali
 │   │   ├── FinancialIntegrityTest.php   # taksit kilidi, saat dilimi, ileri tarih, sınırlar
 │   │   ├── GoalContributionTest.php
 │   │   ├── IdempotencyTest.php

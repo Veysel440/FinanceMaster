@@ -28,7 +28,7 @@ class SmsPreviewItemResource extends JsonResource
             'status' => $r['status'],
             /**
              * Durumun nedeni: rejected → invalid_text, too_long, empty, otp; ignored → declined, info, card_payment,
-             * cash_withdrawal, reversal_unmatched; duplicate → recorded, batch.
+             * cash_withdrawal, reversal_unmatched, reversal_installment; duplicate → recorded, batch.
              *
              * @var string|null
              */
@@ -78,6 +78,8 @@ class SmsPreviewItemResource extends JsonResource
             'possible_duplicate' => (bool) ($r['possible_duplicate'] ?? false),
             /** @var array{transaction_id: int, date: string, description: string|null, amount: string}|null İptal edilen harcama. */
             'reversal_of' => $r['reversal_of'] ?? null,
+            /** @var int|null İptal taksitli alışverişe ait: bu taksit planı (`reason: reversal_installment`). */
+            'installment_plan_id' => $r['installment_plan_id'] ?? null,
             /** @var array{class: float, amount: float, merchant: float}|null Alan başına güven (0–1). */
             'confidence' => $r['confidence'] ?? null,
             /** Öğrenilmiş kalıpla okundu. */

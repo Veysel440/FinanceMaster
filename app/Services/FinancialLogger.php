@@ -38,6 +38,17 @@ class FinancialLogger
         ]));
     }
 
+    /** Ekstre içe aktarma: satır başına değil, içe aktarma başına tek satır. */
+    public function transactionsImported(int $userId, int $accountId, int $count, string $currency): void
+    {
+        Log::channel('financial')->info('TRANSACTIONS_IMPORTED', $this->context([
+            'user_id' => $userId,
+            'account_id' => $accountId,
+            'count' => $count,
+            'currency' => $currency,
+        ]));
+    }
+
     public function transactionUpdated(int $userId, int $transactionId, array $changes): void
     {
         Log::channel('financial')->info('TRANSACTION_UPDATED', $this->context([

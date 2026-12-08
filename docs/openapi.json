@@ -3141,11 +3141,11 @@
                             }
                         }
                     },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
@@ -7328,6 +7328,14 @@
                                     ],
                                     "maxLength": 255
                                 },
+                                "reversal_of": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "İptalde silinecek harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar.",
+                                    "minimum": 1
+                                },
                                 "installment_count": {
                                     "type": [
                                         "integer",
@@ -7910,9 +7918,10 @@
                             "string",
                             "null"
                         ],
-                        "description": "Aynı gün, tür ve tutarda kayıt var; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).",
+                        "description": "Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).",
                         "enum": [
                             "same_day",
+                            "transfer",
                             "installment",
                             "sms",
                             null
@@ -8575,7 +8584,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Durumun nedeni: rejected → invalid_text, too_long, empty, otp; ignored → declined, info, card_payment,\ncash_withdrawal, reversal_unmatched; duplicate → recorded, batch."
+                        "description": "Durumun nedeni: rejected → invalid_text, too_long, empty, otp; ignored → declined, info, card_payment,\ncash_withdrawal, reversal_unmatched, reversal_installment; duplicate → recorded, batch."
                     },
                     "class": {
                         "type": [
@@ -8820,6 +8829,13 @@
                             "amount"
                         ]
                     },
+                    "installment_plan_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "İptal taksitli alışverişe ait: bu taksit planı (`reason: reversal_installment`)."
+                    },
                     "confidence": {
                         "type": [
                             "object",
@@ -8875,6 +8891,7 @@
                     "installment_count",
                     "possible_duplicate",
                     "reversal_of",
+                    "installment_plan_id",
                     "confidence",
                     "from_pattern"
                 ],

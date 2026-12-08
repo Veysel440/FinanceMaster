@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
@@ -152,6 +153,43 @@ class BudgetService
             ->where('currency', $transaction->currency)
             ->get()
             ->filter(fn (Budget $b) => $b->month->format('Y-m') === $month);
+
+        $pending = [];
+        foreach ($budgets as $budget) {
+            if ($id = $this->recordFor($budget)) {
+                $pending[] = $id;
+            }
+        }
+
+        return $pending;
+    }
+
+    /**
+     * Toplu yazımdan (içe aktarma) sonra: etkilenen her (kategori, ay)
+     * bütçesi bir kez eşik kararından geçer. Kilitler bütçe kimliği sırasıyla
+     * alınır; eşzamanlı iki toplu yazım aynı bütçeleri aynı sırada kilitler
+     * ve birbirini kilitlemez (deadlock olmaz).
+     *
+     * @param  list<array{0: int, 1: string}>  $categoryMonths  [kategori, "Y-m-01"]
+     * @return list<int> Oluşturulan pending uyarıların kimlikleri.
+     */
+    public function recordCrossedThresholdsFor(int $userId, Currency $currency, array $categoryMonths): array
+    {
+        if ($categoryMonths === []) {
+            return [];
+        }
+        $wanted = [];
+        foreach ($categoryMonths as [$categoryId, $month]) {
+            $wanted[$categoryId.'|'.substr($month, 0, 7)] = true;
+        }
+
+        $budgets = Budget::where('user_id', $userId)
+            ->where('currency', $currency->value)
+            ->whereIn('category_id', array_values(array_unique(array_column($categoryMonths, 0))))
+            ->whereIn('month', array_values(array_unique(array_column($categoryMonths, 1))))
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Budget $b) => isset($wanted[$b->category_id.'|'.$b->month->format('Y-m')]));
 
         $pending = [];
         foreach ($budgets as $budget) {

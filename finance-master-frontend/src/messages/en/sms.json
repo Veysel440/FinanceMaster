@@ -47,9 +47,11 @@
             "card_payment": "A card payment moves money between your accounts; it is not recorded as a transaction.",
             "cash_withdrawal": "A cash withdrawal moves money between your accounts; it is not recorded as a transaction.",
             "reversal_unmatched": "No matching purchase in the last 7 days.",
+            "reversal_installment": "The cancelled purchase was paid in instalments; instalments are not deleted one by one, cancel the plan instead.",
             "recorded": "This SMS has already been saved.",
             "batch": "This SMS appears twice in the list."
         },
+        "openPlans": "Go to instalment plans",
         "type": "Type",
         "expense": "Expense",
         "income": "Income",

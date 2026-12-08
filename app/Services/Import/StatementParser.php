@@ -39,6 +39,12 @@ class StatementParser
     /** Başlık, ilk bu kadar satırın içinde aranır. */
     private const HEADER_SCAN = 15;
 
+    /** Başlıksız dosyada sütunlara verilen ad: "Sütun 1", "Sütun 2"… */
+    public const SYNTHETIC_HEADER = 'Sütun ';
+
+    /** Başlıksız dosyada sütun türü bu kadar satıra bakılarak tahmin edilir. */
+    private const CONTENT_SAMPLE = 20;
+
     /** @var array<string, string|null> "biçim|değer" → Y-m-d; her parseTable çağrısında sıfırlanır. */
     private array $dates = [];
 
@@ -107,10 +113,11 @@ class StatementParser
     public function parseTable(array $table, array $mapping = [], ?array $header = null): array
     {
         [$headerIndex, $headers] = $header ?? $this->locateHeader($table);
-        $resolved = $this->resolveMapping($headers, $mapping);
         $this->dates = [];
 
+        // Başlıksız dosyada (-1) veri ilk satırdan başlar; sütunlar içerikten tahmin edilir.
         $dataRows = array_slice($table, $headerIndex + 1);
+        $resolved = $this->resolveMapping($headers, $mapping, $headerIndex < 0 ? $this->guessByContent($dataRows) : []);
         $truncated = count($dataRows) > self::MAX_ROWS;
         $dataRows = array_slice($dataRows, 0, self::MAX_ROWS);
 
@@ -199,16 +206,21 @@ class StatementParser
     /** @param  list<string>  $lines */
     private function delimiter(array $lines): string
     {
-        $sample = implode("\n", array_slice($lines, 0, 20));
+        $sampleLines = array_slice($lines, 0, 20);
+        $sample = implode("\n", $sampleLines);
         $counts = [';' => substr_count($sample, ';'), "\t" => substr_count($sample, "\t"), ',' => substr_count($sample, ',')];
         arsort($counts);
 
-        // Virgül hem ayraç hem ondalık olabilir; noktalı virgül ya da sekme varsa onlar öncelikli.
-        if ($counts[';'] > 0 && $counts[';'] >= count($lines)) {
-            return ';';
-        }
-        if ($counts["\t"] > 0 && $counts["\t"] >= count($lines)) {
-            return "\t";
+        // Virgül hem ayraç hem ondalık olabilir (açıklamada da geçer); noktalı
+        // virgül ya da sekme örnek satırların çoğunda varsa onlar öncelikli.
+        // Ölçü örneğin satır sayısıdır: dosyanın tamamı değil (20+ satırlık
+        // dosyada eski karşılaştırma hep tutmaz, virgül seçilirdi).
+        $needed = max(1, (int) ceil(count($sampleLines) * 0.8));
+        foreach ([';', "\t"] as $candidate) {
+            $withIt = count(array_filter($sampleLines, fn (string $line) => str_contains($line, $candidate)));
+            if ($withIt >= $needed) {
+                return $candidate;
+            }
         }
 
         return (string) array_key_first($counts);
@@ -229,7 +241,110 @@ class StatementParser
             }
         }
 
-        return [0, $table[0] ?? []];
+        // Başlık yok ve ilk satır veri gibi (tarih ve tutar içeriyor): ilk satır
+        // başlık sayılırsa kaybolur ve kişisel veri şablon adı olurdu.
+        $first = $table[0] ?? [];
+        if ($this->rowLooksLikeData($first)) {
+            $width = max(array_map('count', array_slice($table, 0, self::HEADER_SCAN)));
+            $synthetic = [];
+            for ($i = 1; $i <= $width; $i++) {
+                $synthetic[] = self::SYNTHETIC_HEADER.$i;
+            }
+
+            return [-1, $synthetic];
+        }
+
+        return [0, $first];
+    }
+
+    /** @param  list<string>  $cells */
+    private function rowLooksLikeData(array $cells): bool
+    {
+        $hasDate = false;
+        $hasAmount = false;
+        foreach ($cells as $cell) {
+            if (self::looksLikeDate($cell)) {
+                $hasDate = true;
+            } elseif (self::looksLikeAmount($cell)) {
+                $hasAmount = true;
+            }
+        }
+
+        return $hasDate && $hasAmount;
+    }
+
+    private static function looksLikeDate(string $cell): bool
+    {
+        return preg_match('/^\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}(\s|$)/', trim($cell)) === 1;
+    }
+
+    /** Yalnızca rakam, ayraç, işaret ve para birimi: "-45,90", "1.234,56 TL", "(12,00)". */
+    private static function looksLikeAmount(string $cell): bool
+    {
+        return preg_match('/^[^\d\p{L}]*(TL|TRY|USD|EUR)?[^\d\p{L}]*\d[\d.,\s]*[^\d\p{L}]*(TL|TRY|USD|EUR)?[^\d\p{L}]*$/u', trim($cell)) === 1;
+    }
+
+    /**
+     * Başlıklar şablon olarak saklanabilir mi: uydurma ("Sütun 1") ya da veri
+     * gibi görünen (tarih, tutar) başlık saklanmaz; ekstre satırı, yani kişisel
+     * veri, şablon adı ve parmak izi olurdu.
+     *
+     * @param  list<string>  $headers
+     */
+    public static function headersAreData(array $headers): bool
+    {
+        $synthetic = 0;
+        foreach ($headers as $header) {
+            $header = trim($header);
+            if (self::looksLikeDate($header) || self::looksLikeAmount($header)) {
+                return true;
+            }
+            if (preg_match('/^'.preg_quote(self::SYNTHETIC_HEADER, '/').'\d+$/u', $header) === 1) {
+                $synthetic++;
+            }
+        }
+
+        // Hepsi uydurma: başlıksız dosya. Tek bir "Sütun 3" gerçek başlık olabilir.
+        return $headers !== [] && $synthetic === count($headers);
+    }
+
+    /**
+     * Başlıksız dosyada sütun türleri içerikten: çoğunlukla tarih olan ilk
+     * sütun tarih, çoğunlukla tutar olan son sütun tutar, kalanlardan en uzun
+     * metinli olan açıklama.
+     *
+     * @param  array<int, list<string>>  $rows
+     * @return array{date?: int, amount?: int, description?: int}
+     */
+    private function guessByContent(array $rows): array
+    {
+        $sample = array_slice($rows, 0, self::CONTENT_SAMPLE);
+        if ($sample === []) {
+            return [];
+        }
+        $width = max(array_map('count', $sample));
+        $needed = (int) ceil(count($sample) / 2);
+
+        $guess = [];
+        $textLength = [];
+        for ($c = 0; $c < $width; $c++) {
+            $column = array_map(fn (array $r) => $r[$c] ?? '', $sample);
+            $dates = count(array_filter($column, fn (string $v) => self::looksLikeDate($v)));
+            $amounts = count(array_filter($column, fn (string $v) => ! self::looksLikeDate($v) && self::looksLikeAmount($v)));
+            if ($dates >= $needed) {
+                $guess['date'] ??= $c;
+            } elseif ($amounts >= $needed) {
+                $guess['amount'] = $c;
+            } else {
+                $textLength[$c] = array_sum(array_map('mb_strlen', $column));
+            }
+        }
+        if ($textLength !== []) {
+            arsort($textLength);
+            $guess['description'] = (int) array_key_first($textLength);
+        }
+
+        return $guess;
     }
 
     /** Başlık adını karşılaştırma biçimine getirir: "İşlem Tarihi" → "islem tarihi". */
@@ -267,11 +382,12 @@ class StatementParser
     /**
      * @param  list<string>  $headers
      * @param  array<string, mixed>  $given
+     * @param  array{date?: int, amount?: int, description?: int}  $byContent  başlıksız dosyada içerikten tahmin
      * @return array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}
      */
-    private function resolveMapping(array $headers, array $given): array
+    private function resolveMapping(array $headers, array $given, array $byContent = []): array
     {
-        $guess = ['date' => null, 'description' => null, 'amount' => null, 'debit' => null, 'credit' => null];
+        $guess = [...['date' => null, 'description' => null, 'amount' => null, 'debit' => null, 'credit' => null], ...$byContent];
         foreach ($headers as $i => $header) {
             $kind = $this->kindOf($header);
             if ($kind !== null && $guess[$kind] === null) {
@@ -383,8 +499,12 @@ class StatementParser
             return null;
         }
 
-        $negative = str_starts_with($text, '-') || str_ends_with($text, '-')
-            || (str_starts_with($text, '(') && str_ends_with($text, ')'));
+        // Eksi işareti rakamlardan önce ya da sonra, araya para birimi girse de
+        // ("TL -45,90", "45,90- TL"); tire, matematik eksisi (U+2212) ve kısa
+        // çizgi (U+2013) aynı sayılır. Parantez de muhasebe gösterimiyle eksidir.
+        $negative = preg_match('/^\D*[-\x{2212}\x{2013}]/u', $text) === 1
+            || preg_match('/[-\x{2212}\x{2013}]\D*$/u', $text) === 1
+            || preg_match('/^\D*\(.*\)\D*$/u', $text) === 1;
         $text = (string) preg_replace('/[^\d.,]/u', '', $text);
         if ($text === '' || ! preg_match('/\d/', $text)) {
             return null;

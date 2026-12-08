@@ -7,6 +7,7 @@ use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
 use App\Models\Transaction;
+use App\Models\Transfer;
 use App\Services\Categorization\CategorySuggester;
 use App\Services\Rules\TransactionRules;
 
@@ -17,9 +18,16 @@ use App\Services\Rules\TransactionRules;
  *   satır `duplicate` işaretlenir (önizlemede varsayılan olarak atlanır).
  *   Sayarak eşleşir: hesapta bir, dosyada iki aynı kahve varsa yalnızca
  *   biri tekrar sayılır.
+ * - Transfer: hesaplar arası aktarım bankada bir satırdır ama uygulamada
+ *   işlem değil, transferdir. Aynı gün, aynı tutarda giden transfer gider,
+ *   gelen transfer gelir satırıyla eşleşir (`duplicate_reason: transfer`);
+ *   yoksa içe aktarma aktarımı ikinci kez gider yazardı.
  * - SMS'ten gelen kayıt (ADR 0021): banka harcamayı ekstreye bir gün sonra
  *   yazabilir; SMS ile girilmiş aynı tür ve tutardaki kayıt ±1 gün farkla da
  *   tekrar sayılır (`duplicate_reason: sms`).
+ * - İki geçiş: önce bütün satırlar aynı gün eşleşmelerini alır, ±1 gün ve
+ *   taksit eşleşmesi sonra. Yoksa önceki günün satırı, ertesi günün kendi
+ *   kaydını ±1 günle kapar ve asıl satır yeni sanılırdı.
  * - Taksit: açıklamada "3/12" gibi bir taksit varsa ve kartta aynı taksit
  *   sayılı, o taksidin tutarı aynı olan bir plan varsa satır tekrar sayılır
  *   (ADR 0018, 0020): taksit plandan yazılır ya da yazılacaktır, ekstreden
@@ -41,45 +49,57 @@ class ImportPreview
 
     /**
      * @param  list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
-     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'installment'|'sms'|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
+     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
      */
     public function annotate(Account $account, array $rows): array
     {
         $rows = array_map(fn (array $row) => [...$row, 'installment' => $this->installmentOf($row)], $rows);
 
-        [$existing, $fromSms] = $this->existingCounts($account, $rows);
+        [$existing, $fromSms, $transfers] = $this->existingCounts($account, $rows);
         $planned = $this->plannedInstallments($account, $rows);
         $history = $this->suggester->history($account->user_id);
         $rules = $this->rules->forUser($account->user_id);
         $currency = Currency::from($account->currency);
 
-        return array_map(function (array $row) use (&$existing, &$fromSms, &$planned, $history, $rules, $account, $currency) {
-            $reason = null;
-            if ($row['error'] === null) {
-                $key = $this->key($row['date'], $row['type'], $row['amount']);
-                $installmentKey = $row['installment'] === null ? null
-                    : $row['installment']['number'].'/'.$row['installment']['count'].'|'.$row['amount'];
-                // Aynı gün: önce diğer kayıtlar, sonra aynı günlü SMS kaydı.
-                $sameDay = ($existing[$key] ?? 0) > 0;
-                if ($sameDay) {
-                    $existing[$key]--;
-                } else {
-                    $sameDay = $this->takeSms($fromSms, $row, 0);
-                }
-                if ($sameDay) {
-                    $reason = 'same_day';
-                    // Aynı kayıt iki yoldan sayılmasın.
-                    if ($installmentKey !== null && ($planned[$installmentKey] ?? 0) > 0) {
-                        $planned[$installmentKey]--;
-                    }
-                } elseif ($installmentKey !== null && $row['type'] === 'expense' && ($planned[$installmentKey] ?? 0) > 0) {
-                    $planned[$installmentKey]--;
-                    $reason = 'installment';
-                } elseif ($this->takeSms($fromSms, $row, 1)) {
-                    $reason = 'sms';
-                }
+        // 1. geçiş: aynı gün (diğer kayıtlar, transferler, aynı günlü SMS kaydı).
+        $reasons = [];
+        foreach ($rows as $i => $row) {
+            if ($row['error'] !== null) {
+                continue;
             }
+            $key = $this->key($row['date'], $row['type'], $row['amount']);
+            if (($existing[$key] ?? 0) > 0) {
+                $existing[$key]--;
+                $reasons[$i] = 'same_day';
+            } elseif (($transfers[$key] ?? 0) > 0) {
+                $transfers[$key]--;
+                $reasons[$i] = 'transfer';
+            } elseif ($this->takeSms($fromSms, $row, 0)) {
+                $reasons[$i] = 'same_day';
+            }
+            // Aynı kayıt taksit yolundan da sayılmasın.
+            $installmentKey = $this->installmentKey($row);
+            if (isset($reasons[$i]) && $installmentKey !== null && ($planned[$installmentKey] ?? 0) > 0) {
+                $planned[$installmentKey]--;
+            }
+        }
 
+        // 2. geçiş: kalanlar için taksit planı, sonra ±1 günlük SMS kaydı.
+        foreach ($rows as $i => $row) {
+            if ($row['error'] !== null || isset($reasons[$i])) {
+                continue;
+            }
+            $installmentKey = $this->installmentKey($row);
+            if ($installmentKey !== null && $row['type'] === 'expense' && ($planned[$installmentKey] ?? 0) > 0) {
+                $planned[$installmentKey]--;
+                $reasons[$i] = 'installment';
+            } elseif ($this->takeSms($fromSms, $row, 1)) {
+                $reasons[$i] = 'sms';
+            }
+        }
+
+        return array_map(function (array $row, int $i) use ($reasons, $history, $rules, $account, $currency) {
+            $reason = $reasons[$i] ?? null;
             $base = [...$row, 'duplicate' => $reason !== null, 'duplicate_reason' => $reason];
 
             $amount = $row['amount'] === null ? null : Money::of($row['amount'], $currency);
@@ -99,7 +119,14 @@ class ImportPreview
             $category = $match !== null && $match['match'] !== 'prefix' ? $match['category_id'] : null;
 
             return [...$base, 'category_id' => $category, 'rule_id' => null, 'original_description' => null];
-        }, $rows);
+        }, $rows, array_keys($rows));
+    }
+
+    /** @param  array{installment: array{number: int, count: int}|null, amount: string|null}  $row */
+    private function installmentKey(array $row): ?string
+    {
+        return $row['installment'] === null ? null
+            : $row['installment']['number'].'/'.$row['installment']['count'].'|'.$row['amount'];
     }
 
     /**
@@ -126,28 +153,29 @@ class ImportPreview
     }
 
     /**
-     * Hesaptaki kayıtlar, tek sorguyla: diğer kayıtlar için aynı gün sayaçları,
-     * SMS'ten gelen kayıtlar için ayrı bir havuz ("tür|tutar" → tarihler).
-     * Ayrı tutulur ki bir SMS kaydı hem aynı gün hem ±1 gün yolundan iki kez
-     * kullanılmasın.
+     * Hesaptaki kayıtlar: diğer kayıtlar için aynı gün sayaçları, SMS'ten
+     * gelen kayıtlar için ayrı bir havuz ("tür|tutar" → tarihler) ve hesabın
+     * transferleri (giden gider, gelen gelir sayılır). Ayrı tutulur ki bir
+     * SMS kaydı hem aynı gün hem ±1 gün yolundan iki kez kullanılmasın.
      *
      * @param  list<array{date: string|null, error: string|null}>  $rows
-     * @return array{0: array<string, int>, 1: array<string, array<int, string>>}
+     * @return array{0: array<string, int>, 1: array<string, array<int, string>>, 2: array<string, int>}
      */
     private function existingCounts(Account $account, array $rows): array
     {
         $dates = array_filter(array_column(array_filter($rows, fn ($r) => $r['error'] === null), 'date'));
         if ($dates === []) {
-            return [[], []];
+            return [[], [], []];
         }
 
+        $range = [
+            date('Y-m-d', (int) strtotime(min($dates).' -1 day')),
+            date('Y-m-d', (int) strtotime(max($dates).' +1 day')),
+        ];
         $counts = [];
         $fromSms = [];
         Transaction::where('account_id', $account->id)
-            ->whereBetween('date', [
-                date('Y-m-d', (int) strtotime(min($dates).' -1 day')),
-                date('Y-m-d', (int) strtotime(max($dates).' +1 day')),
-            ])
+            ->whereBetween('date', $range)
             ->get(['date', 'type', 'amount_minor', 'currency', 'source'])
             ->each(function (Transaction $t) use (&$counts, &$fromSms) {
                 $date = $t->date->format('Y-m-d');
@@ -159,7 +187,17 @@ class ImportPreview
                 }
             });
 
-        return [$counts, $fromSms];
+        $transfers = [];
+        Transfer::where(fn ($q) => $q->where('from_account_id', $account->id)->orWhere('to_account_id', $account->id))
+            ->whereBetween('date', $range)
+            ->get(['date', 'from_account_id', 'amount_minor', 'currency'])
+            ->each(function (Transfer $t) use (&$transfers, $account) {
+                $type = $t->from_account_id === $account->id ? 'expense' : 'income';
+                $key = $this->key($t->date->format('Y-m-d'), $type, $t->amount->toDecimal());
+                $transfers[$key] = ($transfers[$key] ?? 0) + 1;
+            });
+
+        return [$counts, $fromSms, $transfers];
     }
 
     /**

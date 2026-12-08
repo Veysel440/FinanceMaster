@@ -51,7 +51,7 @@ class StatementReader
 
         if ($mapping !== []) {
             $template['source'] = 'manual';
-        } elseif (($found = $this->templates->find($account->user_id, $header[1])) !== null) {
+        } elseif (($found = $this->templates->find($account->user_id, $header[1], $account->isCreditCard(), $isPdf && $account->isCreditCard())) !== null) {
             $template = ['source' => $found['source'], 'id' => $found['id'], 'name' => $found['name']];
             $mapping = $found['mapping'];
         } elseif ($isPdf) {

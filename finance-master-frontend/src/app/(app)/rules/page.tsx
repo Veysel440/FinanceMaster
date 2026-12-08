@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDate, formatMoney } from "@/utils/format";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 const MATCH_TYPES: RuleMatchType[] = ["contains", "starts_with", "equals"];
 
@@ -46,7 +47,7 @@ const fromRule = (r: TransactionRule): Form => ({
     is_active: r.is_active,
 });
 
-const decimal = (v: string) => (v.trim() === "" ? null : v.trim().replace(",", "."));
+const decimal = (v: string) => (v.trim() === "" ? null : normalizeAmountInput(v));
 
 /**
  * Kategori kuralları: banka metnine göre kategori (ve temiz ad) veren

@@ -47,9 +47,11 @@
             "card_payment": "Kart borcu ödemesi hesaplar arası para hareketidir; işlem olarak kaydedilmez.",
             "cash_withdrawal": "Nakit çekim hesaplar arası para hareketidir; işlem olarak kaydedilmez.",
             "reversal_unmatched": "İptal edilen harcama son 7 günde bulunamadı.",
+            "reversal_installment": "İptal edilen alışveriş taksitli; taksitler tek tek silinmez, taksit planını iptal edin.",
             "recorded": "Bu SMS daha önce kaydedildi.",
             "batch": "Bu SMS listede iki kez var."
         },
+        "openPlans": "Taksit planlarına git",
         "type": "Tür",
         "expense": "Gider",
         "income": "Gelir",

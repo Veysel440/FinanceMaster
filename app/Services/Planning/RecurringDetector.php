@@ -46,6 +46,8 @@ class RecurringDetector
         Transaction::with('category')
             ->where('user_id', $userId)
             ->whereNull('recurring_rule_id')
+            // Taksitler zaten planlı: düzenli ödeme önerisi olarak tekrar sunulmaz.
+            ->whereNull('installment_plan_id')
             ->whereNotNull('description')
             ->whereIn('account_id', $accounts->keys())
             ->whereBetween('date', [$today->subDays(self::LOOKBACK_DAYS)->toDateString(), $today->toDateString()])

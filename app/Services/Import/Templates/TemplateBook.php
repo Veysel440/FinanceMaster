@@ -87,9 +87,11 @@ class TemplateBook
 
     /**
      * @param  list<string>  $headers
+     * @param  bool|null  $onCard  Dosyanın açıldığı hesap kart mı; şablon başka türde öğrenildiyse yönü uygulanmaz.
+     * @param  bool  $defaultInvert  Tür uyuşmadığında kullanılan yön.
      * @return array{source: 'user'|'bank'|'similar', id: int|null, name: string, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}}|null
      */
-    public function find(int $userId, array $headers): ?array
+    public function find(int $userId, array $headers, ?bool $onCard = null, bool $defaultInvert = false): ?array
     {
         $names = self::names($headers);
         $fingerprint = self::fingerprint($headers);
@@ -98,14 +100,17 @@ class TemplateBook
         }
 
         $candidates = [];
-        foreach (ImportTemplate::where('user_id', $userId)->get(['id', 'name', 'fingerprint', 'headers', 'mapping', 'invert']) as $t) {
+        foreach (ImportTemplate::where('user_id', $userId)->get(['id', 'name', 'fingerprint', 'headers', 'mapping', 'invert', 'learned_on_card']) as $t) {
             $candidates[] = [
                 'id' => (int) $t->id,
                 'name' => (string) $t->name,
                 'fingerprint' => (string) $t->fingerprint,
                 'names' => self::nameSet(self::names($t->headers)),
                 'mapping' => $t->mapping,
-                'invert' => (bool) $t->invert,
+                // Kartta öğrenilen yön (harcama artı yazılır) banka hesabına,
+                // bankada öğrenilen karta taşınmaz: tür farklıysa varsayılan.
+                'invert' => $onCard !== null && $t->learned_on_card !== null && $t->learned_on_card !== $onCard
+                    ? $defaultInvert : (bool) $t->invert,
                 'user' => true,
             ];
         }

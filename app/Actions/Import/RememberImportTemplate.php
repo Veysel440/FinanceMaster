@@ -20,9 +20,15 @@ class RememberImportTemplate
     /**
      * @param  list<string>  $headers
      * @param  array<string, int|null>  $columns  date_column, description_column, amount_column, debit_column, credit_column
+     * @param  bool|null  $onCard  Şablonun öğrenildiği hesap kredi kartı mı; yön (invert) yalnızca aynı türde uygulanır.
      */
-    public function handle(int $userId, array $headers, array $columns, bool $invert, ?string $name = null): ?ImportTemplate
+    public function handle(int $userId, array $headers, array $columns, bool $invert, ?string $name = null, ?bool $onCard = null): ?ImportTemplate
     {
+        // Başlıksız dosyanın uydurma ya da veri gibi görünen başlıkları
+        // saklanmaz: ekstre satırı (kişisel veri) şablon olurdu.
+        if (StatementParser::headersAreData($headers)) {
+            return null;
+        }
         $headers = array_map(fn (string $h) => mb_substr($h, 0, StatementParser::MAX_HEADER_LENGTH), $headers);
         $fingerprint = TemplateBook::fingerprint($headers);
         $mapping = TemplateBook::encode($headers, $columns);
@@ -52,6 +58,7 @@ class RememberImportTemplate
             'mapping' => $mapping,
             'invert' => $invert,
         ]);
+        $template->forceFill(['learned_on_card' => $onCard]);
         $template->forceFill(['uses' => $template->uses + 1, 'last_used_at' => now()]);
         $template->save();
 

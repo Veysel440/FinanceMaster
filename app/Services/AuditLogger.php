@@ -51,6 +51,38 @@ class AuditLogger
     }
 
     /**
+     * Toplu eklenen kayıtların "created" satırları, 500'lük parçalarla tek
+     * sorguda. İçerik created() ile aynıdır: verilen görüntü, veritabanına
+     * yazılan değerlerdir (model olayı çalışmadan eklenen satırlar için).
+     *
+     * @param  list<array<string, mixed>>  $snapshots  Her biri `id` ve `user_id` içerir.
+     * @return int Yazılan satır sayısı.
+     */
+    public function createdMany(string $type, array $snapshots): int
+    {
+        $now = now();
+        $requestId = app()->bound('request_id') ? app('request_id') : null;
+        $ip = app()->runningInConsole() ? null : request()->ip();
+
+        $rows = array_map(fn (array $after) => [
+            'user_id' => $after['user_id'],
+            'action' => "{$type}.created",
+            'subject_type' => $type,
+            'subject_id' => $after['id'],
+            'before' => null,
+            'after' => json_encode($after, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'request_id' => $requestId,
+            'ip' => $ip,
+            'created_at' => $now,
+        ], $snapshots);
+        foreach (array_chunk($rows, 500) as $chunk) {
+            AuditLog::insert($chunk);
+        }
+
+        return count($rows);
+    }
+
+    /**
      * Çok sayıda kaydın güncellenmesini tek sorguda yazar (toplu işlemler).
      * Her kayıt için ayrı satır oluşur; içerik updated() ile aynıdır.
      *

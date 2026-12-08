@@ -64,6 +64,9 @@ export default function ImportPage() {
     const [done, setDone] = useState<number | null>(null);
     const fileInput = useRef<HTMLInputElement | null>(null);
     const submitKey = useRef(newIdempotencyKey());
+    // Her önizleme isteğinin sırası: hesap ya da eşleme hızlıca değişirse geç
+    // gelen eski yanıt yenisinin yerine geçmesin (başka hesabın tekrar denetimi).
+    const previewSeq = useRef(0);
 
     const accountList = (accounts.data ?? []).filter((a) => !a.archived);
     const accountId = accountChoice || String(accountList[0]?.id ?? "");
@@ -71,6 +74,7 @@ export default function ImportPage() {
 
     /** Dosyayı sunucuda çözdürür; eşleme verilirse tahmin yerine o kullanılır. */
     const runPreview = async (target: File, account: string, mapping?: Mapping) => {
+        const seq = ++previewSeq.current;
         setReading(true);
         const body = new FormData();
         body.append("account_id", account);
@@ -81,13 +85,15 @@ export default function ImportPage() {
         }
         try {
             const preview = unwrap<ImportPreview>(await api.post("/imports/preview", body));
+            if (seq !== previewSeq.current) return;
             setLoaded({ preview, picks: initialPicks(preview.rows) });
             submitKey.current = newIdempotencyKey();
         } catch (err) {
+            if (seq !== previewSeq.current) return;
             setLoaded(null);
             toast.error(errorMessage(err, t("upload.failed")));
         } finally {
-            setReading(false);
+            if (seq === previewSeq.current) setReading(false);
         }
     };
 
@@ -97,12 +103,15 @@ export default function ImportPage() {
         setDone(null);
         setLoaded(null);
         if (next && accountId) void runPreview(next, accountId);
+        else previewSeq.current++; // dosya kaldırıldı: yoldaki yanıt gösterilmez
     };
 
     const chooseAccount = (e: React.ChangeEvent<HTMLSelectElement>) => {
         setAccountChoice(e.target.value);
-        // Tekrar denetimi hesaba bağlı: önizleme yeni hesapla yenilenir, eşleme korunur.
-        if (file && loaded) void runPreview(file, e.target.value, loaded.preview.mapping);
+        // Tekrar denetimi hesaba bağlı: önizleme yeni hesapla yenilenir, eşleme
+        // korunur. Önceki önizleme gelmediyse (hata ya da yolda) baştan okunur.
+        setLoaded(null);
+        if (file) void runPreview(file, e.target.value, loaded?.preview.mapping);
     };
 
     const changeMapping = (patch: Partial<Mapping>) => {
@@ -330,6 +339,8 @@ export default function ImportPage() {
                                                             <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5 text-xs">
                                                                 {r.duplicate && (r.duplicate_reason === "installment" ? (
                                                                     <span title={t("rows.installmentDuplicateHint")}><Tag tone="accent">{t("rows.installmentDuplicate")}</Tag></span>
+                                                                ) : r.duplicate_reason === "transfer" ? (
+                                                                    <span title={t("rows.transferDuplicateHint")}><Tag tone="accent">{t("rows.transferDuplicate")}</Tag></span>
                                                                 ) : r.duplicate_reason === "sms" ? (
                                                                     <span title={t("rows.smsDuplicateHint")}><Tag tone="accent">{t("rows.smsDuplicate")}</Tag></span>
                                                                 ) : (
