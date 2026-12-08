@@ -18,6 +18,9 @@ use Throwable;
  * - Aynı anahtar + aynı gövde: işlenmez, saklı yanıt `Idempotent-Replayed: true` ile döner.
  * - Aynı anahtar + farklı gövde: 422 `idempotency_key_reused`.
  * - İlk istek hâlâ işleniyorsa: 409 `idempotency_in_progress`.
+ * - İlk istek STALE_MINUTES içinde bitmediyse (süreç çöktü, yanıt yazılamadı)
+ *   anahtar tek bir yeni isteğe devredilir; yoksa anahtar süresi dolana dek
+ *   kilitli kalırdı. Süre, PHP istek zaman aşımından çok uzundur.
  * - Başarısız (2xx olmayan) yanıt saklanmaz; anahtar serbest kalır, düzeltilmiş
  *   istek aynı anahtarla yeniden gönderilebilir.
  *
@@ -26,6 +29,9 @@ use Throwable;
 class EnsureIdempotency
 {
     public const HEADER = 'Idempotency-Key';
+
+    /** Bu süreden eski, tamamlanmamış anahtar yarıda kalmış sayılır. */
+    public const STALE_MINUTES = 10;
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -48,9 +54,17 @@ class EnsureIdempotency
                 'request_hash' => $hash,
             ]);
         } catch (UniqueConstraintViolationException) {
-            return $this->replay($request->user()->id, $key, $hash);
+            $record = $this->takeOverStale($request->user()->id, $key, $hash);
+            if ($record === null) {
+                return $this->replay($request->user()->id, $key, $hash);
+            }
         }
 
+        return $this->process($record, $request, $next);
+    }
+
+    private function process(IdempotencyKey $record, Request $request, Closure $next): Response
+    {
         try {
             $response = $next($request);
         } catch (Throwable $e) {
@@ -70,6 +84,28 @@ class EnsureIdempotency
         }
 
         return $response;
+    }
+
+    /**
+     * Yarıda kalmış anahtarı koşullu bir UPDATE ile sahiplenir: aynı anda gelen
+     * iki yeniden deneme olsa da yalnızca biri satırı güncelleyebilir.
+     */
+    private function takeOverStale(int $userId, string $key, string $hash): ?IdempotencyKey
+    {
+        $existing = IdempotencyKey::where('user_id', $userId)->where('key', $key)->first();
+        if (! $existing
+            || $existing->completed_at !== null
+            || ! hash_equals($existing->request_hash, $hash)
+            || $existing->created_at->greaterThan(now()->subMinutes(self::STALE_MINUTES))) {
+            return null;
+        }
+
+        $taken = IdempotencyKey::whereKey($existing->id)
+            ->whereNull('completed_at')
+            ->where('created_at', $existing->created_at)
+            ->update(['created_at' => now()]);
+
+        return $taken === 1 ? $existing->refresh() : null;
     }
 
     private function replay(int $userId, string $key, string $hash): Response

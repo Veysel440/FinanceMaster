@@ -18,7 +18,7 @@ class ForecastItemResource extends JsonResource
 
         return [
             'date' => (string) $r['date'],
-            /** @var 'recurring'|'installment' */
+            /** @var 'recurring'|'installment'|'transaction' */
             'source' => $r['source'],
             /** Kural ya da taksit planı kimliği. */
             'ref_id' => (int) $r['ref_id'],

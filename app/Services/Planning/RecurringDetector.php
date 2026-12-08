@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Services\Categorization\CategorySuggester;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -38,7 +39,7 @@ class RecurringDetector
      */
     public function detect(int $userId, ?CarbonImmutable $today = null): array
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
         $accounts = Account::where('user_id', $userId)->active()->get()->keyBy('id');
 
         $groups = [];

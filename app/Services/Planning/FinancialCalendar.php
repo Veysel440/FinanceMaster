@@ -5,6 +5,7 @@ namespace App\Services\Planning;
 use App\Models\Goal;
 use App\Models\Transaction;
 use App\Services\Cards\CardOverview;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -27,7 +28,7 @@ class FinancialCalendar
      */
     public function month(int $userId, CarbonImmutable $month, ?CarbonImmutable $today = null): array
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
         $start = $month->startOfMonth();
         $end = $month->endOfMonth()->startOfDay();
 

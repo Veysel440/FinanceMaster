@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Actions\Installments\PostDueInstallments as Post;
 use App\Models\InstallmentPlan;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Throwable;
@@ -16,7 +17,7 @@ class PostDueInstallments extends Command
 
     public function handle(Post $post): int
     {
-        $today = CarbonImmutable::today();
+        $today = BusinessDate::today();
         if ($this->option('date') !== null) {
             $given = $this->pastDate((string) $this->option('date'), $today);
             if ($given === null) {
@@ -49,16 +50,8 @@ class PostDueInstallments extends Command
     /** Geleceğin taksiti erken yazılmaz; geri doldurma yalnızca geçmiş ya da bugünkü günler için. */
     private function pastDate(string $value, CarbonImmutable $today): ?CarbonImmutable
     {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            return null;
-        }
-        try {
-            $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-        } catch (Throwable) {
-            return null;
-        }
+        $date = BusinessDate::parseStrict($value);
 
-        // 2026-02-30 gibi taşan günler reddedilir.
-        return $date instanceof CarbonImmutable && $date->format('Y-m-d') === $value && ! $date->greaterThan($today) ? $date : null;
+        return $date !== null && ! $date->greaterThan($today) ? $date : null;
     }
 }

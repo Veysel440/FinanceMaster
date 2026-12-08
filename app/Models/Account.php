@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $statement_day Hesap kesim günü (1–28); yalnızca kredi kartında.
  * @property int|null $payment_due_days Son ödeme: kesimden kaç gün sonra.
  * @property string|null $card_last_four Kartın son 4 hanesi; SMS'teki kart bu alanla eşleşir (ADR 0021).
- * @property Money|null $balance Hesaplanmış bakiye (AccountRepository doldurur), saklanmaz.
+ * @property Money|null $balance Hesaplanmış bakiye (AccountService doldurur), saklanmaz.
  */
 class Account extends Model
 {
@@ -35,6 +35,9 @@ class Account extends Model
 
     /** Hesaplanmış bakiye; veritabanına yazılmaz. */
     public ?Money $balance = null;
+
+    /** İleri tarihli hareketlerin neti (AccountService doldurur), saklanmaz. */
+    public ?Money $upcoming = null;
 
     protected $fillable = [
         'user_id', 'name', 'type', 'currency', 'opening_balance', 'archived_at',

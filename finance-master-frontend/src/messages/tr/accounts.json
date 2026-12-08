@@ -15,7 +15,9 @@
         "edit": "Düzenle",
         "editItem": "Düzenle: {name}",
         "remove": "Kaldır",
-        "removeItem": "Kaldır: {name}"
+        "removeItem": "Kaldır: {name}",
+        "upcoming": "Yaklaşan: {amount}",
+        "upcomingHint": "İleri tarihli hareketler; günü gelince bakiyeye girer."
     },
     "transfers": {
         "title": "Son transferler",
@@ -72,6 +74,13 @@
         "transferFailed": "Transfer yapılamadı.",
         "confirmDeleteTransfer": "Bu transferi silmek istediğine emin misin? İki hesabın bakiyesi de geri döner.",
         "transferDeleted": "Transfer silindi.",
-        "transferDeleteFailed": "Transfer silinemedi."
+        "transferDeleteFailed": "Transfer silinemedi.",
+        "accountRestored": "{name} geri açıldı.",
+        "accountRestoreFailed": "Hesap geri açılamadı."
+    },
+    "archived": {
+        "title": "Arşivdeki hesaplar",
+        "note": "Hareketi olduğu için silinmeyip arşivlenen hesaplar. Geri açınca bağlı tekrarlar ve taksitler kaldığı yerden sürer.",
+        "restore": "Geri aç"
     }
 }

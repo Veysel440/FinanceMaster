@@ -11,6 +11,7 @@ use App\Models\SmsReceipt;
 use App\Models\Transaction;
 use App\Services\Categorization\CategorySuggester;
 use App\Services\Rules\TransactionRules;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -526,7 +527,7 @@ class SmsPreview
 
     public static function today(): CarbonImmutable
     {
-        return CarbonImmutable::now((string) config('sms.timezone'))->startOfDay();
+        return BusinessDate::today();
     }
 
     /** @return array<string, mixed> */

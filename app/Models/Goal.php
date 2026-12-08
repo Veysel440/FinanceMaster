@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\AsMoney;
 use App\Domain\Money\Money;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -53,7 +54,7 @@ class Goal extends Model
     /** Bugünden son tarihe kalan tam ay sayısı, en az 1. */
     public function monthsLeft(?CarbonImmutable $today = null): int
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
         $end = CarbonImmutable::parse($this->end_date)->startOfDay();
 
         return max(1, (int) floor($today->diffInMonths($end, false)));

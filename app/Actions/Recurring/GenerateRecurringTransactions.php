@@ -5,6 +5,7 @@ namespace App\Actions\Recurring;
 use App\Actions\Transactions\CreateTransaction;
 use App\Models\Account;
 use App\Models\RecurringRule;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +26,7 @@ class GenerateRecurringTransactions
     /** @return int Yazılan işlem sayısı. */
     public function handle(RecurringRule $rule, ?CarbonImmutable $today = null): int
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
 
         return DB::transaction(function () use ($rule, $today) {
             $rule = RecurringRule::whereKey($rule->id)->lockForUpdate()->first();

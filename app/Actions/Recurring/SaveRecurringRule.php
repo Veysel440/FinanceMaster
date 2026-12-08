@@ -2,10 +2,13 @@
 
 namespace App\Actions\Recurring;
 
+use App\Models\Account;
 use App\Models\RecurringRule;
+use App\Models\User;
 use App\Services\AuditLogger;
-use Carbon\CarbonImmutable;
+use App\Support\BusinessDate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Kural oluşturur ya da günceller. Oluşturulunca başlangıcı bugün ya da
@@ -22,6 +25,12 @@ class SaveRecurringRule
     public function create(int $userId, array $data): RecurringRule
     {
         $rule = DB::transaction(function () use ($userId, $data) {
+            // Takvim, tahmin ve zamanlayıcı her istekte kuralları gezer: sayı sınırlıdır.
+            // Kullanıcı satırı kilitlenir; eşzamanlı iki istek sınırı birlikte aşamaz.
+            User::whereKey($userId)->lockForUpdate()->first();
+            if (RecurringRule::where('user_id', $userId)->count() >= RecurringRule::MAX_PER_USER) {
+                throw ValidationException::withMessages(['frequency' => 'En fazla '.RecurringRule::MAX_PER_USER.' tekrarlayan kural olabilir.']);
+            }
             $rule = RecurringRule::create([...$data, 'user_id' => $userId]);
             $this->audit->created('recurring_rule', $rule);
 
@@ -47,6 +56,15 @@ class SaveRecurringRule
 
             $paused = $data['paused'] ?? null;
             unset($data['paused']);
+
+            // Tutar hesabın para biriminde saklanır: 12.500 TRY'lik kira dolar
+            // hesabına taşınınca 12.500 USD olmasın, yeni tutar istenir.
+            if (isset($data['account_id']) && ! array_key_exists('amount', $data)) {
+                $currency = Account::whereKey($data['account_id'])->value('currency');
+                if ($currency !== $rule->currency) {
+                    throw ValidationException::withMessages(['amount' => 'Hesabın para birimi farklı; bu birimde yeni tutarı da gir.']);
+                }
+            }
             $rule->fill($data);
 
             if ($paused === true && ! $rule->isPaused()) {
@@ -78,7 +96,7 @@ class SaveRecurringRule
     /** Durdurulmuşken geçen tekrarları atlar: sıradaki tekrar bugün ya da sonrası olur. */
     private function skipMissed(RecurringRule $rule): void
     {
-        $today = CarbonImmutable::today();
+        $today = BusinessDate::today();
         $n = $rule->occurrence_count;
 
         while (($date = $rule->occurrence($n)) !== null && $date->lessThan($today)) {

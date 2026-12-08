@@ -5,6 +5,7 @@ namespace App\Actions\Installments;
 use App\Actions\Transactions\CreateTransaction;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +27,7 @@ class PostDueInstallments
      */
     public function handle(InstallmentPlan $plan, ?CarbonImmutable $today = null, bool $all = false): int
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
 
         return DB::transaction(function () use ($plan, $today, $all) {
             $plan = InstallmentPlan::with('category')->whereKey($plan->id)->lockForUpdate()->first();

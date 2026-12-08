@@ -26,6 +26,9 @@ class RecurringRule extends Model
 {
     use HasFactory;
 
+    /** Kullanıcı başına en fazla kural (takvim, tahmin ve zamanlayıcı her seferinde gezer). */
+    public const MAX_PER_USER = 300;
+
     public const FREQUENCIES = ['weekly', 'monthly', 'yearly'];
 
     protected $fillable = [

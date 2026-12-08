@@ -15,7 +15,9 @@
         "edit": "Edit",
         "editItem": "Edit: {name}",
         "remove": "Remove",
-        "removeItem": "Remove: {name}"
+        "removeItem": "Remove: {name}",
+        "upcoming": "Upcoming: {amount}",
+        "upcomingHint": "Future-dated entries; they count toward the balance on their date."
     },
     "transfers": {
         "title": "Recent transfers",
@@ -72,6 +74,13 @@
         "transferFailed": "Could not complete the transfer.",
         "confirmDeleteTransfer": "Are you sure you want to delete this transfer? Both account balances will be restored.",
         "transferDeleted": "Transfer deleted.",
-        "transferDeleteFailed": "Could not delete the transfer."
+        "transferDeleteFailed": "Could not delete the transfer.",
+        "accountRestored": "{name} restored.",
+        "accountRestoreFailed": "Could not restore the account."
+    },
+    "archived": {
+        "title": "Archived accounts",
+        "note": "Accounts with history are archived instead of deleted. Restoring resumes their recurring entries and installments.",
+        "restore": "Restore"
     }
 }

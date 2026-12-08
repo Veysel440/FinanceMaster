@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Actions\Recurring\GenerateRecurringTransactions as Generate;
 use App\Models\RecurringRule;
-use Carbon\CarbonImmutable;
+use App\Support\BusinessDate;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -16,7 +16,17 @@ class GenerateRecurringTransactions extends Command
 
     public function handle(Generate $generate): int
     {
-        $today = $this->option('date') ? CarbonImmutable::parse($this->option('date')) : CarbonImmutable::today();
+        $today = BusinessDate::today();
+        if ($this->option('date') !== null) {
+            // Geleceğin tekrarı erken yazılmaz; taşan ya da biçimsiz tarih reddedilir.
+            $given = BusinessDate::parseStrict((string) $this->option('date'));
+            if ($given === null || $given->greaterThan($today)) {
+                $this->error('--date geçmiş ya da bugünkü bir gün olmalı (Y-m-d).');
+
+                return self::INVALID;
+            }
+            $today = $given;
+        }
         $total = 0;
         $failed = 0;
 

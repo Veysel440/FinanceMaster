@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Archive, Pencil, Trash2 } from "lucide-react";
+import { ArrowRight, Archive, ArchiveRestore, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
@@ -48,10 +48,13 @@ const Accounts = () => {
     const accountKey = useRef(newIdempotencyKey());
     const transferKey = useRef(newIdempotencyKey());
 
-    const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
+    // Arşivdekiler de gelir (en sonda): ayrı bölümde gösterilip geri açılabilir.
+    const accounts = useApi(["ledger", "accounts", "with-archived"], async () =>
+        unwrap<Account[]>(await api.get("/accounts", { params: { archived: 1 } })));
     const transfers = useApi(["ledger", "transfers"], async () => unwrap<Transfer[]>(await api.get("/transfers")));
 
-    const list = accounts.data ?? [];
+    const list = (accounts.data ?? []).filter((a) => !a.archived);
+    const archivedList = (accounts.data ?? []).filter((a) => a.archived);
     const from = list.find((a) => String(a.id) === transferForm.from_account_id);
     const targets = list.filter((a) => a.id !== from?.id && (!from || a.currency === from.currency));
 
@@ -125,6 +128,16 @@ const Accounts = () => {
             await invalidate("ledger");
         } catch (err) {
             toast.error(errorMessage(err, t("toast.accountRemoveFailed")));
+        }
+    };
+
+    const restoreAccount = async (a: Account) => {
+        try {
+            await api.post(`/accounts/${a.id}/restore`);
+            toast.success(t("toast.accountRestored", { name: a.name }));
+            await invalidate("ledger");
+        } catch (err) {
+            toast.error(errorMessage(err, t("toast.accountRestoreFailed")));
         }
     };
 
@@ -214,8 +227,15 @@ const Accounts = () => {
                                                         {debt && <Tag tone="bad">{t("balances.debt")}</Tag>}
                                                     </span>
                                                 </div>
-                                                <span className={`figures text-right font-serif text-lg font-semibold ${balance < 0 ? "text-danger" : "text-ink"}`}>
-                                                    {signed(balance, a.currency)}
+                                                <span className="text-right">
+                                                    <span className={`figures block font-serif text-lg font-semibold ${balance < 0 ? "text-danger" : "text-ink"}`}>
+                                                        {signed(balance, a.currency)}
+                                                    </span>
+                                                    {Number(a.upcoming) !== 0 && (
+                                                        <span className="figures block text-xs text-ink-3" title={t("balances.upcomingHint")}>
+                                                            {t("balances.upcoming", { amount: signed(a.upcoming, a.currency) })}
+                                                        </span>
+                                                    )}
                                                 </span>
                                                 <span className="flex gap-0.5">
                                                     <button onClick={() => startEdit(a)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("balances.edit")}>
@@ -232,6 +252,23 @@ const Accounts = () => {
                             )
                         )}
                     </Sheet>
+
+                    {archivedList.length > 0 && (
+                        <Sheet title={t("archived.title")} id="arsiv">
+                            <p className="px-4 pt-3 text-xs text-ink-3">{t("archived.note")}</p>
+                            <ul className="divide-y divide-rule">
+                                {archivedList.map((a) => (
+                                    <li key={a.id} className="flex items-baseline gap-4 px-4 py-3 text-ink-2">
+                                        <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                        <span className="figures text-sm">{signed(a.balance, a.currency)}</span>
+                                        <button onClick={() => restoreAccount(a)} className="inline-flex items-center gap-1 rounded-[3px] p-1.5 text-xs text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                            <ArchiveRestore size={15} aria-hidden />{t("archived.restore")}<span className="sr-only">: {a.name}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Sheet>
+                    )}
 
                     <Sheet title={t("transfers.title")} id="transferler">
                         {transfers.loading && <div className="p-4"><LoadingState rows={3} /></div>}

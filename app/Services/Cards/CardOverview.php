@@ -7,6 +7,7 @@ use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
 use App\Services\AccountService;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -35,7 +36,7 @@ class CardOverview
      */
     public function forUser(int $userId, ?CarbonImmutable $today = null): array
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
         // Bakiye yalnızca kartlar için hesaplanır.
         $cards = Account::where('user_id', $userId)->active()->where('type', Account::CREDIT_CARD)->orderBy('id')->get();
         $this->accounts->attachBalances($cards);
@@ -177,7 +178,7 @@ class CardOverview
      */
     public function dueDates(int $userId, CarbonImmutable $from, CarbonImmutable $to, ?CarbonImmutable $today = null): array
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
         $cards = Account::where('user_id', $userId)->active()
             ->where('type', Account::CREDIT_CARD)
             ->whereNotNull('statement_day')

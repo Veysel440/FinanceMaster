@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Goal;
 
 use App\Http\Requests\Concerns\MoneyRules;
+use App\Support\BusinessDate;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreGoalContributionRequest extends FormRequest
@@ -24,7 +25,7 @@ class StoreGoalContributionRequest extends FormRequest
                     $fail('Katkı tutarı sıfır olamaz.');
                 }
             }],
-            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessDate::todayString()],
             'note' => ['nullable', 'string', 'max:255'],
         ];
     }

@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Support\BusinessDate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -29,12 +30,27 @@ class AccountService
             return $account;
         }
 
-        $currency = User::whereKey($userId)->value('currency') ?: Currency::TRY->value;
+        // Arşivlenmiş "Ana hesap" yeniden kullanılmaz: kullanıcı onu bilerek
+        // kapattı. Ad tekil olduğu için yeni hesap boş bir sıra numarası alır.
+        return DB::transaction(function () use ($userId) {
+            User::whereKey($userId)->lockForUpdate()->first();
+            $active = Account::where('user_id', $userId)->active()->orderBy('id')->first();
+            if ($active) {
+                return $active; // Eşzamanlı istek az önce açtı.
+            }
 
-        return Account::firstOrCreate(
-            ['user_id' => $userId, 'name' => Account::DEFAULT_NAME],
-            ['type' => 'bank', 'currency' => $currency],
-        );
+            $taken = Account::where('user_id', $userId)->where('name', 'like', Account::DEFAULT_NAME.'%')->pluck('name')->all();
+            $name = Account::DEFAULT_NAME;
+            for ($n = 2; in_array($name, $taken, true); $n++) {
+                $name = Account::DEFAULT_NAME.' '.$n;
+            }
+
+            $currency = User::whereKey($userId)->value('currency') ?: Currency::TRY->value;
+            $account = Account::create(['user_id' => $userId, 'name' => $name, 'type' => 'bank', 'currency' => $currency]);
+            $this->audit->created('account', $account);
+
+            return $account;
+        });
     }
 
     /** @return Collection<int, Account> Bakiyeleri hesaplanmış olarak. */
@@ -63,8 +79,13 @@ class AccountService
     }
 
     /**
-     * Bakiye = açılış + gelirler − giderler + gelen transferler − giden transferler.
-     * Saklanmaz; her sorguda hareketlerden hesaplanır (tek doğruluk kaynağı).
+     * Bakiye = açılış + gelirler − giderler + gelen transferler − giden transferler,
+     * yalnızca bugüne (iş günü, ADR 0022) kadarki hareketlerle. İleri tarihli
+     * hareketler `upcoming` alanında ayrı toplanır: banka da vadesi gelmemiş
+     * talimatı bakiyeden düşmez. Saklanmaz; her sorguda hareketlerden hesaplanır.
+     *
+     * Her kaynak için tek sorgu: bugüne kadarki ve ileri tarihli toplam aynı
+     * taramada koşullu SUM ile çıkar.
      *
      * @param  Collection<int, Account>  $accounts
      */
@@ -75,22 +96,27 @@ class AccountService
         }
 
         $ids = $accounts->modelKeys();
+        $today = BusinessDate::todayString();
+        $signed = "CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END";
 
         $flows = Transaction::whereIn('account_id', $ids)
             ->groupBy('account_id')
-            ->selectRaw("account_id, SUM(CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END) as net")
-            ->pluck('net', 'account_id');
-        $out = Transfer::whereIn('from_account_id', $ids)->groupBy('from_account_id')
-            ->selectRaw('from_account_id, SUM(amount_minor) as total')->pluck('total', 'from_account_id');
-        $in = Transfer::whereIn('to_account_id', $ids)->groupBy('to_account_id')
-            ->selectRaw('to_account_id, SUM(amount_minor) as total')->pluck('total', 'to_account_id');
+            ->selectRaw("account_id, SUM(CASE WHEN date <= ? THEN {$signed} ELSE 0 END) as net, SUM(CASE WHEN date > ? THEN {$signed} ELSE 0 END) as upcoming", [$today, $today])
+            ->toBase()->get()->keyBy('account_id');
+        $transfers = fn (string $column) => Transfer::whereIn($column, $ids)->groupBy($column)
+            ->selectRaw("{$column} as account_id, SUM(CASE WHEN date <= ? THEN amount_minor ELSE 0 END) as net, SUM(CASE WHEN date > ? THEN amount_minor ELSE 0 END) as upcoming", [$today, $today])
+            ->toBase()->get()->keyBy('account_id');
+        $out = $transfers('from_account_id');
+        $in = $transfers('to_account_id');
 
+        $part = fn ($rows, int $id, string $key): int => $rows->has($id) ? (int) $rows->get($id)->{$key} : 0;
         foreach ($accounts as $account) {
-            $minor = $account->opening_balance->minor
-                + (int) ($flows[$account->id] ?? 0)
-                + (int) ($in[$account->id] ?? 0)
-                - (int) ($out[$account->id] ?? 0);
-            $account->balance = Money::ofMinor($minor, $account->opening_balance->currency);
+            $id = $account->id;
+            $currency = $account->opening_balance->currency;
+            $minor = $account->opening_balance->minor + $part($flows, $id, 'net') + $part($in, $id, 'net') - $part($out, $id, 'net');
+            $upcoming = $part($flows, $id, 'upcoming') + $part($in, $id, 'upcoming') - $part($out, $id, 'upcoming');
+            $account->balance = Money::ofMinor($minor, $currency);
+            $account->upcoming = Money::ofMinor($upcoming, $currency);
         }
     }
 
@@ -191,6 +217,26 @@ class AccountService
             $this->audit->deleted('account', $account, $before);
 
             return 'deleted';
+        });
+    }
+
+    /**
+     * Arşivlenen hesabı geri açar. Hesaba bağlı tekrar kuralları ve taksit
+     * planları arşivdeyken bekletilir; geri açılınca kaldıkları yerden sürer.
+     */
+    public function restore(Account $account): Account
+    {
+        return DB::transaction(function () use ($account) {
+            $locked = Account::whereKey($account->id)->lockForUpdate()->firstOrFail();
+            if ($locked->archived_at === null) {
+                return $locked; // Zaten açık: tekrar istek güvenli.
+            }
+
+            $before = $this->audit->snapshot($locked);
+            $locked->update(['archived_at' => null]);
+            $this->audit->updated('account', $locked, $before, 'account.restored');
+
+            return $locked;
         });
     }
 }

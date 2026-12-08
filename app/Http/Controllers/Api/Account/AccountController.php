@@ -65,6 +65,23 @@ class AccountController extends Controller
         ]);
     }
 
+    /** Arşivlenen hesabı geri açar; açık hesapta değişiklik yapmaz. */
+    public function restore(Request $request, int $id): JsonResponse
+    {
+        $account = $this->accounts->findFor($request->user()->id, $id);
+        if (! $account) {
+            return $this->notFound('Hesap bulunamadı.');
+        }
+        Gate::authorize('update', $account);
+
+        $this->accounts->restore($account);
+
+        return response()->json([
+            'message' => 'Hesap geri açıldı.',
+            'data' => new AccountResource($this->accounts->findFor($request->user()->id, $id)),
+        ]);
+    }
+
     /** Hareketi olan hesap silinmez, arşivlenir; yanıttaki `result` hangisinin olduğunu söyler. */
     public function destroy(Request $request, int $id): JsonResponse
     {

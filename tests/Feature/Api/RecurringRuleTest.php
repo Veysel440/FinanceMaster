@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\PendingCommand;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -31,6 +32,18 @@ class RecurringRuleTest extends TestCase
         $this->user = User::factory()->create();
         $this->account = Account::factory()->create(['user_id' => $this->user->id, 'opening_balance' => '0']);
         $this->category = Category::factory()->create(['user_id' => $this->user->id, 'name' => 'Kira']);
+    }
+
+    /**
+     * Zamanlayıcıyı o günün gece yarısından sonra çalışmış gibi çalıştırır.
+     * --date geleceği kabul etmez; ileri tarih için saat ileri alınır.
+     */
+    private function runSchedulerOn(string $date): PendingCommand
+    {
+        $this->travelTo($date.' 00:10:00');
+        CarbonImmutable::setTestNow($date.' 00:10:00');
+
+        return $this->artisan('finance:generate-recurring');
     }
 
     /** @param  array<string, mixed>  $overrides */
@@ -78,7 +91,7 @@ class RecurringRuleTest extends TestCase
     {
         $this->createRule(['start_date' => '2026-01-31']);
 
-        $this->artisan('finance:generate-recurring', ['--date' => '2026-05-31'])->assertSuccessful();
+        $this->runSchedulerOn('2026-05-31')->assertSuccessful();
 
         $this->assertSame(
             ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31'],
@@ -90,7 +103,7 @@ class RecurringRuleTest extends TestCase
     {
         $this->createRule(['frequency' => 'weekly', 'interval' => 2, 'start_date' => '2026-03-16', 'end_date' => '2026-04-20']);
 
-        $this->artisan('finance:generate-recurring', ['--date' => '2026-12-31'])->assertSuccessful();
+        $this->runSchedulerOn('2026-12-31')->assertSuccessful();
 
         $this->assertSame(
             ['2026-03-16', '2026-03-30', '2026-04-13'],
@@ -140,7 +153,7 @@ class RecurringRuleTest extends TestCase
         $id = $this->createRule(['start_date' => '2026-03-01'])->json('data.id');
 
         $this->actingAs($this->user)->putJson("/api/v1/recurring-rules/{$id}", ['amount' => '13000'])->assertOk();
-        $this->artisan('finance:generate-recurring', ['--date' => '2026-04-01'])->assertSuccessful();
+        $this->runSchedulerOn('2026-04-01')->assertSuccessful();
 
         $this->assertSame(['12500.00', '13000.00'], Transaction::orderBy('date')->get()->map(fn ($t) => $t->amount->toDecimal())->all());
     }
@@ -170,7 +183,7 @@ class RecurringRuleTest extends TestCase
         $this->createRule();
         $this->account->update(['archived_at' => now()]);
 
-        $this->artisan('finance:generate-recurring', ['--date' => '2026-05-01'])->assertSuccessful();
+        $this->runSchedulerOn('2026-05-01')->assertSuccessful();
 
         $this->assertSame(0, Transaction::count());
     }

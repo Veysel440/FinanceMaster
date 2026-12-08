@@ -1,12 +1,14 @@
 <?php
 
 use App\Models\IdempotencyKey;
+use App\Support\BusinessDate;
 use Illuminate\Support\Facades\Schedule;
 
 // Laravel 11+ zamanlaması burada tanımlanır; app/Console/Kernel.php artık yüklenmez.
 // Sunucuda tek cron satırı gerekir: * * * * * php artisan schedule:run
 Schedule::command('finance:send-monthly-summaries')
     ->monthlyOn(1, '08:00')
+    ->timezone(BusinessDate::timezone())
     ->withoutOverlapping()
     ->onOneServer();
 
@@ -16,15 +18,18 @@ Schedule::command('finance:deliver-budget-alerts')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Günlük görevler Türkiye saatiyle gece yarısından hemen sonra çalışır (ADR 0022).
 // Tekrarlayan gelir/giderler; kaçan günler bir sonraki çalıştırmada yazılır.
 Schedule::command('finance:generate-recurring')
     ->dailyAt('00:10')
+    ->timezone(BusinessDate::timezone())
     ->withoutOverlapping()
     ->onOneServer();
 
 // Kredi kartı taksitleri düştükleri gün gider olarak yazılır (ADR 0018).
 Schedule::command('finance:post-installments')
     ->dailyAt('00:15')
+    ->timezone(BusinessDate::timezone())
     ->withoutOverlapping()
     ->onOneServer();
 

@@ -71,6 +71,10 @@ taksitleri planlanan gider sayar ve değişken harcama hızından çıkarır.
 
 - Aylık bütçe ve rapor taksitin yalnızca o ayki payını görür.
 - Gelecek taksitler bakiyeyi bugünden değiştirmez ama limitten düşülür.
+- Taksit işlemleri plandan yönetilir: tutarı, tarihi, türü ve hesabı elle
+  değiştirilemez, tek başına silinemez (`409 installment_managed`).
+  Kategori ve açıklama serbesttir. Değiştirmek için plan iptal edilir ya
+  da silinir; yoksa plan toplamı ve ekstre sessizce bozulurdu.
 - Bilinen sınırlar: asgari ödeme, faiz, gecikme cezası ve nakit avans
   modellenmez. Ekstre tutarı dönem hareketlerinden hesaplanır; bankanın
   ekstresiyle önceki dönemden devreden borç kadar farklı olabilir.

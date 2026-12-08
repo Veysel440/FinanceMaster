@@ -22,7 +22,7 @@ class ForecastResource extends JsonResource
             'currency' => $c,
             /** Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi. */
             'start_balance' => $m($r['start_minor']),
-            /** Dönem içinde tekrarlayan kurallardan beklenen gelir ve gider. */
+            /** Dönem içinde tekrarlayan kurallar, taksitler ve ileri tarihli işlemlerden beklenen gelir ve gider. */
             'planned_income' => $m($r['planned_income_minor']),
             'planned_expense' => $m($r['planned_expense_minor']),
             /** Kurala bağlı olmayan günlük harcama: son 3 ayın en düşük, ortanca ve en yüksek ayından. */

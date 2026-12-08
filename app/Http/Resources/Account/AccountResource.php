@@ -20,11 +20,17 @@ class AccountResource extends JsonResource
             /** Ondalık metin ("1250.00"). */
             'opening_balance' => $this->opening_balance->toDecimal(),
             /**
-             * Açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur.
+             * Bugüne kadar: açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur.
              *
              * @var string
              */
             'balance' => $this->balance?->toDecimal() ?? $this->opening_balance->toDecimal(),
+            /**
+             * İleri tarihli (henüz gerçekleşmemiş) hareketlerin neti; bakiyeye dahil değildir.
+             *
+             * @var string
+             */
+            'upcoming' => $this->upcoming?->toDecimal() ?? '0.00',
             'archived' => $this->archived_at !== null,
             /** Yalnızca kredi kartında dolu: hesap kesim günü (1–28). */
             'statement_day' => $this->statement_day,

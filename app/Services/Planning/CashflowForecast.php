@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AccountService;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -35,7 +36,7 @@ class CashflowForecast
      */
     public function forecast(int $userId, int $days, ?CarbonImmutable $today = null): array
     {
-        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $today = ($today ?? BusinessDate::today())->startOfDay();
         $horizon = $today->addDays($days);
 
         $accounts = Account::where('user_id', $userId)->active()->get();
@@ -46,7 +47,9 @@ class CashflowForecast
             $balances[$currency] = ($balances[$currency] ?? 0) + ($account->balance->minor ?? 0);
         }
 
-        $planned = $this->planned->until($userId, $horizon);
+        // İleri tarihli girilmiş işlemler bakiyeye girmez (ADR 0022); tahminde
+        // kendi günlerinde planlanmış kalem olarak yer alır.
+        $planned = [...$this->planned->until($userId, $horizon), ...$this->futureTransactions($accounts->modelKeys(), $today, $horizon)];
 
         $result = [];
         foreach ($balances as $currency => $start) {
@@ -114,6 +117,36 @@ class CashflowForecast
         usort($result, fn ($a, $b) => [$a['currency'] !== $main, $a['currency']] <=> [$b['currency'] !== $main, $b['currency']]);
 
         return $result;
+    }
+
+    /**
+     * @param  list<int>  $accountIds
+     * @return list<array{date: CarbonImmutable, source: 'transaction', ref_id: int, rule_id: null, title: string, type: string, amount_minor: int, currency: string, account_id: int}>
+     */
+    private function futureTransactions(array $accountIds, CarbonImmutable $today, CarbonImmutable $horizon): array
+    {
+        if ($accountIds === []) {
+            return [];
+        }
+
+        return Transaction::with('category:id,name')
+            ->whereIn('account_id', $accountIds)
+            ->where('date', '>', $today->toDateString())
+            ->where('date', '<=', $horizon->toDateString())
+            ->orderBy('date')->orderBy('id')
+            ->get()
+            ->map(fn (Transaction $t) => [
+                'date' => CarbonImmutable::parse($t->date->toDateString()),
+                'source' => 'transaction',
+                'ref_id' => $t->id,
+                'rule_id' => null,
+                'title' => $t->description ?: (string) $t->category?->name,
+                'type' => $t->type,
+                'amount_minor' => $t->amount->minor,
+                'currency' => $t->currency,
+                'account_id' => $t->account_id,
+            ])
+            ->all();
     }
 
     /**

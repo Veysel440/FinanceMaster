@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arşivlenen hesabı geri açar; açık hesapta değişiklik yapmaz */
+        post: operations["accounts.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile/export": {
         parameters: {
             query?: never;
@@ -1163,8 +1180,10 @@ export interface components {
             currency: "TRY" | "USD" | "EUR";
             /** @description Ondalık metin ("1250.00"). */
             opening_balance: string;
-            /** @description Açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur. */
+            /** @description Bugüne kadar: açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur. */
             balance: string;
+            /** @description İleri tarihli (henüz gerçekleşmemiş) hareketlerin neti; bakiyeye dahil değildir. */
+            upcoming: string;
             archived: boolean;
             /** @description Yalnızca kredi kartında dolu: hesap kesim günü (1–28). */
             statement_day: number | null;
@@ -1347,7 +1366,7 @@ export interface components {
         ForecastItemResource: {
             date: string;
             /** @enum {string} */
-            source: "recurring" | "installment";
+            source: "recurring" | "installment" | "transaction";
             /** @description Kural ya da taksit planı kimliği. */
             ref_id: number;
             /** @description Yalnızca tekrarlayan kuralda dolu (eski istemciler için). */
@@ -1372,7 +1391,7 @@ export interface components {
             currency: "TRY" | "USD" | "EUR";
             /** @description Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi. */
             start_balance: string;
-            /** @description Dönem içinde tekrarlayan kurallardan beklenen gelir ve gider. */
+            /** @description Dönem içinde tekrarlayan kurallar, taksitler ve ileri tarihli işlemlerden beklenen gelir ve gider. */
             planned_income: string;
             planned_expense: string;
             /** @description Kurala bağlı olmayan günlük harcama: son 3 ayın en düşük, ortanca ve en yüksek ayından. */
@@ -2384,6 +2403,51 @@ export interface operations {
                         message: "Hesapta hareket olduğu için silinmedi, arşivlendi." | "Hesap silindi.";
                         /** @enum {string} */
                         result: "archived" | "deleted";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Hesap geri açıldı.";
+                        data: components["schemas"]["AccountResource"];
                     };
                 };
             };
@@ -4305,7 +4369,7 @@ export interface operations {
     "planning.calendar": {
         parameters: {
             query?: {
-                /** @description Ay (YYYY-AA); verilmezse bu ay. */
+                /** @description Ay (YYYY-AA); verilmezse bu ay. Bugünden en çok 5 yıl önce ya da sonra. */
                 month?: string;
             };
             header?: never;
@@ -5129,6 +5193,15 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             /** @description Hata */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

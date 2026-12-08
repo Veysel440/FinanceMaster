@@ -2,13 +2,12 @@
 
 namespace App\Actions\Transactions;
 
-use App\Services\BudgetAlertRelay;
-use Illuminate\Support\Facades\DB;
+use App\Jobs\DeliverBudgetAlerts;
 
 /**
  * İşlem yazan Action'ların ortak adımı: commit'ten sonra outbox'taki yeni
- * bütçe uyarılarını gönder. İşlem geri alınırsa callback hiç çalışmaz ve
- * pending satırlar da geri alındığı için uyarı da kalmaz.
+ * bütçe uyarılarını kuyruktaki işe ver. İşlem geri alınırsa iş hiç
+ * kuyruğa girmez ve pending satırlar da geri alındığı için uyarı da kalmaz.
  */
 trait RecordsTransactionEffects
 {
@@ -19,6 +18,6 @@ trait RecordsTransactionEffects
             return;
         }
 
-        DB::afterCommit(fn () => app(BudgetAlertRelay::class)->deliver($alertIds));
+        DeliverBudgetAlerts::dispatch($alertIds)->afterCommit();
     }
 }

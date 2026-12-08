@@ -94,7 +94,7 @@ class BudgetOutboxTest extends TestCase
         [$user, $category, $budget] = $this->budget();
 
         // Gönderim kanalı geçici olarak çöküyor.
-        Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP kapalı'));
+        Notification::shouldReceive('sendNow')->once()->andThrow(new RuntimeException('SMTP kapalı'));
         $this->spend($user, $category, '950');
 
         $alert = BudgetAlert::where('budget_id', $budget->id)->sole();

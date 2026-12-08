@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Domain\Money\Money;
 use App\Interface\ReportRepositoryInterface;
+use App\Support\BusinessDate;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
@@ -43,7 +44,7 @@ class ReportService
      */
     public function getDailyExpenses(?string $month = null): array
     {
-        $start = $month ? Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth() : now()->startOfMonth();
+        $start = $month ? Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth() : BusinessDate::today()->startOfMonth();
         $end = $start->copy()->endOfMonth();
 
         return [
