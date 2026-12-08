@@ -42,6 +42,7 @@ export type CalendarEvent = Schemas["CalendarEventResource"];
 export type Forecast = Schemas["ForecastResource"];
 export type ForecastPoint = Schemas["ForecastPointResource"];
 export type ImportRow = Schemas["ImportRowResource"];
+export type ImportTemplate = Schemas["ImportTemplateResource"];
 export type CardOverview = Schemas["CardOverviewResource"];
 export type InstallmentPlan = Schemas["InstallmentPlanResource"];
 export type InstallmentStatus = InstallmentPlan["status"];

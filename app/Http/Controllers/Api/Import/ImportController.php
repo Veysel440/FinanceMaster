@@ -10,38 +10,39 @@ use App\Http\Resources\Import\ImportPreviewResource;
 use App\Models\Account;
 use App\Services\Import\ImportPreview;
 use App\Services\Import\InvalidStatementFile;
+use App\Services\Import\Pdf\PdfStatementExtractor;
 use App\Services\Import\StatementParser;
+use App\Services\Import\StatementReader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Banka ekstresi içe aktarma: önce önizleme (dosya saklanmaz), sonra
- * kullanıcının onayladığı satırların yazılması.
+ * kullanıcının onayladığı satırların yazılması (ADR 0009, ADR 0020).
  */
 class ImportController extends Controller
 {
     /**
-     * Dosyayı çözer; sütun eşlemesini, her satırın tarih/tutar/türünü, hatalarını,
-     * hesapta zaten var olup olmadığını (`duplicate`) ve önerilen kategoriyi döner.
+     * Dosyayı (CSV ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini
+     * (`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten
+     * var olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.
+     * PDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`).
      *
      * Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
      *
-     * Dosya sınırları: en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; metin
-     * olmayan dosyalar reddedilir; ilk 2000 veri satırından sonrası okunmaz (`truncated`).
+     * Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; PDF en fazla
+     * 4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından
+     * sonrası okunmaz (`truncated`).
      */
-    public function preview(PreviewImportRequest $request, StatementParser $parser, ImportPreview $preview): JsonResponse
+    public function preview(PreviewImportRequest $request, StatementReader $reader, ImportPreview $preview): JsonResponse
     {
         $account = Account::findOrFail($request->integer('account_id'));
         $mapping = $request->safe()->only(['date_column', 'description_column', 'amount_column', 'debit_column', 'credit_column', 'invert']);
 
         try {
-            $result = $parser->parse((string) file_get_contents($request->file('file')->getRealPath()), $mapping);
+            $result = $reader->read((string) file_get_contents($request->file('file')->getRealPath()), $account, $mapping);
         } catch (InvalidStatementFile $e) {
-            throw ValidationException::withMessages(['file' => match ($e->reason) {
-                InvalidStatementFile::BINARY => 'Dosya metin biçiminde değil. Bankanızın CSV dışa aktarımını yükleyin.',
-                InvalidStatementFile::LINE_TOO_LONG => 'Dosyada çok uzun bir satır var (en fazla '.StatementParser::MAX_LINE_BYTES.' bayt). Kapanmamış bir tırnak işareti olabilir.',
-                default => 'Dosyada çok fazla sütun var (en fazla '.StatementParser::MAX_COLUMNS.').',
-            }]);
+            throw ValidationException::withMessages(['file' => $this->message($e->reason)]);
         }
 
         return response()->json(['data' => new ImportPreviewResource([
@@ -51,14 +52,32 @@ class ImportController extends Controller
         ])]);
     }
 
-    /** Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir. */
+    /**
+     * Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir.
+     * `template` verilirse kullanılan sütun eşlemesi öğrenilir.
+     */
     public function store(StoreImportRequest $request, ImportTransactions $import): JsonResponse
     {
-        $count = $import->handle($request->user()->id, $request->integer('account_id'), $request->validated('rows'));
+        $count = $import->handle($request->user()->id, $request->integer('account_id'), $request->validated('rows'), $request->validated('template'));
 
         return response()->json([
             'message' => "{$count} işlem içe aktarıldı.",
             'data' => ['imported' => $count],
         ], 201);
+    }
+
+    private function message(string $reason): string
+    {
+        return match ($reason) {
+            InvalidStatementFile::BINARY => 'Dosya metin biçiminde değil. Bankanızın CSV ya da PDF ekstresini yükleyin.',
+            InvalidStatementFile::LINE_TOO_LONG => 'Dosyada çok uzun bir satır var (en fazla '.StatementParser::MAX_LINE_BYTES.' bayt). Kapanmamış bir tırnak işareti olabilir.',
+            InvalidStatementFile::TOO_MANY_COLUMNS => 'Dosyada çok fazla sütun var (en fazla '.StatementParser::MAX_COLUMNS.').',
+            InvalidStatementFile::CSV_TOO_LARGE => 'CSV dosyası en fazla 2 MB olabilir.',
+            InvalidStatementFile::PDF_ENCRYPTED => 'PDF parolalı. Bankanızdan parolasız ekstre indirin.',
+            InvalidStatementFile::PDF_TOO_MANY_PAGES => 'PDF en fazla '.PdfStatementExtractor::MAX_PAGES.' sayfa olabilir.',
+            InvalidStatementFile::PDF_TOO_COMPLEX => 'PDF okunamayacak kadar büyük ya da karmaşık.',
+            InvalidStatementFile::PDF_NO_TEXT => 'PDF içinde metin yok (taranmış görüntü olabilir). Bankanın dijital ekstresini yükleyin.',
+            default => 'PDF okunamadı. Dosya bozuk olabilir.',
+        };
     }
 }

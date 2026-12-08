@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Card\CardController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Goal\GoalController;
 use App\Http\Controllers\Api\Import\ImportController;
+use App\Http\Controllers\Api\Import\ImportTemplateController;
 use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Planning\PlanningController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
@@ -66,7 +67,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('installment-plans', [CardController::class, 'store'])->name('installment-plans.store');
     });
 
-    // Kredi kartları ve taksitler (ADR 0018).
+    // Kategori kuralları (ADR 0019).
     Route::get('transaction-rules', [TransactionRuleController::class, 'index']);
     Route::post('transaction-rules', [TransactionRuleController::class, 'store'])->middleware('throttle:30,1,rules-create');
     Route::get('transaction-rules/{id}', [TransactionRuleController::class, 'show'])->whereNumber('id');
@@ -74,6 +75,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::delete('transaction-rules/{id}', [TransactionRuleController::class, 'destroy'])->whereNumber('id');
     Route::post('transaction-rules/{id}/apply', [TransactionRuleController::class, 'apply'])->whereNumber('id')->middleware('throttle:10,1,rules-apply');
 
+    // Kredi kartları ve taksitler (ADR 0018).
     Route::get('cards', [CardController::class, 'overview']);
     Route::get('installment-plans', [CardController::class, 'index']);
     Route::get('installment-plans/{id}', [CardController::class, 'show'])->whereNumber('id');
@@ -88,6 +90,9 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::apiResource('recurring-rules', RecurringRuleController::class)->except('store');
     Route::get('audit-log', [AuditLogController::class, 'index']);
     Route::post('imports/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1,imports-preview');
+    // Öğrenilmiş ekstre şablonları (ADR 0020).
+    Route::get('import-templates', [ImportTemplateController::class, 'index']);
+    Route::delete('import-templates/{id}', [ImportTemplateController::class, 'destroy'])->whereNumber('id');
     Route::get('categories/suggest', [CategoryController::class, 'suggest']);
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('budgets', BudgetController::class);

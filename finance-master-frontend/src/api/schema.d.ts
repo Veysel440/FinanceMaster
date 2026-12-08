@@ -456,7 +456,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir */
+        /**
+         * Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir.
+         *     `template` verilirse kullanılan sütun eşlemesi öğrenilir
+         */
         post: operations["imports.store"];
         delete?: never;
         options?: never;
@@ -474,15 +477,52 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Dosyayı çözer; sütun eşlemesini, her satırın tarih/tutar/türünü, hatalarını,
-         *     hesapta zaten var olup olmadığını (`duplicate`) ve önerilen kategoriyi döner
+         * Dosyayı (CSV ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini
+         *     (`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten
+         *     var olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.
+         *     PDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`)
          * @description Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
          *
-         *     Dosya sınırları: en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; metin
-         *     olmayan dosyalar reddedilir; ilk 2000 veri satırından sonrası okunmaz (`truncated`).
+         *     Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; PDF en fazla
+         *     4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından
+         *     sonrası okunmaz (`truncated`).
          */
         post: operations["import.preview"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kullanıcının şablonları, en son kullanılan önce (en fazla 50) */
+        get: operations["importTemplate.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Şablonu siler; aynı bankanın sonraki dosyası yeniden tahminle açılır */
+        delete: operations["importTemplate.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1287,6 +1327,11 @@ export interface components {
         };
         /** ImportPreviewResource */
         ImportPreviewResource: {
+            /**
+             * @description Dosyanın içeriğinden anlaşılan biçimi.
+             * @enum {string}
+             */
+            source: "csv" | "pdf";
             /** @description Başlık satırındaki sütun adları. */
             headers: string[];
             /** @description Kullanılan sütun eşlemesi (0'dan başlayan sütun sırası). */
@@ -1298,12 +1343,34 @@ export interface components {
                 credit_column: number | null;
                 invert: boolean;
             };
+            /** @description Eşlemenin nereden geldiği: istekte verildi, öğrenilmiş şablon, hazır banka şablonu, benzer şablon ya da tahmin. */
+            template: {
+                /** @enum {string} */
+                source: "manual" | "user" | "bank" | "similar" | "guess";
+                /** @description Öğrenilmiş şablonun kimliği. */
+                id: number | null;
+                name: string | null;
+            };
             /** @description Algılanan tarih biçimi (PHP biçimi, ör. "d.m.Y"). */
             date_format: string | null;
             /** @description Dosya satır sınırını aştı; yalnızca ilk satırlar gösterildi. */
             truncated: boolean;
             /** @description Hesabın para birimi. */
             currency: string;
+            /**
+             * @description PDF ekstrenin özetiyle mutabakat; özet bulunamadıysa null. Tutarlar işaretli
+             *     ondalık metindir. difference ≠ 0 ise okunamayan ya da fazla okunan satır var.
+             */
+            statement: {
+                /** @description Dönem borcu. */
+                total_due: string | null;
+                /** @description Önceki dönemden devreden borç. */
+                previous: string | null;
+                /** @description Satırların net toplamı (harcamalar − ödemeler). */
+                rows_net: string;
+                /** @description Dönem borcu − devreden − satırlar; satırlar kesildiyse ya da dönem borcu yoksa null. */
+                difference: string | null;
+            } | null;
             rows: components["schemas"]["ImportRowResource"][];
         };
         /** ImportRowResource */
@@ -1319,14 +1386,42 @@ export interface components {
             amount: string | null;
             /** @enum {string|null} */
             error: "columns_missing" | "date_invalid" | "amount_invalid" | "amount_zero" | null;
-            /** @description Hesapta aynı gün, tür ve tutarda kayıt zaten var. */
+            /** @description Hesapta bu kayıt zaten var (varsayılan olarak atlanır). */
             duplicate: boolean;
+            /**
+             * @description Aynı gün, tür ve tutarda kayıt var; ya da taksit planından yazılan/yazılacak taksit.
+             * @enum {string|null}
+             */
+            duplicate_reason: "same_day" | "installment" | null;
+            /** @description Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
+            installment: {
+                number: number;
+                count: number;
+            } | null;
             /** @description Kuraldan ya da geçmiş kayıtlardan önerilen kategori. */
             category_id: number | null;
             /** @description Satıra uyan kural; kategori geçmişten geldiyse null. */
             rule_id: number | null;
             /** @description Kural açıklamayı temizlediyse dosyadaki asıl metin. */
             original_description: string | null;
+        };
+        /** ImportTemplateResource */
+        ImportTemplateResource: {
+            id: number;
+            name: string;
+            /** @description Öğrenildiği dosyanın başlık satırı. */
+            headers: string[];
+            mapping: {
+                date_column: number | null;
+                description_column: number | null;
+                amount_column: number | null;
+                debit_column: number | null;
+                credit_column: number | null;
+            };
+            invert: boolean;
+            /** @description Bu şablonla yapılan içe aktarma sayısı. */
+            uses: number;
+            last_used_at: string | null;
         };
         /** InstallmentPlanResource */
         InstallmentPlanResource: {
@@ -1368,7 +1463,7 @@ export interface components {
             account_id: number;
             /**
              * Format: binary
-             * @description CSV (noktalı virgül, virgül ya da sekme ayraçlı), en fazla 2 MB.
+             * @description CSV (noktalı virgül, virgül ya da sekme ayraçlı, en fazla 2 MB) ya da PDF ekstre (en fazla 4 MB, 50 sayfa; sunucunun yükleme sınırı). Biçim içerikten anlaşılır.
              */
             file: string;
             /** @description Sütun eşlemesi (0'dan başlayan sütun sırası). Verilmezse başlıktan tahmin edilir. */
@@ -1510,6 +1605,21 @@ export interface components {
                 description?: string | null;
                 category_id: number;
             }[];
+            /** @description Kullanılan sütun eşlemesi; verilirse şablon olarak öğrenilir, aynı bankanın sonraki dosyası bununla açılır. */
+            template: {
+                /** @description Önizlemedeki başlık satırı. */
+                headers?: (string | null)[];
+                mapping?: {
+                    date_column?: number;
+                    description_column?: number | null;
+                    amount_column?: number | null;
+                    debit_column?: number | null;
+                    credit_column?: number | null;
+                    invert?: boolean;
+                };
+                /** @description Şablon adı; verilmezse başlıklardan üretilir. */
+                name?: string | null;
+            };
         };
         /** StoreInstallmentPlanRequest */
         StoreInstallmentPlanRequest: {
@@ -3727,6 +3837,68 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "importTemplate.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ImportTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ImportTemplateResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "importTemplate.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

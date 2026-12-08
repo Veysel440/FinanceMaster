@@ -7,6 +7,16 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- Ekstre şablonları ve PDF ekstre: içe aktarma kart ekstresini PDF olarak
+  da okur (metin parçaları konumlarından satır/sütuna dizilir, taşan
+  açıklama birleşir, dönem borcu satırlarla karşılaştırılır). İçe
+  aktarmada kullanılan sütun eşlemesi başlık parmak iziyle öğrenilir;
+  aynı bankanın sonraki dosyası ayarsız açılır. Açıklamadaki "3/12"
+  taksiti karttaki planla eşleşirse tekrar sayılır. `/import` sayfasında
+  kayıtlı şablonlar listelenir. 2000 satırlık CSV önizlemesi 277 ms'den
+  ~10–30 ms'ye indi (tarih biçimi yalnızca farklı değerlerde aranır)
+  ([ADR 0020](docs/adr/0020-ekstre-sablonlari-ve-pdf.md), `PdfImportTest`,
+  `StatementTemplateTest`).
 - Kategori kuralları: açıklama (içerir / ile başlar / aynısı), tür, hesap
   ve tutar aralığına göre kategori ve temiz ad veren kurallar. İçe aktarma
   önizlemesinde ve kayıt fişindeki öneride geçmişten önce gelir; var olan

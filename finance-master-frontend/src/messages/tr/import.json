@@ -1,18 +1,17 @@
 {
     "title": "İçe aktar",
-    "note": "Bankanızın internet şubesinden indirdiğiniz hesap hareketlerini (CSV) deftere aktarın.",
+    "note": "Bankanızın internet şubesinden indirdiğiniz hesap hareketlerini (CSV) ya da kart ekstresini (PDF) deftere aktarın.",
     "upload": {
         "title": "Dosya",
         "account": "Hangi hesaba?",
-        "file": "Ekstre dosyası (CSV)",
-        "fileHint": "Noktalı virgül ya da virgül ayraçlı; Türkçe karakterli dosyalar da olur. Excel dosyasını önce “CSV olarak kaydet” ile dönüştürün.",
+        "file": "Ekstre dosyası (CSV ya da PDF)",
+        "fileHint": "CSV: noktalı virgül ya da virgül ayraçlı, en fazla 2 MB. PDF: bankanın parolasız dijital ekstresi, en fazla 4 MB ve 50 sayfa. Excel dosyasını önce “CSV olarak kaydet” ile dönüştürün.",
         "preview": "Önizle",
         "previewing": "Okunuyor…",
         "failed": "Dosya okunamadı."
     },
     "mapping": {
         "title": "Sütunlar",
-        "hint": "Sütunlar başlıklardan tahmin edildi. Yanlışsa düzeltin; önizleme yenilenir.",
         "date": "Tarih",
         "description": "Açıklama",
         "amount": "Tutar (eksi = gider)",
@@ -21,7 +20,16 @@
         "none": "—",
         "invert": "İşaretleri çevir (kredi kartı ekstresinde harcamalar artı yazılıysa)",
         "dateFormat": "Tarih biçimi: {format}",
-        "truncated": "Dosya çok uzun; yalnızca ilk {max} satır gösteriliyor."
+        "truncated": "Dosya çok uzun; yalnızca ilk {max} satır gösteriliyor.",
+        "source": {
+            "guess": "Sütunlar başlıklardan tahmin edildi. Yanlışsa düzeltin; önizleme yenilenir.",
+            "manual": "Seçtiğiniz eşleme kullanılıyor.",
+            "user": "Bu dosya biçimini tanıdık: “{name}” şablonunuz kullanıldı.",
+            "similar": "Bu dosya “{name}” şablonunuza benziyor; eşleme ondan uyarlandı. Kontrol edin.",
+            "bank": "Hazır şablon: {name}. Yanlışsa düzeltin."
+        },
+        "remember": "İçe aktardığınızda bu eşleme hatırlanır; aynı bankanın sonraki dosyası kendiliğinden açılır.",
+        "pdf": "PDF"
     },
     "rows": {
         "title": "Satırlar",
@@ -44,7 +52,10 @@
             "date_invalid": "Tarih okunamadı",
             "amount_invalid": "Tutar okunamadı",
             "amount_zero": "Tutar sıfır"
-        }
+        },
+        "installmentDuplicate": "Taksit planında",
+        "installmentDuplicateHint": "Bu taksit kartınızdaki taksit planından yazıldı ya da yazılacak; varsayılan olarak atlanır.",
+        "installment": "{number}/{count} taksit"
     },
     "summary": {
         "selected": "{count, plural, =0 {Aktarılacak satır yok} one {# satır aktarılacak} other {# satır aktarılacak}}",
@@ -56,5 +67,25 @@
         "failed": "İçe aktarma yapılamadı; hiçbir satır yazılmadı.",
         "seeTransactions": "İşlemlere git",
         "startOver": "Yeni dosya"
+    },
+    "statement": {
+        "title": "Ekstre özeti",
+        "totalDue": "Dönem borcu",
+        "previous": "Önceki dönemden",
+        "rowsNet": "Satırların toplamı",
+        "matched": "Ekstre toplamı satırlarla tutuyor.",
+        "difference": "Ekstre ile satırlar arasında {amount} fark var: bir satır okunamamış ya da fazla okunmuş olabilir.",
+        "unknown": "Satırlar kesildiği ya da dönem borcu bulunamadığı için karşılaştırılamadı."
+    },
+    "templates": {
+        "title": "Kayıtlı şablonlar",
+        "note": "İçe aktardığınız dosyaların sütun eşlemeleri. Dosyanın kendisi saklanmaz.",
+        "empty": "Henüz şablon yok. İlk içe aktarmadan sonra burada görünür.",
+        "uses": "{count, plural, one {# kez kullanıldı} other {# kez kullanıldı}}",
+        "delete": "Sil",
+        "deleteItem": "“{name}” şablonunu sil",
+        "confirmDelete": "“{name}” şablonu silinsin mi? Bu bankanın sonraki dosyası yeniden tahminle açılır.",
+        "deleted": "Şablon silindi.",
+        "failed": "Şablon silinemedi."
     }
 }

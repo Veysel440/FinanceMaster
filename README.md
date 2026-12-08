@@ -255,6 +255,18 @@ başına 4096 bayt, 50 sütun; metin olmayan dosya reddedilir, ilk 2000 veri
 satırından sonrası okunmaz (`truncated`). Kapanmamış tırnak gibi bozuk
 dosyalar işlemciyi meşgul etmeden 422 ile döner.
 
+**Ekstre şablonları ve PDF** ([ADR 0020](docs/adr/0020-ekstre-sablonlari-ve-pdf.md)).
+Önizleme kart ekstresini PDF olarak da okur (biçim içerikten anlaşılır).
+PDF'teki metin parçaları konumlarından satır ve sütunlara dizilir; iki
+satıra taşan açıklama birleşir, puan sütunu tutar sanılmaz, "dönem borcu"
+satırlarla karşılaştırılır (`statement.difference`). İçe aktarmada
+kullanılan sütun eşlemesi başlık parmak iziyle şablon olarak öğrenilir:
+aynı bankanın sonraki dosyası ayarsız açılır, sütunlar yer değiştirse de
+ad ile bulunur; benzer başlıklı dosyaya kullanıcının şablonu uyarlanır.
+Açıklamadaki "3/12" taksiti karttaki planla eşleşirse satır tekrar sayılır.
+PDF en fazla 4 MB ve 50 sayfadır; şifreli PDF reddedilir, sıkıştırma
+bombasına karşı bütün akışların açılmış boyutu önceden sayılır.
+
 **Hedef katkıları.** Hedefin biriken tutarı elle yazılmaz, katkıların
 toplamıdır: artı katkı hedefe ayrılan, eksi katkı geri alınan tutardır.
 Katkı ve toplam, hedef satırı kilitlenerek aynı DB işleminde yazılır; toplam
@@ -584,9 +596,12 @@ npm run dev
   ayrıntısı açılır. Dar ekranda tutarlar yerine renkli işaretler görünür.
 - **Nakit akışı:** `/cashflow` önümüzdeki 30/60/90 gün için bakiye tahminini
   olası aralığıyla çizer; bakiyenin eksiye düşeceği gün varsa uyarır.
-- **İçe aktarma:** `/import` sayfasında banka CSV'si seçilir; sütun eşlemesi
-  düzeltilebilir, hatalı ve zaten var olan satırlar ayrılır, her satırın
-  kategorisi seçilir, onaylananlar tek seferde yazılır.
+- **İçe aktarma:** `/import` sayfasında banka CSV'si ya da kart PDF'i
+  seçilir; sütun eşlemesi düzeltilebilir ve bir sonraki dosya için
+  hatırlanır, hatalı ve zaten var olan satırlar (taksit planındakiler dâhil)
+  ayrılır, PDF'in dönem borcu satırlarla karşılaştırılır, her satırın
+  kategorisi seçilir, onaylananlar tek seferde yazılır. Kayıtlı şablonlar
+  aynı sayfada listelenir ve silinebilir.
 - **Demo:** `DEMO_MODE=true` iken giriş sayfasında "Kayıt olmadan demoyu dene"
   düğmesi çıkar; ziyaretçiye 6 aylık örnek verili, yalnızca kendisinin
   gördüğü geçici bir hesap açılır. Her sayfanın üstündeki bant hesabın
@@ -951,8 +966,10 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `DELETE` | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Kuralı sil; yazılmış işlemler kalır |
 | `GET`    | `/api/v1/recurring-rules/suggestions` | `auth:sanctum` | Elle girilmiş kayıtlarda bulunan düzenli ödemeler/gelirler (sıklık, ortanca tutar, sonraki beklenen tarih) |
 | `GET`    | `/api/v1/categories/suggest`   | `auth:sanctum` | `description` (ve isteğe bağlı `type`) için önerilen kategori ve eşleşme türü |
-| `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`) |
-| `POST`   | `/api/v1/imports`              | `auth:sanctum`, `throttle:10,1` | Onaylanan satırları tek işlemde yaz (en çok 2000). `Idempotency-Key` desteklenir |
+| `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV ya da PDF önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`). Yanıtta `source`, `template` (eşlemenin kaynağı) ve PDF için `statement` (mutabakat) |
+| `POST`   | `/api/v1/imports`              | `auth:sanctum`, `throttle:10,1` | Onaylanan satırları tek işlemde yaz (en çok 2000). İsteğe bağlı `template` (başlıklar + eşleme) öğrenilir. `Idempotency-Key` desteklenir |
+| `GET`    | `/api/v1/import-templates`     | `auth:sanctum` | Öğrenilmiş ekstre şablonları (en çok 50) |
+| `DELETE` | `/api/v1/import-templates/{id}`| `auth:sanctum` | Şablonu sil |
 
 ### 7.2.3 Planlama (takvim, nakit akışı)
 
@@ -1150,6 +1167,8 @@ tests/
 │   │   ├── GoalContributionTest.php
 │   │   ├── IdempotencyTest.php
 │   │   ├── ImportTest.php               # CSV ekstre, kaynak sınırları
+│   │   ├── PdfImportTest.php            # PDF ekstre, mutabakat, taksit, bomba
+│   │   ├── StatementTemplateTest.php    # Parmak izi, öğrenen ve hazır şablonlar
 │   │   ├── NotificationApiTest.php
 │   │   ├── PasswordAndProfileTest.php
 │   │   ├── PasswordResetTest.php        # şifremi unuttum
@@ -1305,7 +1324,8 @@ npm audit --omit=dev --audit-level=high
 | Faz 6 | — | Ön yüz uçtan uca testleri (Playwright) | 🔄 Planlandı |
 | **Faz 7 — Türkiye modülleri** | — | Kredi kartı ekstre döngüsü ve taksit takvimi | ✅ Tamamlandı |
 | Faz 7 | — | Otomatik giriş: kategori kuralları (dizinli eşleştirme, toplu uygulama) | ✅ Tamamlandı |
-| Faz 7 | — | Otomatik giriş: banka ekstre şablonları ve PDF, SMS ile kayıt | 🔄 Planlandı |
+| Faz 7 | — | Otomatik giriş: banka ekstre şablonları ve PDF (parmak izi, PDF tablo çıkarma, mutabakat) | ✅ Tamamlandı |
+| Faz 7 | — | Otomatik giriş: SMS ile kayıt | 🔄 Planlandı |
 
 ---
 

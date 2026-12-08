@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Önizlemedeki bir ekstre satırı.
  *
- * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
+ * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'installment'|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
  */
 class ImportRowResource extends JsonResource
 {
@@ -25,8 +25,15 @@ class ImportRowResource extends JsonResource
             'amount' => $this->resource['amount'] === null ? null : (string) $this->resource['amount'],
             /** @var 'columns_missing'|'date_invalid'|'amount_invalid'|'amount_zero'|null */
             'error' => $this->resource['error'],
-            /** Hesapta aynı gün, tür ve tutarda kayıt zaten var. */
+            /** Hesapta bu kayıt zaten var (varsayılan olarak atlanır). */
             'duplicate' => (bool) $this->resource['duplicate'],
+            /** @var 'same_day'|'installment'|null Aynı gün, tür ve tutarda kayıt var; ya da taksit planından yazılan/yazılacak taksit. */
+            'duplicate_reason' => $this->resource['duplicate_reason'] ?? null,
+            /** Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
+            'installment' => ($this->resource['installment'] ?? null) === null ? null : [
+                'number' => (int) $this->resource['installment']['number'],
+                'count' => (int) $this->resource['installment']['count'],
+            ],
             /** Kuraldan ya da geçmiş kayıtlardan önerilen kategori. */
             'category_id' => $this->resource['category_id'] === null ? null : (int) $this->resource['category_id'],
             /** Satıra uyan kural; kategori geçmişten geldiyse null. */

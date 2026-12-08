@@ -9,6 +9,7 @@ use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalContribution;
+use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
@@ -174,6 +175,16 @@ class DataExporter
                 'rename_to' => $r->rename_to,
                 'last_applied_at' => $this->time($r->last_applied_at),
                 'created_at' => $this->time($r->created_at),
+            ]),
+            'import_templates' => $this->map(ImportTemplate::where('user_id', $id), fn (ImportTemplate $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'headers' => $t->headers,
+                'mapping' => $t->mapping,
+                'invert' => $t->invert,
+                'uses' => $t->uses,
+                'last_used_at' => $this->time($t->last_used_at),
+                'created_at' => $this->time($t->created_at),
             ]),
             'budgets' => $this->map(Budget::where('user_id', $id), fn (Budget $b) => [
                 'id' => $b->id,

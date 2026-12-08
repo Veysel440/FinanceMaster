@@ -53,7 +53,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
  └──────────────────────┘          │ → doğrulama → Action    │──► │ SMTP          │
         ▲                          └─────────────────────────┘ ④  └───────────────┘
         │ ② e-postadaki bağlantı              ▲
-        └──── kullanıcının e-posta kutusu     │ ⑤ CSV dosyası (güvenilmeyen girdi)
+        └──── kullanıcının e-posta kutusu     │ ⑤ CSV/PDF ekstre (güvenilmeyen girdi)
 ```
 
 1. Tarayıcı ↔ API: bütün girdiler güvenilmez.
@@ -116,6 +116,9 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 |--------|-------|-------|
 | **D** Çok sayıda kural ya da kalıpla içe aktarmayı yavaşlatmak | Kullanıcı başına 200 kural, kalıp 100 karakter; düzenli ifade yok (ReDoS yok); kelime dizinli eşleştirme, satır başına maliyet kural sayısıyla büyümez | ADR 0019, `TransactionRuleTest::test_rule_count_is_limited_per_user` |
 | **D** Bozuk/kötü niyetli CSV ile CPU/bellek tüketimi | 2 MB, ikili dosya reddi, kayıt başına 4096 bayt, 50 sütun, 2000 satır; doğrusal ayrıştırma | ADR 0009, `ImportTest` |
+| **D** PDF sıkıştırma bombası (küçük dosya, yüzlerce MB'a açılan akışlar) | Kütüphaneden önce bütün zlib akışlarının açılmış boyutu belleğe yazılmadan sayılır (toplam 48 MB, en çok 3000 akış); bütçenin ölçemediği LZW/RunLength ve ASCII85/Hex zincirleri reddedilir; akış başına 8 MB | ADR 0020, `PdfImportTest::test_compression_bomb_is_rejected_before_parsing`, `test_filters_the_bomb_budget_cannot_measure_are_rejected` |
+| **D** Kötü niyetli PDF yapısıyla CPU/bellek tüketimi | 4 MB, 50 sayfa, 100 000 metin parçası, iç içe derinlik 64, hücre başına 1024 bayt (karesel kopyalama yok), 50 sütun; şifreli PDF reddedilir; biçim uzantıdan değil içerikten anlaşılır | ADR 0020, `PdfImportTest` |
+| **I** Ekstredeki kişisel bilgilerin (kart no, adres) saklanması | PDF diske yazılmaz; yanıtta yalnızca tarihli satırlar ve özet tutarlar döner; öğrenilen şablonda yalnızca sütun adları ve eşleme saklanır, başkası göremez | ADR 0020, `StatementTemplateTest::test_templates_are_private_to_their_owner` |
 | **T** Yüklenen dosyayla kod çalıştırma | Ekstre diske yazılmaz; profil fotoğrafı `image|mimes:jpg,jpeg,png|max:2048`, rastgele adla saklanır | `UpdateProfilePhotoRequest` |
 | **D** API'ye istek yağdırma | Genel sınır: oturumlu 120/dk (kullanıcı), oturumsuz 30/dk (IP); uç nokta başına ek sınırlar | `AppServiceProvider` |
 | **D** Bütçe listesinde N+1 sorgu | Durumlar tek toplam sorgusunda | `BudgetListTest` |
