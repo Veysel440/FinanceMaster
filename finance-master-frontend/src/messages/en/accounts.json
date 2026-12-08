@@ -57,7 +57,9 @@
         "statementDay": "Statement day",
         "paymentDueDays": "Payment due (days)",
         "statementDayHint": "Statement day is 1–28; payment is due this many days after it. Statements and the installment calendar use these.",
-        "creditLimit": "Credit limit"
+        "creditLimit": "Credit limit",
+        "cardLastFour": "Card last 4 digits (optional)",
+        "cardLastFourHint": "When recording from SMS, “****1234” in the message selects this account. Never enter the full card number."
     },
     "toast": {
         "accountUpdated": "Account updated.",

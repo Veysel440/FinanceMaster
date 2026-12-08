@@ -1,0 +1,112 @@
+{
+    "title": "Record from SMS",
+    "note": "Paste your bank's transaction SMS, or send it with “Share → Finance Master” on Android. Check what was read, then save.",
+    "input": {
+        "title": "Messages",
+        "label": "Bank SMS messages",
+        "placeholder": "Paste the SMS here. Separate several messages with a blank line.",
+        "hint": "Up to {max} messages. The SMS text is not stored; only an irreversible fingerprint is kept so the same SMS is not recorded twice.",
+        "share": "On Android, add the app to your home screen; Finance Master then appears in the SMS app's “Share” menu. On iPhone, copy the SMS and paste it here.",
+        "shared": "Shared SMS loaded.",
+        "tooMany": "There are {count} messages; only the first {max} are read.",
+        "preview": "Read",
+        "reading": "Reading…",
+        "clear": "Clear",
+        "failed": "The messages could not be read."
+    },
+    "items": {
+        "title": "Results",
+        "include": "Save",
+        "status": {
+            "ready": "Ready",
+            "needs_input": "Incomplete",
+            "duplicate": "Already saved",
+            "ignored": "Not a transaction",
+            "rejected": "Not read"
+        },
+        "class": {
+            "purchase": "Purchase",
+            "refund": "Refund",
+            "incoming": "Money in",
+            "outgoing": "Money out",
+            "reversal": "Reversal",
+            "declined": "Declined",
+            "otp": "Verification code",
+            "info": "Information",
+            "card_payment": "Card payment",
+            "cash_withdrawal": "Cash withdrawal",
+            "unknown": "Not recognised"
+        },
+        "reason": {
+            "otp": "Messages with a verification code are not read and are never stored.",
+            "invalid_text": "The message contains unreadable characters.",
+            "too_long": "The message is too long (1000 characters at most).",
+            "empty": "Empty message.",
+            "declined": "The transaction did not go through; nothing to record.",
+            "info": "An information or campaign message, not a transaction.",
+            "card_payment": "A card payment moves money between your accounts; it is not recorded as a transaction.",
+            "cash_withdrawal": "A cash withdrawal moves money between your accounts; it is not recorded as a transaction.",
+            "reversal_unmatched": "No matching purchase in the last 7 days.",
+            "recorded": "This SMS has already been saved.",
+            "batch": "This SMS appears twice in the list."
+        },
+        "type": "Type",
+        "expense": "Expense",
+        "income": "Income",
+        "chooseType": "Choose a type",
+        "amount": "Amount",
+        "amountManual": "Enter the amount",
+        "excluded": "balance/limit",
+        "currencyMismatch": "The SMS amount is in {currency}. Enter the amount in the account's currency ({account}).",
+        "account": "Account",
+        "chooseAccount": "Choose an account",
+        "accountMatch": {
+            "card": "Matched card ****{last4}",
+            "single": "Your only account",
+            "last_used": "Your last used account; please check",
+            "ambiguous": "****{last4} is on several accounts; choose one"
+        },
+        "category": "Category",
+        "chooseCategory": "Choose a category",
+        "categorySource": {
+            "rule": "rule",
+            "history": "from your history",
+            "fallback": "default"
+        },
+        "date": "Date",
+        "dateGuessed": "No date in the SMS; today was assumed.",
+        "description": "Description",
+        "merchant": "Merchant in the SMS",
+        "installments": "{count} instalments: an instalment plan is opened on the card.",
+        "possibleDuplicate": "This account has a record with the same amount within a day. Don't save it if it is the same purchase.",
+        "reversal": "Reversal: the record “{description}” of {date} ({amount}) will be deleted.",
+        "lowConfidence": "Not sure; please check.",
+        "fromPattern": "Recognised this bank's SMS format.",
+        "missing": "Missing: {fields}",
+        "fields": {
+            "account": "account",
+            "category": "category",
+            "type": "type",
+            "amount": "amount",
+            "currency": "amount in the account's currency"
+        }
+    },
+    "summary": {
+        "selected": "{count, plural, =0 {No message selected} one {# message will be saved} other {# messages will be saved}}",
+        "save": "Save",
+        "saving": "Saving…",
+        "done": "{recorded} transactions and {installments} instalment plans saved; {reversed} records deleted.",
+        "failed": "Could not save.",
+        "seeTransactions": "Go to transactions"
+    },
+    "patterns": {
+        "title": "Recognised SMS formats",
+        "note": "When you save an SMS, the bank's message format is learned and later messages are read without guessing. Only a fingerprint of the format is stored, never the text.",
+        "empty": "No formats learned yet.",
+        "uses": "{count, plural, one {used # time} other {used # times}}",
+        "delete": "Delete format",
+        "confirmDelete": "Forget this SMS format? The bank's next messages will be guessed again.",
+        "deleted": "Format deleted.",
+        "failed": "Could not delete."
+    }
+}

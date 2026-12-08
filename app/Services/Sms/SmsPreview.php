@@ -1,0 +1,542 @@
+<?php
+
+namespace App\Services\Sms;
+
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
+use App\Models\Account;
+use App\Models\Category;
+use App\Models\SmsPattern;
+use App\Models\SmsReceipt;
+use App\Models\Transaction;
+use App\Services\Categorization\CategorySuggester;
+use App\Services\Rules\TransactionRules;
+use Carbon\CarbonImmutable;
+
+/**
+ * SMS önizlemesi (ADR 0021, aşama 5–6). Hiçbir şey yazmaz.
+ *
+ * Her SMS çözümlenir, sonra kullanıcının verisine oturtulur. SMS sayısı
+ * ne olursa olsun sorgu sayısı sabittir (en çok 8): kalıplar, izler,
+ * hesaplar, kurallar, geçmiş, kategoriler, son kullanılan hesap ve
+ * tekrar/iptal için tarih penceresindeki işlemler.
+ *
+ * - Hesap: SMS'teki kartın son dört hanesi hesabın `card_last_four` alanıyla
+ *   eşleşir. Tek hesap varsa o; birden çok eşleşme belirsizdir.
+ * - Kategori: kural → geçmiş → "Diğer" → kullanıcı seçer.
+ * - Tarih: yıl yoksa bugünü (+1 gün) geçmeyen en yakın tarih; tarih yoksa bugün.
+ * - Para birimi hesabınkinden farklıysa kayıt kapalı: tutar hesabın biriminde girilir.
+ * - Tekrar: aynı SMS daha önce kaydedildiyse ya da bu listede iki kez geçiyorsa
+ *   tekrar; aynı hesap, tür ve tutarda ±1 gün içinde kayıt varsa "olası tekrar".
+ */
+class SmsPreview
+{
+    /** Tarihi yazmayan SMS'te "bugün"ün bir gün sonrasına kadar kabul edilir (saat dilimi farkı). */
+    public const FUTURE_DAYS = 1;
+
+    /** Provizyon iptali, harcamadan en çok bu kadar gün sonra gelir. */
+    public const REVERSAL_DAYS = 7;
+
+    /** "Diğer" kategorisi olarak tanınan adlar (sadeleştirilmiş). */
+    private const FALLBACK_CATEGORIES = ['diger', 'other', 'genel', 'diger giderler', 'diger gelirler'];
+
+    public function __construct(
+        private SmsParser $parser,
+        private SmsKeys $keys,
+        private TransactionRules $rules,
+        private CategorySuggester $suggester,
+    ) {}
+
+    /**
+     * @param  list<string>  $messages
+     * @return list<array<string, mixed>>
+     */
+    public function preview(int $userId, array $messages, ?CarbonImmutable $today = null): array
+    {
+        $today ??= self::today();
+        $items = [];
+        $parsed = [];
+
+        foreach ($messages as $index => $message) {
+            try {
+                $normalized = SmsText::normalize($message);
+            } catch (InvalidSms $e) {
+                $items[$index] = self::rejected($index, $e->reason);
+
+                continue;
+            }
+            $parse = $this->parser->parse($normalized);
+            if ($parse->class === SmsParse::OTP) {
+                // Doğrulama kodu: içeriğinden hiçbir şey geri dönmez.
+                $items[$index] = self::rejected($index, SmsParse::OTP);
+
+                continue;
+            }
+            $parsed[$index] = [
+                'parse' => $parse,
+                'digest' => $this->keys->digest($userId, $normalized),
+                'fingerprint' => $this->keys->fingerprint($userId, $parse->shape),
+            ];
+        }
+
+        if ($parsed !== []) {
+            $this->applyPatterns($userId, $parsed);
+            $items += $this->annotate($userId, $parsed, $today);
+        }
+        ksort($items);
+
+        return array_values($items);
+    }
+
+    /**
+     * @param  array<int, array{parse: SmsParse, digest: string, fingerprint: string}>  $parsed
+     * @return array<int, array<string, mixed>>
+     */
+    private function annotate(int $userId, array $parsed, CarbonImmutable $today): array
+    {
+        $recorded = array_flip(SmsReceipt::where('user_id', $userId)
+            ->whereIn('digest', array_column($parsed, 'digest'))
+            ->pluck('digest')->all());
+        $accounts = Account::where('user_id', $userId)->whereNull('archived_at')
+            ->get(['id', 'name', 'type', 'currency', 'card_last_four']);
+
+        $items = [];
+        $seen = [];
+        foreach ($parsed as $index => $entry) {
+            $parse = $entry['parse'];
+            if (in_array($parse->class, SmsParse::IGNORED, true)) {
+                $items[$index] = ['index' => $index, 'status' => 'ignored', 'reason' => $parse->class, 'class' => $parse->class];
+
+                continue;
+            }
+            if (isset($recorded[$entry['digest']]) || isset($seen[$entry['digest']])) {
+                $items[$index] = [
+                    'index' => $index, 'status' => 'duplicate',
+                    'reason' => isset($recorded[$entry['digest']]) ? 'recorded' : 'batch',
+                    'class' => $parse->class,
+                ];
+
+                continue;
+            }
+            $seen[$entry['digest']] = true;
+
+            [$date, $guessed] = self::resolveDate($parse->date, $today);
+            [$account, $match] = self::matchAccount($accounts->all(), $parse->last4);
+
+            $items[$index] = [
+                'index' => $index,
+                'class' => $parse->class,
+                'account' => $account,
+                'account_match' => $match,
+                'date' => $date,
+                'date_guessed' => $guessed,
+                'parse' => $parse,
+            ];
+        }
+
+        $this->fillLastUsedAccount($userId, $items, $accounts->all());
+        $this->resolveMoney($items);
+        $this->markDuplicatesAndReversals($userId, $items, $accounts->all());
+        $this->categorize($userId, $items);
+
+        return array_map(fn (array $item) => isset($item['parse']) ? $this->present($item) : $item, $items);
+    }
+
+    /** @param  array<int, array{parse: SmsParse, digest: string, fingerprint: string}>  $parsed */
+    private function applyPatterns(int $userId, array $parsed): void
+    {
+        $patterns = SmsPattern::where('user_id', $userId)
+            ->whereIn('fingerprint', array_unique(array_column($parsed, 'fingerprint')))
+            ->get(['fingerprint', 'class', 'roles'])
+            ->keyBy('fingerprint');
+        foreach ($parsed as $entry) {
+            $pattern = $patterns->get($entry['fingerprint']);
+            // Kesin sınıflar (iptal, reddedilen, kart ödemesi…) kalıpla ezilmez.
+            if ($pattern !== null && in_array($entry['parse']->class, SmsParse::RECORDABLE, true)) {
+                $entry['parse']->applyPattern($pattern->class, (array) $pattern->roles);
+            }
+        }
+    }
+
+    /**
+     * @param  list<Account>  $accounts
+     * @return array{0: Account|null, 1: 'card'|'single'|'ambiguous'|null}
+     */
+    public static function matchAccount(array $accounts, ?string $last4): array
+    {
+        if ($last4 !== null) {
+            $matches = array_values(array_filter($accounts, fn (Account $a) => $a->card_last_four === $last4));
+            if (count($matches) === 1) {
+                return [$matches[0], 'card'];
+            }
+            if (count($matches) > 1) {
+                return [null, 'ambiguous'];
+            }
+        }
+        if (count($accounts) === 1) {
+            return [$accounts[0], 'single'];
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  list<Account>  $accounts
+     */
+    private function fillLastUsedAccount(int $userId, array &$items, array $accounts): void
+    {
+        $needs = array_filter($items, fn ($i) => isset($i['parse']) && $i['account'] === null && $i['account_match'] === null);
+        if ($needs === []) {
+            return;
+        }
+        $lastId = Transaction::where('user_id', $userId)
+            ->whereIn('account_id', array_map(fn (Account $a) => $a->id, $accounts))
+            ->latest('id')->value('account_id');
+        $last = null;
+        foreach ($accounts as $account) {
+            if ($account->id === $lastId) {
+                $last = $account;
+            }
+        }
+        if ($last === null) {
+            return;
+        }
+        foreach (array_keys($needs) as $index) {
+            $items[$index]['account'] = $last;
+            $items[$index]['account_match'] = 'last_used';
+        }
+    }
+
+    /** Tutar, para birimi ve işlem türü. @param  array<int, array<string, mixed>>  $items */
+    private function resolveMoney(array &$items): void
+    {
+        foreach ($items as $index => $item) {
+            if (! isset($item['parse'])) {
+                continue;
+            }
+            /** @var SmsParse $parse */
+            $parse = $item['parse'];
+            $amount = $parse->amount();
+            /** @var Account|null $account */
+            $account = $item['account'];
+            $items[$index]['amount'] = $amount;
+            $items[$index]['currency_mismatch'] = $amount !== null && $account !== null && $amount['currency'] !== $account->currency;
+            $items[$index]['money'] = $amount !== null && $account !== null && ! $items[$index]['currency_mismatch']
+                ? Money::ofMinor($amount['minor'], Currency::from($account->currency))
+                : null;
+            $items[$index]['type'] = $parse->type();
+        }
+    }
+
+    /**
+     * Olası tekrar (±1 gün, aynı hesap/tür/tutar) ve iptal edilen harcama, tek sorguyla.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  list<Account>  $accounts
+     */
+    private function markDuplicatesAndReversals(int $userId, array &$items, array $accounts): void
+    {
+        $dates = [];
+        foreach ($items as $item) {
+            if (isset($item['parse']) && $item['amount'] !== null) {
+                $dates[] = $item['date'];
+            }
+        }
+        $existing = [];
+        if ($dates !== [] && $accounts !== []) {
+            $from = CarbonImmutable::parse(min($dates))->subDays(self::REVERSAL_DAYS)->toDateString();
+            $to = CarbonImmutable::parse(max($dates))->addDay()->toDateString();
+            $existing = Transaction::where('user_id', $userId)
+                ->whereIn('account_id', array_map(fn (Account $a) => $a->id, $accounts))
+                ->whereBetween('date', [$from, $to])
+                ->orderByDesc('date')->orderByDesc('id')
+                ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id'])
+                ->all();
+        }
+        $currencies = [];
+        foreach ($accounts as $account) {
+            $currencies[$account->id] = $account->currency;
+        }
+
+        $used = [];
+        foreach ($items as $index => $item) {
+            if (! isset($item['parse'])) {
+                continue;
+            }
+            /** @var SmsParse $parse */
+            $parse = $item['parse'];
+            $items[$index]['possible_duplicate'] = false;
+            $items[$index]['reversal_of'] = null;
+            if ($item['amount'] === null) {
+                continue;
+            }
+
+            if ($parse->class === SmsParse::REVERSAL) {
+                $match = self::findReversal($existing, $item['account']?->id, $currencies, $item['amount'], $item['date'], $used);
+                if ($match !== null) {
+                    $used[$match->id] = true;
+                    $items[$index]['reversal_of'] = $match;
+                }
+
+                continue;
+            }
+
+            $account = $item['account'];
+            $type = $item['type'];
+            if ($account === null || $type === null || $item['currency_mismatch']) {
+                continue;
+            }
+            foreach ($existing as $transaction) {
+                if (isset($used[$transaction->id]) || $transaction->account_id !== $account->id || $transaction->type !== $type
+                    || $transaction->amount->minor !== $item['amount']['minor']) {
+                    continue;
+                }
+                $days = abs(CarbonImmutable::parse($transaction->date)->diffInDays(CarbonImmutable::parse($item['date'])));
+                if ($days <= 1) {
+                    $used[$transaction->id] = true;
+                    $items[$index]['possible_duplicate'] = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * İptal edilen harcama: aynı hesap (ya da hesap bilinmiyorsa aynı para
+     * birimindeki herhangi bir hesap), gider, aynı tutar, iptalden en çok 7 gün
+     * önce; taksit planından yazılmamış. En yenisi seçilir.
+     *
+     * @param  list<Transaction>  $existing  Tarihe göre yeniden eskiye.
+     * @param  array<int, string>  $currencies  Hesap → para birimi.
+     * @param  array{minor: int, currency: string}  $amount
+     * @param  array<int, true>  $used
+     */
+    public static function findReversal(array $existing, ?int $accountId, array $currencies, array $amount, string $date, array $used = []): ?Transaction
+    {
+        $until = CarbonImmutable::parse($date);
+        $since = $until->subDays(self::REVERSAL_DAYS);
+        foreach ($existing as $transaction) {
+            if (isset($used[$transaction->id]) || $transaction->type !== 'expense' || $transaction->installment_plan_id !== null) {
+                continue;
+            }
+            $sameAccount = $accountId !== null
+                ? $transaction->account_id === $accountId
+                : ($currencies[$transaction->account_id] ?? null) === $amount['currency'];
+            if (! $sameAccount || $transaction->amount->minor !== $amount['minor'] || $transaction->currency !== $amount['currency']) {
+                continue;
+            }
+            $on = CarbonImmutable::parse($transaction->date);
+            if ($on->betweenIncluded($since, $until)) {
+                return $transaction;
+            }
+        }
+
+        return null;
+    }
+
+    /** Kural → geçmiş → "Diğer". @param  array<int, array<string, mixed>>  $items */
+    private function categorize(int $userId, array &$items): void
+    {
+        $recordable = array_filter($items, fn ($i) => isset($i['parse']) && $i['parse']->class !== SmsParse::REVERSAL);
+        if ($recordable === []) {
+            return;
+        }
+        $rules = $this->rules->forUser($userId);
+        $history = $this->suggester->history($userId);
+        $fallback = $this->fallbackCategory($userId);
+
+        foreach (array_keys($recordable) as $index) {
+            $item = $items[$index];
+            /** @var SmsParse $parse */
+            $parse = $item['parse'];
+            $merchant = $parse->merchant();
+            $items[$index] += ['category_id' => null, 'category_source' => null, 'rule_id' => null, 'description' => $merchant, 'original_description' => null];
+
+            $rule = $merchant === null ? null : $rules->match($merchant, $item['type'], $item['account']?->id, $item['money']);
+            if ($rule !== null) {
+                $items[$index]['category_id'] = $rule->category_id;
+                $items[$index]['category_source'] = 'rule';
+                $items[$index]['rule_id'] = (int) $rule->id;
+                if ($rule->rename_to !== null) {
+                    $items[$index]['description'] = $rule->rename_to;
+                    $items[$index]['original_description'] = $merchant;
+                }
+
+                continue;
+            }
+            $match = $merchant === null ? null : $history->match($merchant, $item['type']);
+            if ($match !== null && $match['match'] !== 'prefix') {
+                $items[$index]['category_id'] = $match['category_id'];
+                $items[$index]['category_source'] = 'history';
+            } elseif ($fallback !== null) {
+                $items[$index]['category_id'] = $fallback;
+                $items[$index]['category_source'] = 'fallback';
+            }
+        }
+    }
+
+    /** Kullanıcının "Diğer" kategorisi; yoksa varsayılanlardan biri. */
+    private function fallbackCategory(int $userId): ?int
+    {
+        $own = null;
+        $default = null;
+        Category::where(fn ($q) => $q->where('user_id', $userId)->orWhere('is_default', true))
+            ->get(['id', 'name', 'user_id'])
+            ->each(function (Category $category) use (&$own, &$default, $userId) {
+                if (! in_array(CategorySuggester::normalize($category->name), self::FALLBACK_CATEGORIES, true)) {
+                    return;
+                }
+                if ($category->user_id === $userId) {
+                    $own ??= $category->id;
+                } else {
+                    $default ??= $category->id;
+                }
+            });
+
+        return $own ?? $default;
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    private function present(array $item): array
+    {
+        /** @var SmsParse $parse */
+        $parse = $item['parse'];
+        /** @var Account|null $account */
+        $account = $item['account'];
+        $amount = $item['amount'];
+
+        $base = [
+            'index' => $item['index'],
+            'class' => $parse->class,
+            'amounts' => array_map(fn (array $a, int $k) => [
+                'index' => $k,
+                'amount' => self::decimal($a['minor']),
+                'currency' => $a['currency'],
+                'excluded' => $a['excluded'],
+            ], $parse->amounts, array_keys($parse->amounts)),
+            'amount_index' => $parse->amountIndex,
+            'amount' => $amount === null ? null : self::decimal($amount['minor']),
+            'currency' => $amount['currency'] ?? null,
+            'account_id' => $account?->id,
+            'account_match' => $item['account_match'],
+            'card_last_four' => $parse->last4,
+            'date' => $item['date'],
+            'date_guessed' => $item['date_guessed'],
+            'confidence' => [
+                'class' => round($parse->classConfidence, 2),
+                'amount' => round($parse->amountConfidence, 2),
+                'merchant' => round($parse->merchantConfidence, 2),
+            ],
+            'from_pattern' => $parse->fromPattern,
+        ];
+
+        if ($parse->class === SmsParse::REVERSAL) {
+            /** @var Transaction|null $of */
+            $of = $item['reversal_of'];
+            if ($of === null) {
+                return [...$base, 'status' => 'ignored', 'reason' => 'reversal_unmatched', 'action' => null];
+            }
+
+            return [
+                ...$base,
+                'status' => 'ready',
+                'reason' => null,
+                'action' => 'reverse',
+                'account_id' => $of->account_id,
+                'reversal_of' => [
+                    'transaction_id' => $of->id,
+                    'date' => CarbonImmutable::parse($of->date)->toDateString(),
+                    'description' => $of->description,
+                    'amount' => $of->amount->toDecimal(),
+                ],
+            ];
+        }
+
+        $missing = [];
+        if ($account === null) {
+            $missing[] = 'account';
+        }
+        if ($item['category_id'] === null) {
+            $missing[] = 'category';
+        }
+        if ($item['type'] === null) {
+            $missing[] = 'type';
+        }
+        if ($amount === null) {
+            $missing[] = 'amount';
+        } elseif ($item['currency_mismatch']) {
+            $missing[] = 'currency';
+        }
+
+        $installment = $parse->installments !== null && $account !== null && $account->isCreditCard();
+
+        return [
+            ...$base,
+            'status' => $missing === [] ? 'ready' : 'needs_input',
+            'reason' => null,
+            'action' => $installment ? 'installment' : 'record',
+            'missing' => $missing,
+            'type' => $item['type'],
+            'category_id' => $item['category_id'],
+            'category_source' => $item['category_source'],
+            'rule_id' => $item['rule_id'],
+            'description' => $item['description'],
+            'original_description' => $item['original_description'],
+            'merchants' => array_map(fn (array $g, int $k) => ['index' => $k, 'text' => $g['text']], $parse->groups, array_keys($parse->groups)),
+            'merchant_group' => $parse->merchantIndex,
+            'installment_count' => $parse->installments,
+            'possible_duplicate' => $item['possible_duplicate'],
+        ];
+    }
+
+    /**
+     * @param  array{0: int, 1: int, 2: int|null}|null  $date
+     * @return array{0: string, 1: bool} [Y-m-d, tahmin mi]
+     */
+    public static function resolveDate(?array $date, CarbonImmutable $today): array
+    {
+        $latest = $today->addDays(self::FUTURE_DAYS);
+        if ($date === null) {
+            return [$today->toDateString(), true];
+        }
+        [$day, $month, $year] = $date;
+        if ($year === null) {
+            foreach ([$today->year, $today->year - 1] as $candidate) {
+                if (checkdate($month, $day, $candidate)) {
+                    $on = CarbonImmutable::create($candidate, $month, $day, 0, 0, 0, $today->timezone);
+                    if ($on !== null && $on->lessThanOrEqualTo($latest)) {
+                        return [$on->toDateString(), false];
+                    }
+                }
+            }
+
+            return [$today->toDateString(), true];
+        }
+        $on = CarbonImmutable::create($year, $month, $day, 0, 0, 0, $today->timezone);
+        if ($on === null || $on->greaterThan($latest)) {
+            return [$today->toDateString(), true];
+        }
+
+        return [$on->toDateString(), false];
+    }
+
+    public static function today(): CarbonImmutable
+    {
+        return CarbonImmutable::now((string) config('sms.timezone'))->startOfDay();
+    }
+
+    /** @return array<string, mixed> */
+    private static function rejected(int $index, string $reason): array
+    {
+        return ['index' => $index, 'status' => 'rejected', 'reason' => $reason, 'class' => $reason === SmsParse::OTP ? SmsParse::OTP : null];
+    }
+
+    private static function decimal(int $minor): string
+    {
+        return Money::ofMinor($minor, Currency::TRY)->toDecimal();
+    }
+}

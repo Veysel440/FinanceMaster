@@ -94,7 +94,7 @@ class AccountService
         }
     }
 
-    /** @param  array{name: string, type: string, currency?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null}  $data */
+    /** @param  array{name: string, type: string, currency?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null, card_last_four?: string|null}  $data */
     public function create(int $userId, array $data): Account
     {
         return DB::transaction(function () use ($userId, $data) {
@@ -105,6 +105,7 @@ class AccountService
                 'name' => $data['name'],
                 'type' => $data['type'],
                 'opening_balance' => Money::of($data['opening_balance'] ?? 0, $currency),
+                'card_last_four' => $data['card_last_four'] ?? null,
                 ...$this->cardFields($data['type'], $data, $currency),
             ]);
 
@@ -117,7 +118,7 @@ class AccountService
     /**
      * Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı.
      *
-     * @param  array{name?: string, type?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null}  $data
+     * @param  array{name?: string, type?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null, card_last_four?: string|null}  $data
      */
     public function update(Account $account, array $data): Account
     {

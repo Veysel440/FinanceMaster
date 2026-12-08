@@ -32,6 +32,8 @@ class AccountResource extends JsonResource
             'payment_due_days' => $this->payment_due_days,
             /** Yalnızca kredi kartında dolu: kart limiti, ondalık metin. */
             'credit_limit' => $this->credit_limit?->toDecimal(),
+            /** Kartın son 4 hanesi; SMS'teki kart bu alanla eşleşir (ADR 0021). */
+            'card_last_four' => $this->card_last_four,
         ];
     }
 }

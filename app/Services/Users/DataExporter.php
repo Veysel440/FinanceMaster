@@ -12,6 +12,8 @@ use App\Models\GoalContribution;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
+use App\Models\SmsPattern;
+use App\Models\SmsReceipt;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
@@ -109,6 +111,7 @@ class DataExporter
                 'category_id' => $t->category_id,
                 'category' => $this->categoryNames[$t->category_id] ?? null,
                 'description' => $t->description,
+                'source' => $t->source,
                 'recurring_rule_id' => $t->recurring_rule_id,
                 'installment_plan_id' => $t->installment_plan_id,
                 'installment_number' => $t->installment_number,
@@ -185,6 +188,20 @@ class DataExporter
                 'uses' => $t->uses,
                 'last_used_at' => $this->time($t->last_used_at),
                 'created_at' => $this->time($t->created_at),
+            ]),
+            // SMS kalıpları ve izleri (ADR 0021): SMS metni saklanmadığı için burada da yoktur.
+            'sms_patterns' => $this->map(SmsPattern::where('user_id', $id), fn (SmsPattern $p) => [
+                'id' => $p->id,
+                'class' => $p->class,
+                'uses' => $p->uses,
+                'last_used_at' => $this->time($p->last_used_at),
+                'created_at' => $this->time($p->created_at),
+            ]),
+            'sms_receipts' => $this->map(SmsReceipt::where('user_id', $id), fn (SmsReceipt $r) => [
+                'id' => $r->id,
+                'transaction_id' => $r->transaction_id,
+                'installment_plan_id' => $r->installment_plan_id,
+                'created_at' => $this->time($r->created_at),
             ]),
             'budgets' => $this->map(Budget::where('user_id', $id), fn (Budget $b) => [
                 'id' => $b->id,
@@ -265,6 +282,7 @@ class DataExporter
                 'statement_day' => $a->statement_day,
                 'payment_due_days' => $a->payment_due_days,
                 'credit_limit' => $a->credit_limit?->toDecimal(),
+                'card_last_four' => $a->card_last_four,
                 'archived_at' => $this->time($a->archived_at),
                 'created_at' => $this->time($a->created_at),
             ];

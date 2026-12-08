@@ -57,7 +57,9 @@
         "statementDay": "Hesap kesim günü",
         "paymentDueDays": "Son ödeme (gün)",
         "statementDayHint": "Kesim günü 1–28 arası; son ödeme kesimden kaç gün sonra. Ekstre ve taksit takvimi bunlarla hesaplanır.",
-        "creditLimit": "Kart limiti"
+        "creditLimit": "Kart limiti",
+        "cardLastFour": "Kartın son 4 hanesi (isteğe bağlı)",
+        "cardLastFourHint": "SMS ile kayıtta, SMS’teki “****1234” bu hesabı seçer. Kart numarasının tamamını girmeyin."
     },
     "toast": {
         "accountUpdated": "Hesap güncellendi.",

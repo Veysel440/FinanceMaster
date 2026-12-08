@@ -777,6 +777,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sms/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SMS'leri çözümler: sınıf (harcama, iade, gelen/giden para, iptal…), tutar,
+         *     kart, tarih, işyeri; kullanıcının hesabına, kategorisine ve kayıtlarına
+         *     oturtur. Doğrulama kodu SMS'i reddedilir ve içeriğinden hiçbir şey dönmez.
+         *     Kart ödemesi, ATM çekimi, reddedilen işlem ve bilgi mesajı yok sayılır
+         */
+        post: operations["sms.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Onaylanan kalemleri yazar; tamamı tek işlemdedir. `Idempotency-Key` başlığı
+         *     zorunludur. Aynı SMS ikinci kez kaydedilemez. Kullanılan eşleme kalıp
+         *     olarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur
+         */
+        post: operations["sms.commit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Öğrenilmiş SMS kalıpları, en son kullanılan önce (en fazla 50) */
+        get: operations["sms.patterns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sms-patterns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Kalıbı siler; o bankanın sonraki SMS'i yeniden tahminle okunur */
+        delete: operations["sms.destroyPattern"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions": {
         parameters: {
             query?: never;
@@ -1095,6 +1172,8 @@ export interface components {
             payment_due_days: number | null;
             /** @description Yalnızca kredi kartında dolu: kart limiti, ondalık metin. */
             credit_limit: string | null;
+            /** @description Kartın son 4 hanesi; SMS'teki kart bu alanla eşleşir (ADR 0021). */
+            card_last_four: string | null;
         };
         /** ApplyTransactionRuleRequest */
         ApplyTransactionRuleRequest: {
@@ -1227,6 +1306,37 @@ export interface components {
             rule_id: number | null;
             /** @description Kuralın önerdiği temiz açıklama. */
             rename_to: string | null;
+        };
+        /** CommitSmsRequest */
+        CommitSmsRequest: {
+            /** @description Önizlemede onaylanan kalemler; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
+            items: {
+                /** @description SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */
+                message: string;
+                /**
+                 * @description record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil.
+                 * @enum {string}
+                 */
+                action: "record" | "installment" | "reverse";
+                account_id: number;
+                category_id?: number | null;
+                /** Format: date */
+                date: string;
+                /**
+                 * @description Verilmezse SMS'in sınıfından (harcama → gider, gelen para → gelir).
+                 * @enum {string|null}
+                 */
+                type?: "income" | "expense" | null;
+                /** @description Elle tutar (hesabın biriminde). Verilmezse SMS'teki tutar kullanılır. */
+                amount?: number | null;
+                /** @description SMS'teki tutarlardan hangisi (önizlemedeki `amounts` sırası). */
+                amount_index?: number | null;
+                /** @description SMS'teki işyeri adaylarından hangisi (önizlemedeki `merchants` sırası). */
+                merchant_group?: number | null;
+                description?: string | null;
+                /** @description Taksit sayısı; verilmezse SMS'teki. */
+                installment_count?: number | null;
+            }[];
         };
         /** ConfirmEmailChangeRequest */
         ConfirmEmailChangeRequest: {
@@ -1389,10 +1499,10 @@ export interface components {
             /** @description Hesapta bu kayıt zaten var (varsayılan olarak atlanır). */
             duplicate: boolean;
             /**
-             * @description Aynı gün, tür ve tutarda kayıt var; ya da taksit planından yazılan/yazılacak taksit.
+             * @description Aynı gün, tür ve tutarda kayıt var; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).
              * @enum {string|null}
              */
-            duplicate_reason: "same_day" | "installment" | null;
+            duplicate_reason: "same_day" | "installment" | "sms" | null;
             /** @description Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             installment: {
                 number: number;
@@ -1475,6 +1585,11 @@ export interface components {
             /** @description Kredi kartı ekstresi gibi harcamaların artı yazıldığı dosyalar için işaretleri çevirir. */
             invert?: boolean;
         };
+        /** PreviewSmsRequest */
+        PreviewSmsRequest: {
+            /** @description Banka SMS'leri (her biri ayrı). Önizleme hiçbir şey yazmaz; SMS metni saklanmaz. */
+            messages: string[];
+        };
         /** RecurringRuleResource */
         RecurringRuleResource: {
             id: number;
@@ -1546,6 +1661,94 @@ export interface components {
             /** @description Değişecek kayıtlardan ilk birkaçı (en yeniden). */
             sample: components["schemas"]["TransactionResource"][];
         };
+        /** SmsPatternResource */
+        SmsPatternResource: {
+            id: number;
+            /** @enum {string} */
+            class: "purchase" | "refund" | "incoming" | "outgoing";
+            /** @description Bu kalıpla kaydedilen SMS sayısı. */
+            uses: number;
+            last_used_at: string | null;
+            created_at: string | null;
+        };
+        /** SmsPreviewItemResource */
+        SmsPreviewItemResource: {
+            /** @description İstekteki sırası. */
+            index: number;
+            /**
+             * @description ready: kaydedilebilir; needs_input: eksik alan var (`missing`); duplicate: zaten kaydedildi;
+             *     ignored: işlem değil; rejected: okunamadı ya da doğrulama kodu.
+             * @enum {string}
+             */
+            status: "ready" | "needs_input" | "duplicate" | "ignored" | "rejected";
+            /**
+             * @description Durumun nedeni: rejected → invalid_text, too_long, empty, otp; ignored → declined, info, card_payment,
+             *     cash_withdrawal, reversal_unmatched; duplicate → recorded, batch.
+             */
+            reason: string | null;
+            /** @enum {string|null} */
+            class: "purchase" | "refund" | "incoming" | "outgoing" | "reversal" | "declined" | "otp" | "info" | "card_payment" | "cash_withdrawal" | "unknown" | null;
+            /** @enum {string|null} */
+            action: "record" | "installment" | "reverse" | null;
+            missing: ("account" | "category" | "type" | "amount" | "currency")[];
+            /** @enum {string|null} */
+            type: "income" | "expense" | null;
+            /** @description Seçilen tutar, ondalık metin. */
+            amount: string | null;
+            /** @description Seçilen tutarın para birimi; hesabınkinden farklıysa `missing` içinde `currency` olur. */
+            currency: string | null;
+            amount_index: number | null;
+            /** @description SMS'teki bütün tutarlar; `excluded`: bakiye, limit gibi. */
+            amounts: {
+                index: number;
+                amount: string;
+                currency: string;
+                excluded: boolean;
+            }[];
+            account_id: number | null;
+            /**
+             * @description Hesap nasıl seçildi.
+             * @enum {string|null}
+             */
+            account_match: "card" | "single" | "last_used" | "ambiguous" | null;
+            /** @description SMS'teki kartın son dört hanesi. */
+            card_last_four: string | null;
+            category_id: number | null;
+            /** @enum {string|null} */
+            category_source: "rule" | "history" | "fallback" | null;
+            rule_id: number | null;
+            description: string | null;
+            /** @description Kural açıklamayı değiştirdiyse SMS'teki işyeri adı. */
+            original_description: string | null;
+            /** @description İşyeri adı adayları. */
+            merchants: {
+                index: number;
+                text: string;
+            }[];
+            merchant_group: number | null;
+            /** @description Y-m-d. */
+            date: string | null;
+            /** @description SMS'te tarih yoktu ya da geçersizdi; bugün varsayıldı. */
+            date_guessed: boolean;
+            installment_count: number | null;
+            /** @description Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt var. */
+            possible_duplicate: boolean;
+            /** @description İptal edilen harcama. */
+            reversal_of: {
+                transaction_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+            } | null;
+            /** @description Alan başına güven (0–1). */
+            confidence: {
+                class: number;
+                amount: number;
+                merchant: number;
+            } | null;
+            /** @description Öğrenilmiş kalıpla okundu. */
+            from_pattern: boolean;
+        };
         /** StoreAccountRequest */
         StoreAccountRequest: {
             name: string;
@@ -1564,6 +1767,8 @@ export interface components {
             payment_due_days?: number | null;
             /** @description Yalnızca kredi kartında: kart limiti. */
             credit_limit?: number | null;
+            /** @description Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki "****1234" bu alanla eşleşir. */
+            card_last_four?: string | null;
         };
         /** StoreBudgetRequest */
         StoreBudgetRequest: {
@@ -1792,6 +1997,8 @@ export interface components {
             payment_due_days?: number | null;
             /** @description Yalnızca kredi kartında: kart limiti. */
             credit_limit?: number | null;
+            /** @description Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki "****1234" bu alanla eşleşir. */
+            card_last_four?: string | null;
         };
         /** UpdateBudgetRequest */
         UpdateBudgetRequest: {
@@ -4560,6 +4767,150 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "sms.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewSmsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["SmsPreviewItemResource"][];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "sms.commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitSmsRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "SMS kayıtları yazıldı.";
+                        data: {
+                            recorded: number;
+                            installments: number;
+                            reversed: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "sms.patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `SmsPatternResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SmsPatternResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "sms.destroyPattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

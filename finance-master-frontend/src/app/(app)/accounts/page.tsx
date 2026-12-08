@@ -27,6 +27,8 @@ const emptyAccount = (currency: string) => ({
     name: "", type: "bank" as AccountType, currency, opening_balance: "",
     // Yalnızca kredi kartında gönderilir.
     statement_day: "", payment_due_days: "10", credit_limit: "",
+    // Her hesap türünde (banka kartı da olabilir): SMS'teki "****1234" bununla eşleşir.
+    card_last_four: "",
 });
 const emptyTransfer = () => ({ from_account_id: "", to_account_id: "", amount: "", date: isoDate(new Date()), description: "" });
 
@@ -78,6 +80,7 @@ const Accounts = () => {
             type: accountForm.type,
             opening_balance: accountForm.opening_balance.trim().replace(",", ".") || "0",
             ...(editId ? {} : { currency: accountForm.currency }),
+            card_last_four: accountForm.card_last_four.trim() || null,
             ...(isCard ? {
                 statement_day: accountForm.statement_day ? Number(accountForm.statement_day) : null,
                 payment_due_days: accountForm.payment_due_days ? Number(accountForm.payment_due_days) : null,
@@ -108,6 +111,7 @@ const Accounts = () => {
             statement_day: a.statement_day ? String(a.statement_day) : "",
             payment_due_days: a.payment_due_days ? String(a.payment_due_days) : "10",
             credit_limit: a.credit_limit ?? "",
+            card_last_four: a.card_last_four ?? "",
         });
         setEditId(a.id);
     };
@@ -315,6 +319,10 @@ const Accounts = () => {
                         <label className={labelClass}>{t("accountForm.openingBalance")}
                             <input name="opening_balance" type="text" inputMode="decimal" pattern="-?\d+([.,]\d{1,2})?" value={accountForm.opening_balance} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
                             <span className="mt-1 block text-xs font-normal text-ink-3">{t("accountForm.openingBalanceHint")}</span>
+                        </label>
+                        <label className={labelClass}>{t("accountForm.cardLastFour")}
+                            <input name="card_last_four" type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" value={accountForm.card_last_four} onChange={changeAccount} placeholder="1234" className={`${fieldClass} figures w-28`} />
+                            <span className="mt-1 block text-xs font-normal text-ink-3">{t("accountForm.cardLastFourHint")}</span>
                         </label>
                         {accountForm.type === "credit_card" && (
                             <fieldset className="space-y-4 border-l-2 border-accent/40 pl-3">

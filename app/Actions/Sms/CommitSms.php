@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Actions\Sms;
+
+use App\Actions\Installments\SaveInstallmentPlan;
+use App\Actions\Transactions\CreateTransaction;
+use App\Actions\Transactions\DeleteTransaction;
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
+use App\Models\Account;
+use App\Models\InstallmentPlan;
+use App\Models\SmsPattern;
+use App\Models\SmsReceipt;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Services\Sms\InvalidSms;
+use App\Services\Sms\SmsKeys;
+use App\Services\Sms\SmsParse;
+use App\Services\Sms\SmsParser;
+use App\Services\Sms\SmsPreview;
+use App\Services\Sms\SmsText;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Onaylanan SMS'leri yazar (ADR 0021). Hepsi tek veritabanı işlemindedir:
+ * bir kalem hata verirse hiçbiri yazılmaz.
+ *
+ * İstemciye körü körüne güvenilmez: her SMS sunucuda yeniden çözümlenir.
+ * Doğrulama kodu ve işlem olmayan SMS reddedilir; tutar ya SMS'teki bir
+ * tutarın sırasıdır (para birimi hesapla aynı olmalı) ya da kullanıcının
+ * hesabın biriminde girdiği tutardır. Her kalem için:
+ *
+ * - record: işlem (kaynak: sms).
+ * - installment: kredi kartında taksit planı (ADR 0018).
+ * - reverse: provizyon iptali; eşleşen harcama silinir.
+ *
+ * Aynı işlemde SMS'in izi yazılır (aynı SMS ikinci kez kaydedilemez) ve
+ * kalıp öğrenilir. İşlem geri alınırsa ikisi de yazılmaz.
+ */
+class CommitSms
+{
+    public function __construct(
+        private SmsParser $parser,
+        private SmsKeys $keys,
+        private CreateTransaction $create,
+        private DeleteTransaction $delete,
+        private SaveInstallmentPlan $plans,
+    ) {}
+
+    /**
+     * @param  list<array<string, mixed>>  $items  CommitSmsRequest'in doğruladığı kalemler.
+     * @return array{recorded: int, installments: int, reversed: int}
+     */
+    public function handle(int $userId, array $items, ?CarbonImmutable $today = null): array
+    {
+        $today ??= SmsPreview::today();
+        $prepared = $this->prepare($userId, $items);
+
+        try {
+            return DB::transaction(function () use ($userId, $prepared, $today) {
+                // Kalıp sınırı ve eşzamanlı iki kayıt için kullanıcı satırı kilitlenir.
+                User::whereKey($userId)->lockForUpdate()->first();
+
+                $accounts = Account::where('user_id', $userId)->whereNull('archived_at')->get()->keyBy('id');
+                $recorded = SmsReceipt::where('user_id', $userId)
+                    ->whereIn('digest', array_column($prepared, 'digest'))
+                    ->pluck('digest')->flip();
+                $patterns = SmsPattern::where('user_id', $userId)
+                    ->whereIn('fingerprint', array_unique(array_column($prepared, 'fingerprint')))
+                    ->get()->keyBy('fingerprint');
+                // Önizlemede kullanılan kalıplar: aynı listede öğrenilen kalıp,
+                // kullanıcının gördüğü okumayı sonradan değiştirmesin.
+                $known = $patterns->map(fn (SmsPattern $p) => ['class' => $p->class, 'roles' => (array) $p->roles])->all();
+                $fingerprints = array_values(array_unique(array_column($prepared, 'fingerprint')));
+
+                $result = ['recorded' => 0, 'installments' => 0, 'reversed' => 0];
+                $receipts = [];
+                $deleted = [];
+                $now = now();
+                foreach ($prepared as $k => $entry) {
+                    $item = $entry['item'];
+                    /** @var SmsParse $parse */
+                    $parse = $entry['parse'];
+                    if ($recorded->has($entry['digest'])) {
+                        $this->fail($k, 'message', 'Bu SMS zaten kaydedildi.');
+                    }
+                    $account = $accounts->get((int) $item['account_id']);
+                    if ($account === null) {
+                        $this->fail($k, 'account_id', 'Hesap bulunamadı.');
+                    }
+
+                    $seen = $known[$entry['fingerprint']] ?? null;
+                    if ($seen !== null && in_array($parse->class, SmsParse::RECORDABLE, true)) {
+                        $parse->applyPattern($seen['class'], $seen['roles']);
+                    }
+
+                    $receipt = ['user_id' => $userId, 'digest' => $entry['digest'], 'transaction_id' => null, 'installment_plan_id' => null, 'created_at' => $now];
+                    switch ($item['action']) {
+                        case 'reverse':
+                            $deleted[] = $this->reverse($k, $userId, $account, $parse, $item);
+                            $result['reversed']++;
+                            break;
+                        case 'installment':
+                            $receipt['installment_plan_id'] = $this->installment($k, $userId, $account, $parse, $item, $today)->id;
+                            $result['installments']++;
+                            break;
+                        default:
+                            $receipt['transaction_id'] = $this->record($k, $userId, $account, $parse, $item)->id;
+                            $result['recorded']++;
+                    }
+                    $receipts[] = $receipt;
+
+                    if ($item['action'] !== 'reverse') {
+                        // Aynı biçimde birden çok SMS: ilki kalıbı açar, sonrakiler günceller.
+                        $patterns->put($entry['fingerprint'], $this->learn($entry['fingerprint'], $parse, $item, $patterns->get($entry['fingerprint']), $userId, $now));
+                    }
+                }
+
+                // İzler tek sorguda; benzersizlik dizini eşzamanlı ikinci kaydı yine durdurur.
+                // Aynı listede iptal edilen harcamanın izi, işlemiyle birlikte düşer
+                // (izin yabancı anahtarı işlem silinince izi de siler).
+                SmsReceipt::insert(array_values(array_filter($receipts, fn (array $r) => ! in_array($r['transaction_id'], $deleted, true))));
+                $this->makeRoom($userId, $patterns->filter(fn (SmsPattern $p) => ! $p->exists)->count(), $fingerprints);
+                $patterns->each(fn (SmsPattern $p) => $p->isDirty() ? $p->save() : null);
+
+                return $result;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Aynı SMS'i aynı anda kaydeden iki istek: ikincisi tekrar sayılır.
+            throw ValidationException::withMessages(['items' => 'Bu SMS zaten kaydedildi.']);
+        }
+    }
+
+    /**
+     * Her SMS yeniden çözümlenir; doğrulama kodu ve işlem olmayan SMS reddedilir.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array{item: array<string, mixed>, parse: SmsParse, digest: string, fingerprint: string}>
+     */
+    private function prepare(int $userId, array $items): array
+    {
+        $prepared = [];
+        $seen = [];
+        foreach ($items as $k => $item) {
+            try {
+                $normalized = SmsText::normalize((string) $item['message']);
+            } catch (InvalidSms) {
+                $this->fail($k, 'message', 'SMS okunamadı.');
+            }
+            $parse = $this->parser->parse($normalized);
+            if ($parse->class === SmsParse::OTP) {
+                $this->fail($k, 'message', 'Doğrulama kodu içeren SMS kaydedilmez.');
+            }
+            if (in_array($parse->class, SmsParse::IGNORED, true)) {
+                $this->fail($k, 'message', 'Bu SMS bir işlem bildirmiyor.');
+            }
+            $isReversal = $parse->class === SmsParse::REVERSAL;
+            if ($isReversal !== ($item['action'] === 'reverse')) {
+                $this->fail($k, 'action', $isReversal ? 'İptal SMS\'i yalnızca harcamayı geri almak için kullanılabilir.' : 'Bu SMS bir iptal bildirmiyor.');
+            }
+
+            $digest = $this->keys->digest($userId, $normalized);
+            if (isset($seen[$digest])) {
+                $this->fail($k, 'message', 'Aynı SMS listede iki kez var.');
+            }
+            $seen[$digest] = true;
+
+            $prepared[$k] = [
+                'item' => $item,
+                'parse' => $parse,
+                'digest' => $digest,
+                'fingerprint' => $this->keys->fingerprint($userId, $parse->shape),
+            ];
+        }
+
+        return $prepared;
+    }
+
+    /** @param  array<string, mixed>  $item */
+    private function record(int $k, int $userId, Account $account, SmsParse $parse, array $item): Transaction
+    {
+        return $this->create->handle($userId, [
+            'account_id' => $account->id,
+            'category_id' => (int) $item['category_id'],
+            'type' => $this->type($k, $parse, $item),
+            'amount' => $this->money($k, $account, $parse, $item)->toDecimal(),
+            'date' => (string) $item['date'],
+            'description' => $this->description($parse, $item),
+            'source' => Transaction::SOURCE_SMS,
+        ]);
+    }
+
+    /** @param  array<string, mixed>  $item */
+    private function installment(int $k, int $userId, Account $account, SmsParse $parse, array $item, CarbonImmutable $today): InstallmentPlan
+    {
+        if (! $account->isCreditCard()) {
+            $this->fail($k, 'account_id', 'Taksit yalnızca kredi kartına eklenebilir.');
+        }
+        if ($this->type($k, $parse, $item) !== 'expense') {
+            $this->fail($k, 'type', 'Taksit yalnızca harcama olabilir.');
+        }
+        $count = isset($item['installment_count']) ? (int) $item['installment_count'] : $parse->installments;
+        if ($count === null || $count < 2 || $count > 36) {
+            $this->fail($k, 'installment_count', 'Taksit sayısı 2 ile 36 arasında olmalı.');
+        }
+
+        return $this->plans->create($userId, [
+            'account_id' => $account->id,
+            'category_id' => (int) $item['category_id'],
+            'amount' => $this->money($k, $account, $parse, $item)->toDecimal(),
+            'installment_count' => $count,
+            'purchase_date' => (string) $item['date'],
+            'description' => $this->description($parse, $item),
+        ], $today);
+    }
+
+    /** @param  array<string, mixed>  $item */
+    private function reverse(int $k, int $userId, Account $account, SmsParse $parse, array $item): int
+    {
+        $amount = $this->money($k, $account, $parse, $item);
+        $date = CarbonImmutable::parse((string) $item['date']);
+        $candidates = Transaction::where('user_id', $userId)
+            ->where('account_id', $account->id)
+            ->whereBetween('date', [$date->subDays(SmsPreview::REVERSAL_DAYS)->toDateString(), $date->toDateString()])
+            ->orderByDesc('date')->orderByDesc('id')
+            ->lockForUpdate()
+            ->get()->all();
+        $match = SmsPreview::findReversal($candidates, $account->id, [], ['minor' => $amount->minor, 'currency' => $account->currency], $date->toDateString());
+        if ($match === null) {
+            $this->fail($k, 'message', 'İptal edilen harcama bulunamadı.');
+        }
+        $this->delete->handle($match);
+
+        return $match->id;
+    }
+
+    /**
+     * Kalıbı öğrenir: hangi işyeri grubu, hangi tutar ve sınıf. Yalnızca
+     * bellekte günceller; kayıtların sonunda her kalıp bir kez yazılır.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    private function learn(string $fingerprint, SmsParse $parse, array $item, ?SmsPattern $pattern, int $userId, CarbonInterface $now): SmsPattern
+    {
+        $type = $this->type(0, $parse, $item);
+        $class = in_array($parse->class, SmsParse::LEARNABLE, true) && $parse->type() === $type
+            ? $parse->class
+            : ($type === 'expense' ? SmsParse::OUTGOING : SmsParse::INCOMING);
+        $merchant = isset($item['merchant_group']) ? (int) $item['merchant_group'] : $parse->merchantIndex;
+        $amount = isset($item['amount']) ? null : (isset($item['amount_index']) ? (int) $item['amount_index'] : $parse->amountIndex);
+
+        if ($pattern === null) {
+            $pattern = new SmsPattern;
+            $pattern->forceFill(['user_id' => $userId, 'fingerprint' => $fingerprint, 'uses' => 0]);
+        }
+        $pattern->fill([
+            'class' => $class,
+            'roles' => [
+                'merchant' => $merchant !== null && isset($parse->groups[$merchant]) ? $merchant : null,
+                'amount' => $amount !== null && isset($parse->amounts[$amount]) ? $amount : null,
+            ],
+        ]);
+        $pattern->forceFill(['uses' => $pattern->uses + 1, 'last_used_at' => $now]);
+
+        return $pattern;
+    }
+
+    /**
+     * Kullanıcı başına en fazla 50 kalıp: yeni kalıplara yer açmak için en
+     * uzun süredir kullanılmayanlar silinir. Bu listede kullanılanlar silinmez;
+     * bir listede en fazla 50 SMS olduğundan silinecek kadar kalıp hep vardır.
+     *
+     * @param  list<string>  $batch
+     */
+    private function makeRoom(int $userId, int $new, array $batch): void
+    {
+        if ($new === 0) {
+            return;
+        }
+        $overflow = SmsPattern::where('user_id', $userId)->count() + $new - SmsPattern::MAX_PER_USER;
+        if ($overflow > 0) {
+            SmsPattern::where('user_id', $userId)
+                ->whereNotIn('fingerprint', $batch)
+                ->orderByRaw('last_used_at IS NULL DESC')
+                ->orderBy('last_used_at')->orderBy('id')
+                ->limit($overflow)
+                ->delete();
+        }
+    }
+
+    /** @param  array<string, mixed>  $item */
+    private function type(int $k, SmsParse $parse, array $item): string
+    {
+        $type = $item['type'] ?? $parse->type();
+        if ($type !== 'income' && $type !== 'expense') {
+            $this->fail($k, 'type', 'İşlem türünü seçin.');
+        }
+
+        return $type;
+    }
+
+    /**
+     * Elle girilen tutar (hesabın biriminde) ya da SMS'teki bir tutar.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    private function money(int $k, Account $account, SmsParse $parse, array $item): Money
+    {
+        $currency = Currency::from($account->currency);
+        if (isset($item['amount'])) {
+            return Money::of((string) $item['amount'], $currency);
+        }
+        $index = isset($item['amount_index']) ? (int) $item['amount_index'] : $parse->amountIndex;
+        $amount = $index === null ? null : ($parse->amounts[$index] ?? null);
+        if ($amount === null || $amount['minor'] <= 0) {
+            $this->fail($k, 'amount', 'Tutarı girin.');
+        }
+        if ($amount['currency'] !== $account->currency) {
+            $this->fail($k, 'amount', 'SMS\'teki tutar '.$amount['currency'].'; hesabın biriminde ('.$account->currency.') tutar girin.');
+        }
+
+        return Money::ofMinor($amount['minor'], $currency);
+    }
+
+    /** @param  array<string, mixed>  $item */
+    private function description(SmsParse $parse, array $item): ?string
+    {
+        if (array_key_exists('description', $item)) {
+            return $item['description'] === null ? null : mb_substr((string) $item['description'], 0, 255);
+        }
+        $group = isset($item['merchant_group']) ? ($parse->groups[(int) $item['merchant_group']]['text'] ?? null) : $parse->merchant();
+
+        return $group === null ? null : mb_substr($group, 0, 255);
+    }
+
+    private function fail(int $k, string $field, string $message): never
+    {
+        throw ValidationException::withMessages(["items.$k.$field" => $message]);
+    }
+}

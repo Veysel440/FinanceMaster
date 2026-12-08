@@ -330,6 +330,8 @@ export default function ImportPage() {
                                                             <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5 text-xs">
                                                                 {r.duplicate && (r.duplicate_reason === "installment" ? (
                                                                     <span title={t("rows.installmentDuplicateHint")}><Tag tone="accent">{t("rows.installmentDuplicate")}</Tag></span>
+                                                                ) : r.duplicate_reason === "sms" ? (
+                                                                    <span title={t("rows.smsDuplicateHint")}><Tag tone="accent">{t("rows.smsDuplicate")}</Tag></span>
                                                                 ) : (
                                                                     <span title={t("rows.duplicateHint")}><Tag tone="accent">{t("rows.duplicate")}</Tag></span>
                                                                 ))}

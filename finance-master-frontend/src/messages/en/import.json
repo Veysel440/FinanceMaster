@@ -55,6 +55,8 @@
         },
         "installmentDuplicate": "In a plan",
         "installmentDuplicateHint": "This instalment is posted (or will be) by an instalment plan on your card; skipped by default.",
+        "smsDuplicate": "Saved from SMS",
+        "smsDuplicateHint": "This purchase was recorded from an SMS (one day apart); skipped by default.",
         "installment": "instalment {number}/{count}"
     },
     "summary": {

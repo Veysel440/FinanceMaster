@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * status, user_id and a sanitised body. Emits a 'SLOW_REQUEST' warning when
  * the round-trip exceeds 1000ms.
  *
- * Login / register / password / two-factor / e-posta onay gövdeleri alan
+ * Login / register / password / two-factor / e-posta onay / SMS gövdeleri alan
  * adından bağımsız olarak tamamen gizlenir: sızan bir günlük, doğrulama
  * hatasında bile kimlik bilgisi ya da tek kullanımlık kod göstermez.
  */
@@ -20,8 +20,9 @@ class ApiLoggingMiddleware
 {
     /**
      * Path fragments whose request body must never be logged.
+     * 'sms': banka SMS'i metni hiçbir yere yazılmaz (ADR 0021).
      */
-    private const SENSITIVE_PATHS = ['login', 'register', 'password', 'photo', 'two-factor', 'email-change'];
+    private const SENSITIVE_PATHS = ['login', 'register', 'password', 'photo', 'two-factor', 'email-change', 'sms'];
 
     /**
      * Field names whose values are always replaced with [REDACTED].

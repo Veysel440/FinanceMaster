@@ -82,6 +82,8 @@ class DataExportTest extends TestCase
             'installment_plans' => DB::table('installment_plans')->where('user_id', $id)->count(),
             'transaction_rules' => DB::table('transaction_rules')->where('user_id', $id)->count(),
             'import_templates' => DB::table('import_templates')->where('user_id', $id)->count(),
+            'sms_patterns' => DB::table('sms_patterns')->where('user_id', $id)->count(),
+            'sms_receipts' => DB::table('sms_receipts')->where('user_id', $id)->count(),
             'budgets' => DB::table('budgets')->where('user_id', $id)->count(),
             'goals' => DB::table('goals')->where('user_id', $id)->count(),
             'goal_contributions' => DB::table('goal_contributions')->where('user_id', $id)->count(),

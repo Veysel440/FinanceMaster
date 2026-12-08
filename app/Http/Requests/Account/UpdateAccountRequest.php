@@ -36,6 +36,8 @@ class UpdateAccountRequest extends FormRequest
             'payment_due_days' => ['nullable', 'integer', 'min:1', 'max:31'],
             /** Yalnızca kredi kartında: kart limiti. */
             'credit_limit' => ['nullable', ...$this->nonNegativeAmount()],
+            /** Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki "****1234" bu alanla eşleşir. */
+            'card_last_four' => ['nullable', 'string', 'regex:/^[0-9]{4}$/'],
         ];
     }
 

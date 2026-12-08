@@ -87,6 +87,21 @@ class ApiLoggingTest extends TestCase
         }
     }
 
+    public function test_sms_bodies_are_never_logged(): void
+    {
+        $user = User::factory()->create();
+        $sms = '****1234 kartinizla GIZLIMAGAZA isyerinde 987,65 TL harcama yapilmistir.';
+
+        $this->actingAs($user)->postJson('/api/v1/sms/preview', ['messages' => [$sms]])->assertOk();
+        $this->actingAs($user)->withHeader('Idempotency-Key', 'gunluk-sms-1')
+            ->postJson('/api/v1/sms/commit', ['items' => [['message' => $sms, 'action' => 'record']]]);
+
+        $log = $this->apiLog();
+        $this->assertStringNotContainsString('GIZLIMAGAZA', $log);
+        $this->assertStringNotContainsString('987,65', $log);
+        $this->assertStringContainsString('[REDACTED]', $log);
+    }
+
     public function test_sensitive_field_names_are_redacted_on_any_route(): void
     {
         $user = User::factory()->create();

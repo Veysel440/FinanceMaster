@@ -17,6 +17,9 @@ use App\Services\Rules\TransactionRules;
  *   satır `duplicate` işaretlenir (önizlemede varsayılan olarak atlanır).
  *   Sayarak eşleşir: hesapta bir, dosyada iki aynı kahve varsa yalnızca
  *   biri tekrar sayılır.
+ * - SMS'ten gelen kayıt (ADR 0021): banka harcamayı ekstreye bir gün sonra
+ *   yazabilir; SMS ile girilmiş aynı tür ve tutardaki kayıt ±1 gün farkla da
+ *   tekrar sayılır (`duplicate_reason: sms`).
  * - Taksit: açıklamada "3/12" gibi bir taksit varsa ve kartta aynı taksit
  *   sayılı, o taksidin tutarı aynı olan bir plan varsa satır tekrar sayılır
  *   (ADR 0018, 0020): taksit plandan yazılır ya da yazılacaktır, ekstreden
@@ -38,26 +41,32 @@ class ImportPreview
 
     /**
      * @param  list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
-     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'installment'|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
+     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'installment'|'sms'|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
      */
     public function annotate(Account $account, array $rows): array
     {
         $rows = array_map(fn (array $row) => [...$row, 'installment' => $this->installmentOf($row)], $rows);
 
-        $existing = $this->existingCounts($account, $rows);
+        [$existing, $fromSms] = $this->existingCounts($account, $rows);
         $planned = $this->plannedInstallments($account, $rows);
         $history = $this->suggester->history($account->user_id);
         $rules = $this->rules->forUser($account->user_id);
         $currency = Currency::from($account->currency);
 
-        return array_map(function (array $row) use (&$existing, &$planned, $history, $rules, $account, $currency) {
+        return array_map(function (array $row) use (&$existing, &$fromSms, &$planned, $history, $rules, $account, $currency) {
             $reason = null;
             if ($row['error'] === null) {
                 $key = $this->key($row['date'], $row['type'], $row['amount']);
                 $installmentKey = $row['installment'] === null ? null
                     : $row['installment']['number'].'/'.$row['installment']['count'].'|'.$row['amount'];
-                if (($existing[$key] ?? 0) > 0) {
+                // Aynı gün: önce diğer kayıtlar, sonra aynı günlü SMS kaydı.
+                $sameDay = ($existing[$key] ?? 0) > 0;
+                if ($sameDay) {
                     $existing[$key]--;
+                } else {
+                    $sameDay = $this->takeSms($fromSms, $row, 0);
+                }
+                if ($sameDay) {
                     $reason = 'same_day';
                     // Aynı kayıt iki yoldan sayılmasın.
                     if ($installmentKey !== null && ($planned[$installmentKey] ?? 0) > 0) {
@@ -66,6 +75,8 @@ class ImportPreview
                 } elseif ($installmentKey !== null && $row['type'] === 'expense' && ($planned[$installmentKey] ?? 0) > 0) {
                     $planned[$installmentKey]--;
                     $reason = 'installment';
+                } elseif ($this->takeSms($fromSms, $row, 1)) {
+                    $reason = 'sms';
                 }
             }
 
@@ -115,26 +126,65 @@ class ImportPreview
     }
 
     /**
+     * Hesaptaki kayıtlar, tek sorguyla: diğer kayıtlar için aynı gün sayaçları,
+     * SMS'ten gelen kayıtlar için ayrı bir havuz ("tür|tutar" → tarihler).
+     * Ayrı tutulur ki bir SMS kaydı hem aynı gün hem ±1 gün yolundan iki kez
+     * kullanılmasın.
+     *
      * @param  list<array{date: string|null, error: string|null}>  $rows
-     * @return array<string, int>
+     * @return array{0: array<string, int>, 1: array<string, array<int, string>>}
      */
     private function existingCounts(Account $account, array $rows): array
     {
         $dates = array_filter(array_column(array_filter($rows, fn ($r) => $r['error'] === null), 'date'));
         if ($dates === []) {
-            return [];
+            return [[], []];
         }
 
         $counts = [];
+        $fromSms = [];
         Transaction::where('account_id', $account->id)
-            ->whereBetween('date', [min($dates), max($dates)])
-            ->get(['date', 'type', 'amount_minor', 'currency'])
-            ->each(function (Transaction $t) use (&$counts) {
-                $key = $this->key($t->date->format('Y-m-d'), $t->type, $t->amount->toDecimal());
-                $counts[$key] = ($counts[$key] ?? 0) + 1;
+            ->whereBetween('date', [
+                date('Y-m-d', (int) strtotime(min($dates).' -1 day')),
+                date('Y-m-d', (int) strtotime(max($dates).' +1 day')),
+            ])
+            ->get(['date', 'type', 'amount_minor', 'currency', 'source'])
+            ->each(function (Transaction $t) use (&$counts, &$fromSms) {
+                $date = $t->date->format('Y-m-d');
+                if ($t->source === Transaction::SOURCE_SMS) {
+                    $fromSms[$t->type.'|'.$t->amount->toDecimal()][] = $date;
+                } else {
+                    $key = $this->key($date, $t->type, $t->amount->toDecimal());
+                    $counts[$key] = ($counts[$key] ?? 0) + 1;
+                }
             });
 
-        return $counts;
+        return [$counts, $fromSms];
+    }
+
+    /**
+     * Satır için en çok $days gün uzaktaki, henüz eşleşmemiş SMS kaydı; bulunan
+     * havuzdan düşer (iki satır aynı kaydı tüketmesin).
+     *
+     * @param  array<string, array<int, string>>  $fromSms
+     * @param  array{date: string|null, type: string|null, amount: string|null}  $row
+     */
+    private function takeSms(array &$fromSms, array $row, int $days): bool
+    {
+        $pool = $row['type'].'|'.$row['amount'];
+        if ($row['date'] === null || ! isset($fromSms[$pool])) {
+            return false;
+        }
+        $day = (int) strtotime($row['date']);
+        foreach ($fromSms[$pool] as $i => $date) {
+            if (abs((int) strtotime($date) - $day) <= $days * 86400) {
+                unset($fromSms[$pool][$i]);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
