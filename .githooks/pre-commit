@@ -1,0 +1,26 @@
+#!/bin/sh
+# Commit öncesi hızlı denetim: yalnızca hazırlanan (staged) dosyalar.
+# Etkinleştirmek için: composer hooks   (git config core.hooksPath .githooks)
+# Tam denetim için: composer check  ve  npm --prefix finance-master-frontend run check
+set -e
+
+php_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
+if [ -n "$php_files" ]; then
+    echo "Pint (biçim): $(echo "$php_files" | wc -l) PHP dosyası"
+    # shellcheck disable=SC2086
+    vendor/bin/pint --test $php_files
+fi
+
+front_files=$(git diff --cached --name-only --diff-filter=ACMR -- 'finance-master-frontend/src/*.ts' 'finance-master-frontend/src/*.tsx')
+if [ -n "$front_files" ]; then
+    echo "ESLint: $(echo "$front_files" | wc -l) ön yüz dosyası"
+    rel=$(echo "$front_files" | sed 's#^finance-master-frontend/##')
+    # shellcheck disable=SC2086
+    (cd finance-master-frontend && npx --no-install eslint $rel)
+fi
+
+# Yanlışlıkla eklenen gizli dosyalar.
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' | grep -vE '\.example$' ; then
+    echo "Gizli ortam dosyası commit'lenmek üzere; çıkarın: git restore --staged <dosya>" >&2
+    exit 1
+fi

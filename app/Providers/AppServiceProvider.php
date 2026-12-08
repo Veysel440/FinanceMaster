@@ -6,11 +6,18 @@ use App\Services\Backup\Contracts\DatabaseBackupDriver;
 use App\Services\Backup\Contracts\FileArchiver;
 use App\Services\Backup\MysqlBackupDriver;
 use App\Services\Backup\TarFileArchiver;
+use App\Services\Ops\OpsAlerter;
+use App\Services\Ops\ScheduleMonitor;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -53,6 +60,31 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configureSlowQueryLogging();
         $this->configurePasswordPolicy();
+        $this->configureOperationsMonitoring();
+    }
+
+    /**
+     * Zamanlanmış görev ve kuyruk hataları sessiz kalmasın (ADR 0023):
+     * error_log günlüğüne yazılır, yöneticiye saatte bir e-posta gider.
+     * Başarılı görevler finance:ops:check için "son başarı" bırakır.
+     */
+    protected function configureOperationsMonitoring(): void
+    {
+        Event::listen(ScheduledTaskFailed::class, fn (ScheduledTaskFailed $e) => app(ScheduleMonitor::class)->failed($e->task, $e->exception));
+        Event::listen(ScheduledTaskFinished::class, fn (ScheduledTaskFinished $e) => app(ScheduleMonitor::class)->finished($e->task));
+        Event::listen(ScheduledBackgroundTaskFinished::class, fn (ScheduledBackgroundTaskFinished $e) => app(ScheduleMonitor::class)->finished($e->task));
+
+        // Hata iletisi yazılmaz: SMTP hatası gibi iletiler alıcı adresini taşır.
+        Event::listen(JobFailed::class, function (JobFailed $e) {
+            $job = $e->job->resolveName();
+            app(OpsAlerter::class)->alert(
+                'JOB_FAILED',
+                'job:'.$job,
+                "Kuyruk işi başarısız: {$job}",
+                ["İş: {$job}", 'Kuyruk: '.$e->job->getQueue(), 'Hata türü: '.$e->exception::class],
+                ['job' => $job, 'queue' => $e->job->getQueue(), 'connection' => $e->connectionName, 'uuid' => $e->job->uuid(), 'exception' => $e->exception::class],
+            );
+        });
     }
 
     /**

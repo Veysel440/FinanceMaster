@@ -6,16 +6,20 @@ use Illuminate\Support\Facades\Schedule;
 
 // Laravel 11+ zamanlaması burada tanımlanır; app/Console/Kernel.php artık yüklenmez.
 // Sunucuda tek cron satırı gerekir: * * * * * php artisan schedule:run
+//
+// Kilitler (withoutOverlapping) her zaman süreyle verilir: varsayılan 24
+// saattir ve çöken bir çalıştırma görevi bir gün durdururdu. Süre, bir
+// sonraki çalıştırmadan (en az 15 dakika) uzun olmaz (ADR 0023).
 Schedule::command('finance:send-monthly-summaries')
     ->monthlyOn(1, '08:00')
     ->timezone(BusinessDate::timezone())
-    ->withoutOverlapping()
+    ->withoutOverlapping(60)
     ->onOneServer();
 
 // Outbox yedeği: istek sonrası gönderilemeyen bütçe uyarılarını yeniden dener.
 Schedule::command('finance:deliver-budget-alerts')
     ->everyMinute()
-    ->withoutOverlapping()
+    ->withoutOverlapping(5)
     ->onOneServer();
 
 // Günlük görevler Türkiye saatiyle gece yarısından hemen sonra çalışır (ADR 0022).
@@ -23,14 +27,14 @@ Schedule::command('finance:deliver-budget-alerts')
 Schedule::command('finance:generate-recurring')
     ->dailyAt('00:10')
     ->timezone(BusinessDate::timezone())
-    ->withoutOverlapping()
+    ->withoutOverlapping(60)
     ->onOneServer();
 
 // Kredi kartı taksitleri düştükleri gün gider olarak yazılır (ADR 0018).
 Schedule::command('finance:post-installments')
     ->dailyAt('00:15')
     ->timezone(BusinessDate::timezone())
-    ->withoutOverlapping()
+    ->withoutOverlapping(60)
     ->onOneServer();
 
 // Başarısız kuyruk işleri yüklerinde e-posta adresi gibi kişisel veri taşır:
@@ -44,7 +48,7 @@ Schedule::command('model:prune', ['--model' => [IdempotencyKey::class]])->hourly
 // Demo modunda açılan geçici hesaplar (config/demo.php) süresi dolunca silinir.
 Schedule::command('finance:prune-demo-users')
     ->hourly()
-    ->withoutOverlapping()
+    ->withoutOverlapping(30)
     ->onOneServer();
 
 // Hazır demo havuzu: ziyaretçi "demoyu dene"ye bastığında beklemesin.
@@ -59,7 +63,7 @@ Schedule::command('finance:demo-pool')
 // Silme bekleme süresi (config/accounts.php) dolan hesaplar bütün verileriyle silinir.
 Schedule::command('finance:delete-scheduled-accounts')
     ->hourly()
-    ->withoutOverlapping()
+    ->withoutOverlapping(30)
     ->onOneServer();
 
 // Şifreli günlük yedek (config/backup.php). Kapalıyken yalnızca elle alınır.
@@ -69,4 +73,26 @@ if (config('backup.enabled')) {
         ->dailyAt((string) config('backup.time'))
         ->withoutOverlapping(180)
         ->onOneServer();
+
+    // Yedek komutu hiç çalışmasa da fark edilsin: son tam yedek 26 saatten eskiyse uyarı.
+    Schedule::command('finance:backup:check', ['--alert'])
+        ->dailyAt('09:00')
+        ->timezone(BusinessDate::timezone())
+        ->onOneServer();
 }
+
+// Saklama süreleri (ADR 0023): eski bildirimler, aylık özet defteri,
+// süresi dolmuş şifre sıfırlama belirteçleri.
+Schedule::command('finance:prune')
+    ->dailyAt('03:00')
+    ->timezone(BusinessDate::timezone())
+    ->withoutOverlapping(30)
+    ->onOneServer();
+Schedule::command('auth:clear-resets')->daily();
+
+// İşletim sağlığı: gecikmiş görev, başarısız iş, takılmış uyarı, eski yedek.
+// Dış izleme de aynı komutu çalıştırıp çıkış koduna bakabilir.
+Schedule::command('finance:ops:check', ['--alert'])
+    ->hourly()
+    ->withoutOverlapping(10)
+    ->onOneServer();

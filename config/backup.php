@@ -34,6 +34,12 @@ return [
     /* Kullanıcı dosyaları (profil fotoğrafları: storage/app/public) da yedeklensin mi? */
     'include_files' => (bool) env('BACKUP_INCLUDE_FILES', true),
 
+    /*
+    | finance:backup:check ve finance:ops:check: son tam yedek bu kadar saatten
+    | eskiyse sorun sayılır (günlük yedek + 2 saat pay).
+    */
+    'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 26),
+
     /* Yedek başarısız olursa haber verilecek adres (boşsa yalnızca error_log). */
     'alert_email' => env('BACKUP_ALERT_EMAIL'),
 
