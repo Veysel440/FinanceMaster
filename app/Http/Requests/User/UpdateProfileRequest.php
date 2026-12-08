@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\User;
 
+use App\Rules\CurrentPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,7 +30,7 @@ class UpdateProfileRequest extends FormRequest
                 'required', 'email', 'max:255',
                 Rule::unique('users', 'email')->ignore(auth()->id()),
             ],
-            'current_password' => $emailChanging ? 'required|current_password' : 'prohibited',
+            'current_password' => $emailChanging ? ['required', 'string', new CurrentPassword($this->user())] : 'prohibited',
         ];
     }
 

@@ -22,7 +22,20 @@ süresince kullanabilir.
   - diğer tarayıcı oturumları bir sonraki isteklerinde kapanır. Sanctum'un
     `AuthenticateSession` katmanı oturumdaki parola özetini karşılaştırır.
 - E-posta değişikliği onaylanınca bütün oturumlar silinir; ayrıntı için
-  bkz. ADR 0011.
+  bkz. ADR 0011. İki adımlı doğrulama açılınca ve açık oturumda mevcut
+  şifre art arda yanlış girilince de oturumlar kapanır (ADR 0014). Ortak
+  yol: `App\Services\Auth\Sessions::endAll`.
+- Süresi dolan API belirteçleri her gün `sanctum:prune-expired --hours=24`
+  ile silinir (belirteç 30 gün geçerlidir, `SANCTUM_TOKEN_EXPIRATION`).
+- **Günlükte kişisel veri yok.** API günlüğü (`ApiLoggingMiddleware`) tam
+  adresi ve gövdeyi yazmaz: yol, sorgu ve gövde alan adları kalır;
+  değer yalnızca kişisel olmayan alanlarda (sayfa, tür, para birimi,
+  kimlik numarası, `is_*`) ve 32 karakterlik kod biçimindeyse yazılır. Ad,
+  e-posta, arama metni, açıklama, kural deseni `[REDACTED]` olur.
+  Giriş, kayıt, şifre, 2FA, e-posta onayı, fotoğraf ve SMS gövdelerinin
+  alan adı bile yazılmaz. Yavaş sorgu günlüğü (`SLOW_QUERY`) yalnızca SQL'i
+  yazar, bağlı değerleri yazmaz. IP ve tarayıcı bilgisi güvenlik için
+  kalır.
 - CORS yalnızca `CORS_ALLOWED_ORIGINS` ile verilen kaynaklara açıktır; çerezli
   isteklerle joker (`*`) kullanılmaz.
 

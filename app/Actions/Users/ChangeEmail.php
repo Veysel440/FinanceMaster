@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Notifications\EmailChangedNotification;
 use App\Notifications\EmailChangeRequestedNotification;
 use App\Notifications\VerifyEmailChangeNotification;
+use App\Services\Auth\Sessions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -30,8 +32,26 @@ class ChangeEmail
     /** Bağlantının geçerlilik süresi (dakika). */
     public const TTL_MINUTES = 60;
 
+    /** Bir adrese 24 saatte gidebilecek doğrulama bağlantısı. */
+    public const LINKS_PER_ADDRESS = 3;
+
+    public function __construct(private Sessions $sessions) {}
+
+    /**
+     * @throws ValidationException Bu adrese 24 saatte çok sayıda bağlantı gittiyse.
+     */
     public function request(User $user, string $newEmail): void
     {
+        // Kullanıcı başına sınırlar başkasının adresine bağlantı yağdırmayı
+        // durdurmaz (çok sayıda hesap açılabilir): hedef adres başına da sınır.
+        // Hak gönderimden önce atomik olarak ayrılır.
+        $key = 'email-change-to:'.hash('sha256', mb_strtolower(trim($newEmail)));
+        if (RateLimiter::increment($key, 86400) > self::LINKS_PER_ADDRESS) {
+            throw ValidationException::withMessages([
+                'email' => 'Bu adrese kısa sürede çok sayıda doğrulama bağlantısı gönderildi. Daha sonra yeniden deneyin.',
+            ]);
+        }
+
         $token = Str::random(64);
 
         DB::transaction(function () use ($user, $newEmail, $token) {
@@ -44,7 +64,7 @@ class ChangeEmail
             $this->audit($user, 'user.email_change_requested', null, ['pending_email' => $newEmail]);
         });
 
-        Notification::route('mail', $newEmail)->notify(new VerifyEmailChangeNotification($token, $user->name));
+        Notification::route('mail', $newEmail)->notify(new VerifyEmailChangeNotification($token));
         $user->notify(new EmailChangeRequestedNotification($newEmail));
     }
 
@@ -101,12 +121,9 @@ class ChangeEmail
             // Adres hesabın kurtarma kanalıdır: açık oturumların hepsi kapanır. API
             // belirteçleri silinir; parola değişmediği için Sanctum'un parola özeti
             // denetimi tarayıcı oturumlarını kapatmaz, onlar da burada silinir.
-            $user->tokens()->delete();
             $user->setRememberToken(Str::random(60));
             $user->save();
-            if (config('session.driver') === 'database') {
-                DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
-            }
+            $this->sessions->endAll($user);
 
             $this->audit($user, 'user.email_changed', ['email' => $oldEmail], ['email' => $newEmail]);
 

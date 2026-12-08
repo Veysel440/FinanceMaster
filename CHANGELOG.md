@@ -6,6 +6,37 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Güvenlik (kimlik ve KVKK denetimi)
+- Tek hesap binlerce IP'den denenebiliyordu: hesap başına saatte 30
+  başarısız giriş, 10.'da sahibine e-posta; şifre sıfırlama kilidi
+  kaldırır. Kayıtlı olmayan adres de aynı sayılır ve yine bir şifre
+  özeti denetlenir: ne 429 ne yanıt süresi hesabın varlığını ele verir
+  ([ADR 0014](docs/adr/0014-iki-adimli-dogrulama.md)).
+- İki adımlı doğrulama kodu yeni belirteçlerle sınırsız taranabiliyordu:
+  hesap başına 15 dakikada 10 yanlış kod, sonra 429 ve e-posta.
+- "Mevcut şifre" isteyen uçlar ayrı sayılıyordu; ele geçirilmiş oturum
+  uçları dolaşarak şifreyi tahmin edebiliyordu. Ortak sayaç: 15 dakikada
+  5 yanlış şifrede bütün oturumlar kapanır.
+- İki adımlı doğrulama açılınca diğer cihazlardaki oturumlar kapanır.
+- E-posta değiştirme postası kullanıcının adını içeriyordu (başkasına
+  oltalama metni gönderilebiliyordu); selamlama sabit, bir adrese 24
+  saatte en çok 3 bağlantı
+  ([ADR 0011](docs/adr/0011-e-posta-degisikligi-dogrulama.md)).
+- API günlüğü tam adresi (`?search=…`) ve bütün gövdeyi (ad, e-posta,
+  kural deseni) yazıyordu; yavaş sorgu günlüğü bağlı değerleri
+  yazıyordu. Artık alan adları kalır, kişisel değerler yazılmaz
+  ([ADR 0007](docs/adr/0007-sanctum-cerez-ve-token.md)).
+- Profil fotoğrafındaki EXIF konum ve cihaz bilgisi yüklemede atılır;
+  yön bilgisi korunur, bozuk dosya reddedilir.
+- Hesap silme ve demo temizliği ekstre şablonlarını, SMS kalıplarını ve
+  izlerini bırakıyordu; adresi taşıyan `failed_jobs` satırları da
+  silinir. Başarısız işler 7 günde, süresi dolmuş belirteçler her gece
+  temizlenir ([ADR 0015](docs/adr/0015-veri-disa-aktarma-ve-hesap-silme.md)).
+- Dışa aktarma profil fotoğrafını, oturum ve API belirteci bilgisini de
+  içerir (KVKK md. 11).
+- Tehdit modelinde adı geçen her testin var olduğu bir testle denetlenir
+  (`ThreatModelEvidenceTest`).
+
 ### Düzeltilenler (finansal bütünlük denetimi)
 - Bütçe eşiği yarışı: aynı bütçeye eşzamanlı iki gider eşiği birlikte
   geçtiğinde uyarı yazılmıyordu. MySQL bağlantıları READ COMMITTED

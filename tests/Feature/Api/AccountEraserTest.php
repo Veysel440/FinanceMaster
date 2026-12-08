@@ -3,6 +3,9 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Category;
+use App\Models\ImportTemplate;
+use App\Models\SmsPattern;
+use App\Models\SmsReceipt;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotification;
 use App\Services\Demo\DemoData;
@@ -43,7 +46,28 @@ class AccountEraserTest extends TestCase
                 'user_agent' => 'test', 'payload' => '', 'last_activity' => time(),
             ]);
             DB::table('password_reset_tokens')->insert(['email' => $user->email, 'token' => 'x', 'created_at' => now()]);
+            $this->fillTablesDemoDataLeavesEmpty($user);
         }
+    }
+
+    /** Demo verisinin dokunmadığı kullanıcı tabloları: şablon, SMS izleri, tekrar anahtarı, bütçe uyarısı. */
+    private function fillTablesDemoDataLeavesEmpty(User $user): void
+    {
+        $seed = (string) $user->id;
+        (new ImportTemplate)->forceFill([
+            'user_id' => $user->id, 'fingerprint' => hash('sha256', 'sablon'.$seed), 'name' => 'Banka',
+            'headers' => ['Tarih', 'Tutar'], 'mapping' => [], 'invert' => false, 'uses' => 1,
+        ])->save();
+        (new SmsPattern)->forceFill([
+            'user_id' => $user->id, 'fingerprint' => hash('sha256', 'kalip'.$seed), 'class' => 'purchase', 'roles' => [], 'uses' => 1,
+        ])->save();
+        (new SmsReceipt)->forceFill(['user_id' => $user->id, 'digest' => hash('sha256', 'iz'.$seed), 'created_at' => now()])->save();
+        DB::table('idempotency_keys')->insert([
+            'user_id' => $user->id, 'key' => 'anahtar-'.$seed, 'request_hash' => hash('sha256', $seed), 'created_at' => now(),
+        ]);
+        DB::table('budget_alerts')->insert([
+            'budget_id' => DB::table('budgets')->where('user_id', $user->id)->value('id'), 'threshold' => 80, 'created_at' => now(),
+        ]);
     }
 
     /**
@@ -72,10 +96,11 @@ class AccountEraserTest extends TestCase
     public function test_erase_leaves_no_row_of_the_user_in_any_table(): void
     {
         $before = $this->rowsOf($this->victim);
-        // Kurulum gerçekten her yere veri yazmış olmalı; yoksa test hiçbir şey kanıtlamaz.
-        foreach (['transactions', 'accounts', 'transfers', 'budgets', 'goals', 'goal_contributions', 'recurring_rules', 'audit_logs', 'categories', 'sessions', 'notifications', 'personal_access_tokens', 'password_reset_tokens'] as $table) {
-            $this->assertGreaterThan(0, $before[$table], "Kurulumda {$table} boş.");
-        }
+        // Kurulum gerçekten her tabloya veri yazmış olmalı; yoksa test hiçbir
+        // şey kanıtlamaz. Yeni bir kullanıcı tablosu eklenince bu test, kurulum
+        // o tabloyu da doldurana kadar kırmızı kalır.
+        $empty = array_keys(array_filter($before, fn (int $count) => $count === 0));
+        $this->assertSame([], $empty, 'Kurulumda boş kalan tablolar: '.implode(', ', $empty));
 
         $this->assertTrue(app(AccountEraser::class)->erase($this->victim));
 

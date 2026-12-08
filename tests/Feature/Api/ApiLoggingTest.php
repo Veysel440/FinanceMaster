@@ -109,8 +109,37 @@ class ApiLoggingTest extends TestCase
         $this->actingAs($user)->postJson('/api/v1/categories', ['name' => 'Market', 'type' => 'expense', 'code' => '112233', 'secret' => 'gizli-deger']);
 
         $log = $this->apiLog();
-        $this->assertStringContainsString('Market', $log);
         $this->assertStringNotContainsString('112233', $log);
         $this->assertStringNotContainsString('gizli-deger', $log);
+        // Serbest metin (ad) gizlenir; alan adı ve kişisel olmayan tür değeri kalır.
+        $this->assertStringNotContainsString('Market', $log);
+        $this->assertStringContainsString('"name":"[REDACTED]"', $log);
+        $this->assertStringContainsString('"type":"expense"', $log);
+    }
+
+    public function test_query_string_values_are_not_logged_but_page_size_is(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->getJson('/api/v1/transactions?search=kira+ay%C5%9Fe&per_page=5&account_id=7')->assertOk();
+
+        $log = $this->apiLog();
+        $this->assertStringNotContainsString('kira', $log);
+        $this->assertStringContainsString('"search":"[REDACTED]"', $log);
+        $this->assertStringContainsString('"per_page":"5"', $log);
+        $this->assertStringContainsString('"account_id":"7"', $log);
+        $this->assertStringNotContainsString('?search', $log, 'Tam adres yazılmaz.');
+    }
+
+    public function test_free_text_in_an_allowed_field_is_still_redacted(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->postJson('/api/v1/categories', ['name' => 'X', 'type' => 'ayse@example.test', 'notes' => ['a' => 'gizli-not']]);
+
+        $log = $this->apiLog();
+        $this->assertStringNotContainsString('ayse@example.test', $log);
+        $this->assertStringNotContainsString('gizli-not', $log);
+        $this->assertStringContainsString('"notes":{"a":"[REDACTED]"}', $log);
     }
 }

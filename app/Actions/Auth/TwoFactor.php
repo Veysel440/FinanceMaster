@@ -5,6 +5,7 @@ namespace App\Actions\Auth;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotification;
 use App\Services\AuditLogger;
+use App\Services\Auth\Sessions;
 use App\Services\Auth\Totp;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -27,7 +28,7 @@ class TwoFactor
 {
     public const RECOVERY_CODE_COUNT = 8;
 
-    public function __construct(private Totp $totp, private AuditLogger $audit) {}
+    public function __construct(private Totp $totp, private AuditLogger $audit, private Sessions $sessions) {}
 
     /** @return array{secret: string, otpauth_url: string} */
     public function begin(User $user): array
@@ -50,10 +51,15 @@ class TwoFactor
         ];
     }
 
-    /** @return list<string> Düz kurtarma kodları; yalnızca bu yanıtta görünür. */
-    public function confirm(User $user, string $code): array
+    /**
+     * Açılınca istekte bulunan cihaz dışındaki bütün oturumlar kapanır: şifreyi
+     * önceden ele geçirmiş biri açık oturumuyla içeride kalmasın.
+     *
+     * @return list<string> Düz kurtarma kodları; yalnızca bu yanıtta görünür.
+     */
+    public function confirm(User $user, string $code, ?int $keepTokenId = null, ?string $keepSessionId = null): array
     {
-        $codes = DB::transaction(function () use ($user, $code) {
+        $codes = DB::transaction(function () use ($user, $code, $keepTokenId, $keepSessionId) {
             $locked = $this->lock($user);
 
             if ($locked->hasTwoFactorEnabled()) {
@@ -75,6 +81,7 @@ class TwoFactor
                 'two_factor_recovery_codes' => $hashes,
             ])->save();
 
+            $this->sessions->endAll($locked, $keepTokenId, $keepSessionId);
             $this->audit->account($locked, 'user.two_factor_enabled');
 
             return $plain;

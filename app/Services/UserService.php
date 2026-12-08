@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Interface\UserRepositoryInterface;
 use App\Models\User;
 use App\Services\Contracts\UserServiceInterface;
+use App\Support\ImageMetadata;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService implements UserServiceInterface
@@ -66,7 +69,18 @@ class UserService implements UserServiceInterface
             return false;
         }
 
-        $path = $file->store('profile-photos', 'public');
+        // Konum, cihaz gibi gömülü üst veri atılır (ImageMetadata). Dosya
+        // tanınmazsa ya da bozuksa yüklenmez.
+        try {
+            $clean = ImageMetadata::strip((string) file_get_contents($file->getRealPath()));
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages(['profile_photo' => 'Görüntü dosyası okunamadı. JPEG ya da PNG yükleyin.']);
+        }
+
+        $path = 'profile-photos/'.$file->hashName();
+        if (! Storage::disk('public')->put($path, $clean)) {
+            return false;
+        }
 
         return $this->userRepository->updateProfilePhoto($id, $path);
     }

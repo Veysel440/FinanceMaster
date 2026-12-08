@@ -10,8 +10,11 @@ use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalContribution;
 use App\Models\IdempotencyKey;
+use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
+use App\Models\SmsPattern;
+use App\Models\SmsReceipt;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
@@ -40,6 +43,12 @@ class AccountEraser
             $user->tokens()->delete();
             DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
             IdempotencyKey::where('user_id', $user->id)->delete();
+            // Öğrenilen ekstre şablonları ve SMS kalıpları başlık, kart sonu
+            // gibi kişisel veri taşır; yabancı anahtarın basamaklı silmesine
+            // güvenilmez (demo temizliği kullanıcı satırını bırakır).
+            ImportTemplate::where('user_id', $user->id)->delete();
+            SmsPattern::where('user_id', $user->id)->delete();
+            SmsReceipt::where('user_id', $user->id)->delete();
             BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->select('id'))->delete();
             Budget::where('user_id', $user->id)->delete();
             Transfer::where('user_id', $user->id)->delete();
@@ -81,6 +90,7 @@ class AccountEraser
             $this->purgeData($locked);
             DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))
                 ->where('email', $locked->email)->delete();
+            $this->forgetFailedJobs($locked);
             $locked->delete();
 
             return true;
@@ -93,5 +103,26 @@ class AccountEraser
         }
 
         return $deleted;
+    }
+
+    /**
+     * Başarısız kuyruk işlerinin yükü (ör. gönderilemeyen e-posta) adresi
+     * düz metin taşır; hesapla birlikte silinir. Kalan işler zamanlanmış
+     * queue:prune-failed ile 7 günde temizlenir.
+     */
+    private function forgetFailedJobs(User $user): void
+    {
+        $table = (string) config('queue.failed.table', 'failed_jobs');
+        $addresses = array_values(array_filter([$user->email, $user->pending_email]));
+        if ($addresses === []) {
+            return; // Boş koşul bütün tabloyu silerdi.
+        }
+
+        DB::table($table)->where(function ($query) use ($addresses) {
+            foreach ($addresses as $address) {
+                $like = '%'.addcslashes((string) $address, '%_'.chr(92)).'%';
+                $query->orWhere('payload', 'like', $like);
+            }
+        })->delete();
     }
 }

@@ -23,6 +23,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Kullanıcının bütün verisini tek bir JSON belgesi olarak yazar (KVKK md. 11,
@@ -35,9 +36,12 @@ use Illuminate\Support\Facades\DB;
  *   dışa aktarma sürerken eklenen bir işlem yarım görünmez.
  * - Tutarlar ondalık metin, para birimi her satırda ayrıdır. Kimlikler dosya
  *   içinde birbirine bağlantıdır; okunabilirlik için ad da yazılır.
- * - Gizli alanlar (parola özeti, oturum ve API belirteçleri, iki adımlı
- *   doğrulama anahtarı ve kurtarma kodları, e-posta onay belirteci) ve iç
- *   teknik tablolar (tekrar anahtarları, uyarı kuyruğu) dışarıda kalır.
+ * - Gizli alanlar (parola özeti, oturum içeriği, API belirtecinin kendisi,
+ *   iki adımlı doğrulama anahtarı ve kurtarma kodları, e-posta onay
+ *   belirteci) ve iç teknik tablolar (tekrar anahtarları, uyarı kuyruğu)
+ *   dışarıda kalır. Oturumların ve belirteçlerin yalnızca bilgisi (cihaz,
+ *   IP, son kullanım) yazılır; profil fotoğrafı dosyanın içinde data URI
+ *   olarak gelir.
  */
 class DataExporter
 {
@@ -236,6 +240,23 @@ class DataExporter
                     'created_at' => $this->time($n->created_at),
                 ],
             ),
+            // Açık oturumlar: cihaz ve IP kişisel veridir. Oturum içeriği (payload) yazılmaz.
+            'sessions' => $this->rows(
+                DB::table((string) config('session.table', 'sessions'))
+                    ->where('user_id', $id)->orderBy('id')->select(['ip_address', 'user_agent', 'last_activity']),
+                fn (object $s) => [
+                    'ip_address' => $s->ip_address,
+                    'user_agent' => $s->user_agent,
+                    'last_activity' => $this->time(now()->setTimestamp((int) $s->last_activity)),
+                ],
+            ),
+            // API belirteçleri: belirtecin özeti ve yetkileri yazılmaz.
+            'api_tokens' => $this->map($user->tokens()->getQuery(), fn ($t) => [
+                'name' => $t->name,
+                'created_at' => $this->time($t->created_at),
+                'last_used_at' => $this->time($t->last_used_at),
+                'expires_at' => $this->time($t->expires_at),
+            ]),
             'audit_log' => $this->map(AuditLog::where('user_id', $id), fn (AuditLog $a) => [
                 'id' => $a->id,
                 'action' => $a->action,
@@ -262,10 +283,42 @@ class DataExporter
             'currency' => $user->currency,
             'locale' => $user->locale,
             'has_profile_photo' => $user->profile_photo !== null,
+            'profile_photo' => $this->photo($user->profile_photo),
             'two_factor_enabled' => $user->hasTwoFactorEnabled(),
             'deletion_scheduled_at' => $this->time($user->deletion_scheduled_at),
             'created_at' => $this->time($user->created_at),
         ];
+    }
+
+    /** Fotoğraf dosyası data URI olarak (en çok 2 MB, yükleme sınırı); dosya yoksa null. */
+    private function photo(?string $path): ?string
+    {
+        $disk = Storage::disk('public');
+        if ($path === null || ! $disk->exists($path)) {
+            return null;
+        }
+
+        $bytes = (string) $disk->get($path);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        if (! in_array($mime, ['image/jpeg', 'image/png'], true)) {
+            return null;
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($bytes);
+    }
+
+    /**
+     * Sorgu oluşturucu satırlarını imleçle okur (modeli olmayan tablolar).
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  callable(object): array<string, mixed>  $row
+     * @return iterable<array<string, mixed>>
+     */
+    private function rows($query, callable $row): iterable
+    {
+        foreach ($query->cursor() as $record) {
+            yield $row($record);
+        }
     }
 
     /** @return iterable<array<string, mixed>> */

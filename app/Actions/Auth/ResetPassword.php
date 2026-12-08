@@ -5,6 +5,8 @@ namespace App\Actions\Auth;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotification;
 use App\Services\AuditLogger;
+use App\Services\Auth\AccountLockout;
+use App\Services\Auth\Sessions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -25,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ResetPassword
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private AccountLockout $lockout, private Sessions $sessions) {}
 
     /** Hesap yoksa, demo hesabıysa ya da kısa süre önce bağlantı gönderildiyse sessizce hiçbir şey yapmaz. */
     public function sendLink(string $email): void
@@ -55,10 +57,7 @@ class ResetPassword
                     $user->save();
 
                     // Şifreyi bilen herkes dışarıda kalsın: bütün cihazlardaki oturumlar kapanır.
-                    $user->tokens()->delete();
-                    if (config('session.driver') === 'database') {
-                        DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
-                    }
+                    $this->sessions->endAll($user);
 
                     $this->audit->account($user, 'user.password_reset');
                 });
@@ -69,6 +68,9 @@ class ResetPassword
             throw $this->invalid();
         }
 
+        // Adresine erişimini kanıtlayan sahip, başkasının yanlış denemeleriyle
+        // dolan hesap kilidinde beklemesin.
+        $this->lockout->clearLogin($target->email);
         $target->notify(new AccountSecurityNotification(AccountSecurityNotification::PASSWORD_RESET));
 
         return $target;
