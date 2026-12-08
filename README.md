@@ -267,6 +267,19 @@ Açıklamadaki "3/12" taksiti karttaki planla eşleşirse satır tekrar sayılı
 PDF en fazla 4 MB ve 50 sayfadır; şifreli PDF reddedilir, sıkıştırma
 bombasına karşı bütün akışların açılmış boyutu önceden sayılır.
 
+**SMS ile kayıt** ([ADR 0021](docs/adr/0021-sms-ile-kayit.md)). Banka
+SMS'i `/sms` sayfasına yapıştırılır ya da Android'de "Paylaş → Finance
+Master" ile gönderilir. Sunucu SMS'i bankadan bağımsız, tek geçişli bir
+sözcükleyici ve kelime düzeyinde sözlükle çözer: sınıf (harcama, iade,
+gelen/giden para, iptal), tutar (bakiye ve limit dışlanır), kartın son
+dört hanesi (hesapla eşlenir), tarih, taksit ve işyeri. Önizlemede her
+alan düzeltilebilir; kayıtta kullanılan eşleme o bankanın SMS biçimi için
+öğrenilir. Doğrulama kodu SMS'i reddedilir ve hiçbir yere yazılmaz; kart
+ödemesi ve nakit çekim kaydedilmez. SMS metni saklanmaz: yalnızca
+kullanıcıya özel HMAC izi tutulur (aynı SMS ikinci kez kaydedilemez) ve
+istek gövdesi günlüğe yazılmaz. Ekstre içe aktarıldığında SMS'le girilen
+kayıt ±1 gün içinde tanınır ve tekrar sayılır.
+
 **Hedef katkıları.** Hedefin biriken tutarı elle yazılmaz, katkıların
 toplamıdır: artı katkı hedefe ayrılan, eksi katkı geri alınan tutardır.
 Katkı ve toplam, hedef satırı kilitlenerek aynı DB işleminde yazılır; toplam
@@ -970,6 +983,10 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `POST`   | `/api/v1/imports`              | `auth:sanctum`, `throttle:10,1` | Onaylanan satırları tek işlemde yaz (en çok 2000). İsteğe bağlı `template` (başlıklar + eşleme) öğrenilir. `Idempotency-Key` desteklenir |
 | `GET`    | `/api/v1/import-templates`     | `auth:sanctum` | Öğrenilmiş ekstre şablonları (en çok 50) |
 | `DELETE` | `/api/v1/import-templates/{id}`| `auth:sanctum` | Şablonu sil |
+| `POST`   | `/api/v1/sms/preview`          | `auth:sanctum`, `throttle:30,1` | En çok 50 SMS'i çözer; hiçbir şey yazılmaz. Doğrulama kodu SMS'inden içerik dönmez |
+| `POST`   | `/api/v1/sms/commit`           | `auth:sanctum`, `throttle:10,1`, `Idempotency-Key` zorunlu | Onaylanan SMS'leri tek işlemde yazar (işlem, taksit planı ya da iptal) |
+| `GET`    | `/api/v1/sms-patterns`         | `auth:sanctum` | Öğrenilmiş SMS biçimleri (en çok 50) |
+| `DELETE` | `/api/v1/sms-patterns/{id}`    | `auth:sanctum` | Biçimi sil |
 
 ### 7.2.3 Planlama (takvim, nakit akışı)
 
@@ -1179,6 +1196,7 @@ tests/
 │   │   ├── ResponseEnvelopeTest.php     # yanıt/hata zarfı, /api/v1
 │   │   ├── SecurityHeadersTest.php      # güvenlik başlıkları, CORS
 │   │   ├── SmartSuggestionTest.php
+│   │   ├── SmsCaptureTest.php           # SMS önizleme/kayıt, OTP, HMAC izi, kalıp, iptal
 │   │   ├── TransactionApiTest.php
 │   │   ├── TransactionFilterTest.php
 │   │   ├── TransferApiTest.php
@@ -1195,6 +1213,7 @@ tests/
 ├── Unit/
 │   ├── BudgetServiceTest.php
 │   ├── MoneyTest.php
+│   ├── Sms/SmsParserTest.php            # SMS çözümleyici: külliyat, uç durumlar, düşmanca girdi
 │   ├── TotpTest.php                     # RFC 6238 test vektörleri
 │   └── Backup/
 │       ├── BackupCipherTest.php         # şifreleme; değiştirme, kesme, sıra bozma
@@ -1325,7 +1344,7 @@ npm audit --omit=dev --audit-level=high
 | **Faz 7 — Türkiye modülleri** | — | Kredi kartı ekstre döngüsü ve taksit takvimi | ✅ Tamamlandı |
 | Faz 7 | — | Otomatik giriş: kategori kuralları (dizinli eşleştirme, toplu uygulama) | ✅ Tamamlandı |
 | Faz 7 | — | Otomatik giriş: banka ekstre şablonları ve PDF (parmak izi, PDF tablo çıkarma, mutabakat) | ✅ Tamamlandı |
-| Faz 7 | — | Otomatik giriş: SMS ile kayıt | 🔄 Planlandı |
+| Faz 7 | — | Otomatik giriş: SMS ile kayıt (sözlük + öğrenen kalıp, Android paylaş menüsü) | ✅ Tamamlandı |
 
 ---
 

@@ -19,6 +19,7 @@ import trRecurring from "@/messages/tr/recurring.json";
 import trRules from "@/messages/tr/rules.json";
 import trReports from "@/messages/tr/reports.json";
 import trSettings from "@/messages/tr/settings.json";
+import trSms from "@/messages/tr/sms.json";
 import trTransactions from "@/messages/tr/transactions.json";
 
 import enAccounts from "@/messages/en/accounts.json";
@@ -42,6 +43,7 @@ import enRecurring from "@/messages/en/recurring.json";
 import enRules from "@/messages/en/rules.json";
 import enReports from "@/messages/en/reports.json";
 import enSettings from "@/messages/en/settings.json";
+import enSms from "@/messages/en/sms.json";
 import enTransactions from "@/messages/en/transactions.json";
 
 export const LOCALES = ["tr", "en"] as const;
@@ -68,6 +70,7 @@ const tr = {
     onboarding: trOnboarding,
     recurring: trRecurring,
     import: trImport,
+    sms: trSms,
     calendar: trCalendar,
     cards: trCards,
     rules: trRules,
@@ -95,6 +98,7 @@ const en: Messages = {
     onboarding: enOnboarding,
     recurring: enRecurring,
     import: enImport,
+    sms: enSms,
     calendar: enCalendar,
     cards: enCards,
     rules: enRules,

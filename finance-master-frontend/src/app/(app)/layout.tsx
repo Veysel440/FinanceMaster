@@ -5,6 +5,7 @@ import DeletionBanner from "@/components/DeletionBanner";
 import DemoBanner from "@/components/DemoBanner";
 import Navbar from "@/components/Navbar";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import { QuickEntryProvider } from "@/components/QuickEntry";
 import { LoadingState } from "@/components/StateViews";
 import { useMoneyHidden } from "@/utils/privacy";
@@ -19,6 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         // useSearchParams kullanan sayfa ve bileşenler için sınır.
         <Suspense fallback={<LoadingState />}>
             <QuickEntryProvider>
+                <ServiceWorkerRegistration />
                 <Navbar />
                 <DemoBanner />
                 <DeletionBanner />

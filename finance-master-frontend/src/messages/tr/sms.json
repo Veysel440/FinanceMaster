@@ -1,0 +1,112 @@
+{
+    "title": "SMS ile kayıt",
+    "note": "Bankanın harcama SMS'ini yapıştırın ya da Android'de “Paylaş → Finance Master” ile gönderin. Okunan bilgileri kontrol edip kaydedin.",
+    "input": {
+        "title": "SMS'ler",
+        "label": "Banka SMS'leri",
+        "placeholder": "SMS'i buraya yapıştırın. Birden çok SMS'i boş bir satırla ayırın.",
+        "hint": "En fazla {max} SMS. SMS metni saklanmaz; aynı SMS'in iki kez kaydedilmemesi için yalnızca geri çevrilemeyen bir izi tutulur.",
+        "share": "Android'de uygulamayı ana ekrana ekleyin; SMS uygulamasında “Paylaş” menüsünde Finance Master görünür. iPhone'da SMS'i kopyalayıp buraya yapıştırın.",
+        "shared": "Paylaşılan SMS yüklendi.",
+        "tooMany": "{count} SMS var; yalnızca ilk {max} tanesi okunur.",
+        "preview": "Oku",
+        "reading": "Okunuyor…",
+        "clear": "Temizle",
+        "failed": "SMS'ler okunamadı."
+    },
+    "items": {
+        "title": "Okunanlar",
+        "include": "Kaydet",
+        "status": {
+            "ready": "Hazır",
+            "needs_input": "Eksik",
+            "duplicate": "Zaten kayıtlı",
+            "ignored": "İşlem değil",
+            "rejected": "Okunmadı"
+        },
+        "class": {
+            "purchase": "Harcama",
+            "refund": "İade",
+            "incoming": "Gelen para",
+            "outgoing": "Giden para",
+            "reversal": "İptal",
+            "declined": "Gerçekleşmeyen işlem",
+            "otp": "Doğrulama kodu",
+            "info": "Bilgi mesajı",
+            "card_payment": "Kart borcu ödemesi",
+            "cash_withdrawal": "Nakit çekim",
+            "unknown": "Tanınmadı"
+        },
+        "reason": {
+            "otp": "Doğrulama kodu içeren SMS okunmaz ve hiçbir yere yazılmaz.",
+            "invalid_text": "SMS'te okunamayan karakterler var.",
+            "too_long": "SMS çok uzun (en fazla 1000 karakter).",
+            "empty": "Boş SMS.",
+            "declined": "İşlem gerçekleşmemiş; kaydedilecek bir şey yok.",
+            "info": "Bilgi ya da kampanya mesajı; işlem değil.",
+            "card_payment": "Kart borcu ödemesi hesaplar arası para hareketidir; işlem olarak kaydedilmez.",
+            "cash_withdrawal": "Nakit çekim hesaplar arası para hareketidir; işlem olarak kaydedilmez.",
+            "reversal_unmatched": "İptal edilen harcama son 7 günde bulunamadı.",
+            "recorded": "Bu SMS daha önce kaydedildi.",
+            "batch": "Bu SMS listede iki kez var."
+        },
+        "type": "Tür",
+        "expense": "Gider",
+        "income": "Gelir",
+        "chooseType": "Tür seçin",
+        "amount": "Tutar",
+        "amountManual": "Tutarı elle gir",
+        "excluded": "bakiye/limit",
+        "currencyMismatch": "SMS'teki tutar {currency}. Hesabın biriminde ({account}) tutarı girin.",
+        "account": "Hesap",
+        "chooseAccount": "Hesap seçin",
+        "accountMatch": {
+            "card": "Kart ****{last4} ile eşleşti",
+            "single": "Tek hesabınız",
+            "last_used": "Son kullandığınız hesap; kontrol edin",
+            "ambiguous": "****{last4} birden çok hesapta; seçin"
+        },
+        "category": "Kategori",
+        "chooseCategory": "Kategori seçin",
+        "categorySource": {
+            "rule": "kural",
+            "history": "geçmiş kayıtlarınızdan",
+            "fallback": "varsayılan"
+        },
+        "date": "Tarih",
+        "dateGuessed": "SMS'te tarih yok; bugün varsayıldı.",
+        "description": "Açıklama",
+        "merchant": "SMS'teki işyeri",
+        "installments": "{count} taksit: kartta taksit planı açılır.",
+        "possibleDuplicate": "Bu hesapta aynı tutarda, bir gün içinde bir kayıt var. Aynı harcamaysa kaydetmeyin.",
+        "reversal": "İptal: {date} tarihli “{description}” ({amount}) kaydı silinecek.",
+        "lowConfidence": "Emin değiliz; kontrol edin.",
+        "fromPattern": "Bu bankanın SMS biçimini tanıdık.",
+        "missing": "Eksik: {fields}",
+        "fields": {
+            "account": "hesap",
+            "category": "kategori",
+            "type": "tür",
+            "amount": "tutar",
+            "currency": "hesabın biriminde tutar"
+        }
+    },
+    "summary": {
+        "selected": "{count, plural, =0 {Seçili SMS yok} one {# SMS kaydedilecek} other {# SMS kaydedilecek}}",
+        "save": "Kaydet",
+        "saving": "Kaydediliyor…",
+        "done": "{recorded} işlem, {installments} taksit planı yazıldı; {reversed} kayıt silindi.",
+        "failed": "Kaydedilemedi.",
+        "seeTransactions": "İşlemlere git"
+    },
+    "patterns": {
+        "title": "Tanınan SMS biçimleri",
+        "note": "SMS kaydettiğinizde bankanın SMS biçimi öğrenilir; sonraki SMS'ler tahminsiz okunur. SMS metni değil, yalnızca biçimin izi saklanır.",
+        "empty": "Henüz öğrenilmiş biçim yok.",
+        "uses": "{count, plural, one {# kez kullanıldı} other {# kez kullanıldı}}",
+        "delete": "Biçimi sil",
+        "confirmDelete": "Bu SMS biçimi unutulsun mu? Bankanın sonraki SMS'leri yeniden tahminle okunur.",
+        "deleted": "Biçim silindi.",
+        "failed": "Silinemedi."
+    }
+}

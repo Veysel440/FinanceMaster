@@ -4477,6 +4477,236 @@
                 }
             }
         },
+        "/sms/preview": {
+            "post": {
+                "operationId": "sms.preview",
+                "summary": "SMS'leri çözümler: sınıf (harcama, iade, gelen/giden para, iptal…), tutar,\nkart, tarih, işyeri; kullanıcının hesabına, kategorisine ve kayıtlarına\noturtur. Doğrulama kodu SMS'i reddedilir ve içeriğinden hiçbir şey dönmez.\nKart ödemesi, ATM çekimi, reddedilen işlem ve bilgi mesajı yok sayılır",
+                "tags": [
+                    "Sms"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PreviewSmsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/SmsPreviewItemResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/sms/commit": {
+            "post": {
+                "operationId": "sms.commit",
+                "summary": "Onaylanan kalemleri yazar; tamamı tek işlemdedir. `Idempotency-Key` başlığı\nzorunludur. Aynı SMS ikinci kez kaydedilemez. Kullanılan eşleme kalıp\nolarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur",
+                "tags": [
+                    "Sms"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CommitSmsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "SMS kayıtları yazıldı."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "recorded": {
+                                                    "type": "integer"
+                                                },
+                                                "installments": {
+                                                    "type": "integer"
+                                                },
+                                                "reversed": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "recorded",
+                                                "installments",
+                                                "reversed"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/sms-patterns": {
+            "get": {
+                "operationId": "sms.patterns",
+                "summary": "Öğrenilmiş SMS kalıpları, en son kullanılan önce (en fazla 50)",
+                "tags": [
+                    "Sms"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `SmsPatternResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/SmsPatternResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/sms-patterns/{id}": {
+            "delete": {
+                "operationId": "sms.destroyPattern",
+                "summary": "Kalıbı siler; o bankanın sonraki SMS'i yeniden tahminle okunur",
+                "tags": [
+                    "Sms"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/transactions": {
             "post": {
                 "operationId": "transactions.store",
@@ -6417,6 +6647,13 @@
                             "null"
                         ],
                         "description": "Yalnızca kredi kartında dolu: kart limiti, ondalık metin."
+                    },
+                    "card_last_four": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kartın son 4 hanesi; SMS'teki kart bu alanla eşleşir (ADR 0021)."
                     }
                 },
                 "required": [
@@ -6429,7 +6666,8 @@
                     "archived",
                     "statement_day",
                     "payment_due_days",
-                    "credit_limit"
+                    "credit_limit",
+                    "card_last_four"
                 ],
                 "title": "AccountResource"
             },
@@ -6922,6 +7160,114 @@
                     "rename_to"
                 ],
                 "title": "CategorySuggestionResource"
+            },
+            "CommitSmsRequest": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "description": "Önizlemede onaylanan kalemler; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi).",
+                                    "maxLength": 1000
+                                },
+                                "action": {
+                                    "type": "string",
+                                    "description": "record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil.",
+                                    "enum": [
+                                        "record",
+                                        "installment",
+                                        "reverse"
+                                    ]
+                                },
+                                "account_id": {
+                                    "type": "integer"
+                                },
+                                "category_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "date": {
+                                    "type": "string",
+                                    "format": "date"
+                                },
+                                "type": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Verilmezse SMS'in sınıfından (harcama → gider, gelen para → gelir).",
+                                    "enum": [
+                                        "income",
+                                        "expense",
+                                        null
+                                    ]
+                                },
+                                "amount": {
+                                    "type": [
+                                        "number",
+                                        "null"
+                                    ],
+                                    "description": "Elle tutar (hesabın biriminde). Verilmezse SMS'teki tutar kullanılır.",
+                                    "minimum": 0.01,
+                                    "maximum": 999999999.99
+                                },
+                                "amount_index": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "SMS'teki tutarlardan hangisi (önizlemedeki `amounts` sırası).",
+                                    "minimum": 0,
+                                    "maximum": 49
+                                },
+                                "merchant_group": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "SMS'teki işyeri adaylarından hangisi (önizlemedeki `merchants` sırası).",
+                                    "minimum": 0,
+                                    "maximum": 99
+                                },
+                                "description": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 255
+                                },
+                                "installment_count": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Taksit sayısı; verilmezse SMS'teki.",
+                                    "minimum": 2,
+                                    "maximum": 36
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "action",
+                                "account_id",
+                                "date"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                    }
+                },
+                "required": [
+                    "items"
+                ],
+                "title": "CommitSmsRequest"
             },
             "ConfirmEmailChangeRequest": {
                 "type": "object",
@@ -7478,10 +7824,11 @@
                             "string",
                             "null"
                         ],
-                        "description": "Aynı gün, tür ve tutarda kayıt var; ya da taksit planından yazılan/yazılacak taksit.",
+                        "description": "Aynı gün, tür ve tutarda kayıt var; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).",
                         "enum": [
                             "same_day",
                             "installment",
+                            "sms",
                             null
                         ]
                     },
@@ -7814,6 +8161,25 @@
                 ],
                 "title": "PreviewImportRequest"
             },
+            "PreviewSmsRequest": {
+                "type": "object",
+                "properties": {
+                    "messages": {
+                        "type": "array",
+                        "description": "Banka SMS'leri (her biri ayrı). Önizleme hiçbir şey yazmaz; SMS metni saklanmaz.",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 1000
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                    }
+                },
+                "required": [
+                    "messages"
+                ],
+                "title": "PreviewSmsRequest"
+            },
             "RecurringRuleResource": {
                 "type": "object",
                 "properties": {
@@ -8059,6 +8425,375 @@
                 ],
                 "title": "RuleApplyResultResource"
             },
+            "SmsPatternResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "class": {
+                        "type": "string",
+                        "enum": [
+                            "purchase",
+                            "refund",
+                            "incoming",
+                            "outgoing"
+                        ]
+                    },
+                    "uses": {
+                        "type": "integer",
+                        "description": "Bu kalıpla kaydedilen SMS sayısı."
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "class",
+                    "uses",
+                    "last_used_at",
+                    "created_at"
+                ],
+                "title": "SmsPatternResource"
+            },
+            "SmsPreviewItemResource": {
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "integer",
+                        "description": "İstekteki sırası."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "ready: kaydedilebilir; needs_input: eksik alan var (`missing`); duplicate: zaten kaydedildi;\nignored: işlem değil; rejected: okunamadı ya da doğrulama kodu.",
+                        "enum": [
+                            "ready",
+                            "needs_input",
+                            "duplicate",
+                            "ignored",
+                            "rejected"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Durumun nedeni: rejected → invalid_text, too_long, empty, otp; ignored → declined, info, card_payment,\ncash_withdrawal, reversal_unmatched; duplicate → recorded, batch."
+                    },
+                    "class": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "purchase",
+                            "refund",
+                            "incoming",
+                            "outgoing",
+                            "reversal",
+                            "declined",
+                            "otp",
+                            "info",
+                            "card_payment",
+                            "cash_withdrawal",
+                            "unknown",
+                            null
+                        ]
+                    },
+                    "action": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "record",
+                            "installment",
+                            "reverse",
+                            null
+                        ]
+                    },
+                    "missing": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "account",
+                                "category",
+                                "type",
+                                "amount",
+                                "currency"
+                            ]
+                        }
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "income",
+                            "expense",
+                            null
+                        ]
+                    },
+                    "amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Seçilen tutar, ondalık metin."
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Seçilen tutarın para birimi; hesabınkinden farklıysa `missing` içinde `currency` olur."
+                    },
+                    "amount_index": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "amounts": {
+                        "type": "array",
+                        "description": "SMS'teki bütün tutarlar; `excluded`: bakiye, limit gibi.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "index": {
+                                    "type": "integer"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "currency": {
+                                    "type": "string"
+                                },
+                                "excluded": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "index",
+                                "amount",
+                                "currency",
+                                "excluded"
+                            ]
+                        }
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "account_match": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Hesap nasıl seçildi.",
+                        "enum": [
+                            "card",
+                            "single",
+                            "last_used",
+                            "ambiguous",
+                            null
+                        ]
+                    },
+                    "card_last_four": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "SMS'teki kartın son dört hanesi."
+                    },
+                    "category_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "category_source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "rule",
+                            "history",
+                            "fallback",
+                            null
+                        ]
+                    },
+                    "rule_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "original_description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kural açıklamayı değiştirdiyse SMS'teki işyeri adı."
+                    },
+                    "merchants": {
+                        "type": "array",
+                        "description": "İşyeri adı adayları.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "index": {
+                                    "type": "integer"
+                                },
+                                "text": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "index",
+                                "text"
+                            ]
+                        }
+                    },
+                    "merchant_group": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Y-m-d."
+                    },
+                    "date_guessed": {
+                        "type": "boolean",
+                        "description": "SMS'te tarih yoktu ya da geçersizdi; bugün varsayıldı."
+                    },
+                    "installment_count": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "possible_duplicate": {
+                        "type": "boolean",
+                        "description": "Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt var."
+                    },
+                    "reversal_of": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "İptal edilen harcama.",
+                        "properties": {
+                            "transaction_id": {
+                                "type": "integer"
+                            },
+                            "date": {
+                                "type": "string"
+                            },
+                            "description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "amount": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "transaction_id",
+                            "date",
+                            "description",
+                            "amount"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Alan başına güven (0–1).",
+                        "properties": {
+                            "class": {
+                                "type": "number"
+                            },
+                            "amount": {
+                                "type": "number"
+                            },
+                            "merchant": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "class",
+                            "amount",
+                            "merchant"
+                        ]
+                    },
+                    "from_pattern": {
+                        "type": "boolean",
+                        "description": "Öğrenilmiş kalıpla okundu."
+                    }
+                },
+                "required": [
+                    "index",
+                    "status",
+                    "reason",
+                    "class",
+                    "action",
+                    "missing",
+                    "type",
+                    "amount",
+                    "currency",
+                    "amount_index",
+                    "amounts",
+                    "account_id",
+                    "account_match",
+                    "card_last_four",
+                    "category_id",
+                    "category_source",
+                    "rule_id",
+                    "description",
+                    "original_description",
+                    "merchants",
+                    "merchant_group",
+                    "date",
+                    "date_guessed",
+                    "installment_count",
+                    "possible_duplicate",
+                    "reversal_of",
+                    "confidence",
+                    "from_pattern"
+                ],
+                "title": "SmsPreviewItemResource"
+            },
             "StoreAccountRequest": {
                 "type": "object",
                 "properties": {
@@ -8123,6 +8858,14 @@
                         "description": "Yalnızca kredi kartında: kart limiti.",
                         "minimum": 0,
                         "maximum": 999999999.99
+                    },
+                    "card_last_four": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki \"****1234\" bu alanla eşleşir.",
+                        "pattern": "^[0-9]{4}$"
                     }
                 },
                 "required": [
@@ -8951,6 +9694,14 @@
                         "description": "Yalnızca kredi kartında: kart limiti.",
                         "minimum": 0,
                         "maximum": 999999999.99
+                    },
+                    "card_last_four": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki \"****1234\" bu alanla eşleşir.",
+                        "pattern": "^[0-9]{4}$"
                     }
                 },
                 "title": "UpdateAccountRequest"

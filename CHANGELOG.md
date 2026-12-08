@@ -7,6 +7,16 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ## [Yayımlanmadı]
 
 ### Eklenenler
+- SMS ile kayıt: banka SMS'i yapıştırılır ya da Android'de "Paylaş"
+  menüsünden gönderilir; sınıf, tutar, kart, tarih, taksit ve işyeri
+  okunur, önizlemede düzeltilip kaydedilir. Aynı bankanın sonraki SMS'leri
+  öğrenilen kalıpla okunur. İptal SMS'i ilgili harcamayı siler; taksitli
+  harcama kartta plan açar. Doğrulama kodu SMS'i reddedilir; SMS metni
+  saklanmaz (kullanıcıya özel HMAC izi) ve günlüğe yazılmaz. Hesaba kartın
+  son dört hanesi eklenebilir; işlemler kaynağını (`source`) taşır.
+  Ekstre içe aktarma SMS'le girilen kaydı ±1 gün içinde tekrar sayar
+  ([ADR 0021](docs/adr/0021-sms-ile-kayit.md), `SmsParserTest`,
+  `SmsCaptureTest`, `scripts/sms-share.test.mjs`).
 - Ekstre şablonları ve PDF ekstre: içe aktarma kart ekstresini PDF olarak
   da okur (metin parçaları konumlarından satır/sütuna dizilir, taşan
   açıklama birleşir, dönem borcu satırlarla karşılaştırılır). İçe

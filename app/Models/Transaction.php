@@ -17,13 +17,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property Money $amount
  * @property string $currency ISO 4217 kodu; hesabın para birimi.
+ * @property string $source Kaydın kaynağı (SOURCES); istekten alınmaz, kodda verilir.
  */
 class Transaction extends Model
 {
     use HasFactory;
 
+    public const SOURCE_MANUAL = 'manual';
+
+    public const SOURCE_IMPORT = 'import';
+
+    public const SOURCE_SMS = 'sms';
+
+    public const SOURCE_RECURRING = 'recurring';
+
+    public const SOURCE_INSTALLMENT = 'installment';
+
+    public const SOURCES = [self::SOURCE_MANUAL, self::SOURCE_IMPORT, self::SOURCE_SMS, self::SOURCE_RECURRING, self::SOURCE_INSTALLMENT];
+
     protected $fillable = [
-        'user_id', 'account_id', 'category_id', 'type', 'amount', 'date', 'description',
+        'user_id', 'account_id', 'category_id', 'type', 'amount', 'date', 'description', 'source',
         'recurring_rule_id', 'recurring_occurrence_on',
         'installment_plan_id', 'installment_number',
     ];
@@ -37,6 +50,18 @@ class Transaction extends Model
 
     protected static function booted(): void
     {
+        // Kaynak verilmediyse bağlantıdan çıkarılır (tekrarlayan kural, taksit planı).
+        static::creating(function (Transaction $transaction) {
+            if ($transaction->getAttribute('source') !== null) {
+                return;
+            }
+            $transaction->source = match (true) {
+                $transaction->getAttribute('recurring_rule_id') !== null => self::SOURCE_RECURRING,
+                $transaction->getAttribute('installment_plan_id') !== null => self::SOURCE_INSTALLMENT,
+                default => self::SOURCE_MANUAL,
+            };
+        });
+
         static::saving(function (Transaction $transaction) {
             if ($transaction->getAttribute('account_id') === null) {
                 $transaction->account_id = app(AccountService::class)->defaultFor($transaction->user_id)->id;

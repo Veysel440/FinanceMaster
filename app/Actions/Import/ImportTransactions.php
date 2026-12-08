@@ -3,6 +3,7 @@
 namespace App\Actions\Import;
 
 use App\Actions\Transactions\CreateTransaction;
+use App\Models\Transaction;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,6 +36,7 @@ class ImportTransactions
                     'amount' => $row['amount'],
                     'date' => $row['date'],
                     'description' => $row['description'] ?? null,
+                    'source' => Transaction::SOURCE_IMPORT,
                 ]);
             }
 

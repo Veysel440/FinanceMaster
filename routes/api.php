@@ -16,11 +16,13 @@ use App\Http\Controllers\Api\Planning\PlanningController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
+use App\Http\Controllers\Api\Sms\SmsController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\AccountDataController;
 use App\Http\Controllers\Api\User\UserController;
 use App\Http\Middleware\EnsureIdempotency;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RestrictDemoAccount;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +68,14 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('goals.contributions.store');
         Route::post('installment-plans', [CardController::class, 'store'])->name('installment-plans.store');
     });
+
+    // SMS ile kayıt (ADR 0021). Kayıt toplu ve geri alınamaz: Idempotency-Key zorunlu.
+    Route::post('sms/preview', [SmsController::class, 'preview'])->middleware('throttle:30,1,sms-preview');
+    Route::post('sms/commit', [SmsController::class, 'commit'])
+        ->middleware(['throttle:10,1,sms-commit', RequireIdempotencyKey::class, EnsureIdempotency::class])
+        ->name('sms.commit');
+    Route::get('sms-patterns', [SmsController::class, 'patterns']);
+    Route::delete('sms-patterns/{id}', [SmsController::class, 'destroyPattern'])->whereNumber('id');
 
     // Kategori kuralları (ADR 0019).
     Route::get('transaction-rules', [TransactionRuleController::class, 'index']);
