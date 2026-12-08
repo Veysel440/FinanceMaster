@@ -36,5 +36,6 @@ yeni kayda bağlantı verilir.
 | [0019](0019-kategori-kurallari.md) | Kategori kuralları ve dizinli eşleştirme | Kabul edildi |
 | [0020](0020-ekstre-sablonlari-ve-pdf.md) | Ekstre şablonları ve PDF ekstre | Kabul edildi |
 | [0021](0021-sms-ile-kayit.md) | SMS ile kayıt: sözlük, öğrenen kalıp, saklanmayan metin | Kabul edildi |
+| [0022](0022-is-takvimi-ve-saat-dilimi.md) | Zaman damgası UTC, "bugün" Türkiye takvimine göre | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

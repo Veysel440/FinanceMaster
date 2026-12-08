@@ -16,10 +16,18 @@ Bakiye hiçbir yerde saklanmaz. Her seferinde hareketlerden hesaplanır:
 
     açılış bakiyesi + gelirler − giderler + gelen transferler − giden transferler
 
+Yalnızca bugüne (Türkiye takvimine göre, ADR 0022) kadarki hareketler
+sayılır. İleri tarihli hareketler `Account::$upcoming` alanında ayrı
+toplanır ve API'de `upcoming` olarak döner (2026-12 eki).
+
 Listedeki bütün hesaplar için üç toplu sorgu çalışır (işlemlerin neti,
 giden ve gelen transferler); hesap sayısı arttıkça sorgu sayısı artmaz.
-Sonuç `Account::$balance` (kalıcı olmayan özellik) alanına `Money` olarak
-yazılır.
+Bugüne kadarki ve ileri tarihli toplam aynı taramada koşullu `SUM` ile
+çıkar. Sonuç `Account::$balance` (kalıcı olmayan özellik) alanına `Money`
+olarak yazılır.
+
+`transactions (account_id, date, type, amount_minor)` dizini sorguyu
+tablodan satır okumadan yanıtlar (48 bin işlemde 174 ms → 58 ms).
 
 ## Sonuçlar
 
@@ -41,6 +49,7 @@ yazılır.
 
 ## Kodda
 
-- `app/Services/AccountService.php` (bakiye hesabı)
+- `app/Services/AccountService.php` (bakiye hesabı),
+  `database/migrations/2026_12_17_090000_cover_transaction_balance_index.php`
 - Testler: `tests/Feature/Api/AccountApiTest.php`,
   `tests/Feature/Api/TransferApiTest.php::test_deleting_transfer_restores_balances`

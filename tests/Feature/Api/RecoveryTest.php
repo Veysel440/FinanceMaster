@@ -87,7 +87,7 @@ class RecoveryTest extends TestCase
     public function test_alert_is_marked_failed_when_attempts_run_out(): void
     {
         Log::spy();
-        Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP kapalı'));
+        Notification::shouldReceive('sendNow')->once()->andThrow(new RuntimeException('SMTP kapalı'));
         $alert = $this->alert(['attempts' => BudgetAlertRelay::MAX_ATTEMPTS - 1]);
 
         $this->artisan('finance:deliver-budget-alerts')->assertSuccessful();
@@ -96,7 +96,7 @@ class RecoveryTest extends TestCase
         $this->assertSame(BudgetAlertRelay::MAX_ATTEMPTS, $alert->fresh()->attempts);
         Log::shouldHaveReceived('error')->once();
 
-        // Bir daha denenmez (send yalnızca bir kez beklendi).
+        // Bir daha denenmez (sendNow yalnızca bir kez beklendi).
         $this->artisan('finance:deliver-budget-alerts')->assertSuccessful();
         $this->assertSame(BudgetAlert::FAILED, $alert->fresh()->status);
     }
@@ -105,7 +105,7 @@ class RecoveryTest extends TestCase
     {
         $alert = $this->alert();
         // Gönderim sürerken satır başka bir süreç tarafından yeniden sahipleniyor.
-        Notification::shouldReceive('send')->once()->andReturnUsing(function () use ($alert) {
+        Notification::shouldReceive('sendNow')->once()->andReturnUsing(function () use ($alert) {
             BudgetAlert::whereKey($alert->id)->update(['claimed_at' => now()->addMinutes(30)]);
         });
 

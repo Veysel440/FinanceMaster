@@ -74,6 +74,13 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | İş saat dilimi: zaman damgaları UTC saklanır, ama "bugün", "bu ay" ve
+    | tarih doğrulamaları kullanıcının takvimine göre hesaplanır (ADR 0022).
+    */
+
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'Europe/Istanbul'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

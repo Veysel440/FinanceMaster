@@ -963,6 +963,7 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `GET`    | `/api/v1/accounts/{id}`     | `auth:sanctum` | Detay |
 | `PUT`    | `/api/v1/accounts/{id}`     | `auth:sanctum` | Ad, tür, açılış bakiyesi; para birimi değiştirilemez |
 | `DELETE` | `/api/v1/accounts/{id}`     | `auth:sanctum` | Hareket varsa arşivler, yoksa siler; yanıtta `result: archived\|deleted` |
+| `POST`   | `/api/v1/accounts/{id}/restore` | `auth:sanctum` | Arşivlenen hesabı geri açar (denetim kaydı `account.restored`) |
 | `GET`    | `/api/v1/transfers`         | `auth:sanctum` | Transfer listesi (20/sayfa) |
 | `POST`   | `/api/v1/transfers`         | `auth:sanctum` | Aynı birimdeki iki aktif hesap arasında transfer. `Idempotency-Key` desteklenir |
 | `DELETE` | `/api/v1/transfers/{id}`    | `auth:sanctum` | Transferi sil (iki bakiye de geri döner) |
@@ -1175,12 +1176,14 @@ tests/
 │   │   ├── AccountEraserTest.php        # silmede hiçbir tabloda artık kalmaması
 │   │   ├── ApiLoggingTest.php           # günlükte parola/kod/belirteç gizleme
 │   │   ├── AuditLogTest.php             # yalnızca eklenebilir denetim kaydı
+│   │   ├── BudgetConcurrencyTest.php    # iki bağlantıyla bütçe eşiği yarışı
 │   │   ├── BudgetIntegrityTest.php
 │   │   ├── BudgetListTest.php           # bütçe durumları tek sorguda
 │   │   ├── BudgetOutboxTest.php
 │   │   ├── DataExportTest.php           # JSON dışa aktarma, gizli alan yokluğu
 │   │   ├── DemoModeTest.php             # demo hesabı yalıtımı ve kısıtları
 │   │   ├── EmailChangeTest.php          # e-posta değişikliği doğrulaması
+│   │   ├── FinancialIntegrityTest.php   # taksit kilidi, saat dilimi, ileri tarih, sınırlar
 │   │   ├── GoalContributionTest.php
 │   │   ├── IdempotencyTest.php
 │   │   ├── ImportTest.php               # CSV ekstre, kaynak sınırları

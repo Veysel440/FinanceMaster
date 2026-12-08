@@ -57,6 +57,10 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Kilit alındıktan sonraki okumalar commit edilmiş son satırları
+            // görmeli (bütçe eşiği, ADR 0005). REPEATABLE READ'de kilidi bekleyen
+            // istek ilk okumasının eski görüntüsüyle devam ederdi.
+            'isolation_level' => 'READ COMMITTED',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

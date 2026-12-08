@@ -6,7 +6,40 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Düzeltilenler (finansal bütünlük denetimi)
+- Bütçe eşiği yarışı: aynı bütçeye eşzamanlı iki gider eşiği birlikte
+  geçtiğinde uyarı yazılmıyordu. MySQL bağlantıları READ COMMITTED
+  çalışır; iki bağlantılı deterministik testle kanıtlandı
+  ([ADR 0005](docs/adr/0005-butce-uyarisi-outbox.md), `BudgetConcurrencyTest`).
+- Bütçe uyarısı e-postası kuyruğa atılınca "gönderildi" sayılıyordu; hata
+  outbox'a hiç dönmüyordu. Gönderim kuyruktaki işte eşzamanlı yapılır,
+  hata yeniden denenir; son denemede takılan satır `failed` olur.
+- "Bugün" UTC'ye göre hesaplanıyordu: Türkiye'de gece 00:00–03:00 arası
+  bugün başlayan kural yazılmıyor, bugünkü alışveriş reddediliyor, ayın
+  ilk gecesi rapor geçen ayı gösteriyordu. Tarih mantığı `BusinessDate`
+  üzerinden Türkiye takvimine göre; günlük görevler Türkiye saatinde
+  ([ADR 0022](docs/adr/0022-is-takvimi-ve-saat-dilimi.md)).
+- İleri tarihli işlem bugünkü bakiyeye giriyordu. Bakiye bugüne kadardır;
+  ileri tarihliler hesapta "Yaklaşan" olarak ve nakit akışı tahmininde
+  kendi günlerinde görünür.
+- Taksit işlemi elle silinip tutarı değiştirilebiliyordu (plan toplamı
+  bozuluyordu): artık `409 installment_managed`.
+- İşlem güncellemesi kilitten önceki eski kopyayla denetim kaydı
+  yazıyordu; kilitli taze satır kullanılır.
+- Yarıda kalan `Idempotency-Key` 24 saat boyunca 409 veriyordu; 10
+  dakika sonra aynı gövdeli tek isteğe devredilir.
+- Tekrar kuralı başka para birimli hesaba tutarsız taşınabiliyordu;
+  kullanıcı başına kural sayısı ve takvim ayı sınırsızdı.
+- Bütçesi olan kategori silinince 500 dönüyordu; artık 409.
+- Varsayılan hesap arşivlenmiş "Ana hesap"a düşebiliyordu ve denetim
+  kaydı yazılmıyordu.
+- `finance:generate-recurring --date` geleceği ve taşan tarihi kabul
+  ediyordu; aylık özetin `--month` seçeneği ayın 29–31'inde taşıyordu.
+
 ### Eklenenler
+- Arşivlenen hesap geri açılabilir (`POST /accounts/{id}/restore`,
+  denetim kaydı `account.restored`); hesaplar sayfasında "Arşivdeki
+  hesaplar" bölümü.
 - SMS ile kayıt: banka SMS'i yapıştırılır ya da Android'de "Paylaş"
   menüsünden gönderilir; sınıf, tutar, kart, tarih, taksit ve işyeri
   okunur, önizlemede düzeltilip kaydedilir. Aynı bankanın sonraki SMS'leri

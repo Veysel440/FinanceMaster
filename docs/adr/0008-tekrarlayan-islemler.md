@@ -20,8 +20,15 @@ vardır:
   işaretlenir ve bu ikili **tekildir**. Aynı tekrar ikinci kez yazılamaz.
 - Üretici kural satırını kilitler (`lockForUpdate`) ve normal kayıt yolunu
   kullanır; denetim kaydı ve bütçe uyarısı aynı şekilde oluşur.
-- Komut her gün 00:10'da çalışır (`withoutOverlapping`, `onOneServer`).
-  Sunucu kapalı kaldıysa kaçan günler bir sonraki çalışmada tamamlanır.
+- Komut her gün Türkiye saatiyle 00:10'da çalışır (`withoutOverlapping`,
+  `onOneServer`, ADR 0022). Sunucu kapalı kaldıysa kaçan günler bir sonraki
+  çalışmada tamamlanır. `--date` yalnızca geçmiş ya da bugünkü bir günü
+  kabul eder; geleceğin tekrarı erken yazılmaz, taşan tarih (2026-02-30)
+  reddedilir.
+- Kullanıcı başına en fazla 300 kural (takvim, tahmin ve zamanlayıcı her
+  seferinde gezer); sayım kullanıcı satırı kilitliyken yapılır.
+- Kuralın hesabı başka para birimindeki bir hesaba taşınırsa yeni tutar
+  zorunludur: 12.500 TRY'lik kira, dolar hesabında 12.500 USD olmasın.
 - Takvim alanları (sıklık, aralık, başlangıç) sonradan değişmez; tutar,
   hesap, kategori ve bitiş değişikliği yalnızca sonraki tekrarları etkiler.
 

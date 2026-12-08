@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\SendMonthlySummary;
 use App\Models\User;
+use App\Support\BusinessDate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
@@ -15,9 +16,10 @@ class SendMonthlySummaries extends Command
 
     public function handle(): int
     {
+        // '!' olmadan bugünün günü kullanılır: ayın 30'unda "2026-02" Mart'a taşardı.
         $month = $this->option('month')
-            ? Carbon::createFromFormat('Y-m', $this->option('month'))->startOfMonth()
-            : now()->subMonthNoOverflow()->startOfMonth();
+            ? Carbon::createFromFormat('!Y-m', $this->option('month'))->startOfMonth()
+            : BusinessDate::today()->subMonthNoOverflow()->startOfMonth();
 
         $start = $month->toDateString();
         $end = $month->copy()->endOfMonth()->toDateString();

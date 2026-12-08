@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Transaction;
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\UpdateTransaction;
+use App\Exceptions\InstallmentManaged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
@@ -85,6 +86,10 @@ class TransactionController extends Controller
             return $this->notFound('İşlem bulunamadı.');
         }
         Gate::authorize('delete', $transaction);
+        if ($transaction->installment_plan_id !== null) {
+            // Taksit planın parçasıdır; plan iptal ya da silinerek yönetilir.
+            throw new InstallmentManaged;
+        }
 
         $delete->handle($transaction);
 

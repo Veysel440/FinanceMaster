@@ -20,7 +20,15 @@ başlığını kabul eder (`EnsureIdempotency` ara katmanı):
 3. Başarılı (2xx) yanıt saklanır. Aynı anahtar + aynı gövde: işlenmez,
    saklı yanıt `Idempotent-Replayed: true` ile döner.
 4. Aynı anahtar + farklı gövde: `422 idempotency_key_reused`.
-5. İlk istek sürüyorsa: `409 idempotency_in_progress`.
+5. İlk istek sürüyorsa: `409 idempotency_in_progress`. İlk istek 10
+   dakikada tamamlanmadıysa (süreç çöktü, yanıt yazılamadı) anahtar aynı
+   gövdeli **tek** bir yeni isteğe devredilir: koşullu bir UPDATE
+   `created_at`'i yeniler, yarışı yalnızca biri kazanır. Süre PHP istek
+   zaman aşımından çok uzundur; bu yüzden hâlâ süren bir isteğin anahtarı
+   devredilmez. Bedeli: çöken istek veriyi yazıp yanıtı yazamadan
+   çöktüyse yeniden deneme ikinci kayıt açabilir (bütün işlem tek DB
+   işleminde olduğu için bu yalnızca commit ile yanıt kaydı arasındaki
+   çok dar pencerede olur).
 6. Başarısız yanıt ya da istisna: kayıt silinir, düzeltilmiş istek aynı
    anahtarla yeniden gönderilebilir.
 7. Anahtarlar 24 saat tutulur; `model:prune` saatlik temizler.

@@ -68,6 +68,7 @@ class ApiExceptionRenderer
             $e instanceof MethodNotAllowedHttpException => [405, 'method_not_allowed', 'Bu adres bu yöntemi desteklemiyor.', null],
             $e instanceof TokenMismatchException => [419, 'csrf_mismatch', 'Oturum süresi doldu; sayfayı yenileyip tekrar dene.', null],
             $e instanceof ThrottleRequestsException => [429, 'too_many_requests', 'Çok fazla istek gönderildi; biraz bekleyip tekrar dene.', null],
+            $e instanceof DomainConflict => [409, $e->errorCode, $e->getMessage(), null],
             $e instanceof HttpExceptionInterface => [$e->getStatusCode(), $this->codeForStatus($e->getStatusCode()), $this->messageOr($e, 'İstek işlenemedi.'), null],
             default => [500, 'server_error', 'Beklenmeyen bir hata oluştu.', null],
         };

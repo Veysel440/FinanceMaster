@@ -345,6 +345,76 @@
                 }
             }
         },
+        "/accounts/{id}/restore": {
+            "post": {
+                "operationId": "accounts.restore",
+                "summary": "Arşivlenen hesabı geri açar; açık hesapta değişiklik yapmaz",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Hesap geri açıldı."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/profile/export": {
             "post": {
                 "operationId": "accountData.export",
@@ -3543,7 +3613,7 @@
                     {
                         "name": "month",
                         "in": "query",
-                        "description": "Ay (YYYY-AA); verilmezse bu ay.",
+                        "description": "Ay (YYYY-AA); verilmezse bu ay. Bugünden en çok 5 yıl önce ya da sonra.",
                         "schema": {
                             "type": "string"
                         }
@@ -5104,6 +5174,16 @@
                             }
                         }
                     },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests",
                         "content": {
@@ -6622,7 +6702,11 @@
                     },
                     "balance": {
                         "type": "string",
-                        "description": "Açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur."
+                        "description": "Bugüne kadar: açılış + gelir − gider ± transferler. Kredi kartında negatif değer borçtur."
+                    },
+                    "upcoming": {
+                        "type": "string",
+                        "description": "İleri tarihli (henüz gerçekleşmemiş) hareketlerin neti; bakiyeye dahil değildir."
                     },
                     "archived": {
                         "type": "boolean"
@@ -6663,6 +6747,7 @@
                     "currency",
                     "opening_balance",
                     "balance",
+                    "upcoming",
                     "archived",
                     "statement_day",
                     "payment_due_days",
@@ -7294,7 +7379,8 @@
                         "type": "string",
                         "enum": [
                             "recurring",
-                            "installment"
+                            "installment",
+                            "transaction"
                         ]
                     },
                     "ref_id": {
@@ -7376,7 +7462,7 @@
                     },
                     "planned_income": {
                         "type": "string",
-                        "description": "Dönem içinde tekrarlayan kurallardan beklenen gelir ve gider."
+                        "description": "Dönem içinde tekrarlayan kurallar, taksitler ve ileri tarihli işlemlerden beklenen gelir ve gider."
                     },
                     "planned_expense": {
                         "type": "string"

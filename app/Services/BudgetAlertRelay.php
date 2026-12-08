@@ -45,6 +45,8 @@ class BudgetAlertRelay
                 return 0;
             }
             $query->whereIn('id', $ids);
+        } else {
+            $this->failExhausted();
         }
 
         $sent = 0;
@@ -53,6 +55,25 @@ class BudgetAlertRelay
         }
 
         return $sent;
+    }
+
+    /**
+     * Son denemesinde çöken satır sending'de kalır ve deneme hakkı bittiği için
+     * bir daha sahiplenilmez; sessizce takılmasın diye failed yapılıp günlüğe yazılır.
+     */
+    private function failExhausted(): void
+    {
+        $stuck = BudgetAlert::where('status', BudgetAlert::SENDING)
+            ->where('attempts', '>=', self::MAX_ATTEMPTS)
+            ->where('claimed_at', '<', now()->subMinutes(self::STALE_MINUTES))
+            ->pluck('id');
+        if ($stuck->isEmpty()) {
+            return;
+        }
+
+        BudgetAlert::whereIn('id', $stuck)->where('status', BudgetAlert::SENDING)
+            ->update(['status' => BudgetAlert::FAILED, 'claimed_at' => null]);
+        Log::error('Bütçe uyarısı son denemede yarıda kaldı, gönderilemedi.', ['budget_alert_ids' => $stuck->all()]);
     }
 
     /** @param  Builder<BudgetAlert>  $query */
@@ -89,7 +110,10 @@ class BudgetAlertRelay
         }
 
         try {
-            $alert->budget->user->notify(new BudgetLimitExceededNotification($alert));
+            // Kuyruğa atmak "gönderildi" demek değildir: e-posta burada, eşzamanlı
+            // gönderilir; hata yakalanır ve uyarı yeniden denenir. Bu kod zaten
+            // kuyruktaki DeliverBudgetAlerts işinde ya da zamanlayıcıda çalışır.
+            $alert->budget->user->notifyNow(new BudgetLimitExceededNotification($alert));
         } catch (Throwable $e) {
             $failed = $alert->attempts >= self::MAX_ATTEMPTS;
             $this->settle($id, $claimedAt, $failed ? BudgetAlert::FAILED : BudgetAlert::PENDING);

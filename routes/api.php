@@ -95,6 +95,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
 
     Route::apiResource('transactions', TransactionController::class)->except('store');
     Route::apiResource('accounts', AccountController::class)->except('store');
+    Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('accounts.restore');
     Route::apiResource('transfers', TransferController::class)->only(['index', 'destroy']);
     Route::get('recurring-rules/suggestions', [RecurringRuleController::class, 'suggestions']);
     Route::apiResource('recurring-rules', RecurringRuleController::class)->except('store');

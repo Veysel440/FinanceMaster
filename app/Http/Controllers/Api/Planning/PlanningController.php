@@ -9,6 +9,7 @@ use App\Http\Resources\Planning\CalendarResource;
 use App\Http\Resources\Planning\ForecastResource;
 use App\Services\Planning\CashflowForecast;
 use App\Services\Planning\FinancialCalendar;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
@@ -23,7 +24,7 @@ class PlanningController extends Controller
     {
         $month = $request->filled('month')
             ? CarbonImmutable::createFromFormat('!Y-m', (string) $request->input('month'))
-            : CarbonImmutable::today();
+            : BusinessDate::today();
 
         return response()->json([
             'data' => new CalendarResource($calendar->month($request->user()->id, $month)),

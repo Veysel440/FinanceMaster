@@ -6,6 +6,7 @@ use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Interface\ReportRepositoryInterface;
 use App\Models\Transaction;
+use App\Support\BusinessDate;
 use Illuminate\Support\Facades\DB;
 
 class ReportRepository implements ReportRepositoryInterface
@@ -112,16 +113,22 @@ class ReportRepository implements ReportRepositoryInterface
     {
         if ($startDate && $endDate) {
             $query->whereBetween($column, [$startDate, $endDate]);
-        } elseif ($period === 'monthly') {
-            $query->whereMonth($column, now()->month)->whereYear($column, now()->year);
-        } elseif ($period === 'yearly') {
-            $query->whereYear($column, now()->year);
-        } elseif ($period === 'weekly') {
-            $query->whereBetween($column, [
-                now()->startOfWeek(), now()->endOfWeek(),
-            ]);
-        } elseif ($period === 'daily') {
-            $query->whereDate($column, now());
+
+            return;
+        }
+
+        // Dönemler kullanıcının takvimine göre (ADR 0022). Aralık sorgusu
+        // tarih dizinini kullanır; MONTH()/YEAR() sütunu sarıp dizini bozardı.
+        $today = BusinessDate::today();
+        [$from, $to] = match ($period) {
+            'monthly' => [$today->startOfMonth(), $today->endOfMonth()],
+            'yearly' => [$today->startOfYear(), $today->endOfYear()],
+            'weekly' => [$today->startOfWeek(), $today->endOfWeek()],
+            'daily' => [$today, $today],
+            default => [null, null],
+        };
+        if ($from !== null) {
+            $query->whereBetween($column, [$from->toDateString(), $to->toDateString()]);
         }
     }
 }

@@ -2,10 +2,13 @@
 
 namespace App\Actions\Transactions;
 
+use App\Domain\Money\Money;
+use App\Exceptions\InstallmentManaged;
 use App\Models\Transaction;
 use App\Services\AuditLogger;
 use App\Services\BudgetService;
 use App\Services\FinancialLogger;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class UpdateTransaction
@@ -22,8 +25,18 @@ class UpdateTransaction
     public function handle(Transaction $transaction, array $data): Transaction
     {
         DB::transaction(function () use ($transaction, $data) {
-            // Eşzamanlı iki düzenleme birbirinin değişikliğini sessizce ezmesin.
-            Transaction::whereKey($transaction->id)->lockForUpdate()->first();
+            // Eşzamanlı iki düzenleme birbirinin değişikliğini sessizce ezmesin:
+            // kilitli satır yeniden okunur, denetim kaydı ve fark taze satırdan
+            // çıkar (bellekteki eski kopyadan değil).
+            $locked = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+            // sync: true kullanılmaz: Laravel önce eşitler, sonra dönüştürücü
+            // önbelleğini siler; önbellekteki eski tutar yeni satırın üstüne yazılırdı.
+            $transaction->setRawAttributes($locked->getAttributes());
+            $transaction->syncOriginal();
+
+            if ($transaction->installment_plan_id !== null && $this->touchesInstallment($transaction, $data)) {
+                throw new InstallmentManaged;
+            }
 
             $before = $this->audit->snapshot($transaction);
             $transaction->update($data);
@@ -35,5 +48,19 @@ class UpdateTransaction
         $this->log->transactionUpdated($transaction->user_id, $transaction->id, $data);
 
         return $transaction;
+    }
+
+    /**
+     * Taksit işleminin tutarı, tarihi, türü ve hesabı plandan gelir; elle
+     * değişirse plan toplamı ve kart ekstresi bozulur. Kategori ve açıklama serbest.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function touchesInstallment(Transaction $transaction, array $data): bool
+    {
+        return (array_key_exists('amount', $data) && Money::parseMinor($data['amount']) !== $transaction->amount->minor)
+            || (array_key_exists('type', $data) && $data['type'] !== $transaction->type)
+            || (array_key_exists('account_id', $data) && (int) $data['account_id'] !== $transaction->account_id)
+            || (array_key_exists('date', $data) && CarbonImmutable::parse((string) $data['date'])->toDateString() !== $transaction->date->toDateString());
     }
 }

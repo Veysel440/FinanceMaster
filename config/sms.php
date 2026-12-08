@@ -18,9 +18,6 @@
 
 return [
 
-    /** Tarihi olmayan SMS'te "bugün" ve yılı olmayan tarihte yıl bu saat dilimine göre bulunur. */
-    'timezone' => env('SMS_TIMEZONE', 'Europe/Istanbul'),
-
     /**
      * Kesin sınıflar: bu ifadelerden biri geçerse puanlamaya bakılmaz.
      * Sıra önceliktir: doğrulama kodu her şeyin önündedir.

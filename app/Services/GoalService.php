@@ -7,6 +7,7 @@ use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Interface\GoalRepositoryInterface;
 use App\Models\Goal;
+use App\Support\BusinessDate;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +49,7 @@ class GoalService
             $this->audit->created('goal', $goal);
 
             if ($opening !== null && (float) $opening > 0) {
-                $this->contributions->add($goal, ['amount' => $opening, 'date' => now()->toDateString(), 'is_opening' => true]);
+                $this->contributions->add($goal, ['amount' => $opening, 'date' => BusinessDate::todayString(), 'is_opening' => true]);
             }
 
             return $goal->refresh();
