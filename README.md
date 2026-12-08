@@ -1175,7 +1175,7 @@ tests/
 │   │   ├── AccountApiTest.php           # hesaplar, türetilen bakiye
 │   │   ├── AccountDeletionTest.php      # bekleme süreli hesap silme, iptal
 │   │   ├── AccountEraserTest.php        # silmede hiçbir tabloda artık kalmaması
-│   │   ├── ApiLoggingTest.php           # günlükte parola/kod/belirteç gizleme
+│   │   ├── ApiLoggingTest.php           # günlükte yalnızca alan adları, kişisel değer yok
 │   │   ├── AuditLogTest.php             # yalnızca eklenebilir denetim kaydı
 │   │   ├── BudgetConcurrencyTest.php    # iki bağlantıyla bütçe eşiği yarışı
 │   │   ├── BudgetIntegrityTest.php
@@ -1188,6 +1188,7 @@ tests/
 │   │   ├── FinancialIntegrityTest.php   # taksit kilidi, saat dilimi, ileri tarih, sınırlar
 │   │   ├── GoalContributionTest.php
 │   │   ├── IdempotencyTest.php
+│   │   ├── IdentityPrivacyTest.php      # hesap başına giriş/2FA sayacı, ortak şifre sayacı, KVKK
 │   │   ├── ImportTest.php               # CSV ekstre, kaynak sınırları
 │   │   ├── PdfImportTest.php            # PDF ekstre, mutabakat, taksit, bomba
 │   │   ├── StatementTemplateTest.php    # Parmak izi, öğrenen ve hazır şablonlar
@@ -1219,6 +1220,8 @@ tests/
 │   ├── BudgetServiceTest.php
 │   ├── MoneyTest.php
 │   ├── Sms/SmsParserTest.php            # SMS çözümleyici: külliyat, uç durumlar, düşmanca girdi
+│   ├── ImageMetadataTest.php            # fotoğraftan EXIF/konum atma, yön korunur
+│   ├── ThreatModelEvidenceTest.php      # tehdit modelindeki her test gerçekten var
 │   ├── TotpTest.php                     # RFC 6238 test vektörleri
 │   └── Backup/
 │       ├── BackupCipherTest.php         # şifreleme; değiştirme, kesme, sıra bozma

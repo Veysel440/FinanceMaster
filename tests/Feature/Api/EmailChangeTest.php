@@ -72,7 +72,7 @@ class EmailChangeTest extends TestCase
         $this->assertSame(64, strlen($token));
         // Belirteç düz saklanmaz.
         $this->assertSame(hash('sha256', $token), $fresh->email_change_token);
-        $this->assertStringContainsString(urlencode($token), (new VerifyEmailChangeNotification($token, 'x'))->url());
+        $this->assertStringContainsString(urlencode($token), (new VerifyEmailChangeNotification($token))->url());
 
         Notification::assertSentTo($this->user, EmailChangeRequestedNotification::class, fn ($n) => $n->newEmail === 'yeni@example.test');
         $this->assertDatabaseHas('audit_logs', ['user_id' => $this->user->id, 'action' => 'user.email_change_requested']);

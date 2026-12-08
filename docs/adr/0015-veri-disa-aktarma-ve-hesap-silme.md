@@ -46,10 +46,21 @@ kimsenin fark etmeyeceği bir artık bırakır.
 - **Tutarlılık:** bütün okumalar tek veritabanı işlemindedir. MySQL'in
   REPEATABLE READ yalıtımı sayesinde dosya tek bir andaki görüntüdür;
   indirme sürerken eklenen bir transferin yalnızca bir bacağı görünmez.
+- **Erişim hakkının tamamı (KVKK md. 11):** dosya profil fotoğrafını
+  (`profile.profile_photo`, data URI; yükleme sınırı 2 MB), açık
+  oturumların cihaz, IP ve son etkinlik bilgisini (`sessions`) ve API
+  belirteçlerinin adını, oluşturulma, son kullanım ve bitiş tarihini
+  (`api_tokens`) de içerir. Eskiden yalnızca "fotoğraf var mı" yazılıyor,
+  oturum ve belirteç hiç yazılmıyordu; bunlar da kişisel veridir.
 - **Dışarıda kalanlar:**
-  - gizli alanlar: parola özeti, oturum ve API belirteçleri, iki adımlı
-    doğrulama anahtarı ve kurtarma kodları, e-posta onay belirteci;
+  - gizli alanlar: parola özeti, oturum içeriği (`payload`), API
+    belirtecinin özeti ve yetkileri, iki adımlı doğrulama anahtarı ve
+    kurtarma kodları, e-posta onay belirteci;
   - iç teknik tablolar: tekrar anahtarları, uyarı kuyruğu.
+
+  Mutasyon denetiminde oturum sorgusuna `payload` sütunu eklemek testten
+  kaçar ama eşdeğerdir: satır dönüştürücü yalnızca adı geçen alanları
+  yazar. Sütun yine de seçilmez (gereksiz veri okunmaz).
 
   Testte dosya bu değerlerin her biri için ayrıca taranır.
 
@@ -79,6 +90,9 @@ kimsenin fark etmeyeceği bir artık bırakır.
   anahtar sırasıyla siler:
   - bütün finansal kayıtlar;
   - bildirimler, oturumlar, API belirteçleri, tekrar anahtarları;
+  - öğrenilmiş ekstre şablonları, SMS kalıpları ve SMS izleri (başlık, kart
+    sonu gibi kişisel veri taşırlar);
+  - adresi yükünde taşıyan başarısız kuyruk işleri (`failed_jobs`);
   - kullanıcının kendi kategorileri;
   - parola sıfırlama belirteçleri;
   - **denetim kaydı** (aşağıya bkz.);
@@ -86,13 +100,22 @@ kimsenin fark etmeyeceği bir artık bırakır.
 
   Profil fotoğrafı, işlem kesinleştikten sonra diskten silinir. İşlem geri
   alınırsa fotoğrafsız bir hesap kalmaz.
+
+  Her tablo açıkça silinir; yabancı anahtarın basamaklı silmesine
+  güvenilmez: demo temizliği kullanıcı satırını bırakıp yalnızca veriyi
+  siler (`purgeData`), basamaklı silme orada hiç çalışmaz. Eskiden
+  şablonlar ve SMS izleri bu yüzden demo hesaplarında kalıyordu.
+- **Saklama süreleri:** başarısız kuyruk işleri 7 gün
+  (`queue:prune-failed --hours=168`), süresi dolmuş API belirteçleri 1 gün
+  (`sanctum:prune-expired --hours=24`) sonra her gece silinir.
 - **Son bildirim:** silme tamamlanınca eski adrese tek bir "hesabınız
   silindi" e-postası gider. Adres bu iş için bellekte tutulur, hiçbir yere
   yazılmaz.
 - **Tek silme yolu:** demo temizliği (`DemoData::purge`) de `AccountEraser`
   kullanır. `AccountEraserTest`, şemadaki `user_id` sütunu taşıyan **bütün**
-  tabloları `Schema::getTableListing()` ile bulup sayar. Silme koduna
-  eklenmemiş yeni bir tablo testi düşürür.
+  tabloları `Schema::getTableListing()` ile bulup sayar ve kurulumun
+  hepsine satır yazdığını doğrular (boş tablo hiçbir şey kanıtlamaz).
+  Silme koduna eklenmemiş yeni bir tablo testi düşürür.
 - **Demo hesapları** ikisini de yapamaz (`RestrictDemoAccount`, 403). Demo
   verisi zaten kendiliğinden silinir; dışa aktarma ise demo altyapısını
   dosya üretme aracına çevirirdi.
@@ -176,4 +199,9 @@ yeniden işlenmelidir. Bu kısıt tehdit modelinde açık risk olarak durur.
     iptal, zamanlayıcı, 2FA, anında silme ve oturum kapanması, demo, toplu
     atama, kuyruktaki bildirimler;
   - `tests/Feature/Api/AccountEraserTest.php` (5 test): bütün `user_id`
-    tabloları, diğer kullanıcılar, fotoğraf, iptal koşulu, geri alma.
+    tabloları, diğer kullanıcılar, fotoğraf, iptal koşulu, geri alma;
+  - `tests/Feature/Api/IdentityPrivacyTest.php`: fotoğraf, oturum ve
+    belirteçlerin dışa aktarılması, `purgeData`'nın şablon ve SMS
+    tabloları, `failed_jobs` ve zamanlanmış temizlik;
+  - `tests/Unit/ImageMetadataTest.php`: yüklenen fotoğraftan konum ve
+    cihaz bilgisinin atılması.

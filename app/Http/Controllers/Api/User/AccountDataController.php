@@ -6,6 +6,7 @@ use App\Actions\Auth\TwoFactor;
 use App\Actions\Users\DeleteAccount;
 use App\Http\Controllers\Controller;
 use App\Notifications\AccountSecurityNotification;
+use App\Rules\CurrentPassword;
 use App\Services\AuditLogger;
 use App\Services\Users\DataExporter;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ class AccountDataController extends Controller
      */
     public function export(Request $request, DataExporter $exporter, AuditLogger $audit): StreamedResponse
     {
-        $request->validate(['password' => ['required', 'string', 'current_password']]);
+        $request->validate(['password' => ['required', 'string', new CurrentPassword($request->user())]]);
         $user = $request->user();
 
         $audit->account($user, 'user.data_exported');
@@ -54,7 +55,7 @@ class AccountDataController extends Controller
     public function requestDeletion(Request $request, DeleteAccount $delete, TwoFactor $twoFactor): JsonResponse
     {
         $validated = $request->validate([
-            'password' => ['required', 'string', 'current_password'],
+            'password' => ['required', 'string', new CurrentPassword($request->user())],
             'code' => ['nullable', 'string', 'max:32'],
         ]);
         $user = $request->user();

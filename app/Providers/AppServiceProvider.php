@@ -72,8 +72,10 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Log any DB query that takes 100ms or more to the 'api' channel with
-     * SQL, bindings, and the originating request_id so it can be linked to
-     * the surrounding API_REQUEST entry written by ApiLoggingMiddleware.
+     * its SQL and the originating request_id so it can be linked to the
+     * surrounding API_REQUEST entry written by ApiLoggingMiddleware.
+     * Bound values are never written: they are e-mail addresses, notes,
+     * amounts — personal data (KVKK).
      */
     protected function configureSlowQueryLogging(): void
     {
@@ -86,7 +88,6 @@ class AppServiceProvider extends ServiceProvider
                 'request_id' => app()->bound('request_id') ? app('request_id') : null,
                 'duration_ms' => $query->time,
                 'sql' => $query->sql,
-                'bindings' => $query->bindings,
                 'connection' => $query->connectionName,
             ]);
         });

@@ -9,12 +9,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Writes one structured 'API_REQUEST' entry per HTTP request with duration,
- * status, user_id and a sanitised body. Emits a 'SLOW_REQUEST' warning when
- * the round-trip exceeds 1000ms.
+ * status, user_id and the shape of the request. Emits a 'SLOW_REQUEST'
+ * warning when the round-trip exceeds 1000ms.
+ *
+ * Günlüğe kişisel veri yazılmaz (KVKK): sorgu dizesi ve gövdede alan adları
+ * kalır (hata ayıklamak için), değerler yalnızca kişisel olmayan küçük bir
+ * alan listesinde (sayfa, tür, para birimi, kimlik numaraları…) ve kısa bir
+ * kod biçimindeyse yazılır. Ad, e-posta, arama metni, açıklama, kural deseni
+ * gibi her şey [REDACTED] olur. Eskiden bütün gövde ve tam adres
+ * (?search=...) yazılıyordu.
  *
  * Login / register / password / two-factor / e-posta onay / SMS gövdeleri alan
- * adından bağımsız olarak tamamen gizlenir: sızan bir günlük, doğrulama
- * hatasında bile kimlik bilgisi ya da tek kullanımlık kod göstermez.
+ * adı bile yazılmadan tamamen gizlenir.
  */
 class ApiLoggingMiddleware
 {
@@ -24,20 +30,11 @@ class ApiLoggingMiddleware
      */
     private const SENSITIVE_PATHS = ['login', 'register', 'password', 'photo', 'two-factor', 'email-change', 'sms'];
 
-    /**
-     * Field names whose values are always replaced with [REDACTED].
-     */
-    private const SENSITIVE_FIELDS = [
-        'password',
-        'password_confirmation',
-        'current_password',
-        'token',
-        'api_token',
-        // İki adımlı doğrulama: tek kullanımlık kodlar ve giriş belirteci.
-        'code',
-        'recovery_code',
-        'challenge',
-        'secret',
+    /** Değeri yazılabilecek, kişisel olmayan alanlar. "_id" ile bitenler de. */
+    private const VALUE_FIELDS = [
+        'page', 'per_page', 'type', 'currency', 'locale', 'status', 'sort', 'direction',
+        'period', 'month', 'year', 'action', 'source', 'format', 'interval', 'frequency',
+        'include', 'scope',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -49,26 +46,29 @@ class ApiLoggingMiddleware
 
         $durationMs = (int) ((microtime(true) - $startedAt) * 1000);
         $isSensitive = $this->isSensitivePath($request->path());
+        $requestId = app()->bound('request_id') ? app('request_id') : null;
+        $userId = optional($request->user())->id;
 
         Log::channel('api')->info('API_REQUEST', [
-            'request_id' => app()->bound('request_id') ? app('request_id') : null,
+            'request_id' => $requestId,
             'method' => $request->method(),
-            'url' => $request->fullUrl(),
+            'path' => '/'.ltrim($request->path(), '/'),
+            'query' => $this->shape($request->query->all()),
             'route' => optional($request->route())->getName(),
-            'user_id' => optional($request->user())->id,
+            'user_id' => $userId,
             'ip' => $request->ip(),
             'user_agent' => $request->userAgent(),
             'status' => $response->getStatusCode(),
             'duration_ms' => $durationMs,
-            'request_body' => $isSensitive ? '[REDACTED]' : $this->sanitiseBody($request->all()),
+            'request_body' => $isSensitive ? '[REDACTED]' : $this->shape($request->request->all()),
         ]);
 
         if ($durationMs > 1000) {
             Log::channel('api')->warning('SLOW_REQUEST', [
-                'request_id' => app()->bound('request_id') ? app('request_id') : null,
-                'url' => $request->fullUrl(),
+                'request_id' => $requestId,
+                'path' => '/'.ltrim($request->path(), '/'),
                 'duration_ms' => $durationMs,
-                'user_id' => optional($request->user())->id,
+                'user_id' => $userId,
             ]);
         }
 
@@ -86,14 +86,41 @@ class ApiLoggingMiddleware
         return false;
     }
 
-    private function sanitiseBody(array $data): array
+    /**
+     * Alan adlarını korur, değerleri gizler. İç içe diziler yalnızca bir
+     * düzey açılır; daha derini (ya da liste) eleman sayısıyla yazılır.
+     *
+     * @param  array<array-key, mixed>  $data
+     * @return array<array-key, mixed>
+     */
+    private function shape(array $data, int $depth = 0): array
     {
-        foreach (self::SENSITIVE_FIELDS as $field) {
-            if (array_key_exists($field, $data)) {
-                $data[$field] = '[REDACTED]';
+        $out = [];
+        foreach (array_slice($data, 0, 50, true) as $key => $value) {
+            if (is_array($value)) {
+                $out[$key] = $depth === 0 && ! array_is_list($value)
+                    ? $this->shape($value, 1)
+                    : '[array:'.count($value).']';
+
+                continue;
             }
+
+            $out[$key] = $this->safeValue((string) $key, $value);
         }
 
-        return $data;
+        return $out;
+    }
+
+    private function safeValue(string $key, mixed $value): mixed
+    {
+        $allowed = in_array($key, self::VALUE_FIELDS, true) || str_ends_with($key, '_id') || str_starts_with($key, 'is_');
+        if (! $allowed) {
+            return '[REDACTED]';
+        }
+        if ($value === null || is_bool($value) || is_int($value)) {
+            return $value;
+        }
+
+        return is_string($value) && preg_match('/^[A-Za-z0-9_.:-]{0,32}$/', $value) === 1 ? $value : '[REDACTED]';
     }
 }

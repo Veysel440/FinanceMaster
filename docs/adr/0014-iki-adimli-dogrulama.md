@@ -72,15 +72,42 @@ uygulamada ikinci bir katman beklenir. İstekler:
 ### Hız sınırları
 
 - `login`: (adres + IP) başına dakikada 5, IP başına dakikada 20.
-  Dağıtık saldırı tek hesaba yönelemez; bir saldırgan başkasını kendi
-  IP'sinden kilitleyemez.
-- `two-factor`: IP başına dakikada 10.
+- **Hesap başına giriş sayacı** (`AccountLockout`): IP başına sınırlar
+  binlerce adresten tek hesaba yapılan denemeyi durdurmaz. Adresin
+  SHA-256'sı anahtarıyla saatte 30 başarısız şifre; sonra 429 ve
+  `Retry-After`. Hak, şifre denetiminden önce atomik artışla ayrılır
+  (aynı anda gelen yüzlerce istek de sınırı aşamaz), başarılı girişte geri
+  verilir: sayaç yalnızca başarısız denemeleri sayar. 10. başarısız
+  denemede sahibine bir kez e-posta gider (`FAILED_LOGINS`). Var olmayan
+  adres de aynı sayılır, 429 hesabın varlığını ele vermez.
+- Bedeli: saldırgan bir hesabın girişini bir saat kapatabilir. Sahibi
+  uyarılır; şifre sıfırlama (adrese erişimi kanıtlar) kilidi kaldırır.
+  Saatlik pencere, deneme hızını yılda ~260 bin şifreyle sınırlar.
+- Kayıtlı olmayan adres için de önbellekteki sahte özete karşı bir şifre
+  denetimi yapılır: yanıt süresi adresin kayıtlı olup olmadığını ele
+  vermez. Sahte özet her istekte üretilseydi süre iki katına çıkar ve yine
+  ele verirdi.
+- `two-factor`: IP başına dakikada 10. Belirteç başına 5 deneme yeni
+  belirteçle aşılabildiği için **hesap başına** da 15 dakikada 10 yanlış
+  kod; sonra 429 ve sahibine e-posta (`TWO_FACTOR_LOCKED`). Doğru kod
+  sayacı sıfırlar. 6 haneli kod uzayında bu, saatte en çok 40 tahmindir.
 - Profil uçları: kullanıcı başına dakikada 6.
+- **Mevcut şifre** isteyen bütün uçlar (şifre değiştirme, 2FA kurma,
+  kapatma, kurtarma kodları, dışa aktarma, hesap silme, e-posta
+  değiştirme) `CurrentPassword` kuralıyla ortak sayaç kullanır. Uç başına
+  sınırlar ayrı sayıldığından, ele geçirilmiş bir oturum uçları dolaşarak
+  şifreyi tahmin edebiliyordu. 15 dakikada 5 yanlış şifre: bütün oturumlar
+  kapanır, denetim kaydı (`user.sessions_ended_password_guessing`) yazılır,
+  sahibine e-posta gider (`PASSWORD_GUESSING`).
+- **Açılışta oturumlar kapanır:** 2FA onaylanınca isteği yapan cihaz
+  dışındaki bütün API belirteçleri ve tarayıcı oturumları silinir. Şifreyi
+  önceden ele geçirmiş biri açık oturumuyla içeride kalmaz.
 
 ### Günlük
 
-API günlüğü `two-factor` yollarının gövdesini tamamen gizler. `code`,
-`recovery_code`, `challenge`, `secret` alanları her yolda gizlenir.
+API günlüğü `two-factor` yollarının gövdesini tamamen gizler. Diğer
+yollarda da yalnızca alan adları ve kişisel olmayan değerler yazılır (bkz.
+ADR 0007).
 
 ### Demo
 
@@ -125,4 +152,6 @@ Demo hesapları 2FA uçlarını kullanamaz (403 `demo_restricted`).
   - `tests/Feature/Api/TwoFactorTest.php` (28 test: şifre onayı, şifreli
     saklama, tek kullanım, deneme sınırı, süre dolumu, kurtarma kodları,
     kapatma, toplu atama, demo, SPA oturumu, hız sınırları);
-  - `tests/Feature/Api/ApiLoggingTest.php`
+  - `tests/Feature/Api/ApiLoggingTest.php`;
+  - `tests/Feature/Api/IdentityPrivacyTest.php` (hesap başına giriş ve 2FA
+    sayacı, ortak şifre sayacı, açılışta oturumların kapanması, sahte özet)

@@ -33,6 +33,11 @@ Schedule::command('finance:post-installments')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Başarısız kuyruk işleri yüklerinde e-posta adresi gibi kişisel veri taşır:
+// 7 günden eskisi silinir (ADR 0007). Süresi dolmuş API belirteçleri de.
+Schedule::command('queue:prune-failed', ['--hours' => 168])->daily();
+Schedule::command('sanctum:prune-expired', ['--hours' => 24])->daily();
+
 // Süresi dolan idempotency anahtarları.
 Schedule::command('model:prune', ['--model' => [IdempotencyKey::class]])->hourly();
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Actions\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
+use App\Rules\CurrentPassword;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,7 +23,7 @@ class TwoFactorController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $request->validate(['password' => ['required', 'string', 'current_password']]);
+        $request->validate(['password' => ['required', 'string', new CurrentPassword($request->user())]]);
 
         $setup = $this->twoFactor->begin($request->user());
 
@@ -41,10 +42,18 @@ class TwoFactorController extends Controller
     public function confirm(Request $request): JsonResponse
     {
         $validated = $request->validate(['code' => ['required', 'string', 'max:16']]);
+        // Bearer istekte geçerli belirteç, SPA'da geçerli oturum korunur
+        // (SPA oturumunda currentAccessToken() bir TransientToken'dır).
+        $codes = $this->twoFactor->confirm(
+            $request->user(),
+            $validated['code'],
+            $request->bearerToken() !== null ? (int) $request->user()->currentAccessToken()->getKey() : null,
+            $request->hasSession() ? $request->session()->getId() : null,
+        );
 
         return response()->json([
             'message' => 'İki adımlı doğrulama açıldı.',
-            'data' => ['recovery_codes' => $this->twoFactor->confirm($request->user(), $validated['code'])],
+            'data' => ['recovery_codes' => $codes],
         ]);
     }
 
@@ -52,7 +61,7 @@ class TwoFactorController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'password' => ['required', 'string', 'current_password'],
+            'password' => ['required', 'string', new CurrentPassword($request->user())],
             'code' => ['required', 'string', 'max:32'],
         ]);
 
@@ -64,7 +73,7 @@ class TwoFactorController extends Controller
     /** Yeni kurtarma kodları üretir; eskilerin hepsi geçersiz olur. */
     public function recoveryCodes(Request $request): JsonResponse
     {
-        $request->validate(['password' => ['required', 'string', 'current_password']]);
+        $request->validate(['password' => ['required', 'string', new CurrentPassword($request->user())]]);
 
         return response()->json([
             'message' => 'Kurtarma kodları yenilendi.',

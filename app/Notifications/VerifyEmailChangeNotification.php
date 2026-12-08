@@ -8,12 +8,19 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Yeni adrese gider: değişikliği onaylayan tek kullanımlık bağlantı. */
+/**
+ * Yeni adrese gider: değişikliği onaylayan tek kullanımlık bağlantı.
+ *
+ * Alıcı henüz hesabın sahibi olduğunu kanıtlamamış bir adrestir. Bu yüzden
+ * e-postada kullanıcının yazdığı hiçbir metin (adı bile) yer almaz: ad
+ * alanına "Ödülünüzü almak için kotu.example'a girin" yazıp başkasının
+ * adresini hedef gösteren biri, sitemizin e-postasıyla oltalama yapamasın.
+ */
 class VerifyEmailChangeNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly string $token, public readonly string $name) {}
+    public function __construct(public readonly string $token) {}
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -30,7 +37,7 @@ class VerifyEmailChangeNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('E-posta adresinizi doğrulayın')
-            ->greeting('Merhaba '.$this->name.',')
+            ->greeting('Merhaba,')
             ->line('FinanceMaster hesabınızın e-posta adresini bu adresle değiştirmek istediniz.')
             ->action('Adresi doğrula', $this->url())
             ->line('Bağlantı '.ChangeEmail::TTL_MINUTES.' dakika geçerlidir ve yalnızca bir kez kullanılabilir.')
