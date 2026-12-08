@@ -12,15 +12,13 @@ import { Button, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { isoDate } from "@/utils/format";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 const STEPS = ["currency", "account", "entry", "budget"] as const;
 type Step = (typeof STEPS)[number];
 
 const CURRENCIES = ["TRY", "USD", "EUR"] as const;
 const ACCOUNT_TYPES: AccountType[] = ["bank", "cash", "credit_card", "savings"];
-
-/** Tutar alanı: virgül de kabul edilir, API'ye metin olarak gider. */
-const normalizeAmount = (v: string) => v.trim().replace(",", ".");
 
 /**
  * İlk giriş: para birimi → ilk hesap → ilk kayıt → ilk bütçe.
@@ -83,7 +81,7 @@ export default function Welcome() {
                     name: account.name.trim(),
                     type: account.type,
                     currency,
-                    opening_balance: normalizeAmount(account.opening_balance) || "0",
+                    opening_balance: normalizeAmountInput(account.opening_balance) || "0",
                 },
                 idempotent(accountKey.current),
             );
@@ -100,7 +98,7 @@ export default function Welcome() {
                 "/transactions",
                 {
                     type: entry.type,
-                    amount: normalizeAmount(entry.amount),
+                    amount: normalizeAmountInput(entry.amount),
                     category_id: Number(entry.category_id),
                     date: isoDate(new Date()),
                     description: entry.description.trim() || null,
@@ -118,7 +116,7 @@ export default function Welcome() {
         void run(async () => {
             await api.post("/budgets", {
                 category_id: Number(budget.category_id),
-                amount: normalizeAmount(budget.amount),
+                amount: normalizeAmountInput(budget.amount),
                 month: isoDate(new Date()).slice(0, 7),
             });
             await invalidate("ledger");

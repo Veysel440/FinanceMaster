@@ -11,6 +11,7 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 const FREQUENCIES: RecurringFrequency[] = ["monthly", "weekly", "yearly"];
 
@@ -138,7 +139,7 @@ export default function RecurringPage() {
             type: form.type,
             account_id: Number(accountId),
             category_id: Number(form.category_id),
-            amount: form.amount.trim().replace(",", "."),
+            amount: normalizeAmountInput(form.amount),
             description: form.description.trim() || null,
             end_date: form.end_date || null,
         };

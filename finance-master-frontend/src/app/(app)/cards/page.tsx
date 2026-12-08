@@ -12,13 +12,14 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, formatMonth, isoDate } from "@/utils/format";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 /** Arka uç tutarları kuruş (alt birim) olarak verir; ekranda birim tutar gösterilir. */
 const unit = (minor: number) => minor / 100;
 
 /** "1250,50" ya da "1250.5" → kuruş; geçersizse null. Kayan nokta kullanılmaz. */
 function toMinor(text: string): number | null {
-    const m = text.trim().replace(",", ".").match(/^(\d+)(?:\.(\d{1,2}))?$/);
+    const m = normalizeAmountInput(text).match(/^(\d+)(?:\.(\d{1,2}))?$/);
     if (!m) return null;
     return Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
 }
@@ -418,7 +419,7 @@ function PurchaseForm({
                 account_id: Number(form.account_id),
                 category_id: Number(form.category_id),
                 // Metin olarak gider: kayan nokta yuvarlaması kuruşu bozmaz.
-                amount: form.amount.trim().replace(",", "."),
+                amount: normalizeAmountInput(form.amount),
                 installment_count: count,
                 purchase_date: form.purchase_date,
                 description: form.description.trim() || null,

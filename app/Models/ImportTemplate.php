@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property list<string> $headers
  * @property array<string, mixed> $mapping Alan → {name, index} ya da null (JSON; okurken denetlenir).
+ * @property bool|null $learned_on_card Öğrenildiği hesap kart mıydı; eski şablonlarda bilinmez (null).
  */
 class ImportTemplate extends Model
 {
@@ -25,6 +26,7 @@ class ImportTemplate extends Model
         'headers' => 'array',
         'mapping' => 'array',
         'invert' => 'boolean',
+        'learned_on_card' => 'boolean',
         'uses' => 'integer',
         'last_used_at' => 'immutable_datetime',
     ];

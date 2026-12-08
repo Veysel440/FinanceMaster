@@ -1353,6 +1353,8 @@ export interface components {
                 /** @description SMS'teki işyeri adaylarından hangisi (önizlemedeki `merchants` sırası). */
                 merchant_group?: number | null;
                 description?: string | null;
+                /** @description İptalde silinecek harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar. */
+                reversal_of?: number | null;
                 /** @description Taksit sayısı; verilmezse SMS'teki. */
                 installment_count?: number | null;
             }[];
@@ -1518,10 +1520,10 @@ export interface components {
             /** @description Hesapta bu kayıt zaten var (varsayılan olarak atlanır). */
             duplicate: boolean;
             /**
-             * @description Aynı gün, tür ve tutarda kayıt var; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).
+             * @description Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).
              * @enum {string|null}
              */
-            duplicate_reason: "same_day" | "installment" | "sms" | null;
+            duplicate_reason: "same_day" | "transfer" | "installment" | "sms" | null;
             /** @description Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             installment: {
                 number: number;
@@ -1702,7 +1704,7 @@ export interface components {
             status: "ready" | "needs_input" | "duplicate" | "ignored" | "rejected";
             /**
              * @description Durumun nedeni: rejected → invalid_text, too_long, empty, otp; ignored → declined, info, card_payment,
-             *     cash_withdrawal, reversal_unmatched; duplicate → recorded, batch.
+             *     cash_withdrawal, reversal_unmatched, reversal_installment; duplicate → recorded, batch.
              */
             reason: string | null;
             /** @enum {string|null} */
@@ -1759,6 +1761,8 @@ export interface components {
                 description: string | null;
                 amount: string;
             } | null;
+            /** @description İptal taksitli alışverişe ait: bu taksit planı (`reason: reversal_installment`). */
+            installment_plan_id: number | null;
             /** @description Alan başına güven (0–1). */
             confidence: {
                 class: number;

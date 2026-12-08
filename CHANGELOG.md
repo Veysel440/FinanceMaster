@@ -36,6 +36,36 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - `finance:generate-recurring --date` geleceği ve taşan tarihi kabul
   ediyordu; aylık özetin `--month` seçeneği ayın 29–31'inde taşıyordu.
 
+### Düzeltilenler (otomatik giriş denetimi)
+- Hesaplar arası transfer ekstreden ikinci kez gider/gelir olarak
+  giriyordu; önizleme artık onu tekrar sayar (`duplicate_reason: transfer`).
+- Kartta öğrenilen şablonun yönü aynı başlıklı banka ekstresini ters
+  çeviriyordu (bütün giderler gelir oluyordu); yön yalnızca aynı hesap
+  türünde uygulanır ([ADR 0020](docs/adr/0020-ekstre-sablonlari-ve-pdf.md)).
+- Taksitler düzenli ödeme önerisi olarak sunuluyordu.
+- 20 satırdan uzun `;` ayraçlı dosya, açıklamasında virgül varsa yanlış
+  bölünüyordu; "TL -45,90", "45,90- TL", "−45,90" gibi eksi yazımları
+  artı okunuyordu ([ADR 0009](docs/adr/0009-ekstre-ice-aktarma.md)).
+- Başlıksız dosyanın ilk satırı kayboluyor ve şablon adı olarak (kişisel
+  veriyle) saklanıyordu.
+- Tekrar eşleştirmesi tek geçişliydi: önceki günün satırı ertesi günün
+  kaydını ±1 günle kapıyor, asıl satır yeni sanılıyordu. Önce aynı gün,
+  sonra ±1 gün eşleşir.
+- SMS iptali sunucuda yeniden aranıyordu: arada aynı tutarda başka bir
+  harcama girilmişse kullanıcının onayladığı değil, o siliniyordu. İptal
+  artık onaylanan harcamanın kimliğini taşır ve aynı kurallarla denetlenir.
+  Taksitli alışverişin iptali "eşleşmedi" yerine planı gösterir
+  ([ADR 0021](docs/adr/0021-sms-ile-kayit.md)).
+- İçe aktarma satır başına model olayı, denetim sorgusu, bütçe kilidi ve
+  günlük satırı yazıyordu; tek içe aktarma bütçe başına birden çok
+  bildirim üretebiliyordu. Toplu yolda 2000 satır 10,5 s / 9.090 sorgudan
+  ~1,2 s / 2.068 sorguya indi; bütçe başına tek bildirim; hesap ve
+  kategori sahipliği Action'da da denetlenir.
+- Formlarda "1.234,56" gibi Türkçe tutar "1.234.56" olarak gidip
+  reddediliyordu; bütün tutar alanları aynı çözücüyü kullanır.
+- İçe aktarma sayfasında hesap hızlıca değişince geç gelen eski önizleme
+  yenisinin yerine geçebiliyordu.
+
 ### Eklenenler
 - Arşivlenen hesap geri açılabilir (`POST /accounts/{id}/restore`,
   denetim kaydı `account.restored`); hesaplar sayfasında "Arşivdeki

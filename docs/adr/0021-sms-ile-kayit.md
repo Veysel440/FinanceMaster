@@ -104,7 +104,10 @@ hesaplar arası para hareketidir; tanınır ama kaydedilmez ("işlem değil").
   "zaten kayıtlı"; aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt
   varsa "olası tekrar" (kendiliğinden seçilmez).
 - İptal: son 7 günde aynı hesapta aynı tutarlı harcama aranır; bulunursa
-  kayıt silme önerilir.
+  kayıt silme önerilir. Bulunmazsa ve aynı kartta toplamı aynı, süre
+  içinde başlamış etkin bir taksit planı varsa iptal o plana aittir:
+  taksitler tek tek silinmez, önizleme `reason: reversal_installment` ve
+  `installment_plan_id` ile planı gösterir.
 - Sorgu sayısı SMS sayısından bağımsızdır (en çok 8; test bunu ölçer).
 
 ### Kayıt (`POST /sms/commit`)
@@ -124,6 +127,11 @@ hesaplar arası para hareketidir; tanınır ama kaydedilmez ("işlem değil").
   model kancası tekrarlayan/taksit kayıtları için kendisi doldurur.
 - Aynı listede bir harcama ve onun iptali birlikte gelirse ikisi birbirini
   siler; harcamanın izi işlemiyle birlikte düşer.
+- İptal kalemi önizlemede gösterilen harcamanın kimliğini taşır
+  (`reversal_of`). Sunucu o kaydı siler, ama yine aynı kurallardan geçirir:
+  kullanıcının, aynı hesabın, aynı tutarlı, taksitsiz, süre içindeki gideri
+  olmalı; değilse 422. Eskiden sunucu yeniden arıyordu: arada aynı tutarda
+  yeni bir harcama girilmişse kullanıcının onayladığı değil, o siliniyordu.
 
 ### Gizlilik
 

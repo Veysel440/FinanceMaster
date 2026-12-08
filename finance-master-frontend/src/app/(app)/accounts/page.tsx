@@ -12,6 +12,7 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 // Hesap türünün mesaj anahtarı (accounts.types.*); etiket render sırasında çözülür.
 const TYPE_KEYS = {
@@ -81,13 +82,13 @@ const Accounts = () => {
         const payload = {
             name: accountForm.name.trim(),
             type: accountForm.type,
-            opening_balance: accountForm.opening_balance.trim().replace(",", ".") || "0",
+            opening_balance: normalizeAmountInput(accountForm.opening_balance) || "0",
             ...(editId ? {} : { currency: accountForm.currency }),
             card_last_four: accountForm.card_last_four.trim() || null,
             ...(isCard ? {
                 statement_day: accountForm.statement_day ? Number(accountForm.statement_day) : null,
                 payment_due_days: accountForm.payment_due_days ? Number(accountForm.payment_due_days) : null,
-                credit_limit: accountForm.credit_limit.trim().replace(",", ".") || null,
+                credit_limit: normalizeAmountInput(accountForm.credit_limit) || null,
             } : {}),
         };
         try {
@@ -148,7 +149,7 @@ const Accounts = () => {
             from_account_id: Number(transferForm.from_account_id),
             to_account_id: Number(toAccountId),
             // Metin olarak gider: kayan nokta yuvarlaması kuruşu bozmaz.
-            amount: transferForm.amount.trim().replace(",", "."),
+            amount: normalizeAmountInput(transferForm.amount),
             date: transferForm.date,
             description: transferForm.description.trim() || null,
         };

@@ -60,6 +60,17 @@ Lisansı LGPL-3.0'dır; değiştirilmeden bağımlılık olarak kullanılır.
   bir bankanın adıyla etiketlenirdi. İlk sürümün testinde bu oldu; bu
   yüzden kaldırıldı.
 
+- **Hesap türü.** Şablon öğrenildiği hesabın kart olup olmadığını
+  (`learned_on_card`) saklar. Kartta öğrenilen "harcama artı yazılır"
+  yönü (`invert`) aynı başlıklı banka dosyasına, bankada öğrenilen karta
+  uygulanmaz; tür farklıysa varsayılan yön kullanılır. Eskiden aynı
+  bankanın kart ve vadesiz hesap dosyası aynı başlığı taşıyınca banka
+  ekstresindeki bütün giderler gelir oluyordu. Eski şablonlarda tür
+  bilinmez (null) ve yönleri olduğu gibi uygulanır.
+- **Saklanmayan başlık.** Başlıksız dosyanın uydurma başlıkları ("Sütun
+  1"…) ya da tarih veya tutar gibi görünen başlıklar şablon olmaz: ekstre
+  satırı, yani kişisel veri, şablon adı ve parmak izi olurdu.
+
 ### Algoritma 2: PDF'ten tablo (`PdfStatementExtractor`)
 
 1. **Parçalar.** Her metin parçası (sayfa, x, y, yazı boyu, metin).

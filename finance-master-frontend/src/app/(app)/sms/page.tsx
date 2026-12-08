@@ -14,6 +14,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney } from "@/utils/format";
 import { splitMessages, takeSharedText } from "@/utils/shareInbox";
+import { normalizeAmountInput } from "@/utils/amountInput";
 
 /** Sunucudaki PreviewSmsRequest::MAX_MESSAGES ile aynı. */
 const MAX_MESSAGES = 50;
@@ -39,7 +40,7 @@ type Missing = SmsPreviewItem["missing"][number];
 
 const SELECTABLE = new Set<SmsPreviewItem["status"]>(["ready", "needs_input"]);
 
-const REASONS = ["otp", "invalid_text", "too_long", "empty", "declined", "info", "card_payment", "cash_withdrawal", "reversal_unmatched", "recorded", "batch"] as const;
+const REASONS = ["otp", "invalid_text", "too_long", "empty", "declined", "info", "card_payment", "cash_withdrawal", "reversal_unmatched", "reversal_installment", "recorded", "batch"] as const;
 type Reason = (typeof REASONS)[number];
 const isReason = (reason: string | null): reason is Reason => reason !== null && (REASONS as readonly string[]).includes(reason);
 
@@ -152,9 +153,11 @@ export default function SmsPage() {
                     account_id: Number(p.account),
                     category_id: p.category ? Number(p.category) : null,
                     date: p.date,
+                    // İptalde önizlemede gösterilen harcama silinir; sunucu yeniden aramaz.
+                    ...(item.action === "reverse" && item.reversal_of && { reversal_of: item.reversal_of.transaction_id }),
                     ...(item.action !== "reverse" && {
                         type: p.type || null,
-                        ...(manual !== "" ? { amount: manual.replace(",", ".") } : { amount_index: Number(p.amountIndex) }),
+                        ...(manual !== "" ? { amount: normalizeAmountInput(manual) } : { amount_index: Number(p.amountIndex) }),
                         ...(p.merchant !== "" && { merchant_group: Number(p.merchant) }),
                         description: p.description.trim() || null,
                     }),
@@ -346,7 +349,17 @@ function SmsItem({ item, pick, missing, accounts, categories, locale, onChange }
                 {selectable && low && <span className="text-xs text-danger">· {t("items.lowConfidence")}</span>}
             </div>
 
-            {isReason(item.reason) && !selectable && <p className="text-sm text-ink-2">{t(`items.reason.${item.reason}`)}</p>}
+            {isReason(item.reason) && !selectable && (
+                <p className="text-sm text-ink-2">
+                    {t(`items.reason.${item.reason}`)}
+                    {item.reason === "reversal_installment" && (
+                        <>
+                            {" "}
+                            <Link href="/cards" className="underline decoration-rule-strong underline-offset-2 hover:text-ink">{t("items.openPlans")}</Link>
+                        </>
+                    )}
+                </p>
+            )}
 
             {selectable && (
                 <>
