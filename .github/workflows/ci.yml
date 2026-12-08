@@ -4,10 +4,17 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Haftalık: kod değişmese de bağımlılık açıkları (composer/npm audit) ve
+  # taban imajlar denetlensin.
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
 
+# Yalnızca PR'da yeni push eskisini iptal eder; master'daki her birleştirme
+# sonuna kadar denetlenir (yarıda kesilen master çalıştırması kırmızı kalmaz).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -16,10 +23,12 @@ jobs:
   backend:
     name: Arka uç (Laravel)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     services:
       mysql:
-        image: mysql:8.0
+        # Üretimdeki sürümle aynı (compose.yaml).
+        image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: finance_test
@@ -40,9 +49,9 @@ jobs:
       DB_PASSWORD: root
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_mysql, intl, gd
@@ -50,7 +59,7 @@ jobs:
           tools: composer:v2
 
       - name: Composer önbelleği
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.composer/cache/files
           key: composer-${{ hashFiles('composer.lock') }}
@@ -89,15 +98,16 @@ jobs:
   frontend:
     name: Ön yüz (Next.js)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     defaults:
       run:
         working-directory: finance-master-frontend
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -141,7 +151,7 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: İmajlar
         run: docker compose build

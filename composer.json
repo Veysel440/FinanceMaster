@@ -59,6 +59,16 @@
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test"
+        ],
+        "check": [
+            "@php vendor/bin/pint --test",
+            "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G",
+            "@php artisan test",
+            "@php artisan api:openapi --check",
+            "@composer audit"
+        ],
+        "hooks": [
+            "git config core.hooksPath .githooks"
         ]
     },
     "extra": {
@@ -78,5 +88,9 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "check": "CI ile aynı arka uç denetimleri: biçim, statik analiz, testler, OpenAPI, güvenlik.",
+        "hooks": "Commit öncesi kancayı (.githooks/pre-commit) etkinleştirir."
+    }
 }

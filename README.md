@@ -510,6 +510,11 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   doğrulama ve e-posta onayı isteklerinin gövdesini hiç yazmaz; diğer
   yollarda `password*`, `token`, `code`, `recovery_code`, `challenge`,
   `secret` alanları `[REDACTED]` olur.
+- **İşletim izleme** — Zamanlanmış görev ve kuyruk hataları
+  `OPS_ALERT_EMAIL`'e bildirilir; `php artisan finance:ops:check` gecikmiş
+  görevleri, başarısız işleri ve eski yedeği bulur, sorun varsa sıfırdan
+  farklı çıkış koduyla biter (dış izleme için). Saklama süreleri ve CI
+  kuralları: [ADR 0023](docs/adr/0023-isletim-izleme-ve-saklama.md).
 - **Demo modu** — Her ziyaretçiye ayrı, geçici hesap; ortak demo parolası
   yoktur. Demo hesabı e-posta, parola, fotoğraf ve iki adımlı doğrulamayı
   değiştiremez, veri dışa aktaramaz ve silme isteyemez; ona e-posta gitmez; IP başına ve toplam kapasite sınırı vardır. Ayrıntı:
@@ -685,6 +690,11 @@ npm run dev
 | `BACKUP_KEEP_DAILY` / `_WEEKLY` / `_MONTHLY` | Saklanacak günlük / haftalık / aylık yedek | `7` / `4` / `6` |
 | `BACKUP_INCLUDE_FILES` | Yüklenen dosyaları (profil fotoğrafları) da yedekle | `true` |
 | `BACKUP_ALERT_EMAIL` | Yedek başarısız olursa haber verilecek adres | (boş) |
+| `BACKUP_MAX_AGE_HOURS` | `finance:backup:check`: son tam yedek bundan eskiyse sorun | `26` |
+| `OPS_ALERT_EMAIL` | Zamanlanmış görev, kuyruk işi ve yedek uyarıları (boşsa `BACKUP_ALERT_EMAIL`); aynı konu için saatte bir e-posta | (boş) |
+| `OPS_TASK_GRACE_MINUTES` | `finance:ops:check`: görevin gecikmiş sayılması için bekleme payı (dakika) | `15` |
+| `OPS_STUCK_ALERT_MINUTES` | `finance:ops:check`: bütçe uyarısı bu kadar dakikadır bekliyorsa sorun | `30` |
+| `OPS_ALERT_THROTTLE_MINUTES` | Aynı konu için iki e-posta arasındaki en kısa süre (dakika) | `60` |
 | `BACKUP_PATH` | Yedek klasörü | `storage/app/backups` |
 | `BACKUP_DUMP_BINARY` / `BACKUP_CLIENT_BINARY` | Döküm ve istemci programı | `mysqldump` / `mysql` |
 
@@ -1214,10 +1224,12 @@ tests/
 │   ├── Console/
 │   │   ├── BackupTest.php               # yedek, doğrulama, geri yükleme, saklama, anahtar
 │   │   ├── BackupToolsTest.php          # gerçek tar/mysqldump/mysql ile uçtan uca
-│   │   └── MonthlySummaryTest.php
+│   │   ├── MonthlySummaryTest.php
+│   │   └── OperationsTest.php           # görev/iş hatası uyarısı, gecikme, kilit, yedek tazeliği, saklama
 │   └── Security/AuthorizationTest.php   # IDOR, Policy
 ├── Unit/
 │   ├── BudgetServiceTest.php
+│   ├── CiHygieneTest.php                # SHA'ya sabit eylemler, özetli imajlar, süre sınırı
 │   ├── MoneyTest.php
 │   ├── Sms/SmsParserTest.php            # SMS çözümleyici: külliyat, uç durumlar, düşmanca girdi
 │   ├── ImageMetadataTest.php            # fotoğraftan EXIF/konum atma, yön korunur
@@ -1236,6 +1248,12 @@ tests/
 php artisan test
 # Yedek testleri sodium eklentisi ister; php.ini'de kapalıysa:
 php -d extension=sodium vendor/bin/phpunit
+
+# CI ile aynı denetimler
+composer check
+npm --prefix finance-master-frontend run check
+# Commit öncesi kanca (Pint, ESLint, .env koruması)
+composer hooks
 ```
 
 `BackupToolsTest` gerçek `tar`, `mysqldump` ve `mysql` programlarını

@@ -6,6 +6,27 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### İşletim ve otomasyon ([ADR 0023](docs/adr/0023-isletim-izleme-ve-saklama.md))
+- Zamanlanmış görev ve kuyruk işi hataları sessiz kalıyordu: günlüğe
+  yazılır ve yöneticiye (`OPS_ALERT_EMAIL`) saatte en çok bir e-posta
+  gider. Kuyruk hatasının iletisi (adres taşıyabilir) yazılmaz.
+- `finance:ops:check`: gecikmiş görev (zamanlayıcının durması dâhil),
+  başarısız iş, takılmış bütçe uyarısı ve eski yedek; dış izleme için
+  çıkış kodu. Yeni kurulumda yanlış alarm vermez.
+- `finance:backup:check`: son tam yedek 26 saatten eskiyse uyarı.
+- Görev kilitleri 24 saat yerine bir sonraki çalıştırmaya kadar sürer:
+  çöken bir çalıştırma taksit ya da tekrarlayan işlem görevini bir gün
+  durdurmaz.
+- Aylık özet (kullanıcı, ay) başına bir kez gider; komut yeniden çalışsa
+  ya da iş yeniden denense de.
+- Saklama süreleri: okunmuş bildirim 180, okunmamış 365 gün; süresi
+  dolmuş sıfırlama belirteçleri her gece silinir (`finance:prune`).
+- CI: eylemler SHA'ya, imajlar özete sabitlendi; Dependabot (composer,
+  npm, actions, docker); MySQL üretimle aynı 8.4; `master` çalıştırması
+  iptal edilmez; süre sınırları ve haftalık çalıştırma.
+- Yerel denetim: `composer check`, `npm run check`, commit öncesi kanca
+  (`composer hooks`).
+
 ### Güvenlik (kimlik ve KVKK denetimi)
 - Tek hesap binlerce IP'den denenebiliyordu: hesap başına saatte 30
   başarısız giriş, 10.'da sahibine e-posta; şifre sıfırlama kilidi

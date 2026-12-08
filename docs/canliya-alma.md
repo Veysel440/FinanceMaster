@@ -199,6 +199,17 @@ docker image prune -f
 
 Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır.
 
+### İzleme
+
+`.env.docker`'da `OPS_ALERT_EMAIL` verilirse görev ve kuyruk hataları
+e-postayla gelir. Zamanlayıcının kendisi durursa uyarıyı gönderecek kimse
+kalmaz; bu yüzden sunucunun kendi cron'una saatlik bir denetim eklenir
+(çıkış kodu sıfırdan farklıysa cron e-postası gelir):
+
+```cron
+0 * * * * cd /srv/financemaster && docker compose exec -T scheduler php artisan finance:ops:check > /dev/null
+```
+
 ## 10. Gerçek kullanıcı kabul etmeden önce
 
 Bu rehber yalnızca demo içindir. `REGISTRATION_ENABLED=true` yapmadan önce

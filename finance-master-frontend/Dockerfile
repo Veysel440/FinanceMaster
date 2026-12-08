@@ -3,7 +3,8 @@
 # FinanceMaster ön yüzü (Next.js, standalone çıktı). Tarayıcı API'ye aynı
 # kökenden ulaşır: istekleri arka uç kapsayıcısındaki Caddy yönlendirir.
 
-ARG NODE_IMAGE=node:22-alpine
+# Özetle sabitlenir; Dependabot (docker) günceller.
+ARG NODE_IMAGE=node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app

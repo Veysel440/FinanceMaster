@@ -5,7 +5,9 @@
 #   worker    → php artisan queue:work
 #   scheduler → php artisan schedule:work (yedek dâhil)
 
-ARG PHP_IMAGE=dunglas/frankenphp:1-php8.4-alpine
+# Özetle sabitlenir: aynı etiket sonradan başka imaja taşınsa da derleme değişmez.
+# Dependabot (docker) özeti günceller.
+ARG PHP_IMAGE=dunglas/frankenphp:1-php8.4-alpine@sha256:ea2f9583764127c80e7d1889cacc8ac88a7b112fd237d71cb1270ede51b285c4
 
 # ---------------------------------------------------------------- bağımlılıklar
 FROM ${PHP_IMAGE} AS base
