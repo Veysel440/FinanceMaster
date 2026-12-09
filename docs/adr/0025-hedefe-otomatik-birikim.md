@@ -38,13 +38,20 @@ giriyordu. Otomatik bir para hareketinin tuzakları:
   | `completed` | Hedefe ulaşılmış; plan durur. |
 
 - **Bir ay bir kez:**
-  - `goal_autosave_runs (plan, ay)` benzersizdir.
-  - Plan son çalıştığı ayı (`last_period`) tutar. Gün değiştirmek ya da durdurup sürdürmek o ayı yeniden açmaz.
+  - `goal_autosave_runs (hedef, ay)` benzersizdir; kural planın değil hedefin. Plan silinince çalışma kayıtları kalır (`goal_autosave_id` boşalır).
+  - Plan son çalıştığı ayı (`last_period`) tutar. Yeni plan bunu hedefin son işlenmiş ayından alır: plan silinip aynı ay yeniden kurulsa da o ay ikinci kez ayrılmaz.
+  - Çalıştırıcı hedefin son işlenmiş ayını hedef kilidiyle aynı sorguda okur. Ay işlenmişse (doğrudan yazılmış plan) hiçbir şey yazmaz, planı ileri alır.
+  - Gün değiştirmek ya da durdurup sürdürmek işlenmiş ayı yeniden açmaz.
   - Aynı plan aynı gün iki kez çalıştırılırsa ikincisi vadesi gelmemiş planı görür.
+- **Ay kaybolmaz:**
+  - Gün değişikliğinde, yeniden başlatmada ve gecikmeli çalışmadan sonra işlenmemiş ayın günü geçmişse plan bugüne konur; ilk zamanlayıcı çalışmasında o ay için ayrılır. Örnek: gün 20, 15 Aralık'ta 10'a çekilir; Aralık Ocak'a kaymaz.
+  - Dönem `next_run_on`'un ayıdır: ayın son günü konan plan ertesi sabah çalışsa da o ayı işler, sonraki ayın günü yerinde kalır.
+  - Yeni plan bunun dışındadır: günü bu ay geçmişse ilk birikim gelecek ay olur, kurulur kurulmaz para taşınmaz.
+  - Zamanlayıcı bir aydan uzun durursa eski vade ayı ile içinde bulunulan ay işlenir; aradaki aylar atlanır.
 - **Güvenlik:**
   - Çalıştırıcı, doğrulamayı atlayan (doğrudan veritabanına yazılmış) planı da reddeder: hesap sahipliği, kart, para birimi ve arşiv kilit altında yeniden denetlenir.
   - Hedef başlığı bildirime ve transfer açıklamasına girer; kontrol ve yön karakterleri atılır (ADR 0024).
-- **Silme:** plan hesapla birlikte silinir (ADR 0015); çalışma kayıtları yabancı anahtarla gider.
+- **Silme:** plan hesapla birlikte silinir (ADR 0015); çalışma kayıtları hedefle birlikte yabancı anahtarla gider.
 
 ## Ölçüm
 
@@ -57,6 +64,7 @@ giriyordu. Otomatik bir para hareketinin tuzakları:
 | Kilitli hesaplarla transfer (ikinci kilit yok); günlük seçim kapsayan dizinden | 7.001 | 11,7 |
 
 - **Kalan sorgular zorunlu:** kilitler, katkı/transfer/çalışma yazımı, denetim kayıtları ve bildirim.
+- **Hedef başına ay kuralı:** son işlenmiş ay hedef kilidiyle aynı sorguda, `(goal_id, period)` dizininden okunur; transferli bir çalışmanın sorgu sayısı değişmedi (12).
 - **Dizin:** günlük seçim `(paused_at, next_run_on, user_id)` dizininden okunur ("Using index"). Birincil anahtar taranmaz; günde planların ancak yaklaşık 1/28'i vadelidir.
 - **Süre:** bu makinede 600 plan için 5,7–7,7 saniye arasında dalgalandı; turlar arasında belirgin bir fark ölçülmedi.
 
@@ -69,6 +77,16 @@ Korumalar tek tek bozularak testlerin düştüğü denetlendi: 43 mutasyonun 37'
 - **Transferde hesap sahibi denetimi:** hesaplar kullanıcıya göre kilitlenir.
 - **"İşlem içinde çağrılmalı" koruması:** testler her zaman bir DB işleminin içinde çalışır; bu durum testte oluşturulamaz.
 - **Hesap silinirken planın açıkça silinmesi:** hedef silinince yabancı anahtar zaten siler.
+
+Hedef başına ay kuralı ve ay kaybı düzeltmesi için beş koruma ayrıca bozuldu, beşi de yakalanıyor:
+
+- yeni planın son işlenmiş ayı hedeften alması;
+- çalıştırıcının işlenmiş ayı atlaması;
+- atlanan planın son ayını ileri alması;
+- gün değişikliği ve yeniden başlatmada bugüne konma;
+- yeni planın kurulur kurulmaz çalışmaması.
+
+Göç örnek veriyle ileri ve geri çalıştırıldı: eski kayıtlar hedefe bağlanır. Geri alırken planı silinmiş kayıtlar eski şemaya sığmadığı için silinir.
 
 ## Sonuçlar
 
@@ -83,6 +101,7 @@ Korumalar tek tek bozularak testlerin düştüğü denetlendi: 43 mutasyonun 37'
   - `app/Services/Goals/GoalAutosavePlans.php`
   - `app/Models/GoalAutosave.php`
   - `app/Models/GoalAutosaveRun.php`
+  - `database/migrations/2026_12_24_090000_tie_goal_autosave_runs_to_goals.php`
 - Zamanlama ve bildirim:
   - `app/Jobs/RunGoalAutosave.php`
   - `app/Console/Commands/RunGoalAutosaves.php`

@@ -250,10 +250,79 @@ class GoalAutosaveTest extends TestCase
         $this->assertSame(['1000.00'], $this->saved($goal));
         $this->plan($goal, $this->fixed('1000', 25))->assertOk()
             ->assertJsonPath('data.autosave.paused', false)
-            ->assertJsonPath('data.autosave.next_run_on', '2026-06-25');
+            ->assertJsonPath('data.autosave.next_run_on', '2026-05-25');
 
         // Gün değişmeden tutar değişikliği sırayı bozmaz.
-        $this->plan($goal, $this->fixed('1200', 25))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-06-25');
+        $this->plan($goal, $this->fixed('1200', 25))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-05-25');
+        $this->runOn('2026-05-26');
+        $this->runOn('2026-05-27');
+        $this->assertSame(['1000.00', '1200.00'], $this->saved($goal));
+        $this->assertSame(['2026-04', '2026-05'], GoalAutosaveRun::orderBy('period')->pluck('period')->all());
+        $this->assertSame('2026-06-25', GoalAutosave::sole()->next_run_on->toDateString());
+    }
+
+    public function test_changing_the_day_or_resuming_never_loses_an_unsaved_month(): void
+    {
+        $goal = $this->goal(['target_amount' => '100000']);
+        $this->plan($goal, $this->fixed('1000', 20))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-03-20');
+
+        // 16 Mart: gün 10'a çekildi. Mart işlenmedi; gelecek aya kaymaz, bugün vadelidir.
+        $this->travelTo('2026-03-16 12:00:00');
+        $this->plan($goal, $this->fixed('1000', 10))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-03-16');
+        $this->runOn('2026-03-17');
+        $this->assertSame(['1000.00'], $this->saved($goal));
+        $this->assertSame('2026-03', GoalAutosaveRun::sole()->period);
+        $this->assertSame('2026-04-10', GoalAutosave::sole()->next_run_on->toDateString());
+
+        // Nisan'da gününden önce durdurulup sonra sürdürülen plan Nisan'ı kaybetmez.
+        $this->travelTo('2026-04-02 12:00:00');
+        $this->plan($goal, $this->fixed('1000', 10) + ['paused' => true])->assertOk();
+        $this->runOn('2026-04-10');
+        $this->travelTo('2026-04-30 18:00:00');
+        $this->plan($goal, $this->fixed('1000', 10))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-04-30');
+
+        // Ayın son günü: ertesi sabah (1 Mayıs) Nisan ayrılır, Mayıs'ın günü yerinde kalır.
+        $this->runOn('2026-05-01');
+        $this->assertSame(['2026-03', '2026-04'], GoalAutosaveRun::orderBy('period')->pluck('period')->all());
+        $this->assertSame('2026-05-10', GoalAutosave::sole()->next_run_on->toDateString());
+
+        // İşlenmiş ay, gün değişse de yeniden açılmaz; yeni plan da kurulur kurulmaz para taşımaz.
+        $this->runOn('2026-05-10');
+        $this->travelTo('2026-05-12 12:00:00');
+        $this->plan($goal, $this->fixed('1000', 5))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-06-05');
+        $other = $this->goal(['title' => 'Araba']);
+        $this->plan($other, $this->fixed('100', 5))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-06-05');
+        $this->plan($other, $this->fixed('100', 12))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-05-12');
+        $this->assertSame(['1000.00', '1000.00', '1000.00'], $this->saved($goal));
+    }
+
+    public function test_deleting_and_recreating_the_plan_never_saves_a_month_twice(): void
+    {
+        $goal = $this->goal();
+        $this->plan($goal, $this->fixed('1000', 15))->assertOk();
+        $this->runOn('2026-03-15');
+        $this->assertSame(['1000.00'], $this->saved($goal));
+
+        // Plan silinir, geçmiş kalır; ertesi gün daha geç bir günle yeniden kurulur.
+        $this->travelTo('2026-03-16 12:00:00');
+        $this->actingAs($this->user)->deleteJson("/api/v1/goals/{$goal}/autosave")->assertOk();
+        $this->assertNull(GoalAutosaveRun::sole()->goal_autosave_id);
+        $this->plan($goal, $this->fixed('1000', 20))->assertOk()->assertJsonPath('data.autosave.next_run_on', '2026-04-20');
+        $this->runOn('2026-03-20');
+        $this->assertSame(['1000.00'], $this->saved($goal));
+
+        // Doğrulamayı atlayan (doğrudan yazılmış) plan da Mart'ı yeniden ayıramaz: çalıştırıcı ileri alır.
+        GoalAutosave::query()->delete();
+        $plan = GoalAutosave::create(['user_id' => $this->user->id, 'goal_id' => $goal, 'mode' => 'fixed', 'amount_minor' => 100000, 'day' => 20,
+            'next_run_on' => '2026-03-20']);
+        $this->assertNull(app(GoalAutosaver::class)->run($plan->id, $this->user->id, CarbonImmutable::parse('2026-03-20')));
+        $this->assertSame(['1000.00'], $this->saved($goal));
+        $this->assertSame(['2026-03', '2026-04-20'], [$plan->fresh()->last_period, $plan->fresh()->next_run_on->toDateString()]);
+
+        // Nisan normal işler.
+        $this->runOn('2026-04-20');
+        $this->assertSame(['1000.00', '1000.00'], $this->saved($goal));
+        $this->assertSame(2, GoalAutosaveRun::where('goal_id', $goal)->count());
     }
 
     public function test_running_the_same_plan_twice_saves_once(): void
@@ -272,9 +341,9 @@ class GoalAutosaveTest extends TestCase
         $this->assertNull($second);
         $this->assertSame(['1500.00'], $this->saved($goal));
 
-        // Defter de aynı ayı ikinci kez kabul etmez.
+        // Defter de aynı hedefin aynı ayını, plansız bile, ikinci kez kabul etmez.
         $this->expectException(UniqueConstraintViolationException::class);
-        GoalAutosaveRun::create(['goal_autosave_id' => $planId, 'period' => '2026-03', 'status' => 'saved', 'ran_on' => '2026-03-15']);
+        GoalAutosaveRun::create(['goal_id' => $goal, 'goal_autosave_id' => null, 'period' => '2026-03', 'status' => 'saved', 'ran_on' => '2026-03-15']);
     }
 
     public function test_command_queues_only_due_active_plans_of_real_users(): void
