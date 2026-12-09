@@ -10,12 +10,16 @@ import { useAuth } from "@/context/AuthContext";
 
 type Theme = "light" | "dark" | "system";
 
+/** API'nin kabul ettiği seçenekler (PaymentReminders::DAY_CHOICES); 0 kapalı. */
+const REMINDER_DAYS = [0, 1, 2, 3, 5, 7] as const;
+
 export default function Settings() {
     const t = useTranslations("settings");
     const { user, refreshUser } = useAuth();
     // Sayfa yalnız oturum doğrulandıktan sonra bağlanır; başlangıç değerleri kullanıcıdan alınır.
     const [currency, setCurrency] = useState<string>(user?.currency ?? "TRY");
     const [locale, setLocale] = useState<string>(user?.locale ?? "tr");
+    const [reminderDays, setReminderDays] = useState<number>(user?.payment_reminder_days ?? 3);
     const [theme, setTheme] = useState<Theme>(savedTheme);
     const [saving, setSaving] = useState(false);
 
@@ -23,7 +27,7 @@ export default function Settings() {
         e.preventDefault();
         setSaving(true);
         try {
-            await api.put("/settings", { currency, locale });
+            await api.put("/settings", { currency, locale, payment_reminder_days: reminderDays });
             await refreshUser();
             applyTheme(theme);
             toast.success(t("saved"));
@@ -50,6 +54,14 @@ export default function Settings() {
                         <option value="tr">{t("locale.tr")}</option>
                         <option value="en">{t("locale.en")}</option>
                     </select>
+                </label>
+                <label className={labelClass}>{t("reminder.label")}
+                    <select value={reminderDays} onChange={(e) => setReminderDays(Number(e.target.value))} className={fieldClass}>
+                        {REMINDER_DAYS.map((d) => (
+                            <option key={d} value={d}>{d === 0 ? t("reminder.off") : t("reminder.days", { count: d })}</option>
+                        ))}
+                    </select>
+                    <span className="mt-1 block text-xs font-normal text-ink-3">{t("reminder.note")}</span>
                 </label>
                 <fieldset>
                     <legend className={labelClass}>{t("theme.legend")}</legend>

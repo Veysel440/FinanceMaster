@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\User;
 
+use App\Services\Planning\PaymentReminders;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateSettingsRequest extends FormRequest
 {
@@ -16,6 +18,8 @@ class UpdateSettingsRequest extends FormRequest
         return [
             'currency' => 'required|in:TRY,USD,EUR',
             'locale' => 'required|in:tr,en',
+            // Son ödemeden kaç gün önce hatırlatılır; 0 kapalı (ADR 0024).
+            'payment_reminder_days' => ['sometimes', 'integer', Rule::in(PaymentReminders::DAY_CHOICES)],
         ];
     }
 }

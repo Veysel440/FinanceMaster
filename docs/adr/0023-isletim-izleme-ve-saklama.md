@@ -79,6 +79,7 @@ Gönderim hata verirse satır silinir ve iş yeniden denenebilir.
 | Okunmuş bildirim | 180 gün | `finance:prune` (her gece 03:00) |
 | Okunmamış bildirim | 365 gün | `finance:prune` |
 | Aylık özet defteri | 24 ay | `finance:prune` |
+| Ödeme hatırlatma defteri | 90 gün | `finance:prune` (ADR 0024) |
 | Başarısız kuyruk işi | 7 gün | `queue:prune-failed --hours=168`; hesap silinince adresini taşıyanlar hemen (ADR 0015) |
 | Süresi dolmuş API belirteci | 1 gün | `sanctum:prune-expired --hours=24` |
 | Şifre sıfırlama belirteci | süresi dolunca | `auth:clear-resets` |

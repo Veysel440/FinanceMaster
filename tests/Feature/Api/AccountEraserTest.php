@@ -66,6 +66,7 @@ class AccountEraserTest extends TestCase
             'user_id' => $user->id, 'key' => 'anahtar-'.$seed, 'request_hash' => hash('sha256', $seed), 'created_at' => now(),
         ]);
         DB::table('monthly_summary_deliveries')->insert(['user_id' => $user->id, 'month' => '2026-11', 'created_at' => now()]);
+        DB::table('payment_reminders')->insert(['user_id' => $user->id, 'kind' => 'card', 'ref_id' => 1, 'due_on' => '2026-11-10', 'created_at' => now()]);
         DB::table('budget_alerts')->insert([
             'budget_id' => DB::table('budgets')->where('user_id', $user->id)->value('id'), 'threshold' => 80, 'created_at' => now(),
         ]);

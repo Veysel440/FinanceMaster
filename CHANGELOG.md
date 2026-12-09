@@ -6,6 +6,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Ödeme hatırlatıcı ([ADR 0024](docs/adr/0024-odeme-hatirlatici.md))
+- Kart son ödemeleri ve kart dışı hesaplardan tekrarlayan giderler, seçilen
+  gün kadar önce (kapalı, 1–7 gün; varsayılan 3) günlük tek özetle hatırlatılır.
+- Taksitler ve kartla ödenen abonelikler ekstrenin içinde sayılır, ayrıca
+  hatırlatılmaz; ödenmiş ekstre atlanır, kısmen ödenmişte kalan yazılır.
+- Her ödeme bir kez: benzersiz kayıt, hata olursa iş yeniden dener.
+- Ayarlar sayfasında "Ödeme hatırlatması" seçimi.
+
 ### İşletim ve otomasyon ([ADR 0023](docs/adr/0023-isletim-izleme-ve-saklama.md))
 - Zamanlanmış görev ve kuyruk işi hataları sessiz kalıyordu: günlüğe
   yazılır ve yöneticiye (`OPS_ALERT_EMAIL`) saatte en çok bir e-posta
