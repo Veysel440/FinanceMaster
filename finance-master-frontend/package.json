@@ -14,7 +14,7 @@
     "check": "npm run lint && npm run typecheck && npm run i18n:check && npm test"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.2.1",
+    "@hookform/resolvers": "^7.0.12",
     "@tanstack/react-query": "^5.108.5",
     "autoprefixer": "^10.7.1",
     "axios": "^1.22.0",
