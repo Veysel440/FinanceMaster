@@ -3,6 +3,7 @@
 # MySQL'in ana sürümü önerilmez: CI ve Docker üretimle aynı sürümde kalır
 # (ADR 0023); sürüm yükseltme ayrı bir karardır. TypeScript'in ana sürümü
 # typescript-eslint (eslint-config-next) desteklemeden kurulamaz: elle yükseltilir.
+# @types/node çalışan Node sürümüyle (Dockerfile, CI) birlikte elle yükseltilir.
 version: 2
 updates:
   - package-ecosystem: composer
@@ -26,6 +27,8 @@ updates:
         update-types: [minor, patch]
     ignore:
       - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions

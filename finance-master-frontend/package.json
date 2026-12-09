@@ -14,9 +14,7 @@
     "check": "npm run lint && npm run typecheck && npm run i18n:check && npm test"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.2.1",
     "@tanstack/react-query": "^5.108.5",
-    "autoprefixer": "^10.7.1",
     "axios": "^1.22.0",
     "lucide-react": "^1.88.0",
     "next": "^16.5.0",
@@ -25,13 +23,9 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.93.0",
-    "react-hot-toast": "^2.6.1",
-    "recharts": "^3.11.3",
-    "yup": "^1.7.1"
+    "react-hot-toast": "^2.6.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
