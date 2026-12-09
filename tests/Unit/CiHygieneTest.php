@@ -93,5 +93,11 @@ class CiHygieneTest extends TestCase
             $config,
             'Dependabot MySQL ana sürümünü önermemeli.',
         );
+        // TypeScript'in ana sürümü typescript-eslint desteklemeden kurulamaz.
+        $this->assertMatchesRegularExpression(
+            "/- dependency-name: typescript\s+update-types: \['version-update:semver-major'\]/",
+            $config,
+            'Dependabot TypeScript ana sürümünü önermemeli.',
+        );
     }
 }
