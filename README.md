@@ -535,7 +535,7 @@ Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
 - **PHP 8.4+** (`pdo_mysql` extension yüklü; SQLite kullanılacaksa
   `pdo_sqlite` da gereklidir)
 - **Composer 2.x**
-- **Node.js 20.9+** (frontend SPA için; Next.js 16 gereği, CI Node 22 kullanır)
+- **Node.js 22.18+** (frontend SPA için; CI ve Docker Node 22 kullanır, ön yüz testleri TypeScript'i Node'un kendisine ayıklatır)
 - **MySQL 8+** (önerilen) veya SQLite
 - **Yedekleme için:** PHP `sodium` eklentisi, `mysqldump`/`mysql` (ya da
   `mariadb-dump`/`mariadb`) ve `tar`. Windows'ta `php.ini` içinde
