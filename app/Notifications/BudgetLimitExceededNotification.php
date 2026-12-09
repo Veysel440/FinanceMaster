@@ -62,6 +62,7 @@ class BudgetLimitExceededNotification extends Notification implements ShouldQueu
             'body' => $body,
             'budget_id' => $this->alert->budget_id,
             'threshold' => $this->threshold,
+            'url' => '/budgets',
         ];
     }
 

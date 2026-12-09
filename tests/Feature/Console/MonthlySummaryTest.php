@@ -49,7 +49,7 @@ class MonthlySummaryTest extends TestCase
         Notification::assertSentTo($user, MonthlySummaryNotification::class, function ($n) use ($user) {
             $data = $n->toArray($user);
 
-            return str_contains($data['body'], '3.000,00') && str_contains($data['body'], '1.200,00');
+            return str_contains($data['body'], '3.000,00') && str_contains($data['body'], '1.200,00') && $data['url'] === '/reports';
         });
     }
 
