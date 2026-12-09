@@ -68,17 +68,28 @@ class GoalAutosave extends Model
     }
 
     /**
-     * `$after`'dan sonraki ilk çalışma günü. Son çalışılan ay ($lastPeriod)
-     * ya da öncesi atlanır: gün değişse de bir ay iki kez ayrılmaz.
+     * Sonraki çalışma günü. Son işlenen ay ($lastPeriod) ve öncesi atlanır:
+     * bir ay iki kez ayrılmaz.
+     *
+     * `$catchUp` açıkken işlenmemiş bir ayın günü geçmişse ay kaybolmaz: plan
+     * bugüne konur, ilk zamanlayıcı çalışmasında o ay için ayrılır (gün
+     * değişikliği, yeniden başlatma, gecikmeli çalışma). Kapalıyken (yeni plan)
+     * günü geçmiş ay atlanır: kurulur kurulmaz para taşınmaz.
      */
-    public static function nextRun(int $day, CarbonImmutable $after, ?string $lastPeriod = null): CarbonImmutable
+    public static function nextRun(int $day, CarbonImmutable $today, ?string $lastPeriod = null, bool $catchUp = true): CarbonImmutable
     {
-        $candidate = $after->startOfMonth()->setDay($day);
-        while ($candidate->lessThanOrEqualTo($after) || ($lastPeriod !== null && $candidate->format('Y-m') <= $lastPeriod)) {
-            $candidate = $candidate->addMonthNoOverflow();
+        $today = $today->startOfDay();
+        $month = $today->startOfMonth();
+        if ($lastPeriod !== null && $month->format('Y-m') <= $lastPeriod) {
+            $month = CarbonImmutable::createFromFormat('!Y-m-d', $lastPeriod.'-01', $today->getTimezone())->addMonthNoOverflow();
+        }
+        $candidate = $month->setDay($day);
+
+        if ($catchUp) {
+            return $candidate->max($today);
         }
 
-        return $candidate;
+        return $candidate->greaterThan($today) ? $candidate : $candidate->addMonthNoOverflow();
     }
 
     /** @return BelongsTo<Goal, $this> */

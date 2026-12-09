@@ -43,9 +43,26 @@ final class GoalAutosaver
                 return null;
             }
 
-            $goal = Goal::whereKey($plan->goal_id)->lockForUpdate()->firstOrFail();
-            $currency = Currency::from($goal->currency);
+            // Hedefin işlenmiş son ayı, kilitle aynı sorguda ((hedef, ay) dizininden).
+            $goal = Goal::whereKey($plan->goal_id)
+                ->select('goals.*')
+                ->selectSub(GoalAutosaveRun::selectRaw('MAX(period)')->whereColumn('goal_id', 'goals.id'), 'autosaved_until')
+                ->lockForUpdate()->firstOrFail();
+            $done = $goal->getAttribute('autosaved_until');
+            $goal->offsetUnset('autosaved_until');
             $period = $plan->next_run_on->format('Y-m');
+
+            // Bir ay bir kez, hedef için: silinip yeniden kurulan ya da doğrudan yazılmış
+            // planın ayı başka bir planla zaten işlenmişse hiçbir şey yazılmaz, plan ileri alınır.
+            if ($done !== null && $period <= $done) {
+                $plan->last_period = max((string) $plan->last_period, $done);
+                $plan->next_run_on = GoalAutosave::nextRun($plan->day, $today, $plan->last_period);
+                $plan->save();
+
+                return null;
+            }
+
+            $currency = Currency::from($goal->currency);
             [$status, $amount, $accounts] = $this->decide($plan, $goal, $currency);
 
             $contributionId = $transferId = null;
@@ -69,6 +86,7 @@ final class GoalAutosaver
             }
 
             $run = GoalAutosaveRun::create([
+                'goal_id' => $goal->id,
                 'goal_autosave_id' => $plan->id,
                 'period' => $period,
                 'status' => $status,

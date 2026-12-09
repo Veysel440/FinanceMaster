@@ -7,6 +7,7 @@ use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
+use App\Models\GoalAutosaveRun;
 use App\Services\AuditLogger;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -51,9 +52,14 @@ final class GoalAutosavePlans
                 'to_account_id' => $to,
             ]);
 
-            // Yeni plan, gün değişikliği ya da yeniden başlatma: sonraki gün yarından
-            // itibaren, son çalışılan ay atlanarak hesaplanır (aynı ay iki kez ayrılmaz).
-            if (! $plan->exists || $plan->isDirty('day') || ($wasPaused && ! $pause)) {
+            if (! $plan->exists) {
+                // Hedefin önceki (silinmiş) planının işlediği aylar yeni planda yeniden açılmaz.
+                $plan->last_period = GoalAutosaveRun::where('goal_id', $goal->id)->max('period');
+                // Günü bu ay geçmişse ilk birikim gelecek ay: kurulur kurulmaz para taşınmaz.
+                $plan->next_run_on = GoalAutosave::nextRun($plan->day, $today, $plan->last_period, catchUp: false);
+            } elseif ($plan->isDirty('day') || ($wasPaused && ! $pause)) {
+                // Gün değişikliği ya da yeniden başlatma: işlenmemiş bu ay kaybolmaz
+                // (günü geçtiyse bugün çalışır); işlenmiş ay ikinci kez açılmaz.
                 $plan->next_run_on = GoalAutosave::nextRun($plan->day, $today, $plan->last_period);
             }
             $plan->paused_at = $pause ? ($plan->paused_at ?? now()->toImmutable()) : null;

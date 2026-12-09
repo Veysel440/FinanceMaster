@@ -6,10 +6,13 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Otomatik birikimin bir ayki çalışması. (plan, ay) benzersizdir.
+ * Otomatik birikimin bir ayki çalışması. (hedef, ay) benzersizdir: plan
+ * silinip yeniden kurulsa da bir ay iki kez ayrılmaz. Plan silinince kayıt
+ * kalır (`goal_autosave_id` boşalır).
  *
  * @property int $id
- * @property int $goal_autosave_id
+ * @property int $goal_id
+ * @property int|null $goal_autosave_id
  * @property string $period
  * @property string $status
  * @property int $amount_minor
@@ -22,7 +25,7 @@ class GoalAutosaveRun extends Model
     public const UPDATED_AT = null;
 
     protected $fillable = [
-        'goal_autosave_id', 'period', 'status', 'amount_minor', 'goal_contribution_id', 'transfer_id', 'ran_on',
+        'goal_id', 'goal_autosave_id', 'period', 'status', 'amount_minor', 'goal_contribution_id', 'transfer_id', 'ran_on',
     ];
 
     protected $casts = [

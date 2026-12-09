@@ -75,7 +75,7 @@ class AccountEraserTest extends TestCase
             'user_id' => $user->id, 'goal_id' => $goalId, 'mode' => 'fixed', 'amount_minor' => 100, 'day' => 1,
             'next_run_on' => '2026-12-01', 'created_at' => now(), 'updated_at' => now(),
         ]);
-        DB::table('goal_autosave_runs')->insert(['goal_autosave_id' => $planId, 'period' => '2026-11', 'status' => 'saved', 'ran_on' => '2026-11-01']);
+        DB::table('goal_autosave_runs')->insert(['goal_id' => $goalId, 'goal_autosave_id' => $planId, 'period' => '2026-11', 'status' => 'saved', 'ran_on' => '2026-11-01']);
         DB::table('budget_alerts')->insert([
             'budget_id' => DB::table('budgets')->where('user_id', $user->id)->value('id'), 'threshold' => 80, 'created_at' => now(),
         ]);
