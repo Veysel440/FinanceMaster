@@ -2,6 +2,8 @@
 
 namespace App\Services\Insights;
 
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
@@ -18,10 +20,12 @@ use Illuminate\Support\Str;
  * (toplu insert olay tetiklemez) aynı şekilde yakalanır.
  *
  * Bir gider, aynı kategori ve para birimindeki son WINDOW_DAYS günün
- * giderlerine göre değerlendirilir. Ortanca ve ortanca mutlak sapma (MAD)
- * kullanılır: tek tük büyük harcamalar ölçüyü bozmaz. Değiştirilmiş z puanı
- * Z_LIMIT'i aşan ve ortancanın en az MIN_RATIO katı olan gider olağandışıdır.
- * Tekrarlayan işlem ve taksit planlıdır: ne aday ne geçmiştir.
+ * kendinden önceki giderlerine göre değerlendirilir. Ortanca ve ortanca
+ * mutlak sapma (MAD) kullanılır: tek tük büyük harcamalar ölçüyü bozmaz.
+ * Değiştirilmiş z puanı Z_LIMIT'i aşan, ortancanın en az MIN_RATIO katı olan
+ * ve ortancayı en az ayardaki tutar kadar geçen gider olağandışıdır; geçmişte
+ * benzer tutar düzenli tekrar ediyorsa değildir. Tekrarlayan işlem ve taksit
+ * planlıdır: ne aday ne geçmiştir.
  */
 final class SpendingAnomalies
 {
@@ -42,29 +46,47 @@ final class SpendingAnomalies
     /** Hep aynı tutar harcanan kategoride MAD sıfırdır; ortancanın bu oranı taban alınır. */
     public const MAD_FLOOR = 0.1;
 
-    /** Yalnızca son bu kadar günün tarihli giderleri uyarılır (eski içe aktarma uyarı üretmez). */
+    /** Benzer tutar: adayın bu oranı ile bu oranın tersi arasında. */
+    public const SIMILAR_RATIO = 0.7;
+
+    /** Benzer tutar en az bu kadar farklı günde görülmüşse gider olağandışı sayılmaz. */
+    public const SIMILAR_DAYS = 2;
+
+    /** Benzerlerden biri adaydan en az bu kadar gün önce olmalı (aynı haftadaki tekrar çekim normalleşmesin). */
+    public const SIMILAR_AGE_DAYS = 7;
+
+    /** Yalnızca sisteme girildiği günden en çok bu kadar gün önce tarihli giderler uyarılır (eski içe aktarma uyarı üretmez). */
     public const RECENT_DAYS = 7;
 
     /** Bu kadar dakikadan yeni satırlar okunmaz: kimliği alınıp henüz commit edilmemiş satır atlanmasın. */
     public const SETTLE_MINUTES = 5;
 
+    /** Taramanın atladığı kimlik aralıkları bu kadar dakika yeniden okunur: geç commit edilen satır kaybolmasın. */
+    public const GAP_MINUTES = 60;
+
     public const BATCH = 2000;
+
+    /** Bir partide bundan fazla boşluk tek aralıkta birleştirilir: yeniden okuma sorgusu küçük kalır. */
+    public const MAX_GAPS = 50;
+
+    private const COLUMNS = ['id', 'user_id', 'category_id', 'type', 'source', 'currency', 'amount_minor', 'date', 'created_at'];
 
     /** Planlı olmayan kaynaklar. */
     public const SOURCES = [Transaction::SOURCE_MANUAL, Transaction::SOURCE_IMPORT, Transaction::SOURCE_SMS];
 
     /**
      * @param  list<int>  $history  Aynı kategori ve birimdeki geçmiş gider tutarları (alt birim).
+     * @param  int  $minDifference  Ortancanın en az bu kadar (alt birim) aşılması gerekir.
      * @return int|null Olağandışıysa kategorinin ortanca tutarı; değilse null.
      */
-    public static function typicalIfUnusual(int $amount, array $history): ?int
+    public static function typicalIfUnusual(int $amount, array $history, int $minDifference = 0): ?int
     {
         if (count($history) < self::MIN_SAMPLES) {
             return null;
         }
 
         $median = self::median($history);
-        if ($median <= 0 || $amount < $median * self::MIN_RATIO) {
+        if ($median <= 0 || $amount < $median * self::MIN_RATIO || $amount - $median < $minDifference) {
             return null;
         }
 
@@ -72,6 +94,41 @@ final class SpendingAnomalies
         $mad = max($mad, $median * self::MAD_FLOOR, 1);
 
         return 0.6745 * ($amount - $median) / $mad > self::Z_LIMIT ? (int) round($median) : null;
+    }
+
+    /**
+     * Benzer tutar geçmişte düzenli görülmüş mü: [x·0,7 ; x/0,7] aralığında,
+     * en az SIMILAR_DAYS farklı günde, daha önce uyarılmamış ve en az biri
+     * adaydan SIMILAR_AGE_DAYS gün önce. Örnek: günlük küçük alışverişin
+     * yanında iki haftada bir yapılan büyük market alışverişi.
+     *
+     * @param  list<array{0: int, 1: string, 2: bool}>  $history  [tutar, tarih, uyarılmış mı]
+     */
+    public static function repeatsRegularly(int $amount, string $date, array $history): bool
+    {
+        $low = $amount * self::SIMILAR_RATIO;
+        $high = $amount / self::SIMILAR_RATIO;
+        $settled = self::daysBefore($date, self::SIMILAR_AGE_DAYS);
+        $days = [];
+        $old = false;
+        foreach ($history as [$value, $day, $alerted]) {
+            if ($alerted || $value < $low || $value > $high) {
+                continue;
+            }
+            $days[$day] = true;
+            $old = $old || $day <= $settled;
+        }
+
+        return $old && count($days) >= self::SIMILAR_DAYS;
+    }
+
+    /** "Y-m-d" tarihinden $days gün öncesi. Partide az sayıda farklı tarih vardır: sonuçlar saklanır. */
+    private static function daysBefore(string $date, int $days): string
+    {
+        /** @var array<string, string> $memo */
+        static $memo = [];
+
+        return $memo[$date.'-'.$days] ??= CarbonImmutable::createFromFormat('!Y-m-d', $date)->subDays($days)->toDateString();
     }
 
     /** @param  list<int|float>  $values */
@@ -88,25 +145,26 @@ final class SpendingAnomalies
     public function scan(?CarbonImmutable $now = null): int
     {
         $now ??= CarbonImmutable::now();
-        $settled = $now->subMinutes(self::SETTLE_MINUTES);
+        $settled = $now->subMinutes(self::SETTLE_MINUTES)->toDateTimeString();
         $last = $this->cursor();
-        $alerts = 0;
+        $alerts = $this->rescanGaps($now, $settled);
 
         while (true) {
             $rows = DB::table('transactions')
                 ->where('id', '>', $last)
                 ->orderBy('id')
                 ->limit(self::BATCH)
-                ->get(['id', 'user_id', 'category_id', 'type', 'source', 'currency', 'amount_minor', 'date', 'created_at']);
+                ->get(self::COLUMNS);
 
             // Kimlik sırasıyla oturmuş önek: ilk yeni satırda durulur. Zaman damgasız
             // satır (damga yazmayan toplu insert) oturmuş sayılır; yoksa tarama orada kalıcı olarak takılırdı.
-            $ready = $rows->takeWhile(fn ($r) => $r->created_at === null || $r->created_at <= $settled->toDateTimeString());
+            $ready = $rows->takeWhile(fn ($r) => $r->created_at === null || $r->created_at <= $settled);
             if ($ready->isEmpty()) {
                 break;
             }
 
             $alerts += $this->evaluate($ready, $now);
+            $this->recordGaps($last, $ready, $now);
             $last = (int) $ready->last()->id;
             $this->advance($last);
 
@@ -118,17 +176,86 @@ final class SpendingAnomalies
         return $alerts;
     }
 
+    /**
+     * İmlecin atladığı kimlikler: o an görünmeyen (commit edilmemiş, geri alınmış ya
+     * da silinmiş) satırlar. Geç commit edilen satır yalnızca bu aralıklara düşer.
+     *
+     * @param  Collection<int, \stdClass>  $rows
+     */
+    private function recordGaps(int $after, Collection $rows, CarbonImmutable $now): void
+    {
+        $gaps = [];
+        $expected = $after + 1;
+        foreach ($rows as $r) {
+            if ($r->id > $expected) {
+                $gaps[] = ['name' => self::CURSOR, 'from_id' => $expected, 'to_id' => $r->id - 1, 'created_at' => $now];
+            }
+            $expected = $r->id + 1;
+        }
+        // Çok delikli parti (ör. `insert ignore` atlamaları) tek aralık olur: yeniden
+        // okuma görülmüş satırları da kapsar ama uyarı benzersiz olduğu için zararsızdır.
+        if (count($gaps) > self::MAX_GAPS) {
+            $gaps = [['to_id' => end($gaps)['to_id']] + $gaps[0]];
+        }
+        if ($gaps !== []) {
+            DB::table('scan_gaps')->insert($gaps);
+        }
+    }
+
+    /**
+     * Son GAP_MINUTES'ta kaydedilmiş aralıklarda sonradan görünen satırlar
+     * değerlendirilir; eski aralıklar silinir. Uyarı işlem başına benzersiz
+     * olduğu için yeniden değerlendirme ikinci bildirim üretmez.
+     */
+    private function rescanGaps(CarbonImmutable $now, string $settled): int
+    {
+        $gaps = DB::table('scan_gaps')->where('name', self::CURSOR)->get(['id', 'from_id', 'to_id', 'created_at']);
+        if ($gaps->isEmpty()) {
+            return 0;
+        }
+
+        $expiry = $now->subMinutes(self::GAP_MINUTES)->toDateTimeString();
+        [$old, $open] = $gaps->partition(fn ($g) => $g->created_at < $expiry);
+        if ($old->isNotEmpty()) {
+            DB::table('scan_gaps')->whereIn('id', $old->pluck('id'))->delete();
+        }
+        if ($open->isEmpty()) {
+            return 0;
+        }
+
+        $rows = DB::table('transactions')
+            ->where(function ($q) use ($open) {
+                foreach ($open as $g) {
+                    $q->orWhereBetween('id', [$g->from_id, $g->to_id]);
+                }
+            })
+            ->where(fn ($q) => $q->whereNull('created_at')->orWhere('created_at', '<=', $settled))
+            ->orderBy('id')
+            ->get(self::COLUMNS);
+
+        return $rows->isEmpty() ? 0 : $this->evaluate($rows, $now);
+    }
+
     /** @param  Collection<int, \stdClass>  $rows */
     private function evaluate(Collection $rows, CarbonImmutable $now): int
     {
-        // Gün, iş saat diliminde (ADR 0022).
-        $local = $now->setTimezone(BusinessDate::timezone());
-        $from = $local->subDays(self::RECENT_DAYS)->toDateString();
-        $today = $local->toDateString();
-        $candidates = $rows->filter(fn ($r) => $r->type === 'expense'
-            && $r->category_id !== null
-            && in_array($r->source, self::SOURCES, true)
-            && $r->date >= $from && $r->date <= $today);
+        // Gün, iş saat diliminde (ADR 0022). Uygunluk, giderin sisteme girildiği güne
+        // göredir: tarama gecikse (zamanlayıcı kesintisi) de aday kaybolmaz.
+        $today = BusinessDate::dateOf($now)->toDateString();
+        // Giriş gününün RECENT_DAYS öncesi; iş saat dilimi tam saat farkıyla çalıştığı için saate göre saklanır.
+        $earliest = [];
+        $candidates = $rows->filter(function ($r) use ($today, &$earliest) {
+            if ($r->type !== 'expense' || $r->category_id === null || ! in_array($r->source, self::SOURCES, true) || $r->date > $today) {
+                return false;
+            }
+            $hour = $r->created_at === null ? null : substr($r->created_at, 0, 13);
+            $from = $earliest[$hour ?? ''] ??= self::daysBefore(
+                $hour === null ? $today : BusinessDate::dateOf(CarbonImmutable::createFromFormat('!Y-m-d H', $hour))->toDateString(),
+                self::RECENT_DAYS,
+            );
+
+            return $r->date >= $from;
+        });
         if ($candidates->isEmpty()) {
             return 0;
         }
@@ -138,31 +265,42 @@ final class SpendingAnomalies
             ->whereNull('deletion_scheduled_at')
             ->where('spending_alerts', true)
             ->get()->keyBy('id');
-        $candidates = $candidates->filter(fn ($c) => $users->has($c->user_id))->values();
+        // Tarih, sonra kimlik sırasıyla: bir adayın geçmişindeki adaylar ondan önce değerlendirilir.
+        $candidates = $candidates->filter(fn ($c) => $users->has($c->user_id))
+            ->sortBy([['date', 'asc'], ['id', 'asc']])->values();
         if ($candidates->isEmpty()) {
             return 0;
         }
 
         $history = $this->history($candidates);
+        $minDifference = [];
         $flagged = [];
+        $flaggedIds = [];
         foreach ($candidates as $c) {
-            $since = CarbonImmutable::parse($c->date)->subDays(self::WINDOW_DAYS)->toDateString();
+            $since = self::daysBefore($c->date, self::WINDOW_DAYS);
             $amounts = [];
+            $past = [];
+            // Geçmiş: pencere içinde, adaydan önceki günler ve aynı gün daha küçük kimlikler.
+            // Parti sınırından bağımsızdır: aynı veri her zaman aynı sonucu verir.
             foreach ($history[$c->user_id.'|'.$c->category_id.'|'.$c->currency] ?? [] as $h) {
-                if ($h->date >= $since && $h->date <= $c->date) {
-                    $amounts[] = (int) $h->amount_minor;
+                if ($h->date < $since || $h->date > $c->date || ($h->date === $c->date && $h->id >= $c->id)) {
+                    continue;
                 }
+                $amounts[] = (int) $h->amount_minor;
+                $past[] = [(int) $h->amount_minor, $h->date, $h->alerted || isset($flaggedIds[$h->id])];
             }
-            $typical = self::typicalIfUnusual((int) $c->amount_minor, $amounts);
-            if ($typical !== null) {
+            $min = $minDifference[$c->currency] ??= $this->minDifference($c->currency);
+            $typical = self::typicalIfUnusual((int) $c->amount_minor, $amounts, $min);
+            if ($typical !== null && ! self::repeatsRegularly((int) $c->amount_minor, $c->date, $past)) {
                 $flagged[$c->user_id][] = [$c, $typical];
+                $flaggedIds[$c->id] = true;
             }
         }
         if ($flagged === []) {
             return 0;
         }
 
-        // Daha önce uyarılmışlar (yarıda kalan tarama yeniden okursa) ve kategori adları, parti için birer sorgu.
+        // Daha önce uyarılmışlar (yeniden tarama ya da yarıda kalan tarama) ve kategori adları, parti için birer sorgu.
         $all = array_merge(...array_values($flagged));
         $seen = DB::table('spending_alerts')->whereIn('transaction_id', array_map(fn ($f) => $f[0]->id, $all))->pluck('transaction_id')->flip();
         $names = Category::whereIn('id', array_unique(array_map(fn ($f) => $f[0]->category_id, $all)))->pluck('name', 'id');
@@ -202,6 +340,14 @@ final class SpendingAnomalies
         }
 
         return $alerts;
+    }
+
+    /** Ortancanın aşılması gereken en küçük fark (alt birim), para birimine göre ayardan. */
+    private function minDifference(string $currency): int
+    {
+        $amount = config('insights.spending_min_difference.'.$currency, 0);
+
+        return Money::of(is_numeric($amount) ? $amount : 0, Currency::from($currency))->minor;
     }
 
     /** @param  array{0: \stdClass, 1: int}  $f */
@@ -274,8 +420,10 @@ final class SpendingAnomalies
 
     /**
      * Adayların (kullanıcı, kategori, birim) gruplarındaki geçmiş giderler,
-     * partinin tamamı için tek sorguda; adaylar hariç. Varsayılan kategoriler
-     * kullanıcılar arasında ortak olduğu için anahtar kullanıcıyı da içerir.
+     * partinin tamamı için tek sorguda; her satırın daha önce uyarılıp
+     * uyarılmadığıyla. Hangi satırın hangi adayın geçmişi olduğu (tarih,
+     * kimlik) evaluate() içinde ayrılır. Varsayılan kategoriler kullanıcılar
+     * arasında ortak olduğu için anahtar kullanıcıyı da içerir.
      *
      * @param  Collection<int, \stdClass>  $candidates
      * @return array<string, list<\stdClass>> "kullanıcı|kategori|birim" → satırlar
@@ -285,16 +433,17 @@ final class SpendingAnomalies
         $earliest = CarbonImmutable::parse($candidates->min('date'))->subDays(self::WINDOW_DAYS)->toDateString();
 
         $groups = [];
-        DB::table('transactions')
-            ->whereIn('user_id', $candidates->pluck('user_id')->unique()->values())
-            ->whereIn('currency', $candidates->pluck('currency')->unique()->values())
-            ->whereBetween('date', [$earliest, $candidates->max('date')])
-            ->where('type', 'expense')
-            ->whereIn('source', self::SOURCES)
-            ->whereIn('category_id', $candidates->pluck('category_id')->unique()->values())
-            ->whereNotIn('id', $candidates->pluck('id'))
-            ->get(['user_id', 'category_id', 'currency', 'amount_minor', 'date'])
+        DB::table('transactions as t')
+            ->leftJoin('spending_alerts as a', 'a.transaction_id', '=', 't.id')
+            ->whereIn('t.user_id', $candidates->pluck('user_id')->unique()->values())
+            ->whereIn('t.currency', $candidates->pluck('currency')->unique()->values())
+            ->whereBetween('t.date', [$earliest, $candidates->max('date')])
+            ->where('t.type', 'expense')
+            ->whereIn('t.source', self::SOURCES)
+            ->whereIn('t.category_id', $candidates->pluck('category_id')->unique()->values())
+            ->get(['t.id', 't.user_id', 't.category_id', 't.currency', 't.amount_minor', 't.date', DB::raw('a.id IS NOT NULL AS alerted')])
             ->each(function ($h) use (&$groups) {
+                $h->alerted = (bool) $h->alerted;
                 $groups[$h->user_id.'|'.$h->category_id.'|'.$h->currency][] = $h;
             });
 
