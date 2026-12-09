@@ -1,5 +1,7 @@
 # Bağımlılık güncellemeleri haftalık, küçük/yama sürümleri tek PR'da
 # toplanır (inceleme yükü azalsın); ana sürümler ayrı PR olarak gelir.
+# MySQL'in ana sürümü önerilmez: CI ve Docker üretimle aynı sürümde kalır
+# (ADR 0023); sürüm yükseltme ayrı bir karardır.
 version: 2
 updates:
   - package-ecosystem: composer
@@ -44,3 +46,6 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      - dependency-name: mysql
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']

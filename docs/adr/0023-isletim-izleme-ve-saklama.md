@@ -103,7 +103,8 @@ birincil anahtarla silinir): büyük tabloda uzun kilit tutulmaz.
   `caddy`) özete (`@sha256:`) sabitlenir: etiket sonradan başka koda ya da
   imaja taşınsa da derleme değişmez. Dependabot (composer, npm,
   github-actions, docker, docker-compose) haftalık güncelleme önerir;
-  küçük sürümler tek PR'da toplanır.
+  küçük sürümler tek PR'da toplanır. MySQL için yalnızca yama önerilir:
+  CI ve Docker üretimdeki 8.4'te kalır, sürüm yükseltme ayrı bir karardır.
 - CI'da MySQL üretimle aynı (8.4). Yalnızca PR'da yeni push eskisini
   iptal eder; `master` çalıştırması sonuna kadar gider. Her işin süre
   sınırı vardır. CI haftada bir de çalışır: kod değişmese de yeni
