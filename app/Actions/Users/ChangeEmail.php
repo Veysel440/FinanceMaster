@@ -130,8 +130,8 @@ class ChangeEmail
             return [$user, $oldEmail, null];
         });
 
-        if ($error !== null || $user === null || $oldEmail === null) {
-            throw ValidationException::withMessages(['token' => $error ?? 'Bağlantı geçersiz.']);
+        if ($error !== null) {
+            throw ValidationException::withMessages(['token' => $error]);
         }
 
         Notification::route('mail', $oldEmail)->notify(new EmailChangedNotification($user->email, $user->name));

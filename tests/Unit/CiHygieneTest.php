@@ -86,5 +86,12 @@ class CiHygieneTest extends TestCase
         foreach (['composer', 'npm', 'github-actions', 'docker', 'docker-compose'] as $ecosystem) {
             $this->assertMatchesRegularExpression('/package-ecosystem:\s*'.preg_quote($ecosystem, '/').'\s*$/m', $config, "Dependabot {$ecosystem} izlemiyor.");
         }
+
+        // MySQL üretimle aynı sürümde kalır: yalnızca yama güncellemesi önerilir.
+        $this->assertMatchesRegularExpression(
+            "/- dependency-name: mysql\s+update-types: \['version-update:semver-major', 'version-update:semver-minor'\]/",
+            $config,
+            'Dependabot MySQL ana sürümünü önermemeli.',
+        );
     }
 }
