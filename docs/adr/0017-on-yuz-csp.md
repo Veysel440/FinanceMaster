@@ -46,7 +46,7 @@ Politika:
 |---------|-------|-------|
 | `script-src` | `'self' 'nonce-…' 'strict-dynamic'` (+ geliştirmede `'unsafe-eval'`) | Yalnızca nonce'lu betikler ve onların yüklediği parçalar |
 | `style-src` | `'self' 'unsafe-inline'` | Sunucuda yazılan `style="…"` öznitelikleri (bkz. sonuçlar) |
-| `img-src` | `'self' data: blob:` (+ ayrı API kökeni) | 2FA karekodu, fotoğraf kırpma önizlemesi, profil fotoğrafı |
+| `img-src` | `'self' data:` (+ ayrı API kökeni) | 2FA karekodu, profil fotoğrafı |
 | `connect-src` | `'self'` (+ ayrı API kökeni) | Veri yalnızca kendi API'mize gider |
 | `object-src`, `base-uri`, `frame-src`, `frame-ancestors` | `'none'` | Eklenti, `<base>` ile yol kaçırma, çerçeve |
 | `form-action` | `'self'` | Sızan form başka adrese gönderilemez |

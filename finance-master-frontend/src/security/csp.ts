@@ -63,8 +63,9 @@ export function buildCsp({ nonce, dev, apiOrigin }: CspOptions): string {
         // sunucuda yazılır; nonce bunları kapsamaz. Stil enjeksiyonu betik
         // çalıştıramaz, bu yüzden burada 'unsafe-inline' bilinçli bir ödündür.
         "style-src": "'self' 'unsafe-inline'",
-        // data: 2FA karekodu, blob: fotoğraf kırpma önizlemesi.
-        "img-src": withApi("'self'", "data:", "blob:"),
+        // data: 2FA karekodu. blob: yok: indirme bağlantıları (createObjectURL)
+        // resim değildir, img-src'ye girmez.
+        "img-src": withApi("'self'", "data:"),
         "font-src": "'self'",
         "connect-src": withApi("'self'"),
         "object-src": "'none'",

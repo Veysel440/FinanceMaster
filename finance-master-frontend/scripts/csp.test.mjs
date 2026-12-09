@@ -50,7 +50,7 @@ test("aynı kökende API için ek kaynak yazılmaz", () => {
     for (const apiOrigin of [null, undefined, "", "   "]) {
         const csp = parse(buildCsp({ nonce: NONCE, dev: false, apiOrigin }));
         assert.deepEqual(csp["connect-src"], ["'self'"]);
-        assert.deepEqual(csp["img-src"], ["'self'", "data:", "blob:"]);
+        assert.deepEqual(csp["img-src"], ["'self'", "data:"]);
     }
 });
 
