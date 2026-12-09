@@ -712,6 +712,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recurring-rules/suggestions/{key}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Öneriyi tek tıkla kurala çevirir (ADR 0027). Öneri sunucuda yeniden
+         *     hesaplanır: istemciden yalnızca seri anahtarı alınır, tutar ve hesap
+         *     kayıtlardan gelir. İlk tekrar, bir sonraki beklenen gündür
+         */
+        post: operations["recurring-rules.suggestions.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recurring-rules/suggestions": {
         parameters: {
             query?: never;
@@ -727,6 +748,23 @@ export interface paths {
         get: operations["recurringRule.suggestions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/suggestions/{key}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Öneriyi gizler; seri bir daha önerilmez ve bildirilmez */
+        post: operations["recurringRule.dismiss"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2164,6 +2202,7 @@ export interface components {
             payment_reminder_days?: "0" | "1" | "2" | "3" | "5" | "7";
             /** @description Olağandışı harcama uyarısı (ADR 0026). */
             spending_alerts?: boolean;
+            recurring_suggestions?: boolean;
         };
         /** UpdateTransactionRequest */
         UpdateTransactionRequest: {
@@ -2223,6 +2262,8 @@ export interface components {
             payment_reminder_days: number;
             /** @description Olağandışı harcama uyarısı açık mı (ADR 0026)? */
             spending_alerts: boolean;
+            /** @description Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
+            recurring_suggestions: boolean;
             /** @description Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
             is_demo: boolean;
             /** @description Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
@@ -4684,6 +4725,50 @@ export interface operations {
             };
         };
     };
+    "recurring-rules.suggestions.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Düzenli işlem eklendi.";
+                        data: components["schemas"]["RecurringRuleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "recurringRule.suggestions": {
         parameters: {
             query?: never;
@@ -4704,6 +4789,49 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurringRule.dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Öneri gizlendi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -6241,6 +6369,8 @@ export interface operations {
                             payment_reminder_days: number;
                             /** @description Olağandışı harcama uyarısı açık mı? */
                             spending_alerts: boolean;
+                            /** @description Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
+                            recurring_suggestions: boolean;
                         };
                     };
                 };

@@ -25,6 +25,8 @@ class UserResource extends JsonResource
             'payment_reminder_days' => (int) $this->payment_reminder_days,
             /** Olağandışı harcama uyarısı açık mı (ADR 0026)? */
             'spending_alerts' => (bool) $this->spending_alerts,
+            /** Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
+            'recurring_suggestions' => (bool) $this->recurring_suggestions,
             /** Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
             'is_demo' => (bool) $this->is_demo,
             /** Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */

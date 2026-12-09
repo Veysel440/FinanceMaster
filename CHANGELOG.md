@@ -6,6 +6,16 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Düzenli ödemeden kural önerisi ([ADR 0027](docs/adr/0027-duzenli-odemeden-kural-onerisi.md))
+- Yeni kayıtla düzenli hâle gelen ödeme ve gelirler her sabah bulunur;
+  "Tekrarlayan işlem olarak ekleyelim mi?" bildirimi, her seri için bir kez.
+- Düzenli işlemler sayfasında "Ekle": kural tek tıkla, tutar ve ilk tarih
+  kayıtlardan hesaplanarak kurulur.
+- Gizlenen öneri artık sunucuda saklanır, her cihazda geçerlidir.
+- Düzenli ödeme tespiti kullanıcı başına değil parti başına çalışır (300
+  kullanıcıda 2.406 sorgudan 21'e).
+- Ayarlar sayfasında "Düzenli işlem önerisi" (varsayılan açık).
+
 ### Olağandışı harcama uyarısı ([ADR 0026](docs/adr/0026-olagandisi-harcama-uyarisi.md))
 - Yeni giderler 15 dakikada bir imleçle taranır (toplu içe aktarma dahil);
   kategorinin son 180 gününe göre ortanca ve MAD ile sıra dışı olanlar

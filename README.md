@@ -305,6 +305,14 @@ değiştirilmiş z puanı 3,5'in üstündeyse uygulama içi bildirim gelir.
 Tekrarlayan işlemler ve taksitler sayılmaz; her işlem bir kez uyarılır.
 Ayarlar'dan kapatılabilir (ADR 0026).
 
+**Düzenli ödemeden kural önerisi.** Her sabah `finance:suggest-recurring` yeni
+kayıtları imleçle okur ve yalnızca yeni kayıt gelen hesaplarda düzenli ödeme
+tespitini çalıştırır. Bir seri bu kayıtla düzenli hâle geldiyse (abonelik,
+fatura, kira, maaş) "Tekrarlayan işlem olarak ekleyelim mi?" bildirimi gelir;
+her seri bir kez. Düzenli işlemler sayfasında "Ekle" kuralı tek tıkla kurar:
+tutar, hesap ve ilk tarih sunucuda kayıtlardan hesaplanır. Gizlenen öneri
+sunucuda saklanır, bir daha gelmez. Ayarlar'dan kapatılabilir (ADR 0027).
+
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan
 açıklama (en az 3 harf) ya da aynı ilk kelime, bu sırayla; her adımda önce aynı
@@ -1014,7 +1022,9 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `GET`    | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Detay |
 | `PUT`    | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Tutar, hesap, kategori, açıklama, bitiş; `paused` ile durdur/sürdür. Takvim değişmez |
 | `DELETE` | `/api/v1/recurring-rules/{id}` | `auth:sanctum` | Kuralı sil; yazılmış işlemler kalır |
-| `GET`    | `/api/v1/recurring-rules/suggestions` | `auth:sanctum` | Elle girilmiş kayıtlarda bulunan düzenli ödemeler/gelirler (sıklık, ortanca tutar, sonraki beklenen tarih) |
+| `GET`    | `/api/v1/recurring-rules/suggestions` | `auth:sanctum` | Elle girilmiş kayıtlarda bulunan düzenli ödemeler/gelirler (sıklık, ortanca tutar, sonraki beklenen tarih); gizlenenler hariç |
+| `POST`   | `/api/v1/recurring-rules/suggestions/{key}/accept` | `auth:sanctum` | Öneriyi tek tıkla kurala çevirir; değerler sunucuda kayıtlardan hesaplanır. Dakikada 20 istek, `Idempotency-Key` desteklenir |
+| `POST`   | `/api/v1/recurring-rules/suggestions/{key}/dismiss` | `auth:sanctum` | Öneriyi gizler; seri bir daha önerilmez ve bildirilmez. Dakikada 20 istek |
 | `GET`    | `/api/v1/categories/suggest`   | `auth:sanctum` | `description` (ve isteğe bağlı `type`) için önerilen kategori ve eşleşme türü |
 | `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV ya da PDF önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`). Yanıtta `source`, `template` (eşlemenin kaynağı) ve PDF için `statement` (mutabakat) |
 | `POST`   | `/api/v1/imports`              | `auth:sanctum`, `throttle:10,1` | Onaylanan satırları tek işlemde yaz (en çok 2000). İsteğe bağlı `template` (başlıklar + eşleme) öğrenilir. `Idempotency-Key` desteklenir |
@@ -1255,6 +1265,7 @@ tests/
 │   │   ├── OperationsTest.php           # görev/iş hatası uyarısı, gecikme, kilit, yedek tazeliği, saklama
 │   │   ├── GoalAutosaveTest.php         # otomatik birikim: ayda bir, tavan, bakiye, bozuk plan, kuyruk seçimi
 │   │   ├── PaymentRemindersTest.php     # kart/tekrarlayan ödeme hatırlatması, bir kez, ödenmiş ekstre, ayar
+│   │   ├── RecurringSuggestionsTest.php # düzenli ödeme bildirimi: bir kez, dokunulan seri, tek tıkla kural, gizleme
 │   │   └── SpendingAlertsTest.php       # ortanca/MAD ölçüsü, imleç, toplu insert, planlı kayıt, eşzamanlı tarama
 │   └── Security/AuthorizationTest.php   # IDOR, Policy
 ├── Unit/

@@ -28,6 +28,12 @@ class PruneData extends Command
     /** Olağandışı harcama uyarı kaydı (ADR 0026); imleç geri gitmediği için yeniden uyarı üretmez. */
     public const SPENDING_ALERT_DAYS = 180;
 
+    /**
+     * Bildirilmiş ama gizlenmemiş seri kaydı (ADR 0027). Süresi dolunca seri hâlâ
+     * kuralsızsa yeni bir kayıtla bir kez daha önerilebilir; gizlenen seri silinmez.
+     */
+    public const RECURRING_NOTICE_DAYS = 365;
+
     public function handle(): int
     {
         $counts = [
@@ -41,6 +47,8 @@ class PruneData extends Command
                 ->where('created_at', '<', now()->subDays(self::REMINDER_LEDGER_DAYS))),
             'harcama uyarı kaydı' => $this->chunked(fn () => DB::table('spending_alerts')
                 ->where('created_at', '<', now()->subDays(self::SPENDING_ALERT_DAYS))),
+            'düzenli işlem öneri kaydı' => $this->chunked(fn () => DB::table('recurring_suggestion_notices')
+                ->whereNull('dismissed_at')->where('created_at', '<', now()->subDays(self::RECURRING_NOTICE_DAYS))),
         ];
 
         foreach ($counts as $what => $count) {

@@ -116,6 +116,8 @@ class UserController extends Controller
                 'payment_reminder_days' => (int) $user->payment_reminder_days,
                 /** Olağandışı harcama uyarısı açık mı? */
                 'spending_alerts' => (bool) $user->spending_alerts,
+                /** Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
+                'recurring_suggestions' => (bool) $user->recurring_suggestions,
             ],
         ]);
     }

@@ -21,6 +21,7 @@ export default function Settings() {
     const [locale, setLocale] = useState<string>(user?.locale ?? "tr");
     const [reminderDays, setReminderDays] = useState<number>(user?.payment_reminder_days ?? 3);
     const [spendingAlerts, setSpendingAlerts] = useState<boolean>(user?.spending_alerts ?? true);
+    const [recurringSuggestions, setRecurringSuggestions] = useState<boolean>(user?.recurring_suggestions ?? true);
     const [theme, setTheme] = useState<Theme>(savedTheme);
     const [saving, setSaving] = useState(false);
 
@@ -28,7 +29,7 @@ export default function Settings() {
         e.preventDefault();
         setSaving(true);
         try {
-            await api.put("/settings", { currency, locale, payment_reminder_days: reminderDays, spending_alerts: spendingAlerts });
+            await api.put("/settings", { currency, locale, payment_reminder_days: reminderDays, spending_alerts: spendingAlerts, recurring_suggestions: recurringSuggestions });
             await refreshUser();
             applyTheme(theme);
             toast.success(t("saved"));
@@ -69,6 +70,13 @@ export default function Settings() {
                     <span>
                         <span className="block font-semibold">{t("spending.label")}</span>
                         <span className="block text-xs text-ink-3">{t("spending.note")}</span>
+                    </span>
+                </label>
+                <label className="flex items-start gap-2.5 text-sm text-ink">
+                    <input type="checkbox" checked={recurringSuggestions} onChange={(e) => setRecurringSuggestions(e.target.checked)} className="mt-0.5 accent-[var(--color-accent)]" />
+                    <span>
+                        <span className="block font-semibold">{t("recurringSuggestions.label")}</span>
+                        <span className="block text-xs text-ink-3">{t("recurringSuggestions.note")}</span>
                     </span>
                 </label>
                 <fieldset>

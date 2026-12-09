@@ -22,6 +22,7 @@ class UpdateSettingsRequest extends FormRequest
             'payment_reminder_days' => ['sometimes', 'integer', Rule::in(PaymentReminders::DAY_CHOICES)],
             // Olağandışı harcama uyarısı (ADR 0026).
             'spending_alerts' => ['sometimes', 'boolean'],
+            'recurring_suggestions' => ['sometimes', 'boolean'],
         ];
     }
 }
