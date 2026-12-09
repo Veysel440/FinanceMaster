@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Check, CheckCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check, CheckCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "@/api/axios";
@@ -86,10 +87,24 @@ export default function Notifications() {
                                         </h2>
                                     </div>
                                     <p className={`mt-1 text-sm ${n.read ? "text-ink-3" : "text-ink-2"}`}>{n.body}</p>
-                                    {!n.read && (
-                                        <button onClick={() => markRead(n.id)} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">
-                                            <Check size={13} aria-hidden /> {t("markRead")}
-                                        </button>
+                                    {(n.url || !n.read) && (
+                                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                                            {n.url && (
+                                                <Link
+                                                    href={n.url}
+                                                    onClick={() => { if (!n.read) void markRead(n.id); }}
+                                                    aria-label={t("openItem", { title: n.title })}
+                                                    className="inline-flex items-center gap-1 text-xs font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                                                >
+                                                    {t("open")} <ArrowRight size={13} aria-hidden />
+                                                </Link>
+                                            )}
+                                            {!n.read && (
+                                                <button onClick={() => markRead(n.id)} className="inline-flex items-center gap-1 text-xs font-medium text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">
+                                                    <Check size={13} aria-hidden /> {t("markRead")}
+                                                </button>
+                                            )}
+                                        </div>
                                     )}
                                 </div>
                             </li>

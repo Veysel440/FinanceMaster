@@ -34,6 +34,7 @@ class MonthlySummaryNotification extends Notification implements ShouldQueue
                 number_format($this->summary['balance'], 2, ',', '.'),
                 $notifiable->currency ?? 'TRY',
             ),
+            'url' => '/reports',
         ];
     }
 

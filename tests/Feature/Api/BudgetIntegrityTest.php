@@ -114,7 +114,7 @@ class BudgetIntegrityTest extends TestCase
         $add(350);  // %85: %80 uyarısı
         $add(50);   // %90: tekrar yok
         Notification::assertSentToTimes($user, BudgetLimitExceededNotification::class, 1);
-        Notification::assertSentTo($user, BudgetLimitExceededNotification::class, fn ($n) => $n->threshold === 80);
+        Notification::assertSentTo($user, BudgetLimitExceededNotification::class, fn ($n) => $n->threshold === 80 && $n->toArray($user)['url'] === '/budgets');
 
         $add(200);  // %110: aşım uyarısı
         $add(100);  // %120: tekrar yok

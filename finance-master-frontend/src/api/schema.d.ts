@@ -1668,6 +1668,8 @@ export interface components {
             title: string;
             body: string;
             read: boolean;
+            /** @description Bildirimin ilgili olduğu uygulama sayfası (ör. "/recurring#oneriler"); yoksa null. */
+            url: string | null;
             created_at: string | null;
         };
         /** PreviewImportRequest */

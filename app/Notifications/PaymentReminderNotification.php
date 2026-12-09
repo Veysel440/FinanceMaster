@@ -33,6 +33,7 @@ class PaymentReminderNotification extends Notification
         return [
             'title' => 'Yaklaşan ödemeler',
             'body' => $count === 1 ? $this->line($this->items[0]) : "{$count} ödemen yaklaşıyor. İlki: ".$this->line($this->items[0]),
+            'url' => '/calendar',
             'items' => array_map(fn (array $i) => [
                 'kind' => $i['kind'],
                 'ref_id' => $i['ref_id'],

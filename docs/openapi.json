@@ -8566,6 +8566,13 @@
                     "read": {
                         "type": "boolean"
                     },
+                    "url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bildirimin ilgili olduğu uygulama sayfası (ör. \"/recurring#oneriler\"); yoksa null."
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -8578,6 +8585,7 @@
                     "title",
                     "body",
                     "read",
+                    "url",
                     "created_at"
                 ],
                 "title": "NotificationResource"
