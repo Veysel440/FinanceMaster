@@ -24,6 +24,10 @@
         "label": "Unusual spending alert",
         "note": "Get notified when an expense is far above what you usually spend in that category. Recurring items and installments don't count."
     },
+    "recurringSuggestions": {
+        "label": "Recurring item suggestions",
+        "note": "When an entry repeats regularly, like a subscription, bill or salary, you get a notification offering to add it as a recurring item."
+    },
     "theme": {
         "legend": "Theme",
         "light": { "label": "Light", "note": "Paper" },

@@ -41,5 +41,6 @@ yeni kayda bağlantı verilir.
 | [0024](0024-odeme-hatirlatici.md) | Ödeme hatırlatıcı: kart ve tekrarlayan gider, her ödeme bir kez | Kabul edildi |
 | [0025](0025-hedefe-otomatik-birikim.md) | Hedefe otomatik birikim: sabit ya da gelir yüzdesi, ayda bir kez | Kabul edildi |
 | [0026](0026-olagandisi-harcama-uyarisi.md) | Olağandışı harcama uyarısı: imleçle tarama, ortanca ve MAD | Kabul edildi |
+| [0027](0027-duzenli-odemeden-kural-onerisi.md) | Düzenli ödemeden kural önerisi: dokunulan seriler, tek tıkla kural | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

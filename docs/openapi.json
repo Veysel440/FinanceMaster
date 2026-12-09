@@ -3992,6 +3992,73 @@
                 }
             }
         },
+        "/recurring-rules/suggestions/{key}/accept": {
+            "post": {
+                "operationId": "recurring-rules.suggestions.accept",
+                "summary": "Öneriyi tek tıkla kurala çevirir (ADR 0027). Öneri sunucuda yeniden\nhesaplanır: istemciden yalnızca seri anahtarı alınır, tutar ve hesap\nkayıtlardan gelir. İlk tekrar, bir sonraki beklenen gündür",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Düzenli işlem eklendi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/RecurringRuleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/recurring-rules/suggestions": {
             "get": {
                 "operationId": "recurringRule.suggestions",
@@ -4017,6 +4084,69 @@
                                     "required": [
                                         "data"
                                     ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/recurring-rules/suggestions/{key}/dismiss": {
+            "post": {
+                "operationId": "recurringRule.dismiss",
+                "summary": "Öneriyi gizler; seri bir daha önerilmez ve bildirilmez",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Öneri gizlendi."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
                                 }
                             }
                         }
@@ -6728,13 +6858,18 @@
                                                 "spending_alerts": {
                                                     "type": "boolean",
                                                     "description": "Olağandışı harcama uyarısı açık mı?"
+                                                },
+                                                "recurring_suggestions": {
+                                                    "type": "boolean",
+                                                    "description": "Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)?"
                                                 }
                                             },
                                             "required": [
                                                 "currency",
                                                 "locale",
                                                 "payment_reminder_days",
-                                                "spending_alerts"
+                                                "spending_alerts",
+                                                "recurring_suggestions"
                                             ]
                                         }
                                     },
@@ -10310,6 +10445,9 @@
                     "spending_alerts": {
                         "type": "boolean",
                         "description": "Olağandışı harcama uyarısı (ADR 0026)."
+                    },
+                    "recurring_suggestions": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -10499,6 +10637,10 @@
                         "type": "boolean",
                         "description": "Olağandışı harcama uyarısı açık mı (ADR 0026)?"
                     },
+                    "recurring_suggestions": {
+                        "type": "boolean",
+                        "description": "Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)?"
+                    },
                     "is_demo": {
                         "type": "boolean",
                         "description": "Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez."
@@ -10532,6 +10674,7 @@
                     "locale",
                     "payment_reminder_days",
                     "spending_alerts",
+                    "recurring_suggestions",
                     "is_demo",
                     "two_factor_enabled",
                     "deletion_scheduled_for",

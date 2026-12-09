@@ -94,6 +94,13 @@ Schedule::command('finance:scan-spending')
     ->withoutOverlapping(15)
     ->onOneServer();
 
+// Düzenli ödemeden kural önerisi: yeni kayıtlarla düzenli hâle gelen seriler (ADR 0027).
+Schedule::command('finance:suggest-recurring')
+    ->dailyAt('09:00')
+    ->timezone(BusinessDate::timezone())
+    ->withoutOverlapping(60)
+    ->onOneServer();
+
 // Hedefe otomatik birikim: vadesi gelen planlar, ayda bir kez (ADR 0025).
 Schedule::command('finance:run-goal-autosaves')
     ->dailyAt('06:00')

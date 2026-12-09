@@ -24,6 +24,10 @@
         "label": "Olağandışı harcama uyarısı",
         "note": "Bir kategoride alışkın olduğunun çok üstünde bir gider girilince bildirim gelir. Tekrarlayan işlemler ve taksitler sayılmaz."
     },
+    "recurringSuggestions": {
+        "label": "Düzenli işlem önerisi",
+        "note": "Abonelik, fatura ya da maaş gibi düzenli tekrar eden bir kayıt bulununca \"tekrarlayan işlem olarak ekleyelim mi?\" bildirimi gelir."
+    },
     "theme": {
         "legend": "Tema",
         "light": { "label": "Açık", "note": "Kâğıt" },

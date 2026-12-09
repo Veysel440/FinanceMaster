@@ -65,17 +65,23 @@
     },
     "suggestions": {
         "title": "Bulunan düzenli ödemeler",
-        "hint": "Elle girdiğiniz kayıtlarda düzenli tekrar eden ödemeler ve gelirler var. Kural yaparsanız sonraki tekrarlar kendiliğinden yazılır.",
+        "hint": "Elle girdiğiniz kayıtlarda düzenli tekrar eden ödemeler ve gelirler var. Eklerseniz sonraki tekrarlar kendiliğinden yazılır; gizlediğiniz öneri bir daha gelmez.",
         "every": {
             "weekly": "Her hafta",
             "monthly": "Her ay"
         },
         "meta": "{count} kez, son {date}",
         "approx": "yaklaşık",
-        "create": "Kural yap",
-        "createItem": "{name} için kural oluştur",
+        "accept": "Ekle",
+        "acceptItem": "{name} için düzenli işlemi hemen ekle",
+        "accepted": "{name} eklendi; ilk tekrar {date}.",
+        "acceptFailed": "Öneri eklenemedi.",
+        "create": "Düzenleyerek ekle",
+        "createItem": "{name} önerisiyle formu doldur",
         "dismiss": "Gizle",
         "dismissItem": "{name} önerisini gizle",
+        "dismissed": "Öneri gizlendi; bir daha önerilmeyecek.",
+        "dismissFailed": "Öneri gizlenemedi.",
         "filled": "Form öneriyle dolduruldu; kontrol edip kaydedin."
     }
 }

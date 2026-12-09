@@ -64,6 +64,9 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
         Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
         Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
+        // Her istek 200 günlük kayıtları tarar: ayrı, dar bir sınır.
+        Route::post('recurring-rules/suggestions/{key}/accept', [RecurringRuleController::class, 'accept'])
+            ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('recurring-rules.suggestions.accept');
         Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('imports.store');
         Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('goals.contributions.store');
         Route::post('installment-plans', [CardController::class, 'store'])->name('installment-plans.store');
@@ -98,6 +101,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('accounts.restore');
     Route::apiResource('transfers', TransferController::class)->only(['index', 'destroy']);
     Route::get('recurring-rules/suggestions', [RecurringRuleController::class, 'suggestions']);
+    Route::post('recurring-rules/suggestions/{key}/dismiss', [RecurringRuleController::class, 'dismiss'])
+        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-dismiss');
     Route::apiResource('recurring-rules', RecurringRuleController::class)->except('store');
     Route::get('audit-log', [AuditLogController::class, 'index']);
     Route::post('imports/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1,imports-preview');

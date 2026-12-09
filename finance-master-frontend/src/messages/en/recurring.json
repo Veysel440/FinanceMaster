@@ -65,17 +65,23 @@
     },
     "suggestions": {
         "title": "Recurring payments we found",
-        "hint": "Some of your manual entries repeat on a schedule. Turn them into rules and future occurrences are recorded automatically.",
+        "hint": "Some of your manual entries repeat on a schedule. Add them and future occurrences are recorded automatically; a hidden suggestion won't come back.",
         "every": {
             "weekly": "Every week",
             "monthly": "Every month"
         },
         "meta": "{count} times, last on {date}",
         "approx": "about",
-        "create": "Make a rule",
-        "createItem": "Create a rule for {name}",
+        "accept": "Add",
+        "acceptItem": "Add {name} as a recurring item now",
+        "accepted": "{name} added; first occurrence on {date}.",
+        "acceptFailed": "Couldn't add the suggestion.",
+        "create": "Edit and add",
+        "createItem": "Fill the form with the {name} suggestion",
         "dismiss": "Hide",
         "dismissItem": "Hide the suggestion for {name}",
+        "dismissed": "Suggestion hidden; it won't be suggested again.",
+        "dismissFailed": "Couldn't hide the suggestion.",
         "filled": "The form is filled from the suggestion; check it and save."
     }
 }

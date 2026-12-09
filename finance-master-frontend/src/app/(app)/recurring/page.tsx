@@ -32,7 +32,10 @@ const emptyForm = () => ({
 
 type Form = ReturnType<typeof emptyForm>;
 
-/** Gizlenen önerilerin anahtarları tarayıcıda saklanır. */
+/**
+ * Eski sürümde gizlenen önerilerin anahtarları tarayıcıda saklanıyordu; artık
+ * gizleme sunucuda (ADR 0027). Eski liste yalnızca okunur.
+ */
 const DISMISSED_KEY = "fm.recurring.dismissed";
 
 function readDismissed(): string[] {
@@ -81,6 +84,7 @@ export default function RecurringPage() {
 
     const suggestions = useApi(["ledger", "recurring", "suggestions"], async () => unwrap<RecurringSuggestion[]>(await api.get("/recurring-rules/suggestions")));
     const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+    const [busyKey, setBusyKey] = useState<string | null>(null);
     const amountRef = useRef<HTMLInputElement>(null);
 
     const [editing, setEditing] = useState<RecurringRule | null>(null);
@@ -118,10 +122,34 @@ export default function RecurringPage() {
 
     const visibleSuggestions = (suggestions.data ?? []).filter((s) => !dismissed.includes(s.key));
 
-    const dismiss = (s: RecurringSuggestion) => {
-        const next = [...dismissed, s.key].slice(-200);
-        setDismissed(next);
-        window.localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+    const dismiss = async (s: RecurringSuggestion) => {
+        setBusyKey(s.key);
+        try {
+            await api.post(`/recurring-rules/suggestions/${s.key}/dismiss`);
+            setDismissed((d) => [...d, s.key]);
+            toast(t("suggestions.dismissed"));
+            await invalidate("ledger");
+        } catch (err) {
+            toast.error(errorMessage(err, t("suggestions.dismissFailed")));
+        } finally {
+            setBusyKey(null);
+        }
+    };
+
+    /** Tek tıkla kural: tutar, hesap ve ilk tarih sunucuda kayıtlardan hesaplanır. */
+    const accept = async (s: RecurringSuggestion) => {
+        setBusyKey(s.key);
+        try {
+            const created = unwrap<RecurringRule>(
+                await api.post(`/recurring-rules/suggestions/${s.key}/accept`, {}, idempotent(newIdempotencyKey())),
+            );
+            toast.success(t("suggestions.accepted", { name: created.description ?? s.description, date: formatDate(created.start_date, locale) }));
+            await invalidate("ledger");
+        } catch (err) {
+            toast.error(errorMessage(err, t("suggestions.acceptFailed")));
+        } finally {
+            setBusyKey(null);
+        }
     };
 
     const applySuggestion = (s: RecurringSuggestion) => {
@@ -217,10 +245,13 @@ export default function RecurringPage() {
                                         {s.type === "income" ? "+" : "−"}{formatMoney(s.amount, s.currency, locale)}
                                     </span>
                                     <span className="flex shrink-0 items-center gap-1">
-                                        <Button variant="quiet" onClick={() => applySuggestion(s)} aria-label={t("suggestions.createItem", { name: s.description })} className="py-1.5">
+                                        <Button onClick={() => accept(s)} disabled={busyKey !== null} aria-label={t("suggestions.acceptItem", { name: s.description })} className="py-1.5">
+                                            {t("suggestions.accept")}
+                                        </Button>
+                                        <Button variant="quiet" onClick={() => applySuggestion(s)} disabled={busyKey !== null} aria-label={t("suggestions.createItem", { name: s.description })} className="py-1.5">
                                             {t("suggestions.create")}
                                         </Button>
-                                        <button onClick={() => dismiss(s)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("suggestions.dismiss")}>
+                                        <button onClick={() => dismiss(s)} disabled={busyKey !== null} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink disabled:opacity-50" title={t("suggestions.dismiss")}>
                                             <X size={15} aria-hidden /><span className="sr-only">{t("suggestions.dismissItem", { name: s.description })}</span>
                                         </button>
                                     </span>
