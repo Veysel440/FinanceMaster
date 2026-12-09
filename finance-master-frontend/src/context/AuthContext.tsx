@@ -14,6 +14,8 @@ export type User = {
     locale: "tr" | "en";
     /** Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. */
     payment_reminder_days?: number;
+    /** Olağandışı harcama uyarısı açık mı? */
+    spending_alerts?: boolean;
     pending_email?: string | null;
     /** Demo modunda açılmış geçici hesap. */
     is_demo?: boolean;

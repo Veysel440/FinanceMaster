@@ -20,6 +20,10 @@
         "days": "{count, plural, one {# day before} other {# days before}}",
         "note": "Email and notification for card due dates and recurring expenses; once per payment."
     },
+    "spending": {
+        "label": "Unusual spending alert",
+        "note": "Get notified when an expense is far above what you usually spend in that category. Recurring items and installments don't count."
+    },
     "theme": {
         "legend": "Theme",
         "light": { "label": "Light", "note": "Paper" },

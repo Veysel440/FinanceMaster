@@ -25,6 +25,9 @@ class PruneData extends Command
     /** Hatırlatma defteri: hatırlatma en çok 7 gün önce gider; 90 gün sonra kayda gerek kalmaz. */
     public const REMINDER_LEDGER_DAYS = 90;
 
+    /** Olağandışı harcama uyarı kaydı (ADR 0026); imleç geri gitmediği için yeniden uyarı üretmez. */
+    public const SPENDING_ALERT_DAYS = 180;
+
     public function handle(): int
     {
         $counts = [
@@ -36,6 +39,8 @@ class PruneData extends Command
                 ->where('created_at', '<', now()->subMonths(self::SUMMARY_LEDGER_MONTHS))),
             'ödeme hatırlatma kaydı' => $this->chunked(fn () => DB::table('payment_reminders')
                 ->where('created_at', '<', now()->subDays(self::REMINDER_LEDGER_DAYS))),
+            'harcama uyarı kaydı' => $this->chunked(fn () => DB::table('spending_alerts')
+                ->where('created_at', '<', now()->subDays(self::SPENDING_ALERT_DAYS))),
         ];
 
         foreach ($counts as $what => $count) {

@@ -6,6 +6,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Olağandışı harcama uyarısı ([ADR 0026](docs/adr/0026-olagandisi-harcama-uyarisi.md))
+- Yeni giderler 15 dakikada bir imleçle taranır (toplu içe aktarma dahil);
+  kategorinin son 180 gününe göre ortanca ve MAD ile sıra dışı olanlar
+  uygulama içi bildirimle uyarılır.
+- Tekrarlayan işlem ve taksit sayılmaz; 7 günden eski tarihli gider uyarı
+  üretmez; her işlem bir kez uyarılır.
+- Ayarlar sayfasında "Olağandışı harcama uyarısı" (varsayılan açık).
+
 ### Hedefe otomatik birikim ([ADR 0025](docs/adr/0025-hedefe-otomatik-birikim.md))
 - Her hedefe aylık plan: sabit tutar ya da önceki ayın gelirinin yüzdesi,
   seçilen günde ayrılır; istenirse kaynak hesaptan birikim hesabına transfer edilir.

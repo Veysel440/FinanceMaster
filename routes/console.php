@@ -88,6 +88,12 @@ Schedule::command('finance:send-payment-reminders')
     ->withoutOverlapping(60)
     ->onOneServer();
 
+// Olağandışı harcama: yeni giderler imleçle taranır (ADR 0026).
+Schedule::command('finance:scan-spending')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(15)
+    ->onOneServer();
+
 // Hedefe otomatik birikim: vadesi gelen planlar, ayda bir kez (ADR 0025).
 Schedule::command('finance:run-goal-autosaves')
     ->dailyAt('06:00')

@@ -20,6 +20,10 @@
         "days": "{count} gün önce",
         "note": "Kart son ödemeleri ve tekrarlayan giderler için e-posta ve bildirim; her ödeme bir kez."
     },
+    "spending": {
+        "label": "Olağandışı harcama uyarısı",
+        "note": "Bir kategoride alışkın olduğunun çok üstünde bir gider girilince bildirim gelir. Tekrarlayan işlemler ve taksitler sayılmaz."
+    },
     "theme": {
         "legend": "Tema",
         "light": { "label": "Açık", "note": "Kâğıt" },
