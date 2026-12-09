@@ -83,10 +83,7 @@
     },
     "avatar": {
         "photoAlt": "Profil fotoğrafı",
-        "label": "Profil",
-        "cancel": "İptal",
-        "save": "Kaydet",
-        "zoom": "Yakınlaştırma"
+        "label": "Profil"
     },
     "notFound": {
         "title": "Bu sayfa defterde yok",

@@ -382,7 +382,6 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 | HTTP | Axios | `^1.11` |
 | Icon | lucide-react | `^0.536` |
 | Bildirim | react-hot-toast | `^2.5` |
-| Görsel kırpma | react-easy-crop | `^5.5` |
 | Lint | ESLint + `eslint-config-next` | `^9 / 16.5.0` |
 
 ### Test

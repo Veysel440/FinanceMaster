@@ -83,10 +83,7 @@
     },
     "avatar": {
         "photoAlt": "Profile photo",
-        "label": "Profile",
-        "cancel": "Cancel",
-        "save": "Save",
-        "zoom": "Zoom"
+        "label": "Profile"
     },
     "notFound": {
         "title": "This page isn't in the ledger",
