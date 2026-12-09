@@ -6,6 +6,16 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Görsel doğrulamada bulunanlar
+- Düzeltme: ödeme hatırlatma penceresinin son günündeki ödeme atlanıyordu.
+  Gün İstanbul gece yarısı olarak geliyor, kural tarihleri ise UTC gece
+  yarısı olarak saklanıyordu; 3 gün sonraki ödeme pencereye girmiyordu.
+- Bildirimler tıklanabilir: harcama uyarısı, kural önerisi, otomatik birikim
+  ve ödeme hatırlatması ilgili sayfaya "Git" bağlantısı taşır; açılan bildirim
+  okundu sayılır. API yalnızca uygulama içi yolları döndürür (`//`, `/\`,
+  dış adres ve `javascript:` elenir).
+- Bildirimler sayfasının açıklaması yeni bildirim türlerini de anıyor.
+
 ### Düzenli ödemeden kural önerisi ([ADR 0027](docs/adr/0027-duzenli-odemeden-kural-onerisi.md))
 - Yeni kayıtla düzenli hâle gelen ödeme ve gelirler her sabah bulunur;
   "Tekrarlayan işlem olarak ekleyelim mi?" bildirimi, her seri için bir kez.

@@ -42,7 +42,10 @@ final class PaymentReminders
         if ($days <= 0) {
             return [];
         }
-        $today = $today->startOfDay();
+        // İş günü, saat dilimi ne olursa olsun UTC gece yarısı olarak kullanılır
+        // (ADR 0022): kural tarihleri öyle saklanır. İstanbul gece yarısı (UTC 21:00)
+        // kalsaydı pencerenin son günündeki tekrar dışarıda kalırdı.
+        $today = CarbonImmutable::parse($today->toDateString());
         $until = $today->addDays($days);
 
         $items = [

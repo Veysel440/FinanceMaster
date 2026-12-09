@@ -166,6 +166,19 @@ class PaymentRemindersTest extends TestCase
         $this->assertSame(['recurring', 'card'], array_column($this->remindedItems(), 'kind'));
     }
 
+    public function test_payment_on_the_last_day_of_the_window_is_reminded_on_time(): void
+    {
+        // Pencerenin son günü dahil: 20 Mart + 3 gün = 23 Mart'taki tekrar bugün hatırlatılır.
+        // İş günü İstanbul saatinde okunsa da tarih UTC gece yarısı olarak karşılaştırılır.
+        $this->user->update(['payment_reminder_days' => 3]);
+        $this->rule(['start_date' => '2026-03-23', 'description' => 'İnternet']);
+
+        $this->sendReminders();
+
+        $this->assertSame([['recurring', '2026-03-23']], array_map(fn ($i) => [$i['kind'], $i['due_on']], $this->remindedItems()));
+        $this->assertCount(1, app(PaymentReminders::class)->upcoming($this->user->id, 3, CarbonImmutable::parse('2026-03-20', 'Europe/Istanbul')));
+    }
+
     public function test_open_period_amount_is_marked_as_estimate(): void
     {
         // Son ödeme kesimden 3 gün sonra: 22 Mart kesimi, 25 Mart son ödeme; dönem açık.

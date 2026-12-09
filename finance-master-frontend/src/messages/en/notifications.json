@@ -1,9 +1,11 @@
 {
     "title": "Notifications",
     "unreadNote": "{count, plural, one {You have # unread notification.} other {You have # unread notifications.}}",
-    "note": "Budget alerts and monthly summaries collect here.",
+    "note": "Budget and spending alerts, upcoming payments, suggestions and monthly summaries collect here.",
     "markAllRead": "Mark all as read",
     "markRead": "Mark as read",
+    "open": "Go",
+    "openItem": "{title}: go to the related page",
     "unreadPrefix": "Unread: ",
     "empty": {
         "title": "No notifications",

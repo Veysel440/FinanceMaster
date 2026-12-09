@@ -1,9 +1,11 @@
 {
     "title": "Bildirimler",
     "unreadNote": "{count} okunmamış bildirimin var.",
-    "note": "Bütçe uyarıları ve aylık özetler burada birikir.",
+    "note": "Bütçe ve harcama uyarıları, yaklaşan ödemeler, öneriler ve aylık özetler burada birikir.",
     "markAllRead": "Tümünü okundu say",
     "markRead": "Okundu say",
+    "open": "Git",
+    "openItem": "{title}: ilgili sayfaya git",
     "unreadPrefix": "Okunmamış: ",
     "empty": {
         "title": "Bildirim yok",

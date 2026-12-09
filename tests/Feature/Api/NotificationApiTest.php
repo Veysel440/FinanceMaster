@@ -42,6 +42,29 @@ class NotificationApiTest extends TestCase
             ->assertJsonPath('meta.unread', 1);
     }
 
+    public function test_only_in_app_links_reach_the_client(): void
+    {
+        $user = User::factory()->create();
+        $links = ['/recurring#oneriler', '/goals?x=1&y=2', '//kotu.example', '/\\kotu.example', 'https://kotu.example', 'javascript:alert(1)', "/a\nb", '/a b', 42];
+        foreach ($links as $i => $url) {
+            $user->notifications()->create([
+                'id' => (string) Str::uuid(), 'type' => 'App\\Notifications\\SpendingAlertNotification',
+                'data' => ['title' => "n{$i}", 'body' => 'Gövde', 'url' => $url], 'created_at' => now()->subMinutes($i),
+            ]);
+        }
+        $this->notify($user, 'bağlantısız');
+
+        Sanctum::actingAs($user);
+        $urls = collect($this->getJson('/api/v1/notifications')->assertOk()->json('data'))->pluck('url', 'title');
+
+        $this->assertSame('/recurring#oneriler', $urls['n0']);
+        $this->assertSame('/goals?x=1&y=2', $urls['n1']);
+        foreach (range(2, 8) as $i) {
+            $this->assertNull($urls["n{$i}"], "n{$i}");
+        }
+        $this->assertNull($urls['bağlantısız']);
+    }
+
     public function test_user_can_mark_own_notification_as_read(): void
     {
         $user = User::factory()->create();
