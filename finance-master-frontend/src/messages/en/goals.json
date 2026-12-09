@@ -23,7 +23,9 @@
         },
         "addContribution": "Add contribution",
         "history": "History",
-        "hideHistory": "Hide history"
+        "hideHistory": "Hide history",
+        "autosave": "Auto-save",
+        "editAutosave": "Auto-save"
     },
     "form": {
         "titleEdit": "Edit goal",
@@ -70,5 +72,45 @@
         "deleteConfirm": "Delete this contribution? The saved amount goes down accordingly.",
         "deleted": "Contribution deleted.",
         "deleteFailed": "Couldn't delete the contribution."
+    },
+    "autosave": {
+        "legend": "Auto-save type",
+        "mode": {
+            "fixed": "Fixed amount",
+            "percent": "Share of income"
+        },
+        "amount": "Each month ({currency})",
+        "percent": "Percent (%)",
+        "day": "Day",
+        "dayOption": "Day {day} of the month",
+        "fixedHint": "Never more than what is left; the plan stops by itself once the goal is reached.",
+        "percentHint": "Based on the previous calendar month's income (card refunds excluded). No income, nothing saved that month.",
+        "move": "Also move the money to a savings account",
+        "from": "From account",
+        "to": "Savings account",
+        "choose": "Choose…",
+        "moveHint": "If the source balance is short, that month is skipped and you get a notification.",
+        "submit": "Save plan",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "remove": "Remove plan",
+        "removeConfirm": "Remove auto-save? Past contributions and transfers stay.",
+        "saved": "Auto-save saved.",
+        "removed": "Auto-save removed.",
+        "failed": "Couldn't save auto-save.",
+        "summary": "<b>{what}</b> set aside on day {day} of each month",
+        "percentOfIncome": "{value}% of income",
+        "moves": "moved to savings",
+        "next": "next: {date}",
+        "pause": "Pause",
+        "resume": "Resume",
+        "pausedToast": "Auto-save paused.",
+        "resumed": "Auto-save resumed.",
+        "status": {
+            "paused": "Paused",
+            "completed": "Goal reached",
+            "account": "Account unavailable",
+            "insufficient": "Balance was short last time."
+        }
     }
 }

@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\Goal;
 
 use App\Actions\Goals\RecordGoalContribution;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Goal\SaveGoalAutosaveRequest;
 use App\Http\Requests\Goal\StoreGoalContributionRequest;
 use App\Http\Requests\Goal\StoreGoalRequest;
 use App\Http\Requests\Goal\UpdateGoalRequest;
 use App\Http\Resources\Goal\GoalContributionResource;
 use App\Http\Resources\Goal\GoalResource;
 use App\Models\GoalContribution;
+use App\Services\Goals\GoalAutosavePlans;
 use App\Services\GoalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -111,6 +113,47 @@ class GoalController extends Controller
             'data' => new GoalContributionResource($contribution),
             'goal' => new GoalResource($goal->refresh()),
         ], 201);
+    }
+
+    /**
+     * Otomatik birikim planını kurar ya da değiştirir (ADR 0025). Her ay `day`
+     * gününde sabit tutar ya da önceki ayın gelirinin yüzdesi hedefe ayrılır;
+     * iki hesap verilirse aynı tutar kaynaktan birikim hesabına transfer edilir.
+     * Tutar hedefte kalanı aşmaz; bir ay iki kez ayrılmaz.
+     */
+    public function saveAutosave(SaveGoalAutosaveRequest $request, int $id, GoalAutosavePlans $plans): JsonResponse
+    {
+        $goal = $this->goalService->getGoal($id);
+        if (! $goal) {
+            return $this->notFound('Hedef bulunamadı.');
+        }
+        Gate::authorize('update', $goal);
+
+        $plans->save($goal, $request->validated());
+
+        return response()->json([
+            'message' => 'Otomatik birikim kaydedildi.',
+            'data' => new GoalResource($goal->refresh()->load('autosave')),
+        ]);
+    }
+
+    /** Otomatik birikim planını kaldırır; geçmiş katkılar ve transferler kalır. */
+    public function removeAutosave(int $id, GoalAutosavePlans $plans): JsonResponse
+    {
+        $goal = $this->goalService->getGoal($id);
+        if (! $goal) {
+            return $this->notFound('Hedef bulunamadı.');
+        }
+        Gate::authorize('update', $goal);
+
+        if (! $plans->remove($goal)) {
+            return $this->notFound('Otomatik birikim bulunamadı.');
+        }
+
+        return response()->json([
+            'message' => 'Otomatik birikim kaldırıldı.',
+            'data' => new GoalResource($goal->refresh()->load('autosave')),
+        ]);
     }
 
     /** Katkıyı siler; biriken tutar eksiye düşecekse 422. */

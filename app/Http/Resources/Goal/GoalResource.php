@@ -35,6 +35,8 @@ class GoalResource extends JsonResource
             'recent_monthly' => $this->recentMonthly()->toDecimal(),
             /** Bu hızla yetişir mi; tamamlanmış hedefte null. */
             'on_track' => $this->onTrack(),
+            /** Otomatik birikim planı; kurulmadıysa null (ADR 0025). */
+            'autosave' => $this->autosave === null ? null : new GoalAutosaveResource($this->autosave, $this->currency),
         ];
     }
 }

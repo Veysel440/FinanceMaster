@@ -8,6 +8,7 @@ use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\Category;
 use App\Models\Goal;
+use App\Models\GoalAutosave;
 use App\Models\GoalContribution;
 use App\Models\IdempotencyKey;
 use App\Models\ImportTemplate;
@@ -61,6 +62,8 @@ class AccountEraser
             InstallmentPlan::where('user_id', $user->id)->delete();
             // Kategori kuralı kategoriye (restrict) bağlıdır: kategorilerden önce silinir.
             TransactionRule::where('user_id', $user->id)->delete();
+            // Otomatik birikim planı (çalışma kayıtları yabancı anahtarla gider) katkıdan, transferden ve hesaptan önce.
+            GoalAutosave::where('user_id', $user->id)->delete();
             GoalContribution::where('user_id', $user->id)->delete();
             Goal::where('user_id', $user->id)->delete();
             Account::where('user_id', $user->id)->delete();

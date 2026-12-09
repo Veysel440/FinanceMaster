@@ -6,6 +6,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Hedefe otomatik birikim ([ADR 0025](docs/adr/0025-hedefe-otomatik-birikim.md))
+- Her hedefe aylık plan: sabit tutar ya da önceki ayın gelirinin yüzdesi,
+  seçilen günde ayrılır; istenirse kaynak hesaptan birikim hesabına transfer edilir.
+- Tutar hedefte kalanı aşmaz, hedefe ulaşınca plan durur; bakiye yetmezse ay
+  atlanır; hesap kullanılamaz olursa plan durur ve bildirim gelir.
+- Bir ay bir kez: plan kilidi ve benzersiz çalışma kaydı; kaçırılan günler yakalanır.
+- Hedefler sayfasında "Otomatik birikim" paneli, özet satırı, duraklat/sürdür.
+- Denetim kaydı `immutable_date` tarihlerini de tek biçime getirir.
+
 ### Ödeme hatırlatıcı ([ADR 0024](docs/adr/0024-odeme-hatirlatici.md))
 - Kart son ödemeleri ve kart dışı hesaplardan tekrarlayan giderler, seçilen
   gün kadar önce (kapalı, 1–7 gün; varsayılan 3) günlük tek özetle hatırlatılır.

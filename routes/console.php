@@ -81,8 +81,6 @@ if (config('backup.enabled')) {
         ->onOneServer();
 }
 
-// Saklama süreleri (ADR 0023): eski bildirimler, aylık özet defteri,
-// süresi dolmuş şifre sıfırlama belirteçleri.
 // Yaklaşan kart ödemeleri ve tekrarlayan giderler: günde bir özet (ADR 0024).
 Schedule::command('finance:send-payment-reminders')
     ->dailyAt('08:30')
@@ -90,6 +88,15 @@ Schedule::command('finance:send-payment-reminders')
     ->withoutOverlapping(60)
     ->onOneServer();
 
+// Hedefe otomatik birikim: vadesi gelen planlar, ayda bir kez (ADR 0025).
+Schedule::command('finance:run-goal-autosaves')
+    ->dailyAt('06:00')
+    ->timezone(BusinessDate::timezone())
+    ->withoutOverlapping(60)
+    ->onOneServer();
+
+// Saklama süreleri (ADR 0023): eski bildirimler, aylık özet defteri,
+// süresi dolmuş şifre sıfırlama belirteçleri.
 Schedule::command('finance:prune')
     ->dailyAt('03:00')
     ->timezone(BusinessDate::timezone())
