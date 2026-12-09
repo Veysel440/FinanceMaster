@@ -371,18 +371,18 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 
 | Katman | Teknoloji | Sürüm |
 |--------|-----------|-------|
-| Framework | Next.js (App Router) | `16.5.0` |
-| UI Library | React + React DOM | `19.3.1` |
-| Sunucu durumu | TanStack Query | `5.108.4` |
-| Dil | TypeScript | `^5` |
-| CSS | Tailwind CSS | `^4.1.11` (PostCSS plugin) |
-| Grafik | Recharts | `^3.1.1` |
-| Form | react-hook-form + Yup + `@hookform/resolvers` | `7.62 / 1.7 / 5.2` |
-| i18n | next-intl (Türkçe, İngilizce) | `4.16.3` |
-| HTTP | Axios | `^1.11` |
-| Icon | lucide-react | `^0.536` |
-| Bildirim | react-hot-toast | `^2.5` |
-| Lint | ESLint + `eslint-config-next` | `^9 / 16.5.0` |
+| Framework | Next.js (App Router) | `16.5` |
+| UI Library | React + React DOM | `19.3` |
+| Sunucu durumu | TanStack Query | `5.108` |
+| Dil | TypeScript | `5.9` |
+| CSS | Tailwind CSS | `4.3` (PostCSS eklentisi) |
+| Grafik | Elle çizilmiş SVG (`components/Charts.tsx`), kitaplık yok | — |
+| Form | Denetimli React bileşenleri ve HTML doğrulaması; asıl doğrulama API'de (422) | — |
+| i18n | next-intl (Türkçe, İngilizce) | `4.16` |
+| HTTP | Axios | `1.22` |
+| Icon | lucide-react | `1.88` |
+| Bildirim | react-hot-toast | `2.6` |
+| Lint | ESLint + `eslint-config-next` | `10 / 16.5` |
 
 ### Test
 

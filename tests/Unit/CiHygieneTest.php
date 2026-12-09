@@ -99,5 +99,11 @@ class CiHygieneTest extends TestCase
             $config,
             'Dependabot TypeScript ana sürümünü önermemeli.',
         );
+        // @types/node çalışan Node sürümünü izler; ana sürüm Node ile birlikte değişir.
+        $this->assertMatchesRegularExpression(
+            "/- dependency-name: '@types\/node'\s+update-types: \['version-update:semver-major'\]/",
+            $config,
+            'Dependabot @types/node ana sürümünü önermemeli.',
+        );
     }
 }
