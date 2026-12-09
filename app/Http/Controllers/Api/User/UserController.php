@@ -114,6 +114,8 @@ class UserController extends Controller
                 'locale' => $user->locale,
                 /** Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. */
                 'payment_reminder_days' => (int) $user->payment_reminder_days,
+                /** Olağandışı harcama uyarısı açık mı? */
+                'spending_alerts' => (bool) $user->spending_alerts,
             ],
         ]);
     }

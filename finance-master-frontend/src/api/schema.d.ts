@@ -2162,6 +2162,8 @@ export interface components {
              * @enum {integer}
              */
             payment_reminder_days?: "0" | "1" | "2" | "3" | "5" | "7";
+            /** @description Olağandışı harcama uyarısı (ADR 0026). */
+            spending_alerts?: boolean;
         };
         /** UpdateTransactionRequest */
         UpdateTransactionRequest: {
@@ -2219,6 +2221,8 @@ export interface components {
             locale: "tr" | "en";
             /** @description Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. @var 0|1|2|3|5|7 */
             payment_reminder_days: number;
+            /** @description Olağandışı harcama uyarısı açık mı (ADR 0026)? */
+            spending_alerts: boolean;
             /** @description Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
             is_demo: boolean;
             /** @description Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
@@ -6235,6 +6239,8 @@ export interface operations {
                             locale: string;
                             /** @description Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. */
                             payment_reminder_days: number;
+                            /** @description Olağandışı harcama uyarısı açık mı? */
+                            spending_alerts: boolean;
                         };
                     };
                 };

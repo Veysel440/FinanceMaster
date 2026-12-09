@@ -296,6 +296,15 @@ hedefte kalanı aşmaz, hedefe ulaşınca plan durur; kaynak bakiyesi yetmezse o
 ay atlanır. Plan, hedef ve hesaplar kilitlenir; bir ay iki kez ayrılmaz
 (ADR 0025).
 
+**Olağandışı harcama uyarısı.** Her 15 dakikada `finance:scan-spending` yeni
+giderleri birincil anahtar üzerinde ilerleyen bir imleçle tarar; elle, SMS ve
+içe aktarma yolu (toplu insert) aynı şekilde görülür. Bir gider, aynı kategori
+ve para birimindeki son 180 günün giderlerinin ortancası ve ortanca mutlak
+sapmasıyla (MAD) kıyaslanır: en az 8 geçmiş gider, ortancanın en az 2 katı ve
+değiştirilmiş z puanı 3,5'in üstündeyse uygulama içi bildirim gelir.
+Tekrarlayan işlemler ve taksitler sayılmaz; her işlem bir kez uyarılır.
+Ayarlar'dan kapatılabilir (ADR 0026).
+
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan
 açıklama (en az 3 harf) ya da aynı ilk kelime, bu sırayla; her adımda önce aynı
@@ -1245,7 +1254,8 @@ tests/
 │   │   ├── MonthlySummaryTest.php
 │   │   ├── OperationsTest.php           # görev/iş hatası uyarısı, gecikme, kilit, yedek tazeliği, saklama
 │   │   ├── GoalAutosaveTest.php         # otomatik birikim: ayda bir, tavan, bakiye, bozuk plan, kuyruk seçimi
-│   │   └── PaymentRemindersTest.php     # kart/tekrarlayan ödeme hatırlatması, bir kez, ödenmiş ekstre, ayar
+│   │   ├── PaymentRemindersTest.php     # kart/tekrarlayan ödeme hatırlatması, bir kez, ödenmiş ekstre, ayar
+│   │   └── SpendingAlertsTest.php       # ortanca/MAD ölçüsü, imleç, toplu insert, planlı kayıt, eşzamanlı tarama
 │   └── Security/AuthorizationTest.php   # IDOR, Policy
 ├── Unit/
 │   ├── BudgetServiceTest.php

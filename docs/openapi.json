@@ -6724,12 +6724,17 @@
                                                 "payment_reminder_days": {
                                                     "type": "integer",
                                                     "description": "Son ödemeden kaç gün önce hatırlatılır; 0 kapalı."
+                                                },
+                                                "spending_alerts": {
+                                                    "type": "boolean",
+                                                    "description": "Olağandışı harcama uyarısı açık mı?"
                                                 }
                                             },
                                             "required": [
                                                 "currency",
                                                 "locale",
-                                                "payment_reminder_days"
+                                                "payment_reminder_days",
+                                                "spending_alerts"
                                             ]
                                         }
                                     },
@@ -10301,6 +10306,10 @@
                             "5",
                             "7"
                         ]
+                    },
+                    "spending_alerts": {
+                        "type": "boolean",
+                        "description": "Olağandışı harcama uyarısı (ADR 0026)."
                     }
                 },
                 "required": [
@@ -10486,6 +10495,10 @@
                         "type": "integer",
                         "description": "Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. @var 0|1|2|3|5|7"
                     },
+                    "spending_alerts": {
+                        "type": "boolean",
+                        "description": "Olağandışı harcama uyarısı açık mı (ADR 0026)?"
+                    },
                     "is_demo": {
                         "type": "boolean",
                         "description": "Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez."
@@ -10518,6 +10531,7 @@
                     "currency",
                     "locale",
                     "payment_reminder_days",
+                    "spending_alerts",
                     "is_demo",
                     "two_factor_enabled",
                     "deletion_scheduled_for",
