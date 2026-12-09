@@ -18,6 +18,8 @@ export type User = {
     spending_alerts?: boolean;
     /** Düzenli ödeme bulununca kural önerisi bildirilsin mi? */
     recurring_suggestions?: boolean;
+    /** Yeni TÜFE açıklanınca kişisel enflasyon bildirilsin mi? */
+    inflation_notifications?: boolean;
     pending_email?: string | null;
     /** Demo modunda açılmış geçici hesap. */
     is_demo?: boolean;

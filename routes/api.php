@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Goal\GoalController;
 use App\Http\Controllers\Api\Import\ImportController;
 use App\Http\Controllers\Api\Import\ImportTemplateController;
+use App\Http\Controllers\Api\Inflation\InflationController;
 use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Planning\PlanningController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
@@ -117,6 +118,11 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('goals.contributions.destroy');
     Route::put('goals/{goal}/autosave', [GoalController::class, 'saveAutosave'])->name('goals.autosave.update');
     Route::delete('goals/{goal}/autosave', [GoalController::class, 'removeAutosave'])->name('goals.autosave.destroy');
+
+    // Kişisel enflasyon (ADR 0028).
+    Route::get('inflation', [InflationController::class, 'show'])->middleware('throttle:30,1,inflation-show');
+    Route::put('inflation/categories/{category}', [InflationController::class, 'updateCategory'])
+        ->whereNumber('category')->middleware('throttle:60,1,inflation-category');
 
     Route::get('calendar', [PlanningController::class, 'calendar']);
     Route::get('cashflow/forecast', [PlanningController::class, 'forecast']);

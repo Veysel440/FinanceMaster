@@ -42,5 +42,6 @@ yeni kayda bağlantı verilir.
 | [0025](0025-hedefe-otomatik-birikim.md) | Hedefe otomatik birikim: sabit ya da gelir yüzdesi, ayda bir kez | Kabul edildi |
 | [0026](0026-olagandisi-harcama-uyarisi.md) | Olağandışı harcama uyarısı: imleçle tarama, ortanca ve MAD | Kabul edildi |
 | [0027](0027-duzenli-odemeden-kural-onerisi.md) | Düzenli ödemeden kural önerisi: dokunulan seriler, tek tıkla kural | Kabul edildi |
+| [0028](0028-kisisel-enflasyon.md) | Kişisel enflasyon: harcama ağırlıklı Laspeyres, TÜFE grupları, alım gücü ve enflasyonlu plan | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

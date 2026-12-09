@@ -6,6 +6,16 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Kişisel enflasyon ([ADR 0028](docs/adr/0028-kisisel-enflasyon.md))
+- Resmî TÜFE'nin grup bazında aylık değişimi TCMB EVDS'den otomatik çekilir
+  ya da CSV ile yüklenir; TÜİK'in 2025 baz değişimine göre kod dönemi ayrılır.
+- Enflasyon sayfası: harcama ağırlıklı kişisel enflasyon, resmî TÜFE ile
+  karşılaştırma, aylık seyir, grup katkıları ve kategorinin TÜFE grubunu seçme.
+- Alım gücü: dönem başı fiyatlarıyla gelir ve gider, gelirin reel değişimi.
+- Hedeflerin vadedeki enflasyonlu karşılığı, gelecek ay için tek tıkla bütçe önerisi.
+- Aylık enflasyon bildirimi (Ayarlar'dan kapatılabilir); hesap silmede ve
+  veri dışa aktarmada yeni tablolar kapsanır.
+
 ### Görsel doğrulamada bulunanlar
 - Düzeltme: ödeme hatırlatma penceresinin son günündeki ödeme atlanıyordu.
   Gün İstanbul gece yarısı olarak geliyor, kural tarihleri ise UTC gece

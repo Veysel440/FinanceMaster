@@ -34,6 +34,9 @@ class PruneData extends Command
      */
     public const RECURRING_NOTICE_DAYS = 365;
 
+    /** Enflasyon bildirim kaydı (ADR 0028): ay başına bir; 400 gün sonra aynı ay bir daha gelmez. */
+    public const INFLATION_NOTICE_DAYS = 400;
+
     public function handle(): int
     {
         $counts = [
@@ -49,6 +52,8 @@ class PruneData extends Command
                 ->where('created_at', '<', now()->subDays(self::SPENDING_ALERT_DAYS))),
             'düzenli işlem öneri kaydı' => $this->chunked(fn () => DB::table('recurring_suggestion_notices')
                 ->whereNull('dismissed_at')->where('created_at', '<', now()->subDays(self::RECURRING_NOTICE_DAYS))),
+            'enflasyon bildirim kaydı' => $this->chunked(fn () => DB::table('inflation_notices')
+                ->where('created_at', '<', now()->subDays(self::INFLATION_NOTICE_DAYS))),
         ];
 
         foreach ($counts as $what => $count) {

@@ -96,6 +96,8 @@ Uzun vadede uygulamanın kapsamı şu eksenlere genişletilecek:
   günlük kurla otomatik dönüşüm ve çoklu para birimli raporlar
 - **Tekrarlayan işlemler** — kira, abonelik, fatura için otomatik
   kayıt ve hatırlatıcı
+- **Kişisel enflasyon** — harcamalarının ağırlığıyla kendi enflasyonun,
+  resmî TÜFE ile karşılaştırma, alım gücü, enflasyonlu hedef ve bütçe önerisi
 - **Bildirim ve uyarı sistemi** — bütçe aşımı, hedef yaklaşma,
   alışılmadık harcama tespiti
 
@@ -312,6 +314,18 @@ fatura, kira, maaş) "Tekrarlayan işlem olarak ekleyelim mi?" bildirimi gelir;
 her seri bir kez. Düzenli işlemler sayfasında "Ekle" kuralı tek tıkla kurar:
 tutar, hesap ve ilk tarih sunucuda kayıtlardan hesaplanır. Gizlenen öneri
 sunucuda saklanır, bir daha gelmez. Ayarlar'dan kapatılabilir (ADR 0027).
+
+**Kişisel enflasyon.** Resmî TÜFE'nin 13 ana grubu için aylık değişim
+`cpi_rates` tablosunda tutulur: TCMB EVDS'den her gün 11:00'de çekilir
+(`finance:fetch-cpi`, `EVDS_API_KEY` gerekir) ya da TÜİK verisinden hazırlanan
+CSV ile yüklenir (`finance:import-cpi dosya.csv`; tek hatalı satırda hiçbir şey
+yazılmaz). Her kategori addan tahminle bir TÜFE grubuna bağlanır, kullanıcı
+Enflasyon sayfasında değiştirebilir. Son 12 ayın giderleriyle Laspeyres
+endeksi hesaplanır: grup katkıları, aylık seyir, alım gücü (dönem başındaki
+1.000 ₺'nin bugünkü değeri, gelirin reel değişimi), hedeflerin vadedeki
+enflasyonlu karşılığı ve gelecek ay için bütçe önerisi. Yeni TÜFE açıklanınca
+11:30'da kişisel ve resmî oran bildirilir; Ayarlar'dan kapatılabilir
+(ADR 0028). API: `GET /api/inflation`, `PUT /api/inflation/categories/{id}`.
 
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan

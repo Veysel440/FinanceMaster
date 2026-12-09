@@ -11,6 +11,7 @@ import trDashboard from "@/messages/tr/dashboard.json";
 import trDemo from "@/messages/tr/demo.json";
 import trGoals from "@/messages/tr/goals.json";
 import trImport from "@/messages/tr/import.json";
+import trInflation from "@/messages/tr/inflation.json";
 import trNotifications from "@/messages/tr/notifications.json";
 import trOnboarding from "@/messages/tr/onboarding.json";
 import trPrivacy from "@/messages/tr/privacy.json";
@@ -35,6 +36,7 @@ import enDashboard from "@/messages/en/dashboard.json";
 import enDemo from "@/messages/en/demo.json";
 import enGoals from "@/messages/en/goals.json";
 import enImport from "@/messages/en/import.json";
+import enInflation from "@/messages/en/inflation.json";
 import enNotifications from "@/messages/en/notifications.json";
 import enOnboarding from "@/messages/en/onboarding.json";
 import enPrivacy from "@/messages/en/privacy.json";
@@ -70,6 +72,7 @@ const tr = {
     onboarding: trOnboarding,
     recurring: trRecurring,
     import: trImport,
+    inflation: trInflation,
     sms: trSms,
     calendar: trCalendar,
     cards: trCards,
@@ -98,6 +101,7 @@ const en: Messages = {
     onboarding: enOnboarding,
     recurring: enRecurring,
     import: enImport,
+    inflation: enInflation,
     sms: enSms,
     calendar: enCalendar,
     cards: enCards,

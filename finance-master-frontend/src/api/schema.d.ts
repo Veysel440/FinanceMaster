@@ -568,6 +568,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inflation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Son 12 ayda (genel TÜFE'nin son ayına kadar) kullanıcının harcama
+         *     ağırlıklarıyla enflasyonu, resmî TÜFE ile karşılaştırma, grup katkıları,
+         *     alım gücü ve plan önerileri. Yalnızca ana para birimindeki işlemler
+         */
+        get: operations["inflation.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inflation/categories/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Kategorinin TÜFE grubunu seçer. `cpi_group: null` seçimi siler; kategori
+         *     yeniden adından tahmin edilir. Başka kullanıcının kategorisi 404 döner
+         */
+        put: operations["inflation.updateCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -1635,6 +1676,128 @@ export interface components {
             uses: number;
             last_used_at: string | null;
         };
+        /** InflationBudgetResource */
+        InflationBudgetResource: {
+            /** @description Önerinin dayandığı bu ayın bütçesi. */
+            budget_id: number;
+            category_id: number;
+            category: string;
+            /** @enum {string} */
+            group: "general" | "food" | "alcohol_tobacco" | "clothing" | "housing" | "furnishing" | "health" | "transport" | "communication" | "recreation" | "education" | "restaurants" | "insurance_finance" | "personal_care";
+            /** @description Grubun son 3 ay ortalama aylık değişimi, yüzde. */
+            monthly_rate: number;
+            limit: string;
+            suggested: string;
+            /** @description Önerinin ayı, "2027-01". */
+            month: string;
+        };
+        /** InflationCategoryResource */
+        InflationCategoryResource: {
+            /** @description Kategorisiz giderlerde null. */
+            id: number | null;
+            name: string | null;
+            /** @description Penceredeki toplam gider. */
+            spend: string;
+            /** @description Grup kullanıcı tarafından seçildiyse true, addan tahmin edildiyse false. */
+            chosen: boolean;
+        };
+        /** InflationGoalResource */
+        InflationGoalResource: {
+            id: number;
+            title: string;
+            end_date: string;
+            months_left: number;
+            target: string;
+            current: string;
+            /** @description Bugünkü hedefin vade tarihindeki enflasyonlu karşılığı. */
+            inflated_target: string;
+            /** @description Enflasyonsuz hesapla gereken aylık birikim. */
+            monthly: string;
+            /** @description Enflasyonlu hedefe göre gereken aylık birikim. */
+            monthly_inflated: string;
+        };
+        /** InflationGroupResource */
+        InflationGroupResource: {
+            /** @enum {string} */
+            group: "general" | "food" | "alcohol_tobacco" | "clothing" | "housing" | "furnishing" | "health" | "transport" | "communication" | "recreation" | "education" | "restaurants" | "insurance_finance" | "personal_care";
+            /** @description Harcama içindeki payı, yüzde. */
+            weight: number;
+            /** @description Grubun pencere boyunca resmî değişimi, yüzde. */
+            change: number;
+            /** @description Kişisel enflasyona katkısı, puan. Katkıların toplamı kişisel enflasyondur. */
+            contribution: number;
+            spend: string;
+            /** @description Büyükten küçüğe. */
+            categories: components["schemas"]["InflationCategoryResource"][];
+        };
+        /** InflationMonthResource */
+        InflationMonthResource: {
+            /** @description "2026-11" */
+            period: string;
+            /** @description Kullanıcının sepetiyle aylık değişim, yüzde. */
+            personal: number;
+            /** @description Resmî TÜFE aylık değişimi, yüzde. */
+            official: number;
+        };
+        /** InflationPurchasingMonthResource */
+        InflationPurchasingMonthResource: {
+            period: string;
+            income: string;
+            income_real: string;
+            expense: string;
+            expense_real: string;
+        };
+        /** InflationResource */
+        InflationResource: {
+            /**
+             * @description no_data: resmî TÜFE yüklenmedi. insufficient: en az 3 ayda gider yok,
+             *     yalnızca resmî oran ve plan gelir. ok: tam profil.
+             * @enum {string}
+             */
+            status: "no_data" | "insufficient" | "ok";
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Pencerenin son ayı (genel TÜFE'nin son ayı), "2026-11". */
+            period: string | null;
+            /** @description Pencerenin ilk ayı. */
+            from: string | null;
+            /** @description Penceredeki ay sayısı (en çok 12). */
+            months: number;
+            /** @description Giderin olduğu ay sayısı (yalnızca insufficient). */
+            expense_months: number | null;
+            /** @description Pencere boyunca resmî TÜFE değişimi ve yıllığa çevrilmiş hâli, yüzde. */
+            official: {
+                change: number;
+                annualized: number;
+            } | null;
+            /** @description Kullanıcının sepetiyle değişim ve yıllığa çevrilmiş hâli, yüzde. */
+            personal: {
+                change: number;
+                annualized: number;
+            } | null;
+            /** @description Aylık seyir. */
+            series: components["schemas"]["InflationMonthResource"][];
+            /** @description Gruplar, katkıya göre büyükten küçüğe. */
+            groups: components["schemas"]["InflationGroupResource"][];
+            /** @description Alım gücü. */
+            purchasing: {
+                months: components["schemas"]["InflationPurchasingMonthResource"][];
+                /** @description İlk 3 ay ile son 3 ayın gelir ortalaması: nominal ve reel değişim, yüzde. En az 6 ay ve iki uçta gelir gerekir. */
+                income_change: {
+                    nominal: number;
+                    real: number;
+                } | null;
+                /** @description Pencere başındaki 1.000 birimin bugünkü alım gücü. */
+                value_of_1000: number;
+            } | null;
+            /** @description Enflasyonlu plan: hedeflerin vadedeki karşılığı ve gelecek ayın bütçe önerileri. */
+            plans: {
+                /** @description Hesapta kullanılan yıllık enflasyon beklentisi, yüzde. */
+                expected_annual: number;
+                goals: components["schemas"]["InflationGoalResource"][];
+                budgets: components["schemas"]["InflationBudgetResource"][];
+            } | null;
+        };
         /** InstallmentPlanResource */
         InstallmentPlanResource: {
             id: number;
@@ -2132,6 +2295,14 @@ export interface components {
             amount: number;
             month: string;
         };
+        /** UpdateCategoryGroupRequest */
+        UpdateCategoryGroupRequest: {
+            /**
+             * @description Kategorinin bağlanacağı TÜFE grubu; null verilirse seçim silinir ve addan tahmin edilir.
+             * @enum {string|null}
+             */
+            cpi_group: "general" | "food" | "alcohol_tobacco" | "clothing" | "housing" | "furnishing" | "health" | "transport" | "communication" | "recreation" | "education" | "restaurants" | "insurance_finance" | "personal_care" | null;
+        };
         /** UpdateCategoryRequest */
         UpdateCategoryRequest: {
             name: string;
@@ -2205,6 +2376,7 @@ export interface components {
             /** @description Olağandışı harcama uyarısı (ADR 0026). */
             spending_alerts?: boolean;
             recurring_suggestions?: boolean;
+            inflation_notifications?: boolean;
         };
         /** UpdateTransactionRequest */
         UpdateTransactionRequest: {
@@ -2266,6 +2438,8 @@ export interface components {
             spending_alerts: boolean;
             /** @description Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
             recurring_suggestions: boolean;
+            /** @description Yeni TÜFE açıklanınca kişisel enflasyon bildirilsin mi (ADR 0028)? */
+            inflation_notifications: boolean;
             /** @description Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
             is_demo: boolean;
             /** @description Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
@@ -4397,6 +4571,80 @@ export interface operations {
             };
         };
     };
+    "inflation.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InflationResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "inflation.updateCategory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryGroupRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            category_id: number;
+                            /** @description Seçilen grup; seçim silindiyse null. */
+                            cpi_group: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "notification.index": {
         parameters: {
             query?: never;
@@ -6373,6 +6621,8 @@ export interface operations {
                             spending_alerts: boolean;
                             /** @description Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
                             recurring_suggestions: boolean;
+                            /** @description Yeni TÜFE açıklanınca kişisel enflasyon bildirilsin mi (ADR 0028)? */
+                            inflation_notifications: boolean;
                         };
                     };
                 };
