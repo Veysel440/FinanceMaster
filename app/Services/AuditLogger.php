@@ -25,7 +25,8 @@ class AuditLogger
         // Tarihler bellekte "2026-12-01 00:00:00", veritabanından "2026-12-01" gelebilir;
         // tek biçime getirilmezse değişmeyen tarih değişmiş görünür.
         foreach ($attributes as $key => $value) {
-            $cast = explode(':', (string) ($casts[$key] ?? ''))[0]; // "date:Y-m-01" → "date"
+            // "date:Y-m-01" → "date"; "immutable_date" → "date".
+            $cast = str_replace('immutable_', '', explode(':', (string) ($casts[$key] ?? ''))[0]);
             if ($value !== null && in_array($cast, ['date', 'datetime'], true)) {
                 $attributes[$key] = $model->getAttribute($key)->format($cast === 'date' ? 'Y-m-d' : 'Y-m-d H:i:s');
             }

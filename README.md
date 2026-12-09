@@ -288,6 +288,14 @@ hesabına taşınıyorsa transfer ayrıca girilir. Yanıtta son üç ayın aylı
 ortalaması (açılış birikimi hariç) ve bu hızla son tarihe yetişilip
 yetişilmeyeceği (`on_track`) bulunur.
 
+**Hedefe otomatik birikim.** Her hedefe bir plan kurulabilir: her ay seçilen
+günde (1–28) sabit tutar ya da önceki ayın gelirinin yüzdesi hedefe ayrılır;
+kaynak ve birikim hesabı seçilirse aynı tutar transferle de taşınır. Her gün
+06:00'da `finance:run-goal-autosaves` vadesi gelen planları çalıştırır. Tutar
+hedefte kalanı aşmaz, hedefe ulaşınca plan durur; kaynak bakiyesi yetmezse o
+ay atlanır. Plan, hedef ve hesaplar kilitlenir; bir ay iki kez ayrılmaz
+(ADR 0025).
+
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan
 açıklama (en az 3 harf) ya da aynı ilk kelime, bu sırayla; her adımda önce aynı
@@ -711,8 +719,9 @@ npm run dev
 
 ### 5.5 Kuyruk işçisi (bildirimler)
 
-`BudgetLimitExceededNotification`, `MonthlySummaryNotification` ve ödeme
-hatırlatma işi (`SendPaymentReminders`) kuyruğa yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
+`BudgetLimitExceededNotification`, `MonthlySummaryNotification`, ödeme
+hatırlatma işi (`SendPaymentReminders`) ve otomatik birikim işi
+(`RunGoalAutosave`) kuyruğa yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
 çalışınca oluşur. Geliştirme sırasında ayrı bir terminalde:
 
 ```bash
@@ -1072,6 +1081,8 @@ uyarsa `match: "rule"`, `rule_id` ve `rename_to` döner.
 | `GET`    | `/api/v1/goals/{id}/contributions` | `auth:sanctum` | Katkılar, en yeniden eskiye |
 | `POST`   | `/api/v1/goals/{id}/contributions` | `auth:sanctum` | Katkı: artı tutar ayırır, eksi geri alır; toplam eksiye düşemez. `Idempotency-Key` desteklenir |
 | `DELETE` | `/api/v1/goals/{id}/contributions/{contribution}` | `auth:sanctum` | Katkıyı sil (toplam eksiye düşecekse 422) |
+| `PUT`    | `/api/v1/goals/{id}/autosave` | `auth:sanctum` | Otomatik birikim planı: `mode` (fixed/percent), `amount` ya da `percent`, `day` (1–28), isteğe bağlı `from_account_id` + `to_account_id`, `paused` |
+| `DELETE` | `/api/v1/goals/{id}/autosave` | `auth:sanctum` | Planı kaldır (geçmiş katkılar ve transferler kalır) |
 
 ### 7.6 Reports
 
@@ -1233,6 +1244,7 @@ tests/
 │   │   ├── BackupToolsTest.php          # gerçek tar/mysqldump/mysql ile uçtan uca
 │   │   ├── MonthlySummaryTest.php
 │   │   ├── OperationsTest.php           # görev/iş hatası uyarısı, gecikme, kilit, yedek tazeliği, saklama
+│   │   ├── GoalAutosaveTest.php         # otomatik birikim: ayda bir, tavan, bakiye, bozuk plan, kuyruk seçimi
 │   │   └── PaymentRemindersTest.php     # kart/tekrarlayan ödeme hatırlatması, bir kez, ödenmiş ekstre, ayar
 │   └── Security/AuthorizationTest.php   # IDOR, Policy
 ├── Unit/

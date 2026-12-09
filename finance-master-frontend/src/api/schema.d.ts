@@ -464,6 +464,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goals/{id}/autosave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Otomatik birikim planını kurar ya da değiştirir (ADR 0025). Her ay `day`
+         *     gününde sabit tutar ya da önceki ayın gelirinin yüzdesi hedefe ayrılır;
+         *     iki hesap verilirse aynı tutar kaynaktan birikim hesabına transfer edilir.
+         *     Tutar hedefte kalanı aşmaz; bir ay iki kez ayrılmaz
+         */
+        put: operations["goals.autosave.update"];
+        post?: never;
+        /** Otomatik birikim planını kaldırır; geçmiş katkılar ve transferler kalır */
+        delete: operations["goals.autosave.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/imports": {
         parameters: {
             query?: never;
@@ -1418,6 +1441,25 @@ export interface components {
             /** @description Dönemdeki planlanan kalemler. */
             items: components["schemas"]["ForecastItemResource"][];
         };
+        /** GoalAutosaveResource */
+        GoalAutosaveResource: {
+            /** @enum {string} */
+            mode: "fixed" | "percent";
+            /** @description Her ay ayrılan tutar (mode=fixed), ondalık metin; yoksa null. */
+            amount: string | null;
+            /** @description Önceki ayın gelirinin yüzdesi (mode=percent), "12.50"; yoksa null. */
+            percent: string | null;
+            day: number;
+            from_account_id: number | null;
+            to_account_id: number | null;
+            paused: boolean;
+            /** @description Sonraki çalışma günü (Y-m-d). */
+            next_run_on: string;
+            /** @description Son çalıştığı ay (YYYY-MM); hiç çalışmadıysa null. */
+            last_period: string | null;
+            /** @enum {string|null} */
+            last_status: "saved" | "nothing" | "insufficient" | "account_unavailable" | "completed" | null;
+        };
         /** GoalContributionResource */
         GoalContributionResource: {
             id: number;
@@ -1455,6 +1497,7 @@ export interface components {
             recent_monthly: string;
             /** @description Bu hızla yetişir mi; tamamlanmış hedefte null. */
             on_track: boolean | null;
+            autosave: components["schemas"]["GoalAutosaveResource"] | null;
         };
         /** ImportPreviewResource */
         ImportPreviewResource: {
@@ -1681,6 +1724,26 @@ export interface components {
             truncated: boolean;
             /** @description Değişecek kayıtlardan ilk birkaçı (en yeniden). */
             sample: components["schemas"]["TransactionResource"][];
+        };
+        /**
+         * SaveGoalAutosaveRequest
+         * @description Otomatik birikim planı (ADR 0025). Hesaplar ikisi birlikte verilir ya da
+         *     hiç verilmez; hesapların kart olmaması ve hedefle aynı para biriminde
+         *     olması denetleyicide, hedef bilindikten sonra denetlenir.
+         */
+        SaveGoalAutosaveRequest: {
+            /** @enum {string} */
+            mode: "fixed" | "percent";
+            /** @description Her ay ayrılacak tutar (mode=fixed). */
+            amount: number;
+            /** @description Önceki ayın gelirinin yüzdesi, 0.01–100 (mode=percent). */
+            percent: number;
+            /** @description Ayın günü, 1–28. */
+            day: number;
+            /** @description Verilirse aynı tutar bu hesaptan birikim hesabına transfer edilir. */
+            from_account_id?: number | null;
+            to_account_id?: number | null;
+            paused?: boolean;
         };
         /** SmsPatternResource */
         SmsPatternResource: {
@@ -4028,6 +4091,101 @@ export interface operations {
                         /** @constant */
                         message: "Katkı silindi.";
                         goal: components["schemas"]["GoalResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "goals.autosave.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGoalAutosaveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Otomatik birikim kaydedildi.";
+                        data: components["schemas"]["GoalResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "goals.autosave.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Otomatik birikim kaldırıldı.";
+                        data: components["schemas"]["GoalResource"];
                     };
                 };
             };

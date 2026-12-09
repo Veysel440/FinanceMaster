@@ -67,6 +67,13 @@ class AccountEraserTest extends TestCase
         ]);
         DB::table('monthly_summary_deliveries')->insert(['user_id' => $user->id, 'month' => '2026-11', 'created_at' => now()]);
         DB::table('payment_reminders')->insert(['user_id' => $user->id, 'kind' => 'card', 'ref_id' => 1, 'due_on' => '2026-11-10', 'created_at' => now()]);
+        // Otomatik birikim planı ve bir aylık çalışması (demo verisi hedefe plan kurmaz).
+        $goalId = DB::table('goals')->where('user_id', $user->id)->value('id');
+        $planId = DB::table('goal_autosaves')->insertGetId([
+            'user_id' => $user->id, 'goal_id' => $goalId, 'mode' => 'fixed', 'amount_minor' => 100, 'day' => 1,
+            'next_run_on' => '2026-12-01', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('goal_autosave_runs')->insert(['goal_autosave_id' => $planId, 'period' => '2026-11', 'status' => 'saved', 'ran_on' => '2026-11-01']);
         DB::table('budget_alerts')->insert([
             'budget_id' => DB::table('budgets')->where('user_id', $user->id)->value('id'), 'threshold' => 80, 'created_at' => now(),
         ]);

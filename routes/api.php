@@ -110,6 +110,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::apiResource('goals', GoalController::class);
     Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('goals.contributions.index');
     Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('goals.contributions.destroy');
+    Route::put('goals/{goal}/autosave', [GoalController::class, 'saveAutosave'])->name('goals.autosave.update');
+    Route::delete('goals/{goal}/autosave', [GoalController::class, 'removeAutosave'])->name('goals.autosave.destroy');
 
     Route::get('calendar', [PlanningController::class, 'calendar']);
     Route::get('cashflow/forecast', [PlanningController::class, 'forecast']);

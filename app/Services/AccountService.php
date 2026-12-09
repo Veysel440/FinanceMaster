@@ -79,6 +79,27 @@ class AccountService
     }
 
     /**
+     * Tek hesabın bugüne kadarki bakiyesi, tek sorguda (otomatik birikimin
+     * kilit altındaki bakiye denetimi). attachBalances'ın `balance` alanıyla aynı.
+     */
+    public function balanceOf(Account $account): Money
+    {
+        $today = BusinessDate::todayString();
+        $row = DB::selectOne(
+            "SELECT
+                (SELECT COALESCE(SUM(CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END), 0) FROM transactions WHERE account_id = ? AND date <= ?) AS flows,
+                (SELECT COALESCE(SUM(amount_minor), 0) FROM transfers WHERE to_account_id = ? AND date <= ?) AS incoming,
+                (SELECT COALESCE(SUM(amount_minor), 0) FROM transfers WHERE from_account_id = ? AND date <= ?) AS outgoing",
+            [$account->id, $today, $account->id, $today, $account->id, $today],
+        );
+
+        return Money::ofMinor(
+            $account->opening_balance->minor + (int) $row->flows + (int) $row->incoming - (int) $row->outgoing,
+            $account->opening_balance->currency,
+        );
+    }
+
+    /**
      * Bakiye = açılış + gelirler − giderler + gelen transferler − giden transferler,
      * yalnızca bugüne (iş günü, ADR 0022) kadarki hareketlerle. İleri tarihli
      * hareketler `upcoming` alanında ayrı toplanır: banka da vadesi gelmemiş

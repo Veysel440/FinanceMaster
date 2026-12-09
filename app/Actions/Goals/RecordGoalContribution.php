@@ -8,6 +8,7 @@ use App\Models\GoalContribution;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Hedefe katkı ekler ya da siler. Hedef satırı kilitlenir; katkı ve
@@ -21,24 +22,40 @@ class RecordGoalContribution
     /** @param  array{amount: string|int|float, date: string, note?: string|null, is_opening?: bool}  $data  Eksi tutar: hedeften geri alma. */
     public function add(Goal $goal, array $data): GoalContribution
     {
-        return DB::transaction(function () use ($goal, $data) {
-            $goal = Goal::whereKey($goal->id)->lockForUpdate()->firstOrFail();
-            $amount = Money::of($data['amount'], $goal->current_amount->currency);
+        return DB::transaction(
+            fn () => $this->addToLocked(Goal::whereKey($goal->id)->lockForUpdate()->firstOrFail(), $data)
+        );
+    }
 
-            $this->applyToGoal($goal, $amount, 'amount');
+    /**
+     * Çağıranın açık DB işleminde `lockForUpdate` ile okuduğu hedefe katkı
+     * ekler (otomatik birikim hedefi zaten kilitler; ikinci kilit gerekmez).
+     *
+     * @param  array{amount: string|int|float, date: string, note?: string|null, is_opening?: bool}  $data
+     */
+    public function addToLocked(Goal $goal, array $data): GoalContribution
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('Katkı, hedefi kilitleyen bir DB işlemi içinde eklenir.');
+        }
 
-            $contribution = GoalContribution::create([
-                'goal_id' => $goal->id,
-                'user_id' => $goal->user_id,
-                'amount' => $amount->toDecimal(),
-                'date' => $data['date'],
-                'note' => $data['note'] ?? null,
-                'is_opening' => $data['is_opening'] ?? false,
-            ]);
-            $this->audit->created('goal_contribution', $contribution);
+        $amount = Money::of($data['amount'], $goal->current_amount->currency);
 
-            return $contribution;
-        });
+        $this->applyToGoal($goal, $amount, 'amount');
+
+        // Hedef ilişkisi verilir: katkı para birimini kilitli hedeften alır (ek sorgu yok).
+        $contribution = (new GoalContribution([
+            'goal_id' => $goal->id,
+            'user_id' => $goal->user_id,
+            'amount' => $amount->toDecimal(),
+            'date' => $data['date'],
+            'note' => $data['note'] ?? null,
+            'is_opening' => $data['is_opening'] ?? false,
+        ]))->setRelation('goal', $goal);
+        $contribution->save();
+        $this->audit->created('goal_contribution', $contribution);
+
+        return $contribution;
     }
 
     public function remove(GoalContribution $contribution): void

@@ -11,6 +11,7 @@ class GoalRepository implements GoalRepositoryInterface
     public function getByUserId(int $userId): Collection
     {
         return Goal::where('user_id', $userId)
+            ->with('autosave')
             ->withSum(['contributions as recent_contributions_minor' => fn ($q) => $q->recent()], 'amount_minor')
             ->orderBy('end_date')
             ->get();

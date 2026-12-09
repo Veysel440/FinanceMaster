@@ -23,7 +23,9 @@
         },
         "addContribution": "Katkı ekle",
         "history": "Geçmiş",
-        "hideHistory": "Geçmişi gizle"
+        "hideHistory": "Geçmişi gizle",
+        "autosave": "Otomatik birikim",
+        "editAutosave": "Otomatik birikim"
     },
     "form": {
         "titleEdit": "Hedefi düzelt",
@@ -70,5 +72,45 @@
         "deleteConfirm": "Bu katkı silinsin mi? Biriken tutar buna göre düşer.",
         "deleted": "Katkı silindi.",
         "deleteFailed": "Katkı silinemedi."
+    },
+    "autosave": {
+        "legend": "Otomatik birikim türü",
+        "mode": {
+            "fixed": "Sabit tutar",
+            "percent": "Gelirin yüzdesi"
+        },
+        "amount": "Her ay ({currency})",
+        "percent": "Yüzde (%)",
+        "day": "Gün",
+        "dayOption": "Ayın {day}. günü",
+        "fixedHint": "Tutar hedefte kalanı aşmaz; hedefe ulaşınca plan kendiliğinden durur.",
+        "percentHint": "Önceki takvim ayının gelirinden hesaplanır (kart iadeleri hariç). Gelir yoksa o ay ayrılmaz.",
+        "move": "Parayı da birikim hesabına aktar",
+        "from": "Kaynak hesap",
+        "to": "Birikim hesabı",
+        "choose": "Seç…",
+        "moveHint": "Kaynak hesabın bakiyesi yetmezse o ay ayrılmaz ve bildirim gelir.",
+        "submit": "Planı kaydet",
+        "saving": "Kaydediliyor…",
+        "cancel": "Vazgeç",
+        "remove": "Planı kaldır",
+        "removeConfirm": "Otomatik birikim kaldırılsın mı? Geçmiş katkılar ve transferler kalır.",
+        "saved": "Otomatik birikim kaydedildi.",
+        "removed": "Otomatik birikim kaldırıldı.",
+        "failed": "Otomatik birikim kaydedilemedi.",
+        "summary": "Her ayın {day}. günü <b>{what}</b> ayrılır",
+        "percentOfIncome": "gelirin %{value}'i",
+        "moves": "birikim hesabına aktarılır",
+        "next": "sonraki: {date}",
+        "pause": "Duraklat",
+        "resume": "Sürdür",
+        "pausedToast": "Otomatik birikim duraklatıldı.",
+        "resumed": "Otomatik birikim sürdürülüyor.",
+        "status": {
+            "paused": "Duraklatıldı",
+            "completed": "Hedefe ulaşıldı",
+            "account": "Hesap kullanılamıyor",
+            "insufficient": "Geçen sefer bakiye yetmedi."
+        }
     }
 }

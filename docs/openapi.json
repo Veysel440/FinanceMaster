@@ -3083,6 +3083,157 @@
                 }
             }
         },
+        "/goals/{id}/autosave": {
+            "put": {
+                "operationId": "goals.autosave.update",
+                "summary": "Otomatik birikim planını kurar ya da değiştirir (ADR 0025). Her ay `day`\ngününde sabit tutar ya da önceki ayın gelirinin yüzdesi hedefe ayrılır;\niki hesap verilirse aynı tutar kaynaktan birikim hesabına transfer edilir.\nTutar hedefte kalanı aşmaz; bir ay iki kez ayrılmaz",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveGoalAutosaveRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Otomatik birikim kaydedildi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/GoalResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "goals.autosave.destroy",
+                "summary": "Otomatik birikim planını kaldırır; geçmiş katkılar ve transferler kalır",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Otomatik birikim kaldırıldı."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/GoalResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/imports": {
             "post": {
                 "operationId": "imports.store",
@@ -7564,6 +7715,88 @@
                 ],
                 "title": "ForecastResource"
             },
+            "GoalAutosaveResource": {
+                "type": "object",
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "fixed",
+                            "percent"
+                        ]
+                    },
+                    "amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Her ay ayrılan tutar (mode=fixed), ondalık metin; yoksa null."
+                    },
+                    "percent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Önceki ayın gelirinin yüzdesi (mode=percent), \"12.50\"; yoksa null."
+                    },
+                    "day": {
+                        "type": "integer"
+                    },
+                    "from_account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "to_account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "paused": {
+                        "type": "boolean"
+                    },
+                    "next_run_on": {
+                        "type": "string",
+                        "description": "Sonraki çalışma günü (Y-m-d)."
+                    },
+                    "last_period": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Son çalıştığı ay (YYYY-MM); hiç çalışmadıysa null."
+                    },
+                    "last_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "saved",
+                            "nothing",
+                            "insufficient",
+                            "account_unavailable",
+                            "completed",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "mode",
+                    "amount",
+                    "percent",
+                    "day",
+                    "from_account_id",
+                    "to_account_id",
+                    "paused",
+                    "next_run_on",
+                    "last_period",
+                    "last_status"
+                ],
+                "title": "GoalAutosaveResource"
+            },
             "GoalContributionResource": {
                 "type": "object",
                 "properties": {
@@ -7670,6 +7903,17 @@
                             "null"
                         ],
                         "description": "Bu hızla yetişir mi; tamamlanmış hedefte null."
+                    },
+                    "autosave": {
+                        "anyOf": [
+                            {
+                                "description": "Otomatik birikim planı; kurulmadıysa null (ADR 0025).",
+                                "$ref": "#/components/schemas/GoalAutosaveResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -7685,7 +7929,8 @@
                     "months_left",
                     "monthly_needed",
                     "recent_monthly",
-                    "on_track"
+                    "on_track",
+                    "autosave"
                 ],
                 "title": "GoalResource"
             },
@@ -8524,6 +8769,60 @@
                     "sample"
                 ],
                 "title": "RuleApplyResultResource"
+            },
+            "SaveGoalAutosaveRequest": {
+                "type": "object",
+                "description": "Otomatik birikim planı (ADR 0025). Hesaplar ikisi birlikte verilir ya da\nhiç verilmez; hesapların kart olmaması ve hedefle aynı para biriminde\nolması denetleyicide, hedef bilindikten sonra denetlenir.",
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "fixed",
+                            "percent"
+                        ]
+                    },
+                    "amount": {
+                        "type": "number",
+                        "description": "Her ay ayrılacak tutar (mode=fixed).",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "percent": {
+                        "type": "number",
+                        "description": "Önceki ayın gelirinin yüzdesi, 0.01–100 (mode=percent).",
+                        "minimum": 0.01,
+                        "maximum": 100
+                    },
+                    "day": {
+                        "type": "integer",
+                        "description": "Ayın günü, 1–28.",
+                        "minimum": 1,
+                        "maximum": 28
+                    },
+                    "from_account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Verilirse aynı tutar bu hesaptan birikim hesabına transfer edilir."
+                    },
+                    "to_account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "paused": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "mode",
+                    "amount",
+                    "percent",
+                    "day"
+                ],
+                "title": "SaveGoalAutosaveRequest"
             },
             "SmsPatternResource": {
                 "type": "object",

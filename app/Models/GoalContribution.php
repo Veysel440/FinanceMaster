@@ -31,7 +31,11 @@ class GoalContribution extends Model
     protected static function booted(): void
     {
         static::creating(function (GoalContribution $contribution) {
-            $contribution->currency = (string) Goal::whereKey($contribution->goal_id)->value('currency');
+            // Hedef ilişkisi aynı kimlikle yüklüyse (kilitli hedef) sorgu atılmaz; yoksa okunur.
+            $goal = $contribution->relationLoaded('goal') ? $contribution->getRelation('goal') : null;
+            $contribution->currency = $goal instanceof Goal && $goal->id === $contribution->goal_id
+                ? $goal->currency
+                : (string) Goal::whereKey($contribution->goal_id)->value('currency');
         });
     }
 

@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { History, Pencil, Plus, Trash2 } from "lucide-react";
+import { History, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
-import type { Goal, GoalContribution } from "@/api/types";
+import type { Account, Goal, GoalContribution } from "@/api/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader, Tag, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -139,6 +139,180 @@ function ContributionHistory({ goal, locale }: { goal: Goal; locale: string }) {
     );
 }
 
+type Autosave = NonNullable<Goal["autosave"]>;
+
+const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+
+/** Otomatik birikim planının gönderilecek gövdesi (ADR 0025). */
+const autosavePayload = (a: Pick<Autosave, "mode" | "amount" | "percent" | "day" | "from_account_id" | "to_account_id">, paused: boolean) => ({
+    mode: a.mode,
+    day: a.day,
+    ...(a.mode === "fixed" ? { amount: a.amount } : { percent: a.percent }),
+    from_account_id: a.from_account_id,
+    to_account_id: a.to_account_id,
+    paused,
+});
+
+/** Otomatik birikim planı: her ay sabit tutar ya da önceki ayın gelirinin yüzdesi. */
+function AutosaveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
+    const t = useTranslations("goals.autosave");
+    const invalidate = useInvalidate();
+    const current = goal.autosave;
+    const accounts = useApi(["ledger", "accounts"], async () => unwrap<Account[]>(await api.get("/accounts")));
+    const [mode, setMode] = useState<Autosave["mode"]>(current?.mode ?? "fixed");
+    const [amount, setAmount] = useState(current?.amount ?? "");
+    const [percent, setPercent] = useState(current?.percent ?? "");
+    const [day, setDay] = useState(current?.day ?? 1);
+    const [move, setMove] = useState(current?.from_account_id != null);
+    const [from, setFrom] = useState(current?.from_account_id ? String(current.from_account_id) : "");
+    const [to, setTo] = useState(current?.to_account_id ? String(current.to_account_id) : "");
+    const [saving, setSaving] = useState(false);
+
+    // Sunucu da denetler: aktif, kart olmayan, hedefle aynı para birimindeki hesaplar.
+    const usable = (accounts.data ?? []).filter((a) => !a.archived && a.type !== "credit_card" && a.currency === goal.currency);
+
+    const submit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+            await api.put(`/goals/${goal.id}/autosave`, autosavePayload({
+                mode,
+                day,
+                amount: mode === "fixed" ? normalizeAmountInput(amount) : null,
+                percent: mode === "percent" ? normalizeAmountInput(percent) : null,
+                from_account_id: move ? Number(from) : null,
+                to_account_id: move ? Number(to) : null,
+            }, false));
+            toast.success(t("saved"));
+            await invalidate("goals");
+            onDone();
+        } catch (err) {
+            toast.error(errorMessage(err, t("failed")));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const remove = async () => {
+        if (!window.confirm(t("removeConfirm"))) return;
+        try {
+            await api.delete(`/goals/${goal.id}/autosave`);
+            toast.success(t("removed"));
+            await invalidate("goals");
+            onDone();
+        } catch (err) {
+            toast.error(errorMessage(err, t("failed")));
+        }
+    };
+
+    return (
+        <form onSubmit={submit} className="mt-4 space-y-3 border-t border-dashed border-rule-strong pt-4" aria-label={t("legend")}>
+            <fieldset className="grid w-full grid-cols-2 rounded-[3px] border border-rule-strong p-0.5 sm:w-80">
+                <legend className="sr-only">{t("legend")}</legend>
+                {(["fixed", "percent"] as const).map((v) => (
+                    <label
+                        key={v}
+                        className={`cursor-pointer rounded-[2px] py-1.5 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                            mode === v ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:text-ink"
+                        }`}
+                    >
+                        <input type="radio" name="mode" value={v} checked={mode === v} onChange={() => setMode(v)} className="sr-only" />
+                        {t(`mode.${v}`)}
+                    </label>
+                ))}
+            </fieldset>
+            <div className="grid gap-3 sm:grid-cols-[10rem_10rem]">
+                {mode === "fixed" ? (
+                    <label className={labelClass}>{t("amount", { currency: goal.currency })}
+                        <input value={amount} onChange={(e) => setAmount(e.target.value)} type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" autoComplete="off" required placeholder="0,00" className={`${fieldClass} figures`} />
+                    </label>
+                ) : (
+                    <label className={labelClass}>{t("percent")}
+                        <input value={percent} onChange={(e) => setPercent(e.target.value)} type="text" inputMode="decimal" pattern="\d{1,3}([.,]\d{1,2})?" autoComplete="off" required placeholder="10" className={`${fieldClass} figures`} />
+                    </label>
+                )}
+                <label className={labelClass}>{t("day")}
+                    <select value={day} onChange={(e) => setDay(Number(e.target.value))} className={fieldClass}>
+                        {DAYS.map((d) => <option key={d} value={d}>{t("dayOption", { day: d })}</option>)}
+                    </select>
+                </label>
+            </div>
+            <p className="text-xs text-ink-3">{mode === "fixed" ? t("fixedHint") : t("percentHint")}</p>
+
+            <label className="flex items-center gap-2 text-sm text-ink-2">
+                <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} className="accent-[var(--color-accent)]" />
+                {t("move")}
+            </label>
+            {move && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <label className={labelClass}>{t("from")}
+                        <select value={from} onChange={(e) => setFrom(e.target.value)} required className={fieldClass}>
+                            <option value="">{t("choose")}</option>
+                            {usable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </select>
+                    </label>
+                    <label className={labelClass}>{t("to")}
+                        <select value={to} onChange={(e) => setTo(e.target.value)} required className={fieldClass}>
+                            <option value="">{t("choose")}</option>
+                            {usable.filter((a) => String(a.id) !== from).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </select>
+                    </label>
+                    <p className="text-xs text-ink-3 sm:col-span-2">{t("moveHint")}</p>
+                </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={saving}>{saving ? t("saving") : t("submit")}</Button>
+                <Button type="button" variant="quiet" onClick={onDone}>{t("cancel")}</Button>
+                {current && <Button type="button" variant="quiet" onClick={remove} className="ml-auto text-danger">{t("remove")}</Button>}
+            </div>
+        </form>
+    );
+}
+
+/** Kartta planın tek satırlık özeti ve duraklat/sürdür düğmesi. */
+function AutosaveSummary({ goal, locale }: { goal: Goal; locale: string }) {
+    const t = useTranslations("goals.autosave");
+    const invalidate = useInvalidate();
+    const a = goal.autosave;
+    if (!a) return null;
+
+    const what = a.mode === "fixed"
+        ? formatMoney(Number(a.amount), goal.currency, locale)
+        : t("percentOfIncome", { value: Number(a.percent).toLocaleString(locale) });
+
+    const toggle = async () => {
+        try {
+            await api.put(`/goals/${goal.id}/autosave`, autosavePayload(a, !a.paused));
+            toast.success(a.paused ? t("resumed") : t("pausedToast"));
+            await invalidate("goals");
+        } catch (err) {
+            toast.error(errorMessage(err, t("failed")));
+        }
+    };
+
+    return (
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[3px] bg-paper-2 px-3 py-2 text-sm">
+            <Repeat size={14} aria-hidden className="self-center text-ink-3" />
+            <span className="text-ink-2">
+                {t.rich("summary", { what, day: a.day, b: (c) => <span className="font-semibold text-ink">{c}</span> })}
+                {a.from_account_id != null && ` · ${t("moves")}`}
+            </span>
+            {a.paused ? (
+                <Tag tone={a.last_status === "completed" ? "good" : a.last_status === "account_unavailable" ? "bad" : "plain"}>{a.last_status === "completed" ? t("status.completed") : a.last_status === "account_unavailable" ? t("status.account") : t("status.paused")}</Tag>
+            ) : (
+                <span className="figures text-xs text-ink-3">{t("next", { date: formatDate(a.next_run_on, locale) })}</span>
+            )}
+            {!a.paused && a.last_status === "insufficient" && <span className="text-xs text-danger">{t("status.insufficient")}</span>}
+            {!(a.paused && a.last_status === "completed") && (
+                <button type="button" onClick={toggle} className="ml-auto text-xs font-semibold text-accent underline">
+                    {a.paused ? t("resume") : t("pause")}
+                </button>
+            )}
+        </div>
+    );
+}
+
 function GoalCard({ goal: g, locale, editing, onEdit, onDelete }: {
     goal: Goal;
     locale: string;
@@ -147,7 +321,7 @@ function GoalCard({ goal: g, locale, editing, onEdit, onDelete }: {
     onDelete: () => void;
 }) {
     const t = useTranslations("goals");
-    const [panel, setPanel] = useState<"add" | "history" | null>(null);
+    const [panel, setPanel] = useState<"add" | "history" | "autosave" | null>(null);
     const money = (v: number | string) => formatMoney(Math.abs(Number(v)), g.currency, locale);
 
     const pct = Math.min(Math.max(Number(g.progress) || 0, 0), 100);
@@ -212,6 +386,7 @@ function GoalCard({ goal: g, locale, editing, onEdit, onDelete }: {
                         })}
                 </p>
             )}
+            <AutosaveSummary goal={g} locale={locale} />
 
             <div className="mt-4 flex flex-wrap gap-2">
                 <Button variant="quiet" onClick={() => setPanel(panel === "add" ? null : "add")} aria-expanded={panel === "add"}>
@@ -220,10 +395,16 @@ function GoalCard({ goal: g, locale, editing, onEdit, onDelete }: {
                 <Button variant="quiet" onClick={() => setPanel(panel === "history" ? null : "history")} aria-expanded={panel === "history"}>
                     <History size={15} aria-hidden /> {panel === "history" ? t("list.hideHistory") : t("list.history")}
                 </Button>
+                {(!done || g.autosave) && (
+                    <Button variant="quiet" onClick={() => setPanel(panel === "autosave" ? null : "autosave")} aria-expanded={panel === "autosave"}>
+                        <Repeat size={15} aria-hidden /> {g.autosave ? t("list.editAutosave") : t("list.autosave")}
+                    </Button>
+                )}
             </div>
 
             {panel === "add" && <ContributionForm goal={g} onDone={() => setPanel("history")} />}
             {panel === "history" && <ContributionHistory goal={g} locale={locale} />}
+            {panel === "autosave" && <AutosaveForm goal={g} onDone={() => setPanel(null)} />}
         </li>
     );
 }

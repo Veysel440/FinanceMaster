@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property Money $target_amount
@@ -98,6 +99,12 @@ class Goal extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return HasOne<GoalAutosave, $this> */
+    public function autosave(): HasOne
+    {
+        return $this->hasOne(GoalAutosave::class);
     }
 
     /** @return HasMany<GoalContribution, $this> */

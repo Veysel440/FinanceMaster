@@ -10,6 +10,7 @@ use App\Services\AuditLogger;
 use App\Services\FinancialLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Hesaplar arası transfer. Gelir/gider değildir: raporlara ve bütçelere
@@ -36,38 +37,67 @@ class CreateTransfer
                 ->get()
                 ->keyBy('id');
 
-            $from = $accounts->get($data['from_account_id']);
-            $to = $accounts->get($data['to_account_id']);
-
-            $this->ensureTransferable($from, $to);
-
-            $transfer = Transfer::create([
-                'user_id' => $userId,
-                'from_account_id' => $from->id,
-                'to_account_id' => $to->id,
-                'amount' => Money::of($data['amount'], Currency::from($from->currency)),
-                'date' => $data['date'],
-                'description' => $data['description'] ?? null,
-            ]);
-
-            $this->audit->created('transfer', $transfer);
-
-            return $transfer;
+            return $this->createLocked($userId, $accounts->get($data['from_account_id']), $accounts->get($data['to_account_id']), $data);
         });
 
-        $this->log->transferCreated(
-            $userId, $transfer->id, $transfer->from_account_id, $transfer->to_account_id,
-            $transfer->amount->toDecimal(), $transfer->currency,
-        );
+        $this->logCreated($transfer);
 
         return $transfer;
     }
 
-    private function ensureTransferable(?Account $from, ?Account $to): void
+    /**
+     * Çağıranın açık DB işleminde kimlik sırasıyla `lockForUpdate` ile okuduğu
+     * iki hesap arasında transfer (otomatik birikim hesapları zaten kilitler).
+     * Finansal günlük, işlem kalıcı olunca yazılır.
+     *
+     * @param  array{amount: string|int|float, date: string, description?: string|null}  $data
+     */
+    public function createLockedInTransaction(int $userId, ?Account $from, ?Account $to, array $data): Transfer
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('Transfer, hesapları kilitleyen bir DB işlemi içinde yazılır.');
+        }
+
+        $transfer = $this->createLocked($userId, $from, $to, $data);
+        DB::afterCommit(fn () => $this->logCreated($transfer));
+
+        return $transfer;
+    }
+
+    /** @param  array{amount: string|int|float, date: string, description?: string|null}  $data */
+    private function createLocked(int $userId, ?Account $from, ?Account $to, array $data): Transfer
+    {
+        $this->ensureTransferable($from, $to, $userId);
+
+        $transfer = Transfer::create([
+            'user_id' => $userId,
+            'from_account_id' => $from->id,
+            'to_account_id' => $to->id,
+            'amount' => Money::of($data['amount'], Currency::from($from->currency)),
+            'date' => $data['date'],
+            'description' => $data['description'] ?? null,
+        ]);
+
+        $this->audit->created('transfer', $transfer);
+
+        return $transfer;
+    }
+
+    private function logCreated(Transfer $transfer): void
+    {
+        $this->log->transferCreated(
+            $transfer->user_id, $transfer->id, $transfer->from_account_id, $transfer->to_account_id,
+            $transfer->amount->toDecimal(), $transfer->currency,
+        );
+    }
+
+    /** @phpstan-assert Account $from @phpstan-assert Account $to */
+    private function ensureTransferable(?Account $from, ?Account $to, int $userId): void
     {
         // Doğrulama katmanı sahipliği ve farklılığı zaten denetler; bu kontroller
         // kilit altında, istekten bu yana değişen durumu yakalar.
-        if (! $from || ! $to || $from->isArchived() || $to->isArchived()) {
+        if (! $from || ! $to || $from->is($to) || $from->user_id !== $userId || $to->user_id !== $userId
+            || $from->isArchived() || $to->isArchived()) {
             throw ValidationException::withMessages(['from_account_id' => 'Hesaplar aktif ve senin olmalı.']);
         }
 
