@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-    Bell, BookOpen, CalendarDays, ChartColumn, ChartSpline, CreditCard, FileUp, Landmark, LogOut, Menu, MessageSquareText, PiggyBank, Plus, ReceiptText, Repeat, Settings, Tags, UserRound, Wallet, Wand2, X,
+    Bell, BookOpen, CalendarDays, ChartColumn, ChartSpline, CreditCard, FileUp, Landmark, LogOut, Menu, MessageSquareText, PiggyBank, Plus, ReceiptText, Repeat, Settings, Tags, TrendingUp, UserRound, Wallet, Wand2, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
@@ -14,7 +14,7 @@ import { useQuickEntry } from "./QuickEntry";
 import PrivacyToggle from "./PrivacyToggle";
 import ThemeSwitch from "./ThemeSwitch";
 
-type NavKey = "overview" | "transactions" | "calendar" | "cashflow" | "recurring" | "import" | "sms" | "rules" | "accounts" | "cards" | "budgets" | "goals" | "reports" | "categories" | "notifications" | "settings" | "profile";
+type NavKey = "overview" | "transactions" | "calendar" | "cashflow" | "recurring" | "import" | "sms" | "rules" | "accounts" | "cards" | "budgets" | "goals" | "reports" | "inflation" | "categories" | "notifications" | "settings" | "profile";
 
 type NavLink = { href: string; labelKey: NavKey; Icon: typeof Bell };
 
@@ -29,6 +29,7 @@ const primary: NavLink[] = [
     { href: "/budgets", labelKey: "budgets", Icon: Wallet },
     { href: "/goals", labelKey: "goals", Icon: PiggyBank },
     { href: "/reports", labelKey: "reports", Icon: ChartColumn },
+    { href: "/inflation", labelKey: "inflation", Icon: TrendingUp },
 ];
 
 const secondary: NavLink[] = [

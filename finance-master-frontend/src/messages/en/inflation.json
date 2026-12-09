@@ -1,0 +1,91 @@
+{
+    "title": "Inflation",
+    "note": "Your own inflation weighted by your spending, compared with the official CPI, and your money's purchasing power.",
+    "window": "{from} – {to} · {months, plural, one {last # month} other {last # months}}",
+    "headline": {
+        "personal": "Your inflation",
+        "official": "Official CPI",
+        "annualized": "Annualized: {value}%",
+        "higher": "Your basket got more expensive {points} points faster than the official rate.",
+        "lower": "Your basket got more expensive {points} points slower than the official rate.",
+        "same": "Your basket got more expensive at the same pace as the official rate."
+    },
+    "noData": {
+        "title": "Official CPI data hasn't been loaded yet",
+        "hint": "Once the CBRT EVDS connection is set up or TurkStat data is loaded, your own inflation is calculated here."
+    },
+    "insufficient": {
+        "title": "A little more spending history is needed for your own inflation",
+        "hint": "Expenses are needed in at least {min} months; there are {months, plural, one {# month} other {# months}} so far. The official rate is shown until then."
+    },
+    "chart": {
+        "title": "Month by month",
+        "personal": "You",
+        "official": "Official",
+        "caption": "Monthly inflation: your basket and the official CPI",
+        "month": "Month",
+        "bar": "{month}: {who} {value}%"
+    },
+    "basket": {
+        "title": "Your basket",
+        "note": "Each category is linked to a CPI group. If a group is wrong, change it; the result updates immediately.",
+        "group": "Group",
+        "weight": "Share",
+        "change": "Group rise",
+        "contribution": "Effect on you",
+        "points": "{value} pts",
+        "categories": "Categories",
+        "guessed": "guessed from name",
+        "groupFor": "CPI group for {category}",
+        "uncategorized": "Uncategorized",
+        "saved": "{category} → {group}",
+        "saveFailed": "Couldn't save the group."
+    },
+    "purchasing": {
+        "title": "Purchasing power",
+        "value": "₺1,000 at the start of the period is worth ₺{value} today.",
+        "income": "Your income",
+        "incomeNominal": "Nominal: {value}%",
+        "incomeReal": "Inflation-adjusted: {value}%",
+        "incomeMissing": "Income in both the first and last 3 months is needed to compare.",
+        "incomeHint": "The average of the first 3 months is compared with the last 3 months.",
+        "spending": "Spending (monthly)",
+        "nominal": "Nominal",
+        "real": "At start-of-period prices"
+    },
+    "goals": {
+        "title": "Your goals with inflation",
+        "note": "Assuming {rate}% annual inflation (based on the past period).",
+        "empty": "You have no open goals with a future due date.",
+        "target": "Today's target",
+        "inflated": "Worth at due date",
+        "monthly": "Needed per month",
+        "monthlyPlain": "{amount} without inflation",
+        "left": "{months, plural, one {# month left} other {# months left}}"
+    },
+    "budgets": {
+        "title": "Next month's budget",
+        "note": "If this month's limits are updated by the group's average rise over the last 3 months:",
+        "empty": "Nothing to suggest: no budgets this month, or next month is already planned.",
+        "rate": "{value}% a month",
+        "apply": "Apply",
+        "applied": "{category} budget for {month} set to {amount}.",
+        "applyFailed": "Couldn't create the budget."
+    },
+    "groups": {
+        "general": "General CPI",
+        "food": "Food and non-alcoholic beverages",
+        "alcohol_tobacco": "Alcoholic beverages and tobacco",
+        "clothing": "Clothing and footwear",
+        "housing": "Housing, water, electricity, gas",
+        "furnishing": "Furnishings and household equipment",
+        "health": "Health",
+        "transport": "Transport",
+        "communication": "Information and communication",
+        "recreation": "Recreation, sport and culture",
+        "education": "Education",
+        "restaurants": "Restaurants and accommodation",
+        "insurance_finance": "Insurance and financial services",
+        "personal_care": "Personal care and miscellaneous"
+    }
+}

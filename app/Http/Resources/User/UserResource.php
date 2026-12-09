@@ -27,6 +27,8 @@ class UserResource extends JsonResource
             'spending_alerts' => (bool) $this->spending_alerts,
             /** Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
             'recurring_suggestions' => (bool) $this->recurring_suggestions,
+            /** Yeni TÜFE açıklanınca kişisel enflasyon bildirilsin mi (ADR 0028)? */
+            'inflation_notifications' => (bool) $this->inflation_notifications,
             /** Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
             'is_demo' => (bool) $this->is_demo,
             /** Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */

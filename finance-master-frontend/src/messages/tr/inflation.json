@@ -1,0 +1,91 @@
+{
+    "title": "Enflasyon",
+    "note": "Harcamalarının ağırlığıyla hesaplanan kendi enflasyonun, resmî TÜFE ile karşılaştırma ve paranın alım gücü.",
+    "window": "{from} – {to} · {months, plural, one {son # ay} other {son # ay}}",
+    "headline": {
+        "personal": "Senin enflasyonun",
+        "official": "Resmî TÜFE",
+        "annualized": "Yıllığa çevrilmiş: %{value}",
+        "higher": "Senin sepetin resmî orandan {points} puan daha hızlı pahalandı.",
+        "lower": "Senin sepetin resmî orandan {points} puan daha yavaş pahalandı.",
+        "same": "Senin sepetin resmî oranla aynı hızda pahalandı."
+    },
+    "noData": {
+        "title": "Resmî TÜFE verisi henüz yüklenmedi",
+        "hint": "TCMB EVDS bağlantısı kurulduğunda ya da TÜİK verisi yüklendiğinde kendi enflasyonun burada hesaplanır."
+    },
+    "insufficient": {
+        "title": "Kendi enflasyonun için biraz daha harcama kaydı gerekiyor",
+        "hint": "En az {min} ayda gider kaydı olmalı; şu an {months, plural, one {# ay} other {# ay}} var. O zamana kadar resmî oran gösteriliyor."
+    },
+    "chart": {
+        "title": "Aylık seyir",
+        "personal": "Senin",
+        "official": "Resmî",
+        "caption": "Aylık enflasyon: senin sepetin ve resmî TÜFE",
+        "month": "Ay",
+        "bar": "{month}: {who} %{value}"
+    },
+    "basket": {
+        "title": "Sepetin",
+        "note": "Her kategori bir TÜFE grubuna bağlı. Grubu yanlışsa değiştir; hesap hemen güncellenir.",
+        "group": "Grup",
+        "weight": "Payı",
+        "change": "Grup artışı",
+        "contribution": "Sana etkisi",
+        "points": "{value} puan",
+        "categories": "Kategoriler",
+        "guessed": "addan tahmin",
+        "groupFor": "{category} için TÜFE grubu",
+        "uncategorized": "Kategorisiz",
+        "saved": "{category} → {group}",
+        "saveFailed": "Grup kaydedilemedi."
+    },
+    "purchasing": {
+        "title": "Alım gücü",
+        "value": "Dönem başındaki 1.000 ₺ bugün {value} ₺'lik alım gücüne denk.",
+        "income": "Gelirin",
+        "incomeNominal": "Nominal: %{value}",
+        "incomeReal": "Enflasyondan arındırılmış: %{value}",
+        "incomeMissing": "Gelir karşılaştırması için ilk ve son 3 ayda gelir kaydı gerekiyor.",
+        "incomeHint": "İlk 3 ayın ortalaması ile son 3 ayın ortalaması karşılaştırılır.",
+        "spending": "Gider (aylık)",
+        "nominal": "Nominal",
+        "real": "Dönem başı fiyatlarıyla"
+    },
+    "goals": {
+        "title": "Hedeflerin enflasyonla",
+        "note": "Yıllık %{rate} enflasyon varsayımıyla (geçmiş döneme göre).",
+        "empty": "Vadesi gelmemiş, tamamlanmamış hedefin yok.",
+        "target": "Bugünkü hedef",
+        "inflated": "Vadede karşılığı",
+        "monthly": "Aylık gereken",
+        "monthlyPlain": "enflasyonsuz {amount}",
+        "left": "{months, plural, one {# ay kaldı} other {# ay kaldı}}"
+    },
+    "budgets": {
+        "title": "Gelecek ayın bütçesi",
+        "note": "Bu ayın limitleri, grubun son 3 aylık ortalama artışına göre güncellenirse:",
+        "empty": "Önerilecek bütçe yok: bu ay için bütçe tanımlanmamış ya da gelecek ay zaten planlı.",
+        "rate": "aylık %{value}",
+        "apply": "Uygula",
+        "applied": "{category} için {month} bütçesi {amount} olarak kuruldu.",
+        "applyFailed": "Bütçe kurulamadı."
+    },
+    "groups": {
+        "general": "Genel TÜFE",
+        "food": "Gıda ve alkolsüz içecekler",
+        "alcohol_tobacco": "Alkollü içecekler ve tütün",
+        "clothing": "Giyim ve ayakkabı",
+        "housing": "Konut, su, elektrik, gaz",
+        "furnishing": "Mobilya ve ev eşyası",
+        "health": "Sağlık",
+        "transport": "Ulaştırma",
+        "communication": "Bilgi ve iletişim",
+        "recreation": "Eğlence, spor ve kültür",
+        "education": "Eğitim",
+        "restaurants": "Lokanta ve konaklama",
+        "insurance_finance": "Sigorta ve finansal hizmetler",
+        "personal_care": "Kişisel bakım ve çeşitli"
+    }
+}

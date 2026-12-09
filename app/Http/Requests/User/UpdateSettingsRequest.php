@@ -23,6 +23,7 @@ class UpdateSettingsRequest extends FormRequest
             // Olağandışı harcama uyarısı (ADR 0026).
             'spending_alerts' => ['sometimes', 'boolean'],
             'recurring_suggestions' => ['sometimes', 'boolean'],
+            'inflation_notifications' => ['sometimes', 'boolean'],
         ];
     }
 }

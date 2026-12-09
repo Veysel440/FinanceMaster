@@ -101,6 +101,20 @@ Schedule::command('finance:suggest-recurring')
     ->withoutOverlapping(60)
     ->onOneServer();
 
+// Kişisel enflasyon (ADR 0028): TÜİK her ayın 3'ünde 10:00'da açıklar; EVDS'den
+// her gün çekilir (anahtar yoksa komut hiçbir şey yapmaz), bildirim ayda bir kez.
+Schedule::command('finance:fetch-cpi')
+    ->dailyAt('11:00')
+    ->timezone(BusinessDate::timezone())
+    ->withoutOverlapping(30)
+    ->onOneServer();
+
+Schedule::command('finance:notify-inflation')
+    ->dailyAt('11:30')
+    ->timezone(BusinessDate::timezone())
+    ->withoutOverlapping(60)
+    ->onOneServer();
+
 // Hedefe otomatik birikim: vadesi gelen planlar, ayda bir kez (ADR 0025).
 Schedule::command('finance:run-goal-autosaves')
     ->dailyAt('06:00')

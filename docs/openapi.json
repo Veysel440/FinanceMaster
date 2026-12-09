@@ -3445,6 +3445,132 @@
                 }
             }
         },
+        "/inflation": {
+            "get": {
+                "operationId": "inflation.show",
+                "summary": "Son 12 ayda (genel TÜFE'nin son ayına kadar) kullanıcının harcama\nağırlıklarıyla enflasyonu, resmî TÜFE ile karşılaştırma, grup katkıları,\nalım gücü ve plan önerileri. Yalnızca ana para birimindeki işlemler",
+                "tags": [
+                    "Inflation"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InflationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/inflation/categories/{category}": {
+            "put": {
+                "operationId": "inflation.updateCategory",
+                "summary": "Kategorinin TÜFE grubunu seçer. `cpi_group: null` seçimi siler; kategori\nyeniden adından tahmin edilir. Başka kullanıcının kategorisi 404 döner",
+                "tags": [
+                    "Inflation"
+                ],
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCategoryGroupRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "category_id": {
+                                                    "type": "integer"
+                                                },
+                                                "cpi_group": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Seçilen grup; seçim silindiyse null."
+                                                }
+                                            },
+                                            "required": [
+                                                "category_id",
+                                                "cpi_group"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/notifications": {
             "get": {
                 "operationId": "notification.index",
@@ -6862,6 +6988,10 @@
                                                 "recurring_suggestions": {
                                                     "type": "boolean",
                                                     "description": "Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)?"
+                                                },
+                                                "inflation_notifications": {
+                                                    "type": "boolean",
+                                                    "description": "Yeni TÜFE açıklanınca kişisel enflasyon bildirilsin mi (ADR 0028)?"
                                                 }
                                             },
                                             "required": [
@@ -6869,7 +6999,8 @@
                                                 "locale",
                                                 "payment_reminder_days",
                                                 "spending_alerts",
-                                                "recurring_suggestions"
+                                                "recurring_suggestions",
+                                                "inflation_notifications"
                                             ]
                                         }
                                     },
@@ -8456,6 +8587,438 @@
                     "last_used_at"
                 ],
                 "title": "ImportTemplateResource"
+            },
+            "InflationBudgetResource": {
+                "type": "object",
+                "properties": {
+                    "budget_id": {
+                        "type": "integer",
+                        "description": "Önerinin dayandığı bu ayın bütçesi."
+                    },
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "group": {
+                        "type": "string",
+                        "enum": [
+                            "general",
+                            "food",
+                            "alcohol_tobacco",
+                            "clothing",
+                            "housing",
+                            "furnishing",
+                            "health",
+                            "transport",
+                            "communication",
+                            "recreation",
+                            "education",
+                            "restaurants",
+                            "insurance_finance",
+                            "personal_care"
+                        ]
+                    },
+                    "monthly_rate": {
+                        "type": "number",
+                        "description": "Grubun son 3 ay ortalama aylık değişimi, yüzde."
+                    },
+                    "limit": {
+                        "type": "string"
+                    },
+                    "suggested": {
+                        "type": "string"
+                    },
+                    "month": {
+                        "type": "string",
+                        "description": "Önerinin ayı, \"2027-01\"."
+                    }
+                },
+                "required": [
+                    "budget_id",
+                    "category_id",
+                    "category",
+                    "group",
+                    "monthly_rate",
+                    "limit",
+                    "suggested",
+                    "month"
+                ],
+                "title": "InflationBudgetResource"
+            },
+            "InflationCategoryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Kategorisiz giderlerde null."
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "spend": {
+                        "type": "string",
+                        "description": "Penceredeki toplam gider."
+                    },
+                    "chosen": {
+                        "type": "boolean",
+                        "description": "Grup kullanıcı tarafından seçildiyse true, addan tahmin edildiyse false."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "spend",
+                    "chosen"
+                ],
+                "title": "InflationCategoryResource"
+            },
+            "InflationGoalResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "end_date": {
+                        "type": "string"
+                    },
+                    "months_left": {
+                        "type": "integer"
+                    },
+                    "target": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "type": "string"
+                    },
+                    "inflated_target": {
+                        "type": "string",
+                        "description": "Bugünkü hedefin vade tarihindeki enflasyonlu karşılığı."
+                    },
+                    "monthly": {
+                        "type": "string",
+                        "description": "Enflasyonsuz hesapla gereken aylık birikim."
+                    },
+                    "monthly_inflated": {
+                        "type": "string",
+                        "description": "Enflasyonlu hedefe göre gereken aylık birikim."
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "end_date",
+                    "months_left",
+                    "target",
+                    "current",
+                    "inflated_target",
+                    "monthly",
+                    "monthly_inflated"
+                ],
+                "title": "InflationGoalResource"
+            },
+            "InflationGroupResource": {
+                "type": "object",
+                "properties": {
+                    "group": {
+                        "type": "string",
+                        "enum": [
+                            "general",
+                            "food",
+                            "alcohol_tobacco",
+                            "clothing",
+                            "housing",
+                            "furnishing",
+                            "health",
+                            "transport",
+                            "communication",
+                            "recreation",
+                            "education",
+                            "restaurants",
+                            "insurance_finance",
+                            "personal_care"
+                        ]
+                    },
+                    "weight": {
+                        "type": "number",
+                        "description": "Harcama içindeki payı, yüzde."
+                    },
+                    "change": {
+                        "type": "number",
+                        "description": "Grubun pencere boyunca resmî değişimi, yüzde."
+                    },
+                    "contribution": {
+                        "type": "number",
+                        "description": "Kişisel enflasyona katkısı, puan. Katkıların toplamı kişisel enflasyondur."
+                    },
+                    "spend": {
+                        "type": "string"
+                    },
+                    "categories": {
+                        "type": "array",
+                        "description": "Büyükten küçüğe.",
+                        "items": {
+                            "$ref": "#/components/schemas/InflationCategoryResource"
+                        }
+                    }
+                },
+                "required": [
+                    "group",
+                    "weight",
+                    "change",
+                    "contribution",
+                    "spend",
+                    "categories"
+                ],
+                "title": "InflationGroupResource"
+            },
+            "InflationMonthResource": {
+                "type": "object",
+                "properties": {
+                    "period": {
+                        "type": "string",
+                        "description": "\"2026-11\""
+                    },
+                    "personal": {
+                        "type": "number",
+                        "description": "Kullanıcının sepetiyle aylık değişim, yüzde."
+                    },
+                    "official": {
+                        "type": "number",
+                        "description": "Resmî TÜFE aylık değişimi, yüzde."
+                    }
+                },
+                "required": [
+                    "period",
+                    "personal",
+                    "official"
+                ],
+                "title": "InflationMonthResource"
+            },
+            "InflationPurchasingMonthResource": {
+                "type": "object",
+                "properties": {
+                    "period": {
+                        "type": "string"
+                    },
+                    "income": {
+                        "type": "string"
+                    },
+                    "income_real": {
+                        "type": "string"
+                    },
+                    "expense": {
+                        "type": "string"
+                    },
+                    "expense_real": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "period",
+                    "income",
+                    "income_real",
+                    "expense",
+                    "expense_real"
+                ],
+                "title": "InflationPurchasingMonthResource"
+            },
+            "InflationResource": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "description": "no_data: resmî TÜFE yüklenmedi. insufficient: en az 3 ayda gider yok,\nyalnızca resmî oran ve plan gelir. ok: tam profil.",
+                        "enum": [
+                            "no_data",
+                            "insufficient",
+                            "ok"
+                        ]
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "period": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Pencerenin son ayı (genel TÜFE'nin son ayı), \"2026-11\"."
+                    },
+                    "from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Pencerenin ilk ayı."
+                    },
+                    "months": {
+                        "type": "integer",
+                        "description": "Penceredeki ay sayısı (en çok 12)."
+                    },
+                    "expense_months": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Giderin olduğu ay sayısı (yalnızca insufficient)."
+                    },
+                    "official": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Pencere boyunca resmî TÜFE değişimi ve yıllığa çevrilmiş hâli, yüzde.",
+                        "properties": {
+                            "change": {
+                                "type": "number"
+                            },
+                            "annualized": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "change",
+                            "annualized"
+                        ]
+                    },
+                    "personal": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Kullanıcının sepetiyle değişim ve yıllığa çevrilmiş hâli, yüzde.",
+                        "properties": {
+                            "change": {
+                                "type": "number"
+                            },
+                            "annualized": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "change",
+                            "annualized"
+                        ]
+                    },
+                    "series": {
+                        "type": "array",
+                        "description": "Aylık seyir.",
+                        "items": {
+                            "$ref": "#/components/schemas/InflationMonthResource"
+                        }
+                    },
+                    "groups": {
+                        "type": "array",
+                        "description": "Gruplar, katkıya göre büyükten küçüğe.",
+                        "items": {
+                            "$ref": "#/components/schemas/InflationGroupResource"
+                        }
+                    },
+                    "purchasing": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Alım gücü.",
+                        "properties": {
+                            "months": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/InflationPurchasingMonthResource"
+                                }
+                            },
+                            "income_change": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "İlk 3 ay ile son 3 ayın gelir ortalaması: nominal ve reel değişim, yüzde. En az 6 ay ve iki uçta gelir gerekir.",
+                                "properties": {
+                                    "nominal": {
+                                        "type": "number"
+                                    },
+                                    "real": {
+                                        "type": "number"
+                                    }
+                                },
+                                "required": [
+                                    "nominal",
+                                    "real"
+                                ]
+                            },
+                            "value_of_1000": {
+                                "type": "number",
+                                "description": "Pencere başındaki 1.000 birimin bugünkü alım gücü."
+                            }
+                        },
+                        "required": [
+                            "months",
+                            "income_change",
+                            "value_of_1000"
+                        ]
+                    },
+                    "plans": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Enflasyonlu plan: hedeflerin vadedeki karşılığı ve gelecek ayın bütçe önerileri.",
+                        "properties": {
+                            "expected_annual": {
+                                "type": "number",
+                                "description": "Hesapta kullanılan yıllık enflasyon beklentisi, yüzde."
+                            },
+                            "goals": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/InflationGoalResource"
+                                }
+                            },
+                            "budgets": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/InflationBudgetResource"
+                                }
+                            }
+                        },
+                        "required": [
+                            "expected_annual",
+                            "goals",
+                            "budgets"
+                        ]
+                    }
+                },
+                "required": [
+                    "status",
+                    "currency",
+                    "period",
+                    "from",
+                    "months",
+                    "expense_months",
+                    "official",
+                    "personal",
+                    "series",
+                    "groups",
+                    "purchasing",
+                    "plans"
+                ],
+                "title": "InflationResource"
             },
             "InstallmentPlanResource": {
                 "type": "object",
@@ -10283,6 +10846,39 @@
                 ],
                 "title": "UpdateBudgetRequest"
             },
+            "UpdateCategoryGroupRequest": {
+                "type": "object",
+                "properties": {
+                    "cpi_group": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kategorinin bağlanacağı TÜFE grubu; null verilirse seçim silinir ve addan tahmin edilir.",
+                        "enum": [
+                            "general",
+                            "food",
+                            "alcohol_tobacco",
+                            "clothing",
+                            "housing",
+                            "furnishing",
+                            "health",
+                            "transport",
+                            "communication",
+                            "recreation",
+                            "education",
+                            "restaurants",
+                            "insurance_finance",
+                            "personal_care",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "cpi_group"
+                ],
+                "title": "UpdateCategoryGroupRequest"
+            },
             "UpdateCategoryRequest": {
                 "type": "object",
                 "properties": {
@@ -10455,6 +11051,9 @@
                         "description": "Olağandışı harcama uyarısı (ADR 0026)."
                     },
                     "recurring_suggestions": {
+                        "type": "boolean"
+                    },
+                    "inflation_notifications": {
                         "type": "boolean"
                     }
                 },
@@ -10649,6 +11248,10 @@
                         "type": "boolean",
                         "description": "Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)?"
                     },
+                    "inflation_notifications": {
+                        "type": "boolean",
+                        "description": "Yeni TÜFE açıklanınca kişisel enflasyon bildirilsin mi (ADR 0028)?"
+                    },
                     "is_demo": {
                         "type": "boolean",
                         "description": "Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez."
@@ -10683,6 +11286,7 @@
                     "payment_reminder_days",
                     "spending_alerts",
                     "recurring_suggestions",
+                    "inflation_notifications",
                     "is_demo",
                     "two_factor_enabled",
                     "deletion_scheduled_for",

@@ -118,6 +118,8 @@ class UserController extends Controller
                 'spending_alerts' => (bool) $user->spending_alerts,
                 /** Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
                 'recurring_suggestions' => (bool) $user->recurring_suggestions,
+                /** Yeni TÜFE açıklanınca kişisel enflasyon bildirilsin mi (ADR 0028)? */
+                'inflation_notifications' => (bool) $user->inflation_notifications,
             ],
         ]);
     }

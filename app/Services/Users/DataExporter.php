@@ -230,6 +230,15 @@ class DataExporter
                 'note' => $c->note,
                 'is_opening' => $c->is_opening,
             ]),
+            // Kategori → TÜFE grubu seçimleri (ADR 0028).
+            'category_cpi_groups' => $this->rows(
+                DB::table('category_cpi_groups')->where('user_id', $id)->orderBy('id')->select(['category_id', 'cpi_group', 'updated_at']),
+                fn (object $c) => [
+                    'category_id' => (int) $c->category_id,
+                    'category' => $this->categoryNames[$c->category_id] ?? null,
+                    'cpi_group' => $c->cpi_group,
+                ],
+            ),
             'notifications' => $this->map(
                 DatabaseNotification::query()->where('notifiable_type', $user->getMorphClass())->where('notifiable_id', $id),
                 fn (DatabaseNotification $n) => [

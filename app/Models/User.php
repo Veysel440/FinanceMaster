@@ -29,7 +29,7 @@ class User extends Authenticatable
 
     // İki adımlı doğrulama alanları toplu atamaya kapalıdır; yalnızca TwoFactor eylemi yazar.
     protected $fillable = [
-        'name', 'email', 'password', 'profile_photo', 'currency', 'locale', 'payment_reminder_days', 'spending_alerts', 'recurring_suggestions',
+        'name', 'email', 'password', 'profile_photo', 'currency', 'locale', 'payment_reminder_days', 'spending_alerts', 'recurring_suggestions', 'inflation_notifications',
     ];
 
     protected $hidden = [
@@ -46,6 +46,7 @@ class User extends Authenticatable
         'payment_reminder_days' => 'integer',
         'spending_alerts' => 'boolean',
         'recurring_suggestions' => 'boolean',
+        'inflation_notifications' => 'boolean',
         'demo_claimed_at' => 'datetime',
         'deletion_scheduled_at' => 'datetime',
         // APP_KEY ile şifrelenir: veritabanı sızsa bile gizli anahtar okunamaz.
