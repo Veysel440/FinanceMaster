@@ -174,7 +174,7 @@ class CardOverview
      * tutar dönemin net harcamasıdır; açık dönemde bugüne kadarki harcama
      * artı kesime kadar düşecek taksitlerdir (tahmin).
      *
-     * @return list<array{date: string, account_id: int, name: string, currency: string, amount_minor: int, closing_on: string, estimated: bool}>
+     * @return list<array{date: string, account_id: int, name: string, currency: string, amount_minor: int, closing_on: string, estimated: bool, paid_after_closing: int}>
      */
     public function dueDates(int $userId, CarbonImmutable $from, CarbonImmutable $to, ?CarbonImmutable $today = null): array
     {
@@ -210,10 +210,13 @@ class CardOverview
         }
 
         $ledger = CardLedger::load($cards->modelKeys(), $windowStart, $today);
-        $plans = InstallmentPlan::whereIn('account_id', $cards->modelKeys())
-            ->where('status', InstallmentPlan::ACTIVE)
-            ->get()
-            ->groupBy('account_id');
+        // Taksitler yalnızca açık dönemin tahmininde gerekir.
+        $plans = collect($periods)->contains(fn ($p) => $p[2]->greaterThanOrEqualTo($today))
+            ? InstallmentPlan::whereIn('account_id', $cards->modelKeys())
+                ->where('status', InstallmentPlan::ACTIVE)
+                ->get()
+                ->groupBy('account_id')
+            : collect();
 
         $events = [];
         foreach ($periods as [$card, $cycle, $closing]) {
@@ -238,6 +241,8 @@ class CardOverview
                 'amount_minor' => max(0, $amount),
                 'closing_on' => $closing->toDateString(),
                 'estimated' => $estimated,
+                // Kesimden bugüne karta yapılan ödemeler (açık dönemde 0).
+                'paid_after_closing' => $estimated ? 0 : $ledger->paid($card->id, $closing->addDay(), $today),
             ];
         }
 

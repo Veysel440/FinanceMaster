@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Jobs\SendPaymentReminders as SendPaymentRemindersJob;
+use App\Models\Account;
+use App\Models\User;
+use App\Services\Planning\PaymentReminders;
+use App\Support\BusinessDate;
+use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * Yaklaşan ödemeleri hatırlatma işlerini kuyruğa ekler (ADR 0024).
+ *
+ * Yalnızca hatırlatılacak bir şeyi olabilecek kullanıcılar seçilir:
+ * hatırlatmayı açmış, gerçek (demo olmayan, silinmeyi beklemeyen) ve kesim
+ * günü tanımlı bir kartı ya da en uzun pencerede (7 gün) tekrarı gelen,
+ * kart dışı bir hesaptan tekrarlayan gideri olanlar.
+ */
+class SendPaymentReminders extends Command
+{
+    protected $signature = 'finance:send-payment-reminders';
+
+    protected $description = 'Yaklaşan kart ödemeleri ve tekrarlayan giderler için hatırlatma işlerini kuyruğa ekler';
+
+    public function handle(): int
+    {
+        $today = BusinessDate::today();
+        $horizon = $today->addDays(max(PaymentReminders::DAY_CHOICES))->toDateString();
+
+        $cards = fn (QueryBuilder $q) => $q->selectRaw('1')->from('accounts')
+            ->whereColumn('accounts.user_id', 'users.id')
+            ->whereNull('accounts.archived_at')
+            ->where('accounts.type', Account::CREDIT_CARD)
+            ->whereNotNull('accounts.statement_day');
+        $rules = fn (QueryBuilder $q) => $q->selectRaw('1')->from('recurring_rules')
+            ->whereColumn('recurring_rules.user_id', 'users.id')
+            ->where('recurring_rules.type', 'expense')
+            ->whereNull('recurring_rules.paused_at')
+            ->whereNotNull('recurring_rules.next_run_on')
+            ->whereDate('recurring_rules.next_run_on', '<=', $horizon);
+
+        $count = 0;
+        User::query()
+            ->where('is_demo', false)
+            ->whereNull('deletion_scheduled_at')
+            ->where('payment_reminder_days', '>', 0)
+            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules))
+            // İş, kaynağı olmayan tarafın sorgusunu hiç çalıştırmaz.
+            // Alt sorgu kayıt varsa 1, yoksa NULL döner.
+            ->select('id')
+            ->addSelect([
+                'has_cards' => fn (QueryBuilder $q) => $cards($q)->limit(1),
+                'has_rules' => fn (QueryBuilder $q) => $rules($q)->limit(1),
+            ])
+            // Model değil düz satır: has_* alanları User'a ait değildir.
+            ->toBase()
+            ->chunkById(500, function ($rows) use ($today, &$count) {
+                foreach ($rows as $row) {
+                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules);
+                    $count++;
+                }
+            });
+
+        $this->info("{$count} kullanıcının ödeme hatırlatması kuyruğa eklendi.");
+
+        return self::SUCCESS;
+    }
+}

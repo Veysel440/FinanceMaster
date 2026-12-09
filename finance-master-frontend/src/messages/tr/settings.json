@@ -14,6 +14,12 @@
         "tr": "Türkçe (1.299,99 ₺ · 3 Ara 2026)",
         "en": "English (₺1,299.99 · Dec 3, 2026)"
     },
+    "reminder": {
+        "label": "Ödeme hatırlatması",
+        "off": "Kapalı",
+        "days": "{count} gün önce",
+        "note": "Kart son ödemeleri ve tekrarlayan giderler için e-posta ve bildirim; her ödeme bir kez."
+    },
     "theme": {
         "legend": "Tema",
         "light": { "label": "Açık", "note": "Kâğıt" },

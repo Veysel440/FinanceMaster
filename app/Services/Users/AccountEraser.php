@@ -50,6 +50,7 @@ class AccountEraser
             SmsPattern::where('user_id', $user->id)->delete();
             SmsReceipt::where('user_id', $user->id)->delete();
             DB::table('monthly_summary_deliveries')->where('user_id', $user->id)->delete();
+            DB::table('payment_reminders')->where('user_id', $user->id)->delete();
             BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->select('id'))->delete();
             Budget::where('user_id', $user->id)->delete();
             Transfer::where('user_id', $user->id)->delete();

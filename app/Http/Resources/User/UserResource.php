@@ -21,6 +21,8 @@ class UserResource extends JsonResource
             'currency' => $this->currency,
             /** @var 'tr'|'en' */
             'locale' => $this->locale,
+            /** Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. @var 0|1|2|3|5|7 */
+            'payment_reminder_days' => (int) $this->payment_reminder_days,
             /** Demo modunda açılmış geçici hesap: süresi dolunca silinir, adres ve parola değiştirilemez. */
             'is_demo' => (bool) $this->is_demo,
             /** Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */

@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Services\Planning\PaymentReminders;
+use Carbon\CarbonImmutable;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/**
+ * Yaklaşan ödemelerin günlük özeti (ADR 0024). Kuyruğa atılmaz: işin
+ * (SendPaymentReminders) içinde gönderilir, hata verirse iş hakları geri
+ * bırakıp yeniden denenir.
+ */
+class PaymentReminderNotification extends Notification
+{
+    /**
+     * @param  list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}>  $items
+     */
+    public function __construct(public readonly array $items, public readonly string $today) {}
+
+    /** @return list<string> */
+    public function via(object $notifiable): array
+    {
+        return ['mail', 'database'];
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(object $notifiable): array
+    {
+        $count = count($this->items);
+
+        return [
+            'title' => 'Yaklaşan ödemeler',
+            'body' => $count === 1 ? $this->line($this->items[0]) : "{$count} ödemen yaklaşıyor. İlki: ".$this->line($this->items[0]),
+            'items' => array_map(fn (array $i) => [
+                'kind' => $i['kind'],
+                'ref_id' => $i['ref_id'],
+                'due_on' => $i['due_on'],
+                'amount_minor' => $i['amount_minor'],
+                'currency' => $i['currency'],
+                'estimated' => $i['estimated'],
+            ], $this->items),
+        ];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $mail = (new MailMessage)
+            ->subject(count($this->items) === 1 ? 'Yaklaşan ödeme: '.$this->items[0]['title'] : 'Yaklaşan ödemeler ('.count($this->items).')')
+            ->greeting('Merhaba '.$notifiable->name.',')
+            ->line('Önümüzdeki günlerde ödenmesi gerekenler:');
+
+        foreach ($this->items as $item) {
+            $mail->line('• '.$this->line($item));
+        }
+
+        return $mail
+            ->action('Takvimi aç', rtrim((string) config('app.frontend_url'), '/').'/calendar')
+            ->line('Hatırlatma gününü ya da hatırlatmayı kapatmayı Ayarlar sayfasından değiştirebilirsin.');
+    }
+
+    /** @param  array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}  $item */
+    private function line(array $item): string
+    {
+        $what = $item['kind'] === PaymentReminders::KIND_CARD ? $item['title'].' ekstresi' : $item['title'];
+        $amount = number_format($item['amount_minor'] / 100, 2, ',', '.').' '.$item['currency'];
+
+        return sprintf('%s: %s%s, %s', $what, $amount, $item['estimated'] ? ' (tahmini)' : '', $this->when($item['due_on']));
+    }
+
+    private function when(string $date): string
+    {
+        $days = (int) CarbonImmutable::parse($this->today)->diffInDays(CarbonImmutable::parse($date));
+
+        return match ($days) {
+            0 => 'bugün',
+            1 => 'yarın',
+            default => CarbonImmutable::parse($date)->format('d.m.Y').' ('.$days.' gün sonra)',
+        };
+    }
+}

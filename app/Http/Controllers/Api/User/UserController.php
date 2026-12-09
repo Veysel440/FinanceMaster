@@ -112,6 +112,8 @@ class UserController extends Controller
             'data' => [
                 'currency' => $user->currency,
                 'locale' => $user->locale,
+                /** Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. */
+                'payment_reminder_days' => (int) $user->payment_reminder_days,
             ],
         ]);
     }

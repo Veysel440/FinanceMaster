@@ -12,6 +12,8 @@ export type User = {
     profile_photo_url: string | null;
     currency: "TRY" | "USD" | "EUR";
     locale: "tr" | "en";
+    /** Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. */
+    payment_reminder_days?: number;
     pending_email?: string | null;
     /** Demo modunda açılmış geçici hesap. */
     is_demo?: boolean;

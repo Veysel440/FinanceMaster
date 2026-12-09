@@ -319,6 +319,14 @@ taksit başına değil, bir kez kaydeder. `--date` yalnızca geçmiş ya da bug�
 bir gün alır (geri doldurma); gelecek taksit erken yazılamaz. Kullanıcı başına
 en çok 300 aktif plan.
 
+**Ödeme hatırlatıcı.** Kullanıcı Ayarlar'da son ödemeden kaç gün önce haber
+almak istediğini seçer (kapalı, 1, 2, 3, 5, 7; varsayılan 3). Her gün 08:30'da
+`finance:send-payment-reminders` kart son ödemelerini ve kart dışı hesaplardan
+tekrarlayan giderleri tek bir özet bildirimle (e-posta ve uygulama içi)
+hatırlatır. Taksitler ve kartla ödenen abonelikler ekstrenin içinde olduğu
+için ayrıca sayılmaz; kesimden sonra ödenmiş ekstre hatırlatılmaz, kısmen
+ödenmişse kalan yazılır. Her ödeme bir kez hatırlatılır (ADR 0024).
+
 **Kategori kuralları.** Kullanıcı "açıklamasında migros geçen giderler
 Market'e, adı Migros olsun" gibi kurallar yazar: açıklama içerir / ile başlar /
 aynısı; isteğe bağlı tür, hesap ve tutar aralığı. Kurallar öncelik sırasıyla
@@ -703,8 +711,8 @@ npm run dev
 
 ### 5.5 Kuyruk işçisi (bildirimler)
 
-`BudgetLimitExceededNotification` ve `MonthlySummaryNotification` kuyruğa
-yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
+`BudgetLimitExceededNotification`, `MonthlySummaryNotification` ve ödeme
+hatırlatma işi (`SendPaymentReminders`) kuyruğa yazılır; hem e-posta hem uygulama içi bildirim (Bildirimler sayfası) işçi
 çalışınca oluşur. Geliştirme sırasında ayrı bir terminalde:
 
 ```bash
@@ -1224,7 +1232,8 @@ tests/
 │   │   ├── BackupTest.php               # yedek, doğrulama, geri yükleme, saklama, anahtar
 │   │   ├── BackupToolsTest.php          # gerçek tar/mysqldump/mysql ile uçtan uca
 │   │   ├── MonthlySummaryTest.php
-│   │   └── OperationsTest.php           # görev/iş hatası uyarısı, gecikme, kilit, yedek tazeliği, saklama
+│   │   ├── OperationsTest.php           # görev/iş hatası uyarısı, gecikme, kilit, yedek tazeliği, saklama
+│   │   └── PaymentRemindersTest.php     # kart/tekrarlayan ödeme hatırlatması, bir kez, ödenmiş ekstre, ayar
 │   └── Security/AuthorizationTest.php   # IDOR, Policy
 ├── Unit/
 │   ├── BudgetServiceTest.php

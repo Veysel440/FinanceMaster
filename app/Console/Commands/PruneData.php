@@ -22,6 +22,9 @@ class PruneData extends Command
 
     public const SUMMARY_LEDGER_MONTHS = 24;
 
+    /** Hatırlatma defteri: hatırlatma en çok 7 gün önce gider; 90 gün sonra kayda gerek kalmaz. */
+    public const REMINDER_LEDGER_DAYS = 90;
+
     public function handle(): int
     {
         $counts = [
@@ -31,6 +34,8 @@ class PruneData extends Command
                 ->whereNull('read_at')->where('created_at', '<', now()->subDays(self::UNREAD_NOTIFICATION_DAYS))),
             'aylık özet kaydı' => $this->chunked(fn () => DB::table('monthly_summary_deliveries')
                 ->where('created_at', '<', now()->subMonths(self::SUMMARY_LEDGER_MONTHS))),
+            'ödeme hatırlatma kaydı' => $this->chunked(fn () => DB::table('payment_reminders')
+                ->where('created_at', '<', now()->subDays(self::REMINDER_LEDGER_DAYS))),
         ];
 
         foreach ($counts as $what => $count) {
