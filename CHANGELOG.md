@@ -6,6 +6,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Düzenli ödeme önerisi kartı
+- Düzeltme: dar ekranda kartın alt satırında yıl tek başına alt satıra düşüyordu;
+  satır artık yalnızca bilgi parçalarının arasından kırılır.
+
 ### Enflasyon modülü: hız ve veri güvenliği
 - İşlemlerin kullanıcı dizini kapsayan dizine genişledi; kişisel enflasyon
   sorgusu tablo yerine dizini okur. 50 bin işlemli kullanıcıda ~350 ms → ~60 ms,
