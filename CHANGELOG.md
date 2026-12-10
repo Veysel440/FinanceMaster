@@ -6,6 +6,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### EVDS TÜFE seri kodları
+- Düzeltme: 2003 bazının grup kodları (`TP.FG.J0`…) EVDS'de artık veri
+  döndürmüyordu; 2005'ten zincirlenmiş 2025=100 kodlarına (`TP.TUKFIY2025.*`)
+  geçildi. Kodlar EVDS'nin seri listesinden doğrulandı; ortam değişkeniyle kod
+  girme gereği kalktı.
+
 ### Kişisel enflasyon ([ADR 0028](docs/adr/0028-kisisel-enflasyon.md))
 - Resmî TÜFE'nin grup bazında aylık değişimi TCMB EVDS'den otomatik çekilir
   ya da CSV ile yüklenir; TÜİK'in 2025 baz değişimine göre kod dönemi ayrılır.

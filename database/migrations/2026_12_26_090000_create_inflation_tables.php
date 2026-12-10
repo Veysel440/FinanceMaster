@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Kişisel enflasyon (ADR 0028).
  *
  * - cpi_rates: resmî TÜFE'nin grup ve ay başına aylık yüzde değişimi. Endeks
- *   seviyesi değil oran saklanır; 2003 ve 2025 bazları kesintisiz zincirlenir.
+ *   seviyesi değil oran saklanır; baz değişiminde oranlar kesintisiz zincirlenir.
  * - category_cpi_groups: kullanıcının kategori → TÜFE grubu eşleştirmesi.
  *   Varsayılan kategoriler ortak olduğu için kategori tablosuna yazılmaz.
  * - inflation_notices: aylık bildirimin kullanıcı ve ay başına tekilliği.
