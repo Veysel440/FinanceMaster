@@ -276,4 +276,71 @@ class InflationCommandsTest extends TestCase
         $this->assertFalse($user->fresh()->inflation_notifications);
         $this->actingAs($user->fresh())->getJson('/api/v1/settings')->assertJsonPath('data.inflation_notifications', false);
     }
+
+    public function test_csv_with_a_repeated_row_is_rejected_whole(): void
+    {
+        $this->artisan('finance:import-cpi', ['path' => $this->csv("period,group,monthly_change\n2026-10,general,2.5\n2026-11,general,2.0\n2026-10,general,9.9\n")])
+            ->expectsOutputToContain('satır 4: 2026-10 general dosyada birden çok kez var')
+            ->assertFailed();
+
+        $this->assertSame(0, DB::table('cpi_rates')->count());
+    }
+
+    public function test_reimporting_the_same_csv_changes_nothing(): void
+    {
+        $file = $this->csv("period,group,monthly_change\n2026-10,general,2.5\n2026-11,general,2.0\n");
+        $this->artisan('finance:import-cpi', ['path' => $file])->expectsOutputToContain('2 TÜFE oranı yüklendi.')->assertSuccessful();
+        $this->artisan('finance:import-cpi', ['path' => $file])->expectsOutputToContain('0 TÜFE oranı yüklendi, 2 oran zaten aynıydı.')->assertSuccessful();
+    }
+
+    public function test_fetch_fails_loudly_when_a_group_returns_nothing_but_keeps_what_arrived(): void
+    {
+        // Seri kodu değişirse EVDS o kod için boş döner: veri sessizce eskimesin.
+        config([
+            'inflation.evds.key' => 'gizli-anahtar',
+            'inflation.evds.series' => [
+                'general' => [['code' => 'TP.TUKFIY2025.GENEL', 'from' => '2005-01', 'to' => null]],
+                'food' => [['code' => 'TP.TUKFIY2025.01', 'from' => '2005-01', 'to' => null]],
+                'housing' => [['code' => 'TP.ESKI.KOD', 'from' => '2005-01', 'to' => null]],
+            ],
+        ]);
+        app(CpiRates::class)->store([['group' => 'housing', 'period' => '2026-09', 'monthly_change' => 3.0]], 'csv');
+        Http::fake(['evds3.tcmb.gov.tr/*' => Http::sequence()
+            ->push(['items' => [
+                ['Tarih' => '2026-10', 'TP_TUKFIY2025_GENEL' => '100', 'TP_TUKFIY2025_01' => '200'],
+                ['Tarih' => '2026-11', 'TP_TUKFIY2025_GENEL' => '102', 'TP_TUKFIY2025_01' => '203'],
+            ]])
+            ->push(['items' => []])]);
+
+        $this->artisan('finance:fetch-cpi')
+            ->expectsOutputToContain('2 TÜFE oranı güncellendi')
+            ->expectsOutputToContain('EVDS şu gruplar için oran döndürmedi: housing')
+            ->assertFailed();
+
+        $this->assertSame(2.0, $this->rate('general', '2026-11'));
+        $this->assertSame(1.5, $this->rate('food', '2026-11'));
+        $this->assertSame(3.0, $this->rate('housing', '2026-09'));   // eski veri silinmez
+
+        // Hiç veri gelmezse de hata; mevcut oranlar yerinde kalır.
+        $this->artisan('finance:fetch-cpi')->expectsOutputToContain('general, food, housing')->assertFailed();
+        $this->assertSame(3, DB::table('cpi_rates')->count());
+    }
+
+    public function test_repeated_fetch_of_the_same_months_keeps_the_rate_cache(): void
+    {
+        config([
+            'inflation.evds.key' => 'gizli-anahtar',
+            'inflation.evds.series' => ['general' => [['code' => 'TP.TUKFIY2025.GENEL', 'from' => '2005-01', 'to' => null]]],
+        ]);
+        Http::fake(['evds3.tcmb.gov.tr/*' => Http::response(['items' => [
+            ['Tarih' => '2026-10', 'TP_TUKFIY2025_GENEL' => '100'],
+            ['Tarih' => '2026-11', 'TP_TUKFIY2025_GENEL' => '101.5'],
+        ]])]);
+        $cpi = app(CpiRates::class);
+
+        $this->artisan('finance:fetch-cpi')->expectsOutputToContain('1 TÜFE oranı güncellendi.')->assertSuccessful();
+        $version = $cpi->version();
+        $this->artisan('finance:fetch-cpi')->expectsOutputToContain('0 TÜFE oranı güncellendi, 1 oran değişmedi.')->assertSuccessful();
+        $this->assertSame($version, $cpi->version());
+    }
 }

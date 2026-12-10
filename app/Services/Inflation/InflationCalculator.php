@@ -4,6 +4,7 @@ namespace App\Services\Inflation;
 
 use App\Domain\Inflation\CpiGroup;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,6 +29,9 @@ final class InflationCalculator
 
     /** Bütçe önerisi bu alt birime yukarı yuvarlanır (10 birim). */
     public const BUDGET_ROUND_MINOR = 1000;
+
+    /** @var array{version: int, context: array<string, mixed>|null}|null Aynı süreçte (toplu bildirim) tekrar okunmaz. */
+    private ?array $memo = null;
 
     public function __construct(private CpiRates $cpi) {}
 
@@ -70,7 +74,8 @@ final class InflationCalculator
             return [];
         }
 
-        $flows = $this->flows(array_keys($currencies), $context);
+        // Özet geliri kullanmaz: yalnızca giderler okunur.
+        $flows = $this->flows(array_keys($currencies), $context, expenseOnly: true);
         $chosen = $this->chosen(array_keys($currencies));
         $result = [];
         foreach ($currencies as $userId => $currency) {
@@ -85,9 +90,28 @@ final class InflationCalculator
      * Pencere ve grup zincirleri: genel endeksin son ayında biten, kesintisiz
      * en fazla 12 ay. Eksik grup oranı o ay genel TÜFE'ye düşer.
      *
+     * TÜFE sürümüyle önbelleğe alınır (yalnızca pencere, tüm geçmiş değil);
+     * yeni oran yazılınca sürüm artar ve pencere yeniden kurulur. Aynı süreçte
+     * sürüm değişmedikçe bellekten verilir.
+     *
      * @return array{rates: array<string, array<string, float>>, months: list<string>, levels: array<string, list<float>>}|null
      */
     private function context(): ?array
+    {
+        $version = $this->cpi->version();
+        if ($this->memo !== null && $this->memo['version'] === $version) {
+            return $this->memo['context'];
+        }
+        $context = Cache::remember('cpi:context:'.$version, now()->addDay(), fn () => ['value' => $this->buildContext()])['value'];
+        $this->memo = ['version' => $version, 'context' => $context];
+
+        return $context;
+    }
+
+    /**
+     * @return array{rates: array<string, array<string, float>>, months: list<string>, levels: array<string, list<float>>}|null
+     */
+    private function buildContext(): ?array
     {
         $data = $this->cpi->all();
         if ($data['latest'] === null) {
@@ -103,27 +127,39 @@ final class InflationCalculator
         }
 
         $levels = [];
+        $rates = [];
         foreach (CpiGroup::values() as $group) {
             $level = 1.0;
             foreach ($months as $m) {
                 $level *= 1 + ($data['rates'][$group][$m] ?? $general[$m]) / 100;
                 $levels[$group][] = $level;
+                if (isset($data['rates'][$group][$m])) {
+                    $rates[$group][$m] = $data['rates'][$group][$m];
+                }
             }
         }
 
-        return ['rates' => $data['rates'], 'months' => $months, 'levels' => $levels];
+        // Yalnızca pencere ayları tutulur: plan önerisi de pencerenin son
+        // aylarını kullanır (genel endeksin son ayı pencerenin son ayıdır).
+        return ['rates' => $rates, 'months' => $months, 'levels' => $levels];
     }
 
     /**
      * Pencere içindeki gelir ve giderler: kullanıcı, para birimi, tür,
-     * kategori (adıyla) ve aya göre toplam. Tek kullanıcıda para birimi de
-     * süzülür; (user_id, currency, date) dizini kullanılır.
+     * kategori (adıyla) ve aya göre toplam.
+     *
+     * Veritabanı güne göre gruplar: gruplama sırası kapsayan dizinin
+     * (user_id, currency, date, type, category_id, amount_minor) sırasıyla
+     * aynı olduğundan MySQL geçici tablo kurmadan dizini sırayla okur. Aya
+     * göre gruplamak (DATE_FORMAT) her satırda ifade hesaplatıp geçici tablo
+     * gerektiriyordu; ölçümde 50 bin işlemli kullanıcıda 6-7 kat yavaştı.
+     * Günlük toplamlar burada aya katlanır.
      *
      * @param  list<int>  $userIds
      * @param  array{months: list<string>}  $context
      * @return array<int, list<object>>
      */
-    private function flows(array $userIds, array $context, ?string $currency = null): array
+    private function flows(array $userIds, array $context, ?string $currency = null, bool $expenseOnly = false): array
     {
         $first = $context['months'][0].'-01';
         $last = CarbonImmutable::parse(end($context['months']).'-01')->endOfMonth()->toDateString();
@@ -131,10 +167,10 @@ final class InflationCalculator
         // Kategori adı ayrı ve küçük bir sorguyla eklenir: birleştirme ya da alt
         // sorgu, işlem satırları üzerinde çalıştığı için ölçümde daha yavaştı.
         $query = DB::table('transactions as t')
-            ->whereIn('t.type', ['income', 'expense'])
+            ->whereIn('t.type', $expenseOnly ? ['expense'] : ['income', 'expense'])
             ->whereBetween('t.date', [$first, $last])
-            ->selectRaw("t.user_id, t.currency, t.type, t.category_id, {$this->monthExpression()} as ym, SUM(t.amount_minor) as total")
-            ->groupBy('t.user_id', 't.currency', 't.type', 't.category_id', 'ym');
+            ->selectRaw('t.user_id, t.currency, t.date, t.type, t.category_id, SUM(t.amount_minor) as total')
+            ->groupBy('t.user_id', 't.currency', 't.date', 't.type', 't.category_id');
         if (count($userIds) === 1) {
             $query->where('t.user_id', $userIds[0]);
         } else {
@@ -143,10 +179,23 @@ final class InflationCalculator
         if ($currency !== null) {
             $query->where('t.currency', $currency);
         }
-        $rows = $query->get();
-
+        $months = [];
         $ids = [];
-        foreach ($rows as $row) {
+        foreach ($query->get() as $row) {
+            $key = $row->user_id.'|'.$row->currency.'|'.$row->type.'|'.$row->category_id.'|'.substr((string) $row->date, 0, 7);
+            if (isset($months[$key])) {
+                $months[$key]->total += (int) $row->total;
+
+                continue;
+            }
+            $months[$key] = (object) [
+                'user_id' => (int) $row->user_id,
+                'currency' => (string) $row->currency,
+                'type' => (string) $row->type,
+                'category_id' => $row->category_id === null ? null : (int) $row->category_id,
+                'ym' => substr((string) $row->date, 0, 7),
+                'total' => (int) $row->total,
+            ];
             if ($row->type === 'expense' && $row->category_id !== null) {
                 $ids[(int) $row->category_id] = true;
             }
@@ -154,9 +203,9 @@ final class InflationCalculator
         $names = $ids === [] ? [] : DB::table('categories')->whereIn('id', array_keys($ids))->pluck('name', 'id')->all();
 
         $byUser = [];
-        foreach ($rows as $row) {
-            $row->name = $row->category_id === null ? null : ($names[(int) $row->category_id] ?? null);
-            $byUser[(int) $row->user_id][] = $row;
+        foreach ($months as $row) {
+            $row->name = $row->category_id === null ? null : ($names[$row->category_id] ?? null);
+            $byUser[$row->user_id][] = $row;
         }
 
         return $byUser;
@@ -400,14 +449,5 @@ final class InflationCalculator
         }
 
         return ['expected_annual' => $annual * 100, 'goals' => $goals, 'budgets' => $suggestions];
-    }
-
-    private function monthExpression(): string
-    {
-        return match (DB::connection()->getDriverName()) {
-            'sqlite' => "strftime('%Y-%m', t.date)",
-            'pgsql' => "TO_CHAR(t.date, 'YYYY-MM')",
-            default => "DATE_FORMAT(t.date, '%Y-%m')",
-        };
     }
 }

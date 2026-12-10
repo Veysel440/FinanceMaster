@@ -336,4 +336,100 @@ class InflationTest extends TestCase
             $this->assertSame($group, CpiGroupGuesser::guess($name)->value, $name);
         }
     }
+
+    public function test_daily_totals_fold_into_the_same_monthly_figures_as_sql(): void
+    {
+        // Veritabanı güne göre gruplar, PHP aya katlar: ay sınırı, aynı gün
+        // birden çok kayıt ve gelir doğru toplanmalı.
+        $this->rates(['general' => 2.0]);
+        $market = $this->category('Market');
+        $rent = $this->category('Kira');
+        $salary = $this->category('Maaş');
+        $days = ['-01', '-01', '-15', '-28'];
+        foreach (self::MONTHS as $i => $m) {
+            foreach ($days as $j => $d) {
+                $this->spend($market, 1000 + $i * 10 + $j, $m.$d);
+                $this->spend($rent, 30000 + $i, $m.'-01');
+                $this->spend($salary, 50000 + $j, $m.$d, 'income');
+            }
+            $last = CarbonImmutable::parse($m.'-01')->endOfMonth()->toDateString();
+            $this->spend($market, 777, $last);
+        }
+        // Pencere dışı ve başka para birimi sayılmaz.
+        $this->spend($market, 999999, '2025-11-30');
+        $this->spend($market, 999999, '2026-12-01');
+        $this->spend($market, 999999, '2026-05-05', 'expense', 'USD');
+
+        $profile = app(InflationCalculator::class)->profile($this->user->id, 'TRY', CarbonImmutable::parse('2026-12-09'));
+
+        $expected = [];
+        foreach (DB::table('transactions')->where('user_id', $this->user->id)->where('currency', 'TRY')
+            ->whereBetween('date', ['2025-12-01', '2026-11-30'])->get(['type', 'date', 'amount_minor']) as $t) {
+            $expected[substr((string) $t->date, 0, 7)][$t->type] = ($expected[substr((string) $t->date, 0, 7)][$t->type] ?? 0) + (int) $t->amount_minor;
+        }
+        foreach ($profile['purchasing']['months'] as $row) {
+            $this->assertSame($expected[$row['period']]['expense'], $row['expense_minor'], $row['period']);
+            $this->assertSame($expected[$row['period']]['income'], $row['income_minor'], $row['period']);
+        }
+        $spend = array_sum(array_map(fn ($g) => $g['spend_minor'], $profile['groups']));
+        $this->assertSame(array_sum(array_column($expected, 'expense')), $spend);
+        $categories = collect($profile['groups'])->flatMap(fn ($g) => $g['categories'])->pluck('spend_minor', 'name');
+        $this->assertSame(DB::table('transactions')->where('category_id', $rent->id)->sum('amount_minor'), (string) $categories['Kira']);
+    }
+
+    public function test_window_cache_follows_new_rates_in_the_same_process(): void
+    {
+        // Toplu bildirimde aynı hesaplayıcı tekrar kullanılır: yeni oran yazılınca
+        // bellekteki pencere de yenilenmeli.
+        $this->basket();
+        $this->rates(['general' => 2.0]);
+        $calculator = app(InflationCalculator::class);
+        $before = $calculator->summaries([$this->user->id => 'TRY'])[$this->user->id];
+
+        $this->rates(['general' => 3.0]);
+        $after = $calculator->summaries([$this->user->id => 'TRY'])[$this->user->id];
+
+        $this->assertEqualsWithDelta((1.02 ** 12 - 1) * 100, $before['official']['change'], 0.001);
+        $this->assertEqualsWithDelta((1.03 ** 12 - 1) * 100, $after['official']['change'], 0.001);
+    }
+
+    public function test_unchanged_rates_are_not_rewritten_and_keep_the_cache(): void
+    {
+        $cpi = app(CpiRates::class);
+        $rows = [['group' => 'general', 'period' => '2026-10', 'monthly_change' => '2.5'], ['group' => 'food', 'period' => '2026-10', 'monthly_change' => 1.25]];
+
+        $this->assertSame(2, $cpi->store($rows, 'evds'));
+        $version = $cpi->version();
+        $updated = DB::table('cpi_rates')->where('group', 'general')->value('updated_at');
+
+        $this->travel(1)->hours();
+        $this->assertSame(0, $cpi->store($rows, 'evds'));                    // aynı değerler
+        $this->assertSame($version, $cpi->version());                        // önbellek düşmez
+        $this->assertSame($updated, DB::table('cpi_rates')->where('group', 'general')->value('updated_at'));
+
+        $rows[1]['monthly_change'] = '1,3';
+        $rows[] = ['group' => 'housing', 'period' => '2026-10', 'monthly_change' => 4];
+        $this->assertSame(2, $cpi->store($rows, 'csv'));                     // biri değişti, biri yeni
+        $this->assertSame($version + 1, $cpi->version());
+        $this->assertSame(['evds', 'csv', 'csv'], [
+            DB::table('cpi_rates')->where('group', 'general')->value('source'),
+            DB::table('cpi_rates')->where('group', 'food')->value('source'),
+            DB::table('cpi_rates')->where('group', 'housing')->value('source'),
+        ]);
+        $this->assertSame(3, DB::table('cpi_rates')->count());               // hiçbir satır silinmez
+    }
+
+    public function test_ledger_query_reads_only_the_covering_index(): void
+    {
+        $columns = collect(DB::connection()->getSchemaBuilder()->getIndexes('transactions'))
+            ->firstWhere('name', 'transactions_user_ledger_cover_index')['columns'] ?? null;
+
+        $this->assertSame(['user_id', 'currency', 'date', 'type', 'category_id', 'amount_minor'], $columns);
+        if (DB::connection()->getDriverName() === 'mysql') {
+            $plan = collect(DB::select("EXPLAIN FORMAT=TREE select t.user_id, t.currency, t.date, t.type, t.category_id, SUM(t.amount_minor) total
+                from transactions t where t.type in ('income','expense') and t.date between '2025-12-01' and '2026-11-30' and t.user_id = ? and t.currency = 'TRY'
+                group by t.user_id, t.currency, t.date, t.type, t.category_id", [$this->user->id]))->map(fn ($r) => current((array) $r))->implode("\n");
+            $this->assertStringContainsString('transactions_user_ledger_cover_index', $plan);
+        }
+    }
 }

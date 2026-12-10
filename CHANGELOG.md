@@ -6,6 +6,17 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Enflasyon modülü: hız ve veri güvenliği
+- İşlemlerin kullanıcı dizini kapsayan dizine genişledi; kişisel enflasyon
+  sorgusu tablo yerine dizini okur. 50 bin işlemli kullanıcıda ~350 ms → ~60 ms,
+  toplu bildirim ~1.020 ms → ~750 ms.
+- Hesap penceresi TÜFE sürümüyle önbellekte; toplu bildirim yalnızca gideri okur.
+- Değişmeyen TÜFE oranları yeniden yazılmaz, önbellek boşa düşmez; önbellek
+  sürümü atomik artar.
+- EVDS bir grup için oran döndürmezse görev hata verir (işletim uyarısı);
+  gelen veri yine yazılır, eski veri silinmez.
+- CSV'de aynı grup ve ay iki kez geçerse dosya reddedilir.
+
 ### EVDS TÜFE seri kodları
 - Düzeltme: 2003 bazının grup kodları (`TP.FG.J0`…) EVDS'de artık veri
   döndürmüyordu; 2005'ten zincirlenmiş 2025=100 kodlarına (`TP.TUKFIY2025.*`)
