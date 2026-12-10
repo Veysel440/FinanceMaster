@@ -37,7 +37,23 @@ class FetchCpi extends Command
         }
 
         $count = $cpi->store($result['rows'], 'evds');
-        $this->info("{$count} TÜFE oranı güncellendi".($result['skipped'] > 0 ? ", {$result['skipped']} geçersiz değer atlandı" : '').'.');
+        $same = count($result['rows']) - $count;
+        $this->info("{$count} TÜFE oranı güncellendi"
+            .($result['skipped'] > 0 ? ", {$result['skipped']} geçersiz değer atlandı" : '')
+            .($same > 0 ? ", {$same} oran değişmedi" : '').'.');
+
+        // Hiç oran ya da bir grubun oranı gelmediyse seri kodu değişmiş
+        // olabilir: gelen yazılır ama görev hata ile biter, işletim uyarısı
+        // gider. Aksi hâlde veri sessizce eskir.
+        $missing = array_values(array_diff(
+            array_keys((array) config('inflation.evds.series', [])),
+            array_unique(array_column($result['rows'], 'group')),
+        ));
+        if ($missing !== []) {
+            $this->error('EVDS şu gruplar için oran döndürmedi: '.implode(', ', $missing).'. Seri kodlarını denetleyin (config/inflation.php).');
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

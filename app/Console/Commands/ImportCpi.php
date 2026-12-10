@@ -79,6 +79,11 @@ class ImportCpi extends Command
 
                 continue;
             }
+            if (isset($rows[$group.'|'.$period])) {
+                $errors[] = 'satır '.($i + 2).": {$period} {$group} dosyada birden çok kez var";
+
+                continue;
+            }
             $rows[$group.'|'.$period] = ['group' => $group, 'period' => $period, 'monthly_change' => $change];
         }
 
@@ -92,7 +97,8 @@ class ImportCpi extends Command
         }
 
         $count = $cpi->store(array_values($rows), 'csv');
-        $this->info("{$count} TÜFE oranı yüklendi.");
+        $same = count($rows) - $count;
+        $this->info("{$count} TÜFE oranı yüklendi".($same > 0 ? ", {$same} oran zaten aynıydı" : '').'.');
 
         return self::SUCCESS;
     }

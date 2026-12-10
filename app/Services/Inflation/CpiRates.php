@@ -28,9 +28,7 @@ final class CpiRates
      */
     public function all(): array
     {
-        $version = (int) Cache::get(self::VERSION_KEY, 0);
-
-        return Cache::remember('cpi:rates:'.$version, now()->addDay(), function () {
+        return Cache::remember('cpi:rates:'.$this->version(), now()->addDay(), function () {
             $rates = [];
             foreach (DB::table('cpi_rates')->orderBy('period')->get(['group', 'period', 'monthly_change']) as $row) {
                 $rates[$row->group][substr((string) $row->period, 0, 7)] = (float) $row->monthly_change;
@@ -39,6 +37,15 @@ final class CpiRates
 
             return ['latest' => $general === [] ? null : (string) array_key_last($general), 'rates' => $rates];
         });
+    }
+
+    /**
+     * Önbellek sürümü: her yazmada artar. Türetilmiş önbellekler (hesap
+     * penceresi gibi) anahtarlarına bunu katar ve yazmayla birlikte düşer.
+     */
+    public function version(): int
+    {
+        return (int) Cache::get(self::VERSION_KEY, 0);
     }
 
     /**
@@ -71,9 +78,13 @@ final class CpiRates
     }
 
     /**
-     * Geçerli satırları yazar (aynı grup ve ay varsa günceller).
+     * Geçerli satırları yazar: yeni ya da değeri değişen satırlar eklenir ya
+     * da güncellenir, aynı kalanlara dokunulmaz. Hiçbir şey değişmediyse
+     * önbellek sürümü de artmaz; EVDS her gün aynı ayları getirse de
+     * kullanıcıların hesap önbelleği boşa düşmez.
      *
      * @param  list<array{group: string, period: string, monthly_change: float|int|string}>  $rows
+     * @return int Yazılan (yeni ya da değişen) satır sayısı
      */
     public function store(array $rows, string $source): int
     {
@@ -81,22 +92,49 @@ final class CpiRates
             return 0;
         }
         $now = now();
-        $records = array_map(fn (array $r) => [
-            'group' => $r['group'],
-            'period' => $r['period'].'-01',
-            'monthly_change' => round((float) str_replace(',', '.', (string) $r['monthly_change']), 4),
-            'source' => $source,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ], $rows);
+        $records = [];
+        foreach ($rows as $r) {
+            $records[$r['group'].'|'.$r['period']] = [
+                'group' => $r['group'],
+                'period' => $r['period'].'-01',
+                'monthly_change' => round((float) str_replace(',', '.', (string) $r['monthly_change']), 4),
+                'source' => $source,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        $periods = array_column($records, 'period');
+        $existing = DB::table('cpi_rates')
+            ->whereBetween('period', [min($periods), max($periods)])
+            ->get(['group', 'period', 'monthly_change']);
+        foreach ($existing as $e) {
+            $key = $e->group.'|'.substr((string) $e->period, 0, 7);
+            if (isset($records[$key]) && round((float) $e->monthly_change, 4) === $records[$key]['monthly_change']) {
+                unset($records[$key]);
+            }
+        }
+        if ($records === []) {
+            return 0;
+        }
 
         DB::transaction(function () use ($records) {
-            foreach (array_chunk($records, 500) as $chunk) {
+            foreach (array_chunk(array_values($records), 500) as $chunk) {
                 DB::table('cpi_rates')->upsert($chunk, ['group', 'period'], ['monthly_change', 'source', 'updated_at']);
             }
         });
-        Cache::forever(self::VERSION_KEY, (int) Cache::get(self::VERSION_KEY, 0) + 1);
+        $this->bump();
 
         return count($records);
+    }
+
+    /**
+     * Sürümü atomik artırır: aynı anda iki yazma olsa da her biri yeni bir
+     * sürüm alır ve eski önbellek okunmaz (oku-artır-yaz yarışı yok).
+     */
+    private function bump(): void
+    {
+        Cache::add(self::VERSION_KEY, 0);
+        Cache::increment(self::VERSION_KEY);
     }
 }

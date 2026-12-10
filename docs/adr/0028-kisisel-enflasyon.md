@@ -80,7 +80,17 @@ ortalamaya çeker.
    tanımlı değilse komut hiçbir şey yapmadan çıkar.
 2. **CSV** (`finance:import-cpi {dosya}`): TÜİK ya da EVDS'den indirilen
    veriden hazırlanan `period,group,monthly_change` dosyası. Tek bir satır
-   bile geçersizse hiçbir satır yazılmaz.
+   bile geçersizse ya da aynı grup ve ay iki kez geçiyorsa hiçbir satır
+   yazılmaz.
+
+Yazma yalnızca yeni ya da değeri değişen satırlara dokunur; hiçbir satır
+silinmez. Hiçbir şey değişmediyse önbellek sürümü artmaz: EVDS her gün aynı
+ayları getirdiğinden hesap önbelleği boşa düşmez. Sürüm atomik artırılır;
+eşzamanlı iki yazma aynı sürümü alıp yeni oranları gizleyemez.
+
+EVDS bir grup için (ya da hiç) oran döndürmezse gelen oranlar yazılır ama
+komut hata ile biter ve zamanlayıcının işletim uyarısı gider. Seri kodunun
+değişmesi böylece sessizce eskiyen veriye dönüşmez.
 
 Yükleme yalnızca komut satırındandır. Kullanıcıya açık bir yükleme ucu yok:
 resmî veri herkes için ortaktır ve saldırı yüzeyi açılmaz.
@@ -153,8 +163,14 @@ komut iki kez çalışsa da ikinci bildirim gitmez. Kayıtlar 400 gün saklanır
 ## Sonuçlar
 
 - Resmî veri yüklenmeden sayfa yalnızca "veri yok" durumunu gösterir.
-- Hesaplama kullanıcı başına sabit sayıda sorguyla yapılır (dönem verisi
-  önbellekte, veri her yüklemede sürüm değiştirir).
+- Hesaplama kullanıcı başına sabit sayıda sorguyla yapılır. Hesap penceresi
+  (12 ay ve grup zincirleri) TÜFE sürümüyle önbellektedir; toplu bildirimde
+  süreç içinde de tekrar okunmaz.
+- İşlemler kapsayan dizinden okunur: `(user_id, currency, date, type,
+  category_id, amount_minor)`. Sorgu güne göre gruplar (dizin sırası, geçici
+  tablo yok), aylara PHP'de katlanır. 110 bin işlemli ölçümde 50 bin işlemli
+  kullanıcı ~350 ms'den ~60 ms'ye, 301 kullanıcılık bildirim ~1.020 ms'den
+  ~750 ms'ye indi; sonuç birebir aynı.
 - Hesap silmede ve veri dışa aktarmada yeni kullanıcı tabloları dahildir.
 - Bilinçli sınır: farklı para birimindeki giderler (USD/EUR hesapları)
   ağırlığa girmez; TÜFE Türk lirası fiyatlarını ölçer.
