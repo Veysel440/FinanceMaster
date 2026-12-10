@@ -6,9 +6,11 @@ use App\Models\Account;
 use App\Services\Import\Pdf\PdfGuard;
 use App\Services\Import\Pdf\PdfStatementExtractor;
 use App\Services\Import\Templates\TemplateBook;
+use App\Services\Import\Xlsx\XlsxTableReader;
 
 /**
- * Ekstre dosyasını okur (ADR 0009, ADR 0020): biçimi içeriğinden anlar
+ * Ekstre dosyasını okur (ADR 0009, ADR 0020, ADR 0030): biçimi (CSV, PDF,
+ * Excel) içeriğinden anlar
  * (uzantıya ya da istemcinin bildirdiği türe güvenilmez), hücre tablosunu
  * çıkarır, sütun eşlemesini seçer ve satırları okur.
  *
@@ -17,34 +19,45 @@ use App\Services\Import\Templates\TemplateBook;
  */
 class StatementReader
 {
-    /** CSV için en fazla dosya boyutu (PDF'in sınırı istekte, 4 MB). */
+    /** CSV için en fazla dosya boyutu (PDF ve Excel'in sınırı istekte, 4 MB). */
     public const MAX_CSV_BYTES = 2 * 1024 * 1024;
 
     public function __construct(
         private StatementParser $parser,
         private PdfStatementExtractor $pdf,
         private TemplateBook $templates,
+        private XlsxTableReader $xlsx,
     ) {}
 
     /**
      * @param  array<string, mixed>  $mapping  İstekteki eşleme alanları (verilmeyen anahtar yoktur).
-     * @return array{source: 'csv'|'pdf', headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, rows: list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>, truncated: bool, template: array{source: 'manual'|'user'|'bank'|'similar'|'guess', id: int|null, name: string|null}, statement: array{total_due: string|null, previous: string|null, rows_net: string, difference: string|null}|null}
+     * @return array{source: 'csv'|'pdf'|'xlsx', headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, rows: list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>, truncated: bool, template: array{source: 'manual'|'user'|'bank'|'similar'|'guess', id: int|null, name: string|null}, statement: array{total_due: string|null, previous: string|null, rows_net: string, difference: string|null}|null}
      *
      * @throws InvalidStatementFile
      */
     public function read(string $bytes, Account $account, array $mapping): array
     {
-        $isPdf = PdfGuard::isPdf($bytes);
-        if (! $isPdf && strlen($bytes) > self::MAX_CSV_BYTES) {
+        $source = match (true) {
+            PdfGuard::isPdf($bytes) => 'pdf',
+            // ZIP (.xlsx) ya da OLE (.xls, parolalı .xlsx): Excel okuyucusu karar verir.
+            XlsxTableReader::isZip($bytes), XlsxTableReader::isOle($bytes) => 'xlsx',
+            default => 'csv',
+        };
+        $isPdf = $source === 'pdf';
+        if ($source === 'csv' && strlen($bytes) > self::MAX_CSV_BYTES) {
             throw new InvalidStatementFile(InvalidStatementFile::CSV_TOO_LARGE);
         }
 
         $summary = null;
-        if ($isPdf) {
-            ['table' => $table, 'summary' => $summary] = $this->pdf->extract($bytes);
-        } else {
-            $table = $this->parser->csvTable($bytes);
-        }
+        $table = match ($source) {
+            'pdf' => (function () use ($bytes, &$summary) {
+                ['table' => $table, 'summary' => $summary] = $this->pdf->extract($bytes);
+
+                return $table;
+            })(),
+            'xlsx' => $this->xlsx->table($bytes),
+            default => $this->parser->csvTable($bytes),
+        };
 
         $header = $this->parser->locateHeader($table);
         $template = ['source' => 'guess', 'id' => null, 'name' => null];
@@ -62,7 +75,7 @@ class StatementReader
         $result = $this->parser->parseTable($table, $mapping, $header);
 
         return [
-            'source' => $isPdf ? 'pdf' : 'csv',
+            'source' => $source,
             ...$result,
             'template' => $template,
             'statement' => $summary === null ? null : $this->reconcile($summary, $result),

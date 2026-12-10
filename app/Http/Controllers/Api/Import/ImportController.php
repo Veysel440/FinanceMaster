@@ -23,14 +23,15 @@ use Illuminate\Validation\ValidationException;
 class ImportController extends Controller
 {
     /**
-     * Dosyayı (CSV ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini
+     * Dosyayı (CSV, Excel ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini
      * (`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten
      * var olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.
      * PDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`).
      *
      * Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
      *
-     * Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; PDF en fazla
+     * Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; Excel (.xlsx)
+     * en fazla 4 MB, ilk görünür sayfa okunur, eski .xls ve parolalı dosya okunmaz; PDF en fazla
      * 4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından
      * sonrası okunmaz (`truncated`).
      */
@@ -69,7 +70,11 @@ class ImportController extends Controller
     private function message(string $reason): string
     {
         return match ($reason) {
-            InvalidStatementFile::BINARY => 'Dosya metin biçiminde değil. Bankanızın CSV ya da PDF ekstresini yükleyin.',
+            InvalidStatementFile::BINARY => 'Dosya tanınmadı. Bankanızın CSV, Excel (.xlsx) ya da PDF ekstresini yükleyin.',
+            InvalidStatementFile::XLSX_LEGACY => "Dosya eski Excel (.xls) biçiminde ya da parolalı. Excel'in \"Farklı Kaydet\" komutuyla parolasız .xlsx ya da CSV olarak kaydedip yükleyin.",
+            InvalidStatementFile::XLSX_TOO_LARGE => 'Excel dosyası açıldığında çok büyük.',
+            InvalidStatementFile::XLSX_NO_SHEET => 'Excel dosyasında okunacak bir sayfa yok.',
+            InvalidStatementFile::XLSX_UNREADABLE => 'Excel dosyası okunamadı. Dosya bozuk ya da .xlsx değil.',
             InvalidStatementFile::LINE_TOO_LONG => 'Dosyada çok uzun bir satır var (en fazla '.StatementParser::MAX_LINE_BYTES.' bayt). Kapanmamış bir tırnak işareti olabilir.',
             InvalidStatementFile::TOO_MANY_COLUMNS => 'Dosyada çok fazla sütun var (en fazla '.StatementParser::MAX_COLUMNS.').',
             InvalidStatementFile::CSV_TOO_LARGE => 'CSV dosyası en fazla 2 MB olabilir.',

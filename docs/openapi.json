@@ -3307,8 +3307,8 @@
         "/imports/preview": {
             "post": {
                 "operationId": "import.preview",
-                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.\n\nDosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; PDF en fazla\n4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından\nsonrası okunmaz (`truncated`).",
-                "summary": "Dosyayı (CSV ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini\n(`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten\nvar olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.\nPDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`)",
+                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.\n\nDosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; Excel (.xlsx)\nen fazla 4 MB, ilk görünür sayfa okunur, eski .xls ve parolalı dosya okunmaz; PDF en fazla\n4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından\nsonrası okunmaz (`truncated`).",
+                "summary": "Dosyayı (CSV, Excel ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini\n(`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten\nvar olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.\nPDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`)",
                 "tags": [
                     "Import"
                 ],
@@ -8373,7 +8373,8 @@
                         "description": "Dosyanın içeriğinden anlaşılan biçimi.",
                         "enum": [
                             "csv",
-                            "pdf"
+                            "pdf",
+                            "xlsx"
                         ]
                     },
                     "headers": {
@@ -9323,7 +9324,7 @@
                         "type": "string",
                         "format": "binary",
                         "contentMediaType": "application/octet-stream",
-                        "description": "CSV (noktalı virgül, virgül ya da sekme ayraçlı, en fazla 2 MB) ya da PDF ekstre (en fazla 4 MB, 50 sayfa; sunucunun yükleme sınırı). Biçim içerikten anlaşılır."
+                        "description": "CSV (noktalı virgül, virgül ya da sekme ayraçlı, en fazla 2 MB), Excel (.xlsx, ilk görünür sayfa) ya da PDF ekstre (en fazla 4 MB, 50 sayfa; sunucunun yükleme sınırı). Biçim içerikten anlaşılır."
                     },
                     "date_column": {
                         "type": [

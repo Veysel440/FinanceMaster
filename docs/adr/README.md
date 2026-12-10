@@ -44,5 +44,6 @@ yeni kayda bağlantı verilir.
 | [0027](0027-duzenli-odemeden-kural-onerisi.md) | Düzenli ödemeden kural önerisi: dokunulan seriler, tek tıkla kural | Kabul edildi |
 | [0028](0028-kisisel-enflasyon.md) | Kişisel enflasyon: harcama ağırlıklı Laspeyres, TÜFE grupları, alım gücü ve enflasyonlu plan | Kabul edildi |
 | [0029](0029-islem-disa-aktarma.md) | İşlem listesini CSV ve Excel olarak dışa aktarma: ortak filtre, formül enjeksiyonu koruması, akışlı yazım | Kabul edildi |
+| [0030](0030-excel-ekstre-ice-aktarma.md) | Excel (.xlsx) ekstreyi içe aktarma: akışlı, bayt sınırlı okuma, XXE ve yol aşımı koruması | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

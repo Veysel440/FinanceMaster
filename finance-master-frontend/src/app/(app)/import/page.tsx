@@ -210,7 +210,7 @@ export default function ImportPage() {
                             <input
                                 ref={fileInput}
                                 type="file"
-                                accept=".csv,.txt,.pdf,text/csv,text/plain,application/pdf"
+                                accept=".csv,.txt,.pdf,.xlsx,text/csv,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                 onChange={chooseFile}
                                 className={`${fieldClass} file:mr-3 file:rounded-[3px] file:border-0 file:bg-paper-2 file:px-3 file:py-1 file:text-sm file:text-ink`}
                             />
@@ -232,6 +232,7 @@ export default function ImportPage() {
                             <div className="space-y-3 p-4">
                                 <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                                     {loaded.preview.source === "pdf" && <Tag>{t("mapping.pdf")}</Tag>}
+                                    {loaded.preview.source === "xlsx" && <Tag>{t("mapping.xlsx")}</Tag>}
                                     {source && <span>{t(`mapping.source.${source.source}`, { name: source.name ?? "" })}</span>}
                                 </p>
                                 <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
