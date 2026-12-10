@@ -234,10 +234,13 @@ export default function RecurringPage() {
                                 <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                                     <div className="min-w-0 flex-1 basis-56">
                                         <p className="break-words font-medium text-ink">{s.description}</p>
-                                        <p className="mt-0.5 text-xs text-ink-3">
-                                            <span className="font-medium text-ink-2">{t(`suggestions.every.${s.frequency}`)}</span>
-                                            {" · "}{s.category} · {s.account}
-                                            {" · "}{t("suggestions.meta", { count: s.occurrences, date: formatDate(s.last_date, locale) })}
+                                        {/* Satır yalnızca parçaların arasından kırılır: ayraç sonraki parçaya
+                                            bağlı, "6 kez, son 8 Ara 2026" bölünmez; yıl tek başına alt satıra düşmez. */}
+                                        <p className="mt-0.5 break-words text-xs text-ink-3">
+                                            <span className="whitespace-nowrap font-medium text-ink-2">{t(`suggestions.every.${s.frequency}`)}</span>
+                                            {" "}·{" "}{s.category}
+                                            {" "}·{" "}{s.account}
+                                            {" "}<span className="whitespace-nowrap">·{" "}{t("suggestions.meta", { count: s.occurrences, date: formatDate(s.last_date, locale) })}</span>
                                         </p>
                                     </div>
                                     <span className={`figures shrink-0 font-serif text-lg font-semibold ${s.type === "income" ? "text-income" : "text-ink"}`}>
