@@ -163,6 +163,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('data-export', fn (Request $request) => Limit::perHour((int) config('accounts.export_per_hour', 3))
             ->by('export:'.($request->user()->id ?? $request->ip())));
 
+        // İşlem listesinin dosyaya aktarılması tabloyu baştan sona okur: kullanıcı başına dakikalık sınır.
+        RateLimiter::for('transactions-export', fn (Request $request) => Limit::perMinute((int) config('exports.transactions_per_minute', 6))
+            ->by('transactions-export:'.($request->user()->id ?? $request->ip())));
+
         RateLimiter::for('reset-password', fn (Request $request) => Limit::perMinute(6)->by('reset:'.$request->ip()));
     }
 }

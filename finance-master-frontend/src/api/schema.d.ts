@@ -1010,6 +1010,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * İşlemleri listedeki filtrelerle dosya olarak indirir; satırlar eskiden
+         *     yeniye sıralanır, gider eksi tutarla yazılır
+         * @description Satır sayısı sınırı aşılırsa (varsayılan 100.000) 422 döner: dosya
+         *     hiçbir zaman sessizce kesilmez. Kullanıcı başına dakikada 6 indirme;
+         *     her indirme biçim ve satır sayısıyla denetim kaydına yazılır.
+         */
+        get: operations["transactions.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transaction-rules": {
         parameters: {
             query?: never;
@@ -5762,6 +5785,62 @@ export interface operations {
             };
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactions.export": {
+        parameters: {
+            query: {
+                type?: "income" | "expense" | null;
+                category_id?: number | null;
+                account_id?: number | null;
+                /** @description Açıklamada ya da kategori adında geçen metin. */
+                q?: string | null;
+                /** @description Bu tarihten itibaren (dahil), YYYY-MM-DD. */
+                from?: string | null;
+                /** @description Bu tarihe kadar (dahil), YYYY-MM-DD. */
+                to?: string | null;
+                /** @description Dosya biçimi: `csv` ya da `xlsx` (Excel). */
+                format: "csv" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @example attachment */
+                    "Content-Disposition"?: string;
+                    "Transfer-Encoding"?: "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv; charset=utf-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description An error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

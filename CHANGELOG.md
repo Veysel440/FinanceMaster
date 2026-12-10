@@ -6,6 +6,19 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### İşlemleri CSV ve Excel olarak dışa aktarma
+- Eklendi: İşlemler sayfasında "Dışa aktar" menüsü; ekrandaki filtrelerle
+  Excel (.xlsx) ya da CSV, satırlar eskiden yeniye, gider eksi tutarla
+  ([ADR 0029](docs/adr/0029-islem-disa-aktarma.md)).
+- Excel'de tarih ve tutar gerçek tarih ve sayı hücresi; başlık sabit, süzgeç
+  açık. CSV Türkçe Excel'e göre noktalı virgüllü ve uygulamaya geri yüklenebilir.
+- Güvenlik: CSV'de formül enjeksiyonuna karşı koruma, kullanıcı başına
+  dakikada 6 indirme, 100.000 satır sınırı (aşılırsa dosya kesilmez, istek
+  reddedilir), her indirme denetim kaydında.
+- Hız: 50 bin işlem Excel'e ~0,6 sn, CSV'ye ~0,4 sn; bellek satır sayısıyla
+  büyümez.
+- İşlem listesinin tarih filtresi dizini kullanabilir hâle geldi.
+
 ### Düzenli ödeme önerisi kartı
 - Düzeltme: dar ekranda kartın alt satırında yıl tek başına alt satıra düşüyordu;
   satır artık yalnızca bilgi parçalarının arasından kırılır.
