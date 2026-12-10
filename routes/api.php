@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
 use App\Http\Controllers\Api\Sms\SmsController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
+use App\Http\Controllers\Api\Transaction\TransactionExportController;
 use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\AccountDataController;
 use App\Http\Controllers\Api\User\UserController;
@@ -97,6 +98,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('installment-plans/{id}/cancel', [CardController::class, 'cancel'])->whereNumber('id');
     Route::delete('installment-plans/{id}', [CardController::class, 'destroy'])->whereNumber('id');
 
+    // Dışa aktarma kaynak rotasından önce: aksi hâlde 'export' bir işlem kimliği sanılır.
+    Route::get('transactions/export', TransactionExportController::class)->middleware('throttle:transactions-export')->name('transactions.export');
     Route::apiResource('transactions', TransactionController::class)->except('store');
     Route::apiResource('accounts', AccountController::class)->except('store');
     Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('accounts.restore');

@@ -4,10 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import type { AxiosError } from "axios";
-import api, { errorMessage, type ApiError } from "@/api/axios";
+import api, { errorMessage } from "@/api/axios";
 import { Button, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
+import { blobErrorMessage, saveBlob } from "@/utils/download";
 import { formatDateTime, isoDate } from "@/utils/format";
 
 type Mode = "idle" | "export" | "delete";
@@ -45,12 +45,7 @@ export default function AccountDataSection() {
         try {
             // Dosya bellekte bir kez oluşturulur, indirilir ve bağlantısı hemen bırakılır.
             const res = await api.post<Blob>("/profile/export", { password }, { responseType: "blob" });
-            const url = URL.createObjectURL(res.data);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `financemaster-${isoDate(new Date())}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+            saveBlob(res.data, `financemaster-${isoDate(new Date())}.json`);
             toast.success(t("export.done"));
             close();
         } catch (err) {
@@ -178,19 +173,4 @@ export default function AccountDataSection() {
             </div>
         </section>
     );
-}
-
-/** responseType "blob" ile hata gövdesi de Blob gelir; zarftan mesaj çıkarılır. */
-async function blobErrorMessage(err: unknown, fallback: string): Promise<string> {
-    const data = (err as AxiosError<unknown>).response?.data;
-    if (data instanceof Blob) {
-        try {
-            const parsed = JSON.parse(await data.text()) as ApiError;
-            const first = parsed.errors ? Object.values(parsed.errors)[0]?.[0] : undefined;
-            return first ?? parsed.message ?? fallback;
-        } catch {
-            return fallback;
-        }
-    }
-    return errorMessage(err, fallback);
 }

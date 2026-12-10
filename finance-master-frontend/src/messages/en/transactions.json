@@ -81,5 +81,23 @@
         "hint": "Open with N from any page · Esc to close",
         "close": "Close"
     },
-    "importAction": "Import from file"
+    "importAction": "Import from file",
+    "export": {
+        "button": "Export",
+        "menuLabel": "Download transactions as a file",
+        "xlsx": {
+            "label": "Excel (.xlsx)",
+            "hint": "Dates and amounts you can calculate with; frozen header, filters on."
+        },
+        "csv": {
+            "label": "CSV",
+            "hint": "Opens anywhere; can be imported back into the app."
+        },
+        "scope": "{total, plural, one {# transaction} other {# transactions}} matching the filters on screen, oldest first.",
+        "scopeUnknown": "Transactions matching the filters on screen, oldest first.",
+        "empty": "No transactions match the filters.",
+        "preparing": "Preparing…",
+        "done": "File downloaded.",
+        "failed": "The file could not be prepared."
+    }
 }

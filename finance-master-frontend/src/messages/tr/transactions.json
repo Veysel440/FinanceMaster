@@ -81,5 +81,23 @@
         "hint": "N ile her sayfadan açılır · Esc ile kapanır",
         "close": "Kapat"
     },
-    "importAction": "Dosyadan aktar"
+    "importAction": "Dosyadan aktar",
+    "export": {
+        "button": "Dışa aktar",
+        "menuLabel": "İşlemleri dosya olarak indir",
+        "xlsx": {
+            "label": "Excel (.xlsx)",
+            "hint": "Tarih ve tutarlar hesaplanabilir; başlık sabit, süzgeç açık."
+        },
+        "csv": {
+            "label": "CSV",
+            "hint": "Her programda açılır; uygulamaya geri yüklenebilir."
+        },
+        "scope": "Ekrandaki filtrelere uyan {total, plural, one {# işlem} other {# işlem}}, eskiden yeniye.",
+        "scopeUnknown": "Ekrandaki filtrelere uyan işlemler, eskiden yeniye.",
+        "empty": "Filtrelere uyan işlem yok.",
+        "preparing": "Hazırlanıyor…",
+        "done": "Dosya indirildi.",
+        "failed": "Dosya hazırlanamadı."
+    }
 }

@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import api, { errorMessage, unwrap } from "@/api/axios";
 import type { Account, Transaction } from "@/api/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import ExportMenu from "@/components/ExportMenu";
 import { SEARCH_INPUT_ID } from "@/components/QuickEntry";
 import TransactionForm from "@/components/TransactionForm";
 import { Amount, Button, PageHeader, fieldClass } from "@/components/ui";
@@ -119,9 +120,22 @@ const Transactions = () => {
                     ) : meta ? (filtering ? t("note.found", { total: meta.total }) : t("note.total", { total: meta.total })) : t("note.default")
                 }
                 action={
-                    <Link href="/import" className="inline-flex items-center gap-1.5 rounded-[3px] border border-rule-strong px-3 py-2 text-sm text-ink transition-colors hover:border-ink-3 hover:bg-paper-2">
-                        <FileUp size={16} aria-hidden /> {t("importAction")}
-                    </Link>
+                    <div className="relative flex flex-wrap items-center gap-2">
+                        <Link href="/import" className="inline-flex items-center gap-1.5 rounded-[3px] border border-rule-strong px-3 py-2 text-sm text-ink transition-colors hover:border-ink-3 hover:bg-paper-2">
+                            <FileUp size={16} aria-hidden /> {t("importAction")}
+                        </Link>
+                        <ExportMenu
+                            locale={locale}
+                            total={meta?.total}
+                            filters={{
+                                account_id: accountFilter ?? undefined,
+                                q: q || undefined,
+                                type: filters.type || undefined,
+                                from: filters.from || undefined,
+                                to: filters.to || undefined,
+                            }}
+                        />
+                    </div>
                 }
             />
 
