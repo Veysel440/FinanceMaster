@@ -6,6 +6,16 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Excel ekstresini içe aktarma
+- Eklendi: İçe aktarma artık bankanın Excel (.xlsx) dosyasını doğrudan okur;
+  önce CSV'ye çevirmek gerekmiyor
+  ([ADR 0030](docs/adr/0030-excel-ekstre-ice-aktarma.md)).
+- Tarih hücreleri (1900 ve 1904 sistemi), sayı hücreleri, gizli sayfalar ve
+  zengin metin doğru okunur; dışa aktarılan Excel dosyası geri yüklenebilir.
+- Güvenlik: sıkıştırma bombası, XXE, varlık genişletme ve yol aşımına karşı
+  koruma; bozuk dosyadan yarım tablo alınmaz, dosya reddedilir.
+- Eski .xls ve parolalı dosyalar için ne yapılacağını söyleyen mesaj.
+
 ### İşlemleri CSV ve Excel olarak dışa aktarma
 - Eklendi: İşlemler sayfasında "Dışa aktar" menüsü; ekrandaki filtrelerle
   Excel (.xlsx) ya da CSV, satırlar eskiden yeniye, gider eksi tutarla

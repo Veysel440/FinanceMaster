@@ -1,11 +1,11 @@
 {
     "title": "İçe aktar",
-    "note": "Bankanızın internet şubesinden indirdiğiniz hesap hareketlerini (CSV) ya da kart ekstresini (PDF) deftere aktarın.",
+    "note": "Bankanızın internet şubesinden indirdiğiniz hesap hareketlerini (CSV ya da Excel) veya kart ekstresini (PDF) deftere aktarın.",
     "upload": {
         "title": "Dosya",
         "account": "Hangi hesaba?",
-        "file": "Ekstre dosyası (CSV ya da PDF)",
-        "fileHint": "CSV: noktalı virgül ya da virgül ayraçlı, en fazla 2 MB. PDF: bankanın parolasız dijital ekstresi, en fazla 4 MB ve 50 sayfa. Excel dosyasını önce “CSV olarak kaydet” ile dönüştürün.",
+        "file": "Ekstre dosyası (CSV, Excel ya da PDF)",
+        "fileHint": "CSV: noktalı virgül ya da virgül ayraçlı, en fazla 2 MB. Excel: .xlsx, ilk görünür sayfa okunur; eski .xls ve parolalı dosyayı önce .xlsx olarak kaydedin. PDF: bankanın parolasız dijital ekstresi, en fazla 4 MB ve 50 sayfa.",
         "preview": "Önizle",
         "previewing": "Okunuyor…",
         "failed": "Dosya okunamadı."
@@ -29,7 +29,8 @@
             "bank": "Hazır şablon: {name}. Yanlışsa düzeltin."
         },
         "remember": "İçe aktardığınızda bu eşleme hatırlanır; aynı bankanın sonraki dosyası kendiliğinden açılır.",
-        "pdf": "PDF"
+        "pdf": "PDF",
+        "xlsx": "Excel"
     },
     "rows": {
         "title": "Satırlar",

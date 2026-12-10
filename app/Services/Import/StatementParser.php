@@ -37,7 +37,7 @@ class StatementParser
     public const MAX_HEADER_LENGTH = 100;
 
     /** Başlık, ilk bu kadar satırın içinde aranır. */
-    private const HEADER_SCAN = 15;
+    public const HEADER_SCAN = 15;
 
     /** Başlıksız dosyada sütunlara verilen ad: "Sütun 1", "Sütun 2"… */
     public const SYNTHETIC_HEADER = 'Sütun ';

@@ -30,6 +30,18 @@ class InvalidStatementFile extends RuntimeException
     /** Metin yok: taranmış görüntü. */
     public const PDF_NO_TEXT = 'pdf_no_text';
 
+    /** .xlsx açılamadı: ZIP ya da XML bozuk, Excel paketi değil, DOCTYPE içeriyor. */
+    public const XLSX_UNREADABLE = 'xlsx_unreadable';
+
+    /** Eski Excel (.xls) ya da parolalı .xlsx (ikisi de OLE kapsayıcısı). */
+    public const XLSX_LEGACY = 'xlsx_legacy';
+
+    /** Açıldığında çok büyük ya da çok parçalı (sıkıştırma bombası). */
+    public const XLSX_TOO_LARGE = 'xlsx_too_large';
+
+    /** Çalışma kitabında okunacak sayfa yok. */
+    public const XLSX_NO_SHEET = 'xlsx_no_sheet';
+
     public function __construct(public readonly string $reason)
     {
         parent::__construct($reason);

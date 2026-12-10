@@ -1,11 +1,11 @@
 {
     "title": "Import",
-    "note": "Bring the account statement (CSV) or card statement (PDF) you downloaded from your online bank into the ledger.",
+    "note": "Bring the account statement (CSV or Excel) or card statement (PDF) you downloaded from your online bank into the ledger.",
     "upload": {
         "title": "File",
         "account": "Into which account?",
-        "file": "Statement file (CSV or PDF)",
-        "fileHint": "CSV: semicolon or comma separated, up to 2 MB. PDF: the bank’s digital statement without a password, up to 4 MB and 50 pages. Save Excel files as CSV first.",
+        "file": "Statement file (CSV, Excel or PDF)",
+        "fileHint": "CSV: semicolon or comma separated, up to 2 MB. Excel: .xlsx, the first visible sheet is read; save old .xls and password-protected files as .xlsx first. PDF: the bank’s digital statement without a password, up to 4 MB and 50 pages.",
         "preview": "Preview",
         "previewing": "Reading…",
         "failed": "Couldn't read the file."
@@ -29,7 +29,8 @@
             "bank": "Built-in template: {name}. Fix it if wrong."
         },
         "remember": "When you import, this mapping is remembered and the bank’s next file opens with it.",
-        "pdf": "PDF"
+        "pdf": "PDF",
+        "xlsx": "Excel"
     },
     "rows": {
         "title": "Rows",

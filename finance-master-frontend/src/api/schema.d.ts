@@ -517,13 +517,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Dosyayı (CSV ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini
+         * Dosyayı (CSV, Excel ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini
          *     (`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten
          *     var olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.
          *     PDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`)
          * @description Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
          *
-         *     Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; PDF en fazla
+         *     Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; Excel (.xlsx)
+         *     en fazla 4 MB, ilk görünür sayfa okunur, eski .xls ve parolalı dosya okunmaz; PDF en fazla
          *     4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından
          *     sonrası okunmaz (`truncated`).
          */
@@ -1607,7 +1608,7 @@ export interface components {
              * @description Dosyanın içeriğinden anlaşılan biçimi.
              * @enum {string}
              */
-            source: "csv" | "pdf";
+            source: "csv" | "pdf" | "xlsx";
             /** @description Başlık satırındaki sütun adları. */
             headers: string[];
             /** @description Kullanılan sütun eşlemesi (0'dan başlayan sütun sırası). */
@@ -1863,7 +1864,7 @@ export interface components {
             account_id: number;
             /**
              * Format: binary
-             * @description CSV (noktalı virgül, virgül ya da sekme ayraçlı, en fazla 2 MB) ya da PDF ekstre (en fazla 4 MB, 50 sayfa; sunucunun yükleme sınırı). Biçim içerikten anlaşılır.
+             * @description CSV (noktalı virgül, virgül ya da sekme ayraçlı, en fazla 2 MB), Excel (.xlsx, ilk görünür sayfa) ya da PDF ekstre (en fazla 4 MB, 50 sayfa; sunucunun yükleme sınırı). Biçim içerikten anlaşılır.
              */
             file: string;
             /** @description Sütun eşlemesi (0'dan başlayan sütun sırası). Verilmezse başlıktan tahmin edilir. */

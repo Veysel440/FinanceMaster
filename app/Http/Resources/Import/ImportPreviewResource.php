@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Ekstre önizlemesi.
  *
- * @property array{source: 'csv'|'pdf', headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, truncated: bool, currency: string, rows: list<array<string, mixed>>, template: array{source: string, id: int|null, name: string|null}, statement: array{total_due: string|null, previous: string|null, rows_net: string, difference: string|null}|null} $resource
+ * @property array{source: 'csv'|'pdf'|'xlsx', headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, truncated: bool, currency: string, rows: list<array<string, mixed>>, template: array{source: string, id: int|null, name: string|null}, statement: array{total_due: string|null, previous: string|null, rows_net: string, difference: string|null}|null} $resource
  */
 class ImportPreviewResource extends JsonResource
 {
@@ -19,7 +19,7 @@ class ImportPreviewResource extends JsonResource
         $statement = $this->resource['statement'];
 
         return [
-            /** @var 'csv'|'pdf' Dosyanın içeriğinden anlaşılan biçimi. */
+            /** @var 'csv'|'pdf'|'xlsx' Dosyanın içeriğinden anlaşılan biçimi. */
             'source' => $this->resource['source'],
             /** @var list<string> Başlık satırındaki sütun adları. */
             'headers' => array_map('strval', $this->resource['headers']),
