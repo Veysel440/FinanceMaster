@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console;
 
+use App\Domain\Inflation\CpiGroup;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\User;
@@ -90,6 +91,27 @@ class InflationCommandsTest extends TestCase
         $this->artisan('finance:import-cpi', ['path' => $this->csv("ay,grup,oran\n2026-10,general,1\n")])->assertFailed();
         $this->artisan('finance:import-cpi', ['path' => sys_get_temp_dir().'/olmayan-dosya.csv'])->assertFailed();
         $this->assertDatabaseCount('cpi_rates', 0);
+    }
+
+    public function test_every_cpi_group_has_a_verified_evds_series(): void
+    {
+        // Kodlar EVDS'nin bie_tukfiy2025 veri grubundan (2026-12'de doğrulandı).
+        // 2003 bazının TP.FG.J* kodları artık veri döndürmüyor.
+        $series = config('inflation.evds.series');
+        $this->assertEqualsCanonicalizing(CpiGroup::values(), array_keys($series));
+
+        $codes = [];
+        foreach ($series as $group => $list) {
+            $this->assertNotEmpty($list, $group);
+            foreach ($list as $s) {
+                $this->assertMatchesRegularExpression('/^TP\.TUKFIY2025\.(GENEL|\d\d)$/', $s['code'], $group);
+                $this->assertSame('2005-01', $s['from']);
+                $codes[] = $s['code'];
+            }
+        }
+        $this->assertSame($codes, array_unique($codes), 'Bir kod iki gruba bağlanmamalı');
+        $this->assertSame('TP.TUKFIY2025.GENEL', $series['general'][0]['code']);
+        $this->assertSame('TP.TUKFIY2025.13', $series['personal_care'][0]['code']);
     }
 
     public function test_fetch_does_nothing_without_a_key(): void

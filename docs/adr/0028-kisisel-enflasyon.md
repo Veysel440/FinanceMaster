@@ -44,8 +44,9 @@ cpi_rates(group, period, monthly_change, source)  unique(group, period)
 
 COICOP-2018'in 13 ana grubu sabit anahtarlarla tutulur:
 
-| Anahtar | Grup | 2003 bazındaki karşılığı |
+| Anahtar | Grup | EVDS kodu (`TP.TUKFIY2025.`) |
 |---|---|---|
+| `general` | Genel TÜFE | GENEL |
 | `food` | Gıda ve alkolsüz içecekler | 01 |
 | `alcohol_tobacco` | Alkollü içecekler ve tütün | 02 |
 | `clothing` | Giyim ve ayakkabı | 03 |
@@ -57,10 +58,10 @@ COICOP-2018'in 13 ana grubu sabit anahtarlarla tutulur:
 | `recreation` | Eğlence, spor ve kültür | 09 |
 | `education` | Eğitim | 10 |
 | `restaurants` | Lokanta ve konaklama | 11 |
-| `insurance_finance` | Sigorta ve finansal hizmetler | yok |
-| `personal_care` | Kişisel bakım ve çeşitli | 12 |
+| `insurance_finance` | Sigorta ve finansal hizmetler | 12 |
+| `personal_care` | Kişisel bakım ve çeşitli | 13 |
 
-Bir ayın grup oranı yoksa (2026 öncesinde sigorta grubu gibi) o ay için genel
+Bir ayın grup oranı yoksa (örneğin CSV'de eksik bırakılmışsa) o ay için genel
 TÜFE kullanılır. Böylece eksik veri sonucu bozmaz, yalnızca o grubu
 ortalamaya çeker.
 
@@ -70,11 +71,13 @@ ortalamaya çeker.
    11:00'de (İstanbul) son 14 ayı çeker. Endeks düzeyleri çekilir, aylık
    değişim yalnızca aynı kodun art arda iki ayından hesaplanır; böylece baz
    değişiminde iki farklı bazın düzeyi hiçbir zaman bölünmez. Seri kodları
-   `config/inflation.php`'dedir ve her kod geçerli olduğu dönemle birlikte
-   yazılır (2003 bazı 2025-12'ye kadar, 2025 bazı 2026-01'den). 2025 bazının
-   grup kodları kurulumda EVDS'den doğrulanıp ortam değişkeniyle girilir;
-   girilmezse o gruplar genel TÜFE'ye düşer. Anahtar tanımlı değilse komut
-   hiçbir şey yapmadan çıkar.
+   `config/inflation.php`'dedir: EVDS'nin "Tüketici Fiyat Endeksi (2025=100)"
+   veri grubu (`bie_tukfiy2025`), genel ve 13 ana grup. TÜİK bu serileri
+   2005-01'e kadar geriye zincirlediği için tek kod yeterlidir; 2003 bazının
+   grup kodları (`TP.FG.J0`…) EVDS'de artık veri döndürmez (2026-12'de
+   doğrulandı). Her kod geçerli olduğu dönemle yazılır; gelecekteki bir baz
+   değişiminde ikinci bir kod eklenir. EVDS anahtarı ücretsizdir. Anahtar
+   tanımlı değilse komut hiçbir şey yapmadan çıkar.
 2. **CSV** (`finance:import-cpi {dosya}`): TÜİK ya da EVDS'den indirilen
    veriden hazırlanan `period,group,monthly_change` dosyası. Tek bir satır
    bile geçersizse hiçbir satır yazılmaz.
