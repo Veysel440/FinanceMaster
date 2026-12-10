@@ -42,6 +42,17 @@ final class XlsxTableReader
 
     private const ZIP_MAGIC = "PK\x03\x04";
 
+    /**
+     * Son okunan düğüm. XMLReader'ın özellikleri PHP 8.4'te salt okunurdur;
+     * statik analiz onları döngü boyunca sabit sayar. next() her okumada bu
+     * alanları yazar, döngüler bunlara bakar.
+     */
+    private int $type = XMLReader::NONE;
+
+    private string $name = '';
+
+    private bool $empty = false;
+
     /** @var array<int, array{0: resource, 1: ByteBudget}> Açık okuyucuların akışı ve sayacı. */
     private array $open = [];
 
@@ -171,13 +182,13 @@ final class XlsxTableReader
         $visible = null;
         $date1904 = false;
         while ($this->next($x)) {
-            if ($x->nodeType !== XMLReader::ELEMENT) {
+            if ($this->type !== XMLReader::ELEMENT) {
                 continue;
             }
-            if ($x->localName === 'workbookPr') {
+            if ($this->name === 'workbookPr') {
                 $value = strtolower((string) $x->getAttribute('date1904'));
                 $date1904 = $value === '1' || $value === 'true';
-            } elseif ($x->localName === 'sheet') {
+            } elseif ($this->name === 'sheet') {
                 $id = (string) $x->getAttributeNs('id', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
                 $first ??= $id;
                 $state = (string) $x->getAttribute('state');
@@ -205,7 +216,7 @@ final class XlsxTableReader
         $x = $this->open($zip, $path);
         $rels = [];
         while ($this->next($x)) {
-            if ($x->nodeType === XMLReader::ELEMENT && $x->localName === 'Relationship'
+            if ($this->type === XMLReader::ELEMENT && $this->name === 'Relationship'
                 && strtolower((string) $x->getAttribute('TargetMode')) !== 'external') {
                 $rels[(string) $x->getAttribute('Id')] = ['type' => (string) $x->getAttribute('Type'), 'target' => (string) $x->getAttribute('Target')];
             }
@@ -226,23 +237,23 @@ final class XlsxTableReader
         $current = null;
         $phonetic = 0;
         while ($this->next($x)) {
-            if ($x->nodeType === XMLReader::ELEMENT) {
-                if ($x->localName === 'si') {
+            if ($this->type === XMLReader::ELEMENT) {
+                if ($this->name === 'si') {
                     $current = '';
-                    if ($x->isEmptyElement) {
+                    if ($this->empty) {
                         $strings[] = '';
                         $current = null;
                     }
-                } elseif ($x->localName === 'rPh') {
+                } elseif ($this->name === 'rPh') {
                     // Okunuş (furigana) metni hücre değerine dahil değildir.
-                    $phonetic += $x->isEmptyElement ? 0 : 1;
-                } elseif ($x->localName === 't' && $current !== null && $phonetic === 0 && ! $x->isEmptyElement) {
+                    $phonetic += $this->empty ? 0 : 1;
+                } elseif ($this->name === 't' && $current !== null && $phonetic === 0 && ! $this->empty) {
                     $current .= $x->readString();
                 }
-            } elseif ($x->nodeType === XMLReader::END_ELEMENT) {
-                if ($x->localName === 'rPh') {
+            } elseif ($this->type === XMLReader::END_ELEMENT) {
+                if ($this->name === 'rPh') {
                     $phonetic--;
-                } elseif ($x->localName === 'si' && $current !== null) {
+                } elseif ($this->name === 'si' && $current !== null) {
                     $strings[] = $current;
                     $current = null;
                     if (count($strings) > self::MAX_SHARED_STRINGS) {
@@ -271,16 +282,16 @@ final class XlsxTableReader
         $styles = [];
         $inCellXfs = false;
         while ($this->next($x)) {
-            if ($x->nodeType === XMLReader::ELEMENT) {
-                if ($x->localName === 'numFmt') {
+            if ($this->type === XMLReader::ELEMENT) {
+                if ($this->name === 'numFmt') {
                     $custom[(int) $x->getAttribute('numFmtId')] = (string) $x->getAttribute('formatCode');
-                } elseif ($x->localName === 'cellXfs') {
-                    $inCellXfs = ! $x->isEmptyElement;
-                } elseif ($x->localName === 'xf' && $inCellXfs) {
+                } elseif ($this->name === 'cellXfs') {
+                    $inCellXfs = ! $this->empty;
+                } elseif ($this->name === 'xf' && $inCellXfs) {
                     $id = (int) $x->getAttribute('numFmtId');
                     $styles[] = isset($custom[$id]) ? self::isDateCode($custom[$id]) : in_array($id, self::DATE_FORMAT_IDS, true);
                 }
-            } elseif ($x->nodeType === XMLReader::END_ELEMENT && $x->localName === 'cellXfs') {
+            } elseif ($this->type === XMLReader::END_ELEMENT && $this->name === 'cellXfs') {
                 $inCellXfs = false;
             }
         }
@@ -312,7 +323,7 @@ final class XlsxTableReader
         $row = null;
 
         while ($this->next($x)) {
-            if ($x->nodeType === XMLReader::END_ELEMENT && $x->localName === 'row' && $row !== null) {
+            if ($this->type === XMLReader::END_ELEMENT && $this->name === 'row' && $row !== null) {
                 if ($this->keep($row)) {
                     $table[] = $row;
                     if (count($table) >= $limit) {
@@ -323,17 +334,17 @@ final class XlsxTableReader
 
                 continue;
             }
-            if ($x->nodeType !== XMLReader::ELEMENT) {
+            if ($this->type !== XMLReader::ELEMENT) {
                 continue;
             }
-            if ($x->localName === 'row') {
+            if ($this->name === 'row') {
                 $row = [];
-                if ($x->isEmptyElement) {
+                if ($this->empty) {
                     $row = null;
                 }
-            } elseif ($x->localName === 'c' && $row !== null) {
+            } elseif ($this->name === 'c' && $row !== null) {
                 $col = self::column((string) $x->getAttribute('r'), count($row));
-                $value = $x->isEmptyElement ? '' : $this->cell($x, $shared, $dateStyles, $date1904);
+                $value = $this->empty ? '' : $this->cell($x, $shared, $dateStyles, $date1904);
                 if ($value === '') {
                     continue;
                 }
@@ -366,18 +377,18 @@ final class XlsxTableReader
         $phonetic = 0;
 
         while ($this->next($x)) {
-            if ($x->nodeType === XMLReader::END_ELEMENT && $x->localName === 'c') {
+            if ($this->type === XMLReader::END_ELEMENT && $this->name === 'c') {
                 break;
             }
-            if ($x->nodeType === XMLReader::ELEMENT) {
-                if ($x->localName === 'v' && ! $x->isEmptyElement) {
+            if ($this->type === XMLReader::ELEMENT) {
+                if ($this->name === 'v' && ! $this->empty) {
                     $raw = $x->readString();
-                } elseif ($x->localName === 'rPh') {
-                    $phonetic += $x->isEmptyElement ? 0 : 1;
-                } elseif ($x->localName === 't' && $phonetic === 0 && ! $x->isEmptyElement) {
+                } elseif ($this->name === 'rPh') {
+                    $phonetic += $this->empty ? 0 : 1;
+                } elseif ($this->name === 't' && $phonetic === 0 && ! $this->empty) {
                     $inline .= $x->readString();
                 }
-            } elseif ($x->nodeType === XMLReader::END_ELEMENT && $x->localName === 'rPh') {
+            } elseif ($this->type === XMLReader::END_ELEMENT && $this->name === 'rPh') {
                 $phonetic--;
             }
         }
@@ -549,6 +560,9 @@ final class XlsxTableReader
         if ($x->nodeType === XMLReader::DOC_TYPE) {
             throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
         }
+        $this->type = $x->nodeType;
+        $this->name = $x->localName;
+        $this->empty = $x->isEmptyElement;
 
         return true;
     }
