@@ -45,5 +45,6 @@ yeni kayda bağlantı verilir.
 | [0028](0028-kisisel-enflasyon.md) | Kişisel enflasyon: harcama ağırlıklı Laspeyres, TÜFE grupları, alım gücü ve enflasyonlu plan | Kabul edildi |
 | [0029](0029-islem-disa-aktarma.md) | İşlem listesini CSV ve Excel olarak dışa aktarma: ortak filtre, formül enjeksiyonu koruması, akışlı yazım | Kabul edildi |
 | [0030](0030-excel-ekstre-ice-aktarma.md) | Excel (.xlsx) ekstreyi içe aktarma: akışlı, bayt sınırlı okuma, XXE ve yol aşımı koruması | Kabul edildi |
+| [0031](0031-ayristirma-yalitimi.md) | Ayrıştırma yalıtımı: PDF alt süreci, tüm kullanıcılar için eşzamanlılık kotası, geçici dosya temizliği | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

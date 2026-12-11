@@ -131,6 +131,13 @@ Schedule::command('finance:prune')
     ->onOneServer();
 Schedule::command('auth:clear-resets')->daily();
 
+// Ayrıştırmadan (SIGKILL, bellek dolması) geride kalmış ham ekstre kopyaları
+// (ADR 0031). Dosyalar sunucunun paylaşılan storage biriminde: her sunucu
+// kendi dizinini temizler, bu yüzden onOneServer değil.
+Schedule::command('finance:import:prune-temp')
+    ->everyTenMinutes()
+    ->withoutOverlapping(5);
+
 // İşletim sağlığı: gecikmiş görev, başarısız iş, takılmış uyarı, eski yedek.
 // Dış izleme de aynı komutu çalıştırıp çıkış koduna bakabilir.
 Schedule::command('finance:ops:check', ['--alert'])

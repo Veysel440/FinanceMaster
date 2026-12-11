@@ -3,8 +3,10 @@
 namespace App\Services\Import;
 
 use App\Models\Account;
+use App\Services\Import\Isolation\ParserBusy;
+use App\Services\Import\Isolation\ParseSlots;
 use App\Services\Import\Pdf\PdfGuard;
-use App\Services\Import\Pdf\PdfStatementExtractor;
+use App\Services\Import\Pdf\SandboxedPdfExtractor;
 use App\Services\Import\Templates\TemplateBook;
 use App\Services\Import\Xlsx\XlsxTableReader;
 
@@ -13,6 +15,10 @@ use App\Services\Import\Xlsx\XlsxTableReader;
  * Excel) içeriğinden anlar
  * (uzantıya ya da istemcinin bildirdiği türe güvenilmez), hücre tablosunu
  * çıkarır, sütun eşlemesini seçer ve satırları okur.
+ *
+ * Ayrıştırma (ADR 0031): tüm kullanıcılar için aynı anda en fazla N dosya
+ * (ParseSlots); PDF ayrı bir PHP sürecinde, Excel ve CSV bu süreçte
+ * ayrıştırılır (ölçüm ve gerekçe ADR'de).
  *
  * Eşleme önceliği: istekte açıkça verilen eşleme → kullanıcının öğrenilmiş
  * şablonu → hazır banka şablonu → benzer şablon → başlık adlarından tahmin.
@@ -24,9 +30,10 @@ class StatementReader
 
     public function __construct(
         private StatementParser $parser,
-        private PdfStatementExtractor $pdf,
+        private SandboxedPdfExtractor $pdf,
         private TemplateBook $templates,
         private XlsxTableReader $xlsx,
+        private ParseSlots $slots,
     ) {}
 
     /**
@@ -34,6 +41,7 @@ class StatementReader
      * @return array{source: 'csv'|'pdf'|'xlsx', headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, rows: list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>, truncated: bool, template: array{source: 'manual'|'user'|'bank'|'similar'|'guess', id: int|null, name: string|null}, statement: array{total_due: string|null, previous: string|null, rows_net: string, difference: string|null}|null}
      *
      * @throws InvalidStatementFile
+     * @throws ParserBusy Tüm ayrıştırma yuvaları doluysa (503, Retry-After).
      */
     public function read(string $bytes, Account $account, array $mapping): array
     {
@@ -49,15 +57,16 @@ class StatementReader
         }
 
         $summary = null;
-        $table = match ($source) {
-            'pdf' => (function () use ($bytes, &$summary) {
+        // Yuva yalnızca dosyanın tabloya çevrilmesi boyunca tutulur.
+        $table = $this->slots->run(function () use ($source, $bytes, &$summary): array {
+            if ($source === 'pdf') {
                 ['table' => $table, 'summary' => $summary] = $this->pdf->extract($bytes);
 
                 return $table;
-            })(),
-            'xlsx' => $this->xlsx->table($bytes),
-            default => $this->parser->csvTable($bytes),
-        };
+            }
+
+            return $source === 'xlsx' ? $this->xlsx->table($bytes) : $this->parser->csvTable($bytes);
+        });
 
         $header = $this->parser->locateHeader($table);
         $template = ['source' => 'guess', 'id' => null, 'name' => null];

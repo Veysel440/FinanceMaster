@@ -6,6 +6,11 @@ use App\Services\Backup\Contracts\DatabaseBackupDriver;
 use App\Services\Backup\Contracts\FileArchiver;
 use App\Services\Backup\MysqlBackupDriver;
 use App\Services\Backup\TarFileArchiver;
+use App\Services\Import\Isolation\ImportTempFiles;
+use App\Services\Import\Isolation\IsolatedPhp;
+use App\Services\Import\Isolation\ParseSlots;
+use App\Services\Import\Pdf\PdfGuard;
+use App\Services\Import\Pdf\SandboxedPdfExtractor;
 use App\Services\Ops\OpsAlerter;
 use App\Services\Ops\ScheduleMonitor;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -41,6 +46,23 @@ class AppServiceProvider extends ServiceProvider
         // Yedekleme araçları (testlerde sahteleriyle değiştirilir).
         $this->app->bind(DatabaseBackupDriver::class, MysqlBackupDriver::class);
         $this->app->bind(FileArchiver::class, TarFileArchiver::class);
+
+        // Ekstre ayrıştırma: yalıtım, eşzamanlılık ve geçici dosyalar (ADR 0031).
+        $this->app->bind(ParseSlots::class, fn () => new ParseSlots(
+            (string) config('imports.slot_directory'),
+            (int) config('imports.parse_concurrency'),
+            (float) config('imports.parse_wait_seconds'),
+        ));
+        $this->app->bind(IsolatedPhp::class, fn () => new IsolatedPhp(config('imports.pdf_worker.php_binary') ?: null));
+        $this->app->bind(SandboxedPdfExtractor::class, fn ($app) => new SandboxedPdfExtractor(
+            $app->make(PdfGuard::class),
+            $app->make(IsolatedPhp::class),
+            (string) config('imports.pdf_worker.script'),
+            (string) config('imports.pdf_worker.memory_limit'),
+            (float) config('imports.pdf_worker.timeout_seconds'),
+            (int) config('imports.pdf_worker.max_output_bytes'),
+        ));
+        $this->app->bind(ImportTempFiles::class, fn () => new ImportTempFiles((string) config('imports.temp_directory')));
 
         // Sızıntı denetimi kısa sürede yanıt alamazsa vazgeçer (varsayılan 30 sn
         // kayıt formunu kilitlerdi); o durumda parola kabul edilir. Laravel'in
