@@ -37,6 +37,8 @@ class ImportIsolationTest extends TestCase
 
     private string $slotDirectory;
 
+    private string $tempDirectory;
+
     /** @var list<string> */
     private array $logged = [];
 
@@ -47,8 +49,10 @@ class ImportIsolationTest extends TestCase
         $this->card = Account::factory()->create(['user_id' => $this->user->id, 'type' => 'credit_card']);
 
         $this->slotDirectory = storage_path('framework/testing/slots-'.bin2hex(random_bytes(4)));
+        $this->tempDirectory = storage_path('framework/testing/tmp-'.bin2hex(random_bytes(4)));
         config([
             'imports.slot_directory' => $this->slotDirectory,
+            'imports.temp_directory' => $this->tempDirectory,
             'imports.parse_concurrency' => 2,
             'imports.parse_wait_seconds' => 0,
         ]);
@@ -60,11 +64,32 @@ class ImportIsolationTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach ((array) glob($this->slotDirectory.DIRECTORY_SEPARATOR.'*') as $file) {
-            @unlink((string) $file);
+        foreach ([$this->slotDirectory, $this->tempDirectory] as $directory) {
+            foreach ((array) glob($directory.DIRECTORY_SEPARATOR.'*') as $file) {
+                @unlink((string) $file);
+            }
+            @rmdir($directory);
         }
-        @rmdir($this->slotDirectory);
         parent::tearDown();
+    }
+
+    /** Alt sürecin girdi ve çıktı dosyaları, süreç nasıl biterse bitsin silinir. */
+    private function assertNoTempFilesLeft(): void
+    {
+        $this->assertSame([], (array) glob($this->tempDirectory.DIRECTORY_SEPARATOR.'*'));
+    }
+
+    /**
+     * Sınırsız çıktı çağıranın belleğine taşmamalı. Borudan okuyan döngü
+     * (Symfony Process) hızlı yazan süreçte tek çağrıda yüzlerce MB
+     * biriktiriyordu; CI'da 512 MB sınırına çarptı.
+     */
+    private function assertCallerMemoryBounded(callable $run): void
+    {
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $run();
+        $this->assertLessThan(32 * 1024 * 1024, memory_get_peak_usage() - $before);
     }
 
     private function statement(): string
@@ -113,6 +138,7 @@ class ImportIsolationTest extends TestCase
             ->assertJsonPath('data.rows.0.description', self::MARKER)
             ->assertJsonPath('data.rows.0.amount', '1234.56');
         $this->assertNothingSensitiveLogged();
+        $this->assertNoTempFilesLeft();
     }
 
     public function test_wall_clock_timeout_kills_the_worker(): void
@@ -125,6 +151,7 @@ class ImportIsolationTest extends TestCase
         $this->assertLessThan(10.0, microtime(true) - $started);
         $this->assertWorkerLogged('timeout');
         $this->assertNothingSensitiveLogged();
+        $this->assertNoTempFilesLeft();
     }
 
     public function test_memory_limit_kills_only_the_worker(): void
@@ -135,6 +162,7 @@ class ImportIsolationTest extends TestCase
             ->assertJsonPath('errors.file.0', 'PDF okunamayacak kadar büyük ya da karmaşık.');
         $this->assertWorkerLogged('memory');
         $this->assertNothingSensitiveLogged();
+        $this->assertNoTempFilesLeft();
     }
 
     public function test_endless_recursion_like_ghsa_2fjp_stays_in_the_worker(): void
@@ -163,6 +191,7 @@ class ImportIsolationTest extends TestCase
         $this->preview($this->statement())->assertUnprocessable()
             ->assertJsonPath('errors.file.0', 'PDF okunamadı. Dosya bozuk olabilir.');
         $this->assertWorkerLogged('crashed');
+        $this->assertNoTempFilesLeft();
         $this->assertNothingSensitiveLogged();
     }
 
@@ -181,21 +210,21 @@ class ImportIsolationTest extends TestCase
         $this->useWorker('flood', ['max_output_bytes' => 256 * 1024]);
 
         $started = microtime(true);
-        $this->preview($this->statement())->assertUnprocessable()
-            ->assertJsonPath('errors.file.0', 'PDF okunamayacak kadar büyük ya da karmaşık.');
+        $this->assertCallerMemoryBounded(fn () => $this->preview($this->statement())->assertUnprocessable()
+            ->assertJsonPath('errors.file.0', 'PDF okunamayacak kadar büyük ya da karmaşık.'));
         $this->assertLessThan(10.0, microtime(true) - $started);
         $this->assertWorkerLogged('output_too_large');
+        $this->assertNoTempFilesLeft();
     }
 
     public function test_endless_stderr_kills_the_worker(): void
     {
         $this->useWorker('noise');
 
-        $before = memory_get_usage();
-        $this->preview($this->statement())->assertUnprocessable()
-            ->assertJsonPath('errors.file.0', 'PDF okunamayacak kadar büyük ya da karmaşık.');
+        $this->assertCallerMemoryBounded(fn () => $this->preview($this->statement())->assertUnprocessable()
+            ->assertJsonPath('errors.file.0', 'PDF okunamayacak kadar büyük ya da karmaşık.'));
         $this->assertWorkerLogged('output_too_large');
-        $this->assertLessThan(32 * 1024 * 1024, memory_get_usage() - $before);
+        $this->assertNoTempFilesLeft();
     }
 
     public function test_output_that_breaks_the_shape_is_never_trusted(): void

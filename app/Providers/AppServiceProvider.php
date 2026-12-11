@@ -53,7 +53,10 @@ class AppServiceProvider extends ServiceProvider
             (int) config('imports.parse_concurrency'),
             (float) config('imports.parse_wait_seconds'),
         ));
-        $this->app->bind(IsolatedPhp::class, fn () => new IsolatedPhp(config('imports.pdf_worker.php_binary') ?: null));
+        $this->app->bind(IsolatedPhp::class, fn ($app) => new IsolatedPhp(
+            config('imports.pdf_worker.php_binary') ?: null,
+            $app->make(ImportTempFiles::class),
+        ));
         $this->app->bind(SandboxedPdfExtractor::class, fn ($app) => new SandboxedPdfExtractor(
             $app->make(PdfGuard::class),
             $app->make(IsolatedPhp::class),

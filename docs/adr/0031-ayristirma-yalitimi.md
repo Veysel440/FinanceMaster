@@ -24,12 +24,19 @@ düşürürdü. Ayrıca:
 
 ### PDF ayrı bir PHP sürecinde
 
-`SandboxedPdfExtractor`, `bin/pdf-extract.php` betiğini Symfony Process ile
-çalıştırır (`IsolatedPhp`):
+`SandboxedPdfExtractor`, `bin/pdf-extract.php` betiğini `proc_open` ile,
+kabuksuz çalıştırır (`IsolatedPhp`):
 
 - Betik Laravel'i başlatmaz; yalnızca Composer'ın otomatik yükleyicisini ve
   ayrıştırıcı sınıflarını kullanır.
-- Dosya baytları stdin'den gider, diske yazılmaz. Komut satırı sabittir ve
+- Dosya baytları stdin'den gider. stdin, stdout ve stderr boru değil,
+  `import-tmp` altındaki 0600 izinli geçici dosyalardır ve süreç nasıl
+  biterse bitsin silinir. Çağıran dosya boyutunu 2 ms'de bir izler; sınır
+  aşılınca süreci öldürür ve dosyadan en fazla sınır kadar okur. Böylece
+  çağıranın belleği yapı gereği sınırlıdır. İlk sürüm Symfony Process
+  kullanıyordu; onun boru okuma döngüsü, sürekli tam parça gelirken
+  döngüden çıkmadığı için hızlı yazan bir süreçte tek çağrıda yüzlerce MB
+  biriktirdi (CI'da 512 MB sınırına çarptı). Komut satırı sabittir ve
   kabuk kullanılmaz; kullanıcı verisi hiçbir zaman komutun ya da
   argümanların parçası olmaz.
 - Ortam boşaltılır: `getenv()`, `$_ENV` ve `$_SERVER`'daki her değişken
@@ -165,7 +172,6 @@ kullanıcının aynı anda yüklemesi bu sunucu boyutunun sınırıdır.
   yükte işlem hacmi %35 düşer).
 - Yoğunlukta bazı istekler 503 alır ve istemci yeniden dener. Kota,
   belleğin taşmasını ve diğer API isteklerinin yavaşlamasını önler.
-- Linux'ta alt sürecin çıktısı borudan gelir; boru dolunca alt süreç
-  bekletilir ve sınır her 64 KB'ta denetlenir. Windows'ta Symfony Process
-  çıktıyı geçici dosyadan, biriken her şeyi tek seferde okur. Bu fark
-  yalnızca geliştirme ortamını etkiler; betik kendi çıktısını da sınırlar.
+- Çıktı sınırı aşıldığında diske, bir denetim aralığında (2 ms)
+  yazılabilecek kadar fazlası düşer; çağıranın belleğine düşmez. Aynı yol
+  Windows'ta da çalışır.

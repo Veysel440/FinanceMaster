@@ -2,10 +2,8 @@
 
 namespace App\Services\Import\Isolation;
 
-use Symfony\Component\Process\Exception\ProcessSignaledException;
-use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use RuntimeException;
 use Symfony\Component\Process\PhpExecutableFinder;
-use Symfony\Component\Process\Process;
 
 /**
  * Bir PHP betiğini ayrı süreçte, dar sınırlarla çalıştırır (ADR 0031).
@@ -20,6 +18,13 @@ use Symfony\Component\Process\Process;
  *   storage dışarıda kalır); ağ, süreç başlatma ve kabuk işlevleri kapalıdır.
  * - Alt süreç ne olursa olsun (bellek, yığın taşması, sinyal) çağıran süreç
  *   çalışmayı sürdürür; sonuç WorkerFailed olarak döner.
+ *
+ * stdin, stdout ve stderr boru değil, 0600 izinli geçici dosyalardır.
+ * Borudan okuyan bir döngü (Symfony Process dahil) hızlı yazan bir süreçte
+ * tek çağrıda sınırsız veri biriktirebilir; çağıranın belleği büyür. Burada
+ * çağıran dosya boyutunu izler, sınır aşılınca süreci öldürür ve dosyadan en
+ * fazla sınır kadar okur: belleği yapı gereği sınırlıdır. Aynı yol Windows'ta
+ * da çalışır (orada borular engellemesiz okunamaz).
  */
 final class IsolatedPhp
 {
@@ -28,16 +33,26 @@ final class IsolatedPhp
 
     private const DISABLED_FUNCTIONS = 'exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,pcntl_fork,putenv,mail,dl,symlink,link';
 
-    /** Hata sınıflandırması için stderr'in son bu kadar baytı tutulur (günlüğe yazılmaz). */
+    /** Hata sınıflandırması için stderr'in son bu kadar baytı okunur (günlüğe yazılmaz). */
     private const STDERR_KEEP = 2048;
 
-    /**
-     * stderr'e en fazla bu kadar bayt. Symfony Process stderr'i kendi içinde
-     * biriktirir; sınırsız uyarı basan süreç çağıranın belleğini büyütmesin.
-     */
+    /** stderr'e en fazla bu kadar bayt (ör. sonsuz uyarı basan ayrıştırıcı). */
     private const STDERR_MAX = 256 * 1024;
 
-    public function __construct(private ?string $binary = null) {}
+    /**
+     * Boyut ve süre denetiminin aralığı (mikrosaniye). Sınır aşımında diske
+     * en fazla bu sürede yazılabilecek kadar fazlası düşer; bellek etkilenmez.
+     */
+    private const POLL_MICROSECONDS = 2000;
+
+    private const SIGKILL = 9;
+
+    private ImportTempFiles $files;
+
+    public function __construct(private ?string $binary = null, ?ImportTempFiles $files = null)
+    {
+        $this->files = $files ?? ImportTempFiles::default();
+    }
 
     /**
      * @param  list<string>  $allowedPaths  Betiğin okuyabileceği dizinler (open_basedir).
@@ -48,56 +63,124 @@ final class IsolatedPhp
      */
     public function run(string $script, string $input, string $memoryLimit, float $timeoutSeconds, int $maxOutputBytes, array $allowedPaths, array $arguments = []): string
     {
-        $process = new Process([...$this->command($script, $memoryLimit, $timeoutSeconds, $allowedPaths), ...$arguments], dirname($script), $this->environment(), $input, $timeoutSeconds);
+        $opened = [];
+        try {
+            [$in, $out, $err] = $opened = [$this->files->create(), $this->files->create(), $this->files->create()];
+            if (fwrite($in[1], $input) !== strlen($input)) {
+                throw new RuntimeException('Girdi yazılamadı.');
+            }
+            fflush($in[1]);
 
-        $stdout = '';
-        $stderr = '';
-        $stderrBytes = 0;
+            return $this->execute(
+                [...$this->command($script, $memoryLimit, $timeoutSeconds, $allowedPaths), ...$arguments],
+                dirname($script), [$in[0], $out, $err], $timeoutSeconds, $maxOutputBytes,
+            );
+        } finally {
+            foreach ($opened as [$path, $handle]) {
+                $this->files->remove($path, $handle);
+            }
+        }
+    }
+
+    /**
+     * @param  list<string>  $command
+     * @param  array{0: string, 1: array{0: string, 1: resource}, 2: array{0: string, 1: resource}}  $io
+     *
+     * @throws WorkerFailed
+     */
+    private function execute(array $command, string $cwd, array $io, float $timeoutSeconds, int $maxOutputBytes): string
+    {
+        [$inPath, [$outPath, $out], [$errPath, $err]] = $io;
         $started = hrtime(true);
         $elapsed = fn (): int => (int) ((hrtime(true) - $started) / 1_000_000);
 
-        $tooLarge = false;
+        $descriptors = [0 => ['file', $inPath, 'r'], 1 => ['file', $outPath, 'w'], 2 => ['file', $errPath, 'w']];
+        $pipes = [];
+        // Dizi biçimindeki komut kabuksuz çalışır. İkili bulunamazsa uyarı
+        // istisnaya çevrilmesin; sonuç yine WorkerFailed olur.
+        set_error_handler(static fn (): bool => true);
         try {
-            $process->start();
-            // Yineleyici çıktıyı geldikçe verir, kendi tamponunda tutmaz ve her
-            // turda süre sınırını denetler (aşılırsa ProcessTimedOutException).
-            foreach ($process as $type => $buffer) {
-                if ($type === Process::OUT) {
-                    $stdout .= $buffer;
-                    $tooLarge = strlen($stdout) > $maxOutputBytes;
-                } else {
-                    $stderrBytes += strlen($buffer);
-                    // Ölümcül hata iletisi sonda olur: son baytlar tutulur.
-                    $stderr = substr($stderr.$buffer, -self::STDERR_KEEP);
-                    $tooLarge = $stderrBytes > self::STDERR_MAX;
-                }
-                if ($tooLarge) {
-                    break;
-                }
-            }
-            if ($tooLarge) {
-                $process->stop(0);
+            $process = proc_open($command, $descriptors, $pipes, $cwd, $this->environment());
+        } finally {
+            restore_error_handler();
+        }
+        if (! is_resource($process)) {
+            throw new WorkerFailed(WorkerFailed::CRASHED, milliseconds: $elapsed());
+        }
 
-                throw new WorkerFailed(WorkerFailed::OUTPUT_TOO_LARGE, milliseconds: $elapsed());
+        $failure = null;
+        while (true) {
+            $status = proc_get_status($process);
+            if (! $status['running']) {
+                break;
             }
-            $process->wait();
-        } catch (ProcessTimedOutException) {
-            $process->stop(0);
+            if ($this->size($out) > $maxOutputBytes || $this->size($err) > self::STDERR_MAX) {
+                $failure = WorkerFailed::OUTPUT_TOO_LARGE;
+            } elseif ($elapsed() > $timeoutSeconds * 1000) {
+                $failure = WorkerFailed::TIMEOUT;
+            }
+            if ($failure !== null) {
+                $status = $this->kill($process);
+                break;
+            }
+            usleep(self::POLL_MICROSECONDS);
+        }
+        proc_close($process);
 
-            throw new WorkerFailed(WorkerFailed::TIMEOUT, milliseconds: $elapsed());
-        } catch (ProcessSignaledException $e) {
+        if ($failure === null && ($this->size($out) > $maxOutputBytes || $this->size($err) > self::STDERR_MAX)) {
+            // Süreç son denetimden sonra sınırı aşıp çıkmış olabilir.
+            $failure = WorkerFailed::OUTPUT_TOO_LARGE;
+        }
+        if ($failure !== null) {
+            throw new WorkerFailed($failure, milliseconds: $elapsed());
+        }
+
+        if ($status['signaled']) {
             // Dışarıdan gelen sinyal (çekirdeğin bellek katili, SIGKILL, SIGSEGV):
             // yalnızca Linux'ta görülür; Windows'ta süreç çıkış koduyla biter.
-            throw new WorkerFailed($this->classify($stderr), 128 + $e->getSignal(), $e->getSignal(), $elapsed());
+            throw new WorkerFailed($this->classify($this->tail($err)), 128 + $status['termsig'], $status['termsig'], $elapsed());
+        }
+        if ($status['exitcode'] !== 0) {
+            throw new WorkerFailed($this->classify($this->tail($err)), $status['exitcode'], null, $elapsed());
         }
 
-        $exitCode = $process->getExitCode();
-        if ($exitCode !== 0) {
-            $signal = $process->hasBeenSignaled() ? $process->getTermSignal() : null;
-            throw new WorkerFailed($this->classify($stderr), $exitCode, $signal, $elapsed());
-        }
+        rewind($out);
 
-        return $stdout;
+        return (string) stream_get_contents($out, $maxOutputBytes);
+    }
+
+    /**
+     * Süreci öldürür ve çıkmasını bekler.
+     *
+     * @param  resource  $process
+     * @return array{running: bool, signaled: bool, termsig: int, exitcode: int}
+     */
+    private function kill($process): array
+    {
+        proc_terminate($process, self::SIGKILL);
+        do {
+            usleep(self::POLL_MICROSECONDS);
+            $status = proc_get_status($process);
+        } while ($status['running']);
+
+        return $status;
+    }
+
+    /** @param resource $handle */
+    private function size($handle): int
+    {
+        $stat = fstat($handle);
+
+        return $stat === false ? 0 : $stat['size'];
+    }
+
+    /** @param resource $handle Ölümcül hata iletisi sonda olur: son baytlar okunur. */
+    private function tail($handle): string
+    {
+        $size = $this->size($handle);
+        fseek($handle, max(0, $size - self::STDERR_KEEP));
+
+        return (string) stream_get_contents($handle, self::STDERR_KEEP);
     }
 
     private function classify(string $stderr): string
@@ -147,35 +230,20 @@ final class IsolatedPhp
     }
 
     /**
-     * Varsayılan ortamın her değişkeni kaldırılır (false), izinli olanlar
-     * yeniden eklenir. Laravel .env değerlerini getenv(), $_ENV ve $_SERVER'a
-     * yazar; üçü de taranır.
+     * Alt sürecin ortamı yalnızca izinli değişkenlerdir; proc_open verilen
+     * diziyi olduğu gibi kullanır, çağıranın ortamı (Laravel'in .env'den
+     * yazdığı değerler dahil) devralınmaz.
      *
-     * @return array<string, string|false>
+     * @return array<string, string>
      */
     private function environment(): array
     {
         $env = [];
-        foreach ([getenv(), $_ENV, $_SERVER] as $source) {
-            foreach (array_keys($source) as $name) {
-                if (is_string($name) && $name !== '') {
-                    $env[$name] = false;
-                }
+        foreach (self::ENV_ALLOW as $name) {
+            $value = getenv($name);
+            if (is_string($value)) {
+                $env[$name] = $value;
             }
-        }
-
-        foreach (self::ENV_ALLOW as $allowed) {
-            $value = getenv($allowed);
-            if ($value === false) {
-                continue;
-            }
-            // Windows'ta adlar büyük-küçük harf duyarsızdır (SystemRoot).
-            foreach (array_keys($env) as $name) {
-                if (strcasecmp($name, $allowed) === 0) {
-                    unset($env[$name]);
-                }
-            }
-            $env[$allowed] = $value;
         }
 
         return $env;
