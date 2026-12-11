@@ -523,6 +523,9 @@ export interface paths {
          *     PDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`)
          * @description Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
          *
+         *     Sunucu aynı anda sınırlı sayıda dosya ayrıştırır (ADR 0031). Kota doluysa
+         *     503 döner; `Retry-After` başlığındaki saniye kadar sonra yeniden denenmelidir.
+         *
          *     Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; Excel (.xlsx)
          *     en fazla 4 MB, ilk görünür sayfa okunur, eski .xls ve parolalı dosya okunmaz; PDF en fazla
          *     4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından
@@ -4524,6 +4527,15 @@ export interface operations {
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
