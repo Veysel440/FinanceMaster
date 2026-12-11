@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/TypeScript-%5E5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
   <img src="https://img.shields.io/badge/Tailwind-%5E4.1-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind 4">
   <img src="https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white" alt="MySQL 8+">
-  <img src="https://img.shields.io/badge/PHPUnit-%5E12.0-3776AB" alt="PHPUnit 12">
+  <img src="https://img.shields.io/badge/PHPUnit-%5E13.5-3776AB" alt="PHPUnit 13">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License MIT"></a>
 </p>
 

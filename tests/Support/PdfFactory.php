@@ -104,6 +104,59 @@ class PdfFactory
         return self::assemble($objects);
     }
 
+    /**
+     * Kendini çağıran Form XObject'li PDF (GHSA-2fjp-6r8q-fg35). Sayfada bir
+     * metin satırı ve /X1 Do var; X1 kendi kaynaklarında yine /X1'i çağırır.
+     * $cycle true ise X1 → X2 → X1 karşılıklı döngüsü kurulur.
+     */
+    public static function selfInvokingForm(bool $cycle = false, bool $compress = true): string
+    {
+        $text = "BT /F1 9 Tf 1 0 0 1 40 800 Tm (01.03.2026) Tj ET\n";
+        $form = fn (string $target, string $body) => '<< /Type /XObject /Subtype /Form /BBox [0 0 595 842] '
+            ."/Resources << /Font << /F1 3 0 R >> /XObject << /X1 {$target} 0 R >> >>"
+            .substr(self::stream($body, $compress), 2);
+
+        $objects = [
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+            3 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+            4 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> /XObject << /X1 6 0 R >> >> /Contents 5 0 R >>',
+            5 => self::stream($text."/X1 Do\n", $compress),
+            6 => $form($cycle ? '7' : '6', $text."/X1 Do\n"),
+        ];
+        if ($cycle) {
+            $objects[7] = $form('6', $text."/X1 Do\n");
+        }
+
+        return self::assemble($objects);
+    }
+
+    /**
+     * Döngüsüz Form XObject zinciri: sayfa X1'i, her Form bir sonrakini
+     * $calls kez çağırır, sonuncusu yalnızca metin yazar. Döngü yoktur;
+     * derinlik ve yayılma sınırlarını sınamak için.
+     */
+    public static function formChain(int $depth, int $calls = 1, bool $compress = true): string
+    {
+        $text = "BT /F1 9 Tf 1 0 0 1 40 800 Tm (01.03.2026) Tj ET\n";
+        $objects = [
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+            3 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+            4 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> /XObject << /X1 6 0 R >> >> /Contents 5 0 R >>',
+            5 => self::stream($text."/X1 Do\n", $compress),
+        ];
+        for ($i = 0; $i < $depth; $i++) {
+            $id = 6 + $i;
+            $last = $i === $depth - 1;
+            $resources = $last ? '/Font << /F1 3 0 R >>' : '/Font << /F1 3 0 R >> /XObject << /X1 '.($id + 1).' 0 R >>';
+            $body = $text.($last ? '' : str_repeat("/X1 Do\n", $calls));
+            $objects[$id] = "<< /Type /XObject /Subtype /Form /BBox [0 0 595 842] /Resources << {$resources} >>".substr(self::stream($body, $compress), 2);
+        }
+
+        return self::assemble($objects);
+    }
+
     private static function stream(string $data, bool $compress): string
     {
         if ($compress) {

@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -308,6 +309,38 @@ class XlsxImportTest extends TestCase
             $parts["xl/media/p{$i}.xml"] = '<a/>';
         }
         $this->assertRejected(self::package($parts), $message);
+    }
+
+    public function test_raw_upload_is_removed_even_when_the_process_dies_mid_read(): void
+    {
+        // Bellek sınırına takılan süreçte finally çalışmaz. Ham ekstrenin
+        // geçici kopyası diskte kalmamalı (kapanış işlevi siler). Ayrı süreç,
+        // kendine ait boş bir geçici dizinle çalışır.
+        $strings = '';
+        for ($i = 0; $i < 150_000; $i++) {
+            $strings .= "<si><t>dize-{$i}-xxxxxxxxxxxxxxxxxxxx</t></si>";
+        }
+        $xlsx = self::package(['xl/sharedStrings.xml' => '<?xml version="1.0" encoding="UTF-8"?><sst xmlns="'.self::NS.'">'.$strings.'</sst>']);
+        unset($strings);
+
+        $directory = storage_path('framework/testing/xlsx-crash-'.bin2hex(random_bytes(4)));
+        mkdir($directory, 0700, true);
+        $input = $directory.'.xlsx';
+        file_put_contents($input, $xlsx);
+        try {
+            // 4 MB pay, 150 bin dizeyi tutmaya yetmez: okuma ortasında ölür.
+            $process = new Process([PHP_BINARY, '-d', "sys_temp_dir={$directory}", base_path('tests/Support/xlsx-read.php'), $input, '4']);
+            $process->setTimeout(60)->run();
+            $leftovers = array_values(array_diff((array) scandir($directory), ['.', '..']));
+        } finally {
+            @unlink($input);
+            array_map(fn (string $file) => @unlink($directory.DIRECTORY_SEPARATOR.$file), array_diff((array) scandir($directory), ['.', '..']));
+            @rmdir($directory);
+        }
+
+        $this->assertNotSame(0, $process->getExitCode());
+        $this->assertStringContainsString('Allowed memory size', $process->getErrorOutput().$process->getOutput());
+        $this->assertSame([], $leftovers);
     }
 
     public function test_legacy_encrypted_corrupt_and_foreign_files_are_rejected_with_clear_messages(): void

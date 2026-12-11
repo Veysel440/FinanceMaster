@@ -4,6 +4,8 @@ namespace App\Services\Import\Xlsx;
 
 use App\Services\Import\InvalidStatementFile;
 use App\Services\Import\StatementParser;
+use Closure;
+use Throwable;
 use XMLReader;
 use ZipArchive;
 
@@ -56,6 +58,18 @@ final class XlsxTableReader
     /** @var array<int, array{0: resource, 1: ByteBudget}> Açık okuyucuların akışı ve sayacı. */
     private array $open = [];
 
+    /**
+     * Diskteki ham ekstre kopyaları ve onları tutan tanıtıcıları kapatan
+     * işlev. finally ölümcül hatada (bellek, süre sınırı) çalışmaz; kapanış
+     * işlevi çalışır, önce tanıtıcıları kapatır (Windows açık dosyayı
+     * silmez), sonra dosyayı siler.
+     *
+     * @var array<string, Closure(): void>
+     */
+    private static array $pending = [];
+
+    private static bool $sweeperRegistered = false;
+
     private const OLE_MAGIC = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
 
     /** Yerleşik tarih biçimleri (ECMA-376 18.8.30 ve yerel Doğu Asya biçimleri). */
@@ -87,11 +101,16 @@ final class XlsxTableReader
         }
 
         $path = tempnam(sys_get_temp_dir(), 'fm-xlsx-in-');
-        if ($path === false || file_put_contents($path, $bytes) === false) {
+        if ($path === false) {
+            throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
+        }
+        $zip = new ZipArchive;
+        self::track($path, fn () => $this->release($zip));
+        if (file_put_contents($path, $bytes) === false) {
+            self::discard($path);
             throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
         }
 
-        $zip = new ZipArchive;
         $previous = libxml_use_internal_errors(true);
         try {
             if ($zip->open($path, ZipArchive::RDONLY) !== true) {
@@ -103,20 +122,51 @@ final class XlsxTableReader
 
             return $this->read($zip);
         } finally {
-            // Hata ortasında kalan okuyucular ve akışlar: önce onlar, sonra arşiv.
-            foreach ($this->open as [$stream]) {
-                if (is_resource($stream)) {
-                    fclose($stream);
-                }
-            }
-            $this->open = [];
-            if ($zip->filename !== '') {
-                $zip->close();
-            }
+            $this->release($zip);
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
-            @unlink($path);
+            self::discard($path);
         }
+    }
+
+    /** Hata ortasında kalan okuyucular ve akışlar: önce onlar, sonra arşiv. */
+    private function release(ZipArchive $zip): void
+    {
+        foreach ($this->open as [$stream]) {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+        $this->open = [];
+        if ($zip->filename !== '') {
+            $zip->close();
+        }
+    }
+
+    /** @param Closure(): void $release */
+    private static function track(string $path, Closure $release): void
+    {
+        if (! self::$sweeperRegistered) {
+            register_shutdown_function(static function (): void {
+                foreach (self::$pending as $pending => $close) {
+                    try {
+                        $close();
+                    } catch (Throwable) {
+                        // Silmeye yine de geçilir.
+                    }
+                    @unlink($pending);
+                }
+                self::$pending = [];
+            });
+            self::$sweeperRegistered = true;
+        }
+        self::$pending[$path] = $release;
+    }
+
+    private static function discard(string $path): void
+    {
+        @unlink($path);
+        unset(self::$pending[$path]);
     }
 
     /** @return list<list<string>> */

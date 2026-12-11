@@ -8,9 +8,12 @@ use App\Models\InstallmentPlan;
 use App\Models\User;
 use App\Services\Import\Pdf\PdfGuard;
 use App\Services\Import\Pdf\PdfStatementExtractor;
+use Composer\InstalledVersions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Depends;
+use Symfony\Component\Process\Process;
 use Tests\Support\PdfFactory;
 use Tests\TestCase;
 
@@ -247,6 +250,79 @@ class PdfImportTest extends TestCase
         $started = microtime(true);
         $this->preview($pdf)->assertUnprocessable()->assertJsonPath('errors.file.0', 'PDF okunamayacak kadar büyük ya da karmaşık.');
         $this->assertLessThan(5.0, microtime(true) - $started);
+    }
+
+    /**
+     * GHSA-2fjp-6r8q-fg35: kendini (ya da birbirini) çağıran Form XObject
+     * pdfparser <= 2.14.0'da sonsuz özyinelemeye girip belleği doldururdu.
+     * Bu yakalanamayan ölümcül bir hatadır; asıl kanıt ayrı süreçte, işçiyle
+     * aynı dar bellek sınırında alınır. Gerileme olursa test süreci değil,
+     * yalnızca alt süreç düşer.
+     *
+     * @return array<string, mixed>
+     */
+    private function extractIsolated(string $pdf, string $memoryLimit = '128M'): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'fm-pdf-test-');
+        file_put_contents($path, $pdf);
+        try {
+            $process = new Process([PHP_BINARY, '-d', "memory_limit={$memoryLimit}", base_path('tests/Support/pdf-extract.php'), $path]);
+            $process->setTimeout(60)->run();
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertSame(0, $process->getExitCode(), 'Alt süreç düştü: '.substr($process->getErrorOutput().$process->getOutput(), 0, 400));
+
+        return json_decode(trim($process->getOutput()), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function test_self_invoking_form_xobject_cannot_exhaust_the_worker(): void
+    {
+        foreach (['kendini çağıran' => PdfFactory::selfInvokingForm(), 'karşılıklı döngü' => PdfFactory::selfInvokingForm(cycle: true)] as $case => $pdf) {
+            $this->assertLessThan(2048, strlen($pdf), $case);
+
+            $result = $this->extractIsolated($pdf);
+            $this->assertTrue($result['ok'], $case);
+            $this->assertLessThan(5.0, $result['seconds'], $case);
+            $this->assertLessThan(96.0, $result['peak_mb'], $case);
+        }
+    }
+
+    /**
+     * Süreç içinde çalışır; yalıtılmış test geçmeden çalıştırılmaz. Yoksa bir
+     * gerileme bütün test sürecini ölümcül bellek hatasıyla düşürürdü.
+     */
+    #[Depends('test_self_invoking_form_xobject_cannot_exhaust_the_worker')]
+    public function test_self_invoking_form_xobject_through_the_api(): void
+    {
+        // Aynı dosya API'den de geçer: istek 500 ile düşmez, sonuç döner.
+        $this->preview(PdfFactory::selfInvokingForm(cycle: true))->assertOk()->assertJsonPath('data.source', 'pdf');
+    }
+
+    public function test_deep_and_fanning_form_chains_stay_bounded(): void
+    {
+        // Döngüsüz zincirin derinliğini PdfGuard'ın akış sınırı keser (MAX_STREAMS);
+        // sınırın hemen altındaki en derin zincir de dar bellekte biter.
+        // Her Form bir sonrakini iki kez çağırsa da iş üstel büyümez
+        // (her XObject sayfa başına bir kez okunur).
+        foreach (['derin' => [PdfGuard::MAX_STREAMS - 100, 1], 'yayılan' => [40, 2]] as $case => [$depth, $calls]) {
+            $result = $this->extractIsolated(PdfFactory::formChain($depth, $calls));
+            $this->assertTrue($result['ok'], $case);
+            $this->assertLessThan(20.0, $result['seconds'], $case);
+            $this->assertLessThan(112.0, $result['peak_mb'], $case);
+        }
+
+        // Sınırın üstü ayrıştırıcıya hiç verilmez.
+        $this->preview(PdfFactory::formChain(PdfGuard::MAX_STREAMS + 10))
+            ->assertUnprocessable()->assertJsonPath('errors.file.0', 'PDF okunamayacak kadar büyük ya da karmaşık.');
+    }
+
+    public function test_pdf_parser_is_not_older_than_the_security_fix(): void
+    {
+        // 2.15.0 öncesi GHSA-2fjp-6r8q-fg35'ten etkilenir; kilit dosyası geri gitmesin.
+        $version = ltrim((string) InstalledVersions::getVersion('smalot/pdfparser'), 'v');
+        $this->assertTrue(version_compare($version, '2.15.0', '>='), "smalot/pdfparser {$version}");
     }
 
     public function test_many_small_streams_are_counted_together(): void
