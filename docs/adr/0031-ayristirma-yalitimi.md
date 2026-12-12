@@ -180,6 +180,42 @@ en kötü Excel'de p50 ~2 sn. Darboğaz CPU'dur ve ayrıştırma dışındaki i�
 (`throttle:30,1`) tek bir kullanıcının bunu yapmasını engeller; birden çok
 kullanıcının aynı anda yüklemesi bu sunucu boyutunun sınırıdır.
 
+## Kapanış denetimi (Paket 2 öncesi)
+
+Yalıtım dokuz soruyla yeniden denetlendi; ikisi gerçek açık çıktı:
+
+- **Devralınan dosya tanıtıcıları.** PHP, `proc_open` ile başlattığı sürece
+  çağıranın açık tanıtıcılarını (veritabanı soketi, kota kilidi, açık
+  dosyalar) kapatmadan geçirir; alt süreç bunları `php://fd/N` ile açabiliyor
+  ve `open_basedir` bunu engellemiyordu. Kullanılması için ayrıştırıcıda kod
+  çalıştırma gerekir; yalıtımın amacı tam da o durumu sınırlamaktır.
+  Düzeltme: çağıran Linux'ta açık her tanıtıcı numarasını alt süreçte
+  `/dev/null`'a bağlar; `bin/worker-guard.php` `php://` sarmalayıcısını
+  kaldırır ve `stream_wrapper_restore` kapalıdır.
+- **Çağıran ölünce sınırsız çıktı.** Çıktı sınırını çağıran uyguluyordu;
+  çağıran SIGKILL ile ölürse alt süreç çıktı dosyasını sınırsız büyütebiliyordu
+  (CPU ve uyku sınırını PHP'nin `max_execution_time`'ı zaten uyguluyordu).
+  Düzeltme: `worker-guard.php` her alt süreçte, betikten önce çekirdek
+  sınırları koyar: dosya boyutu (`RLIMIT_FSIZE`, çıktı sınırı + 1), CPU
+  (`RLIMIT_CPU`, süre + 1 sn) ve gerçek süre alarmı (süre + 2 sn).
+
+Diğer sorular:
+
+- Çağıran ölünce kota yuvası, sahipsiz alt süreç bitmeden boşalır. Alt süreç
+  en fazla süre + 2 sn yaşar (yukarıdaki alarm); bu kısa pencere kabul edildi.
+- Geçici dosya temizliği etkin alt sürecin dosyasını silmez: alt süreç en çok
+  süre + 2 sn yaşar, temizlik 10 dakikadan eski dosyaları siler; Linux'ta
+  dosyalar ayrıca paylaşımlı kilitle tutulur.
+- `open_basedir` istenmiş ama uygulanmamışsa `worker-guard.php` hiçbir şey
+  yapmadan 70 koduyla çıkar (sonuç: okunamadı, 422).
+- Ön yüz 503'te bir kez, `Retry-After` kadar bekleyip önizlemeyi
+  kendiliğinden yeniden dener; başlık CORS ile okunabilir kılındı.
+- Bu tam bir işletim sistemi kum havuzu değildir: ad alanı, seccomp ya da
+  ayrı kullanıcı yoktur; alt süreç uygulamayla aynı kullanıcıdır.
+
+Testler: `tests/Feature/Api/WorkerContainmentTest.php` (Linux'ta çalışır;
+eski kodda tanıtıcı ve sahipsiz çıktı testleri düşer).
+
 ## Sonuçlar
 
 - Ayrıştırıcıda yeni bir bellek ya da özyineleme hatası artık yalnızca alt
