@@ -3307,7 +3307,7 @@
         "/imports/preview": {
             "post": {
                 "operationId": "import.preview",
-                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.\n\nDosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; Excel (.xlsx)\nen fazla 4 MB, ilk görünür sayfa okunur, eski .xls ve parolalı dosya okunmaz; PDF en fazla\n4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından\nsonrası okunmaz (`truncated`).",
+                "description": "Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.\n\nSunucu aynı anda sınırlı sayıda dosya ayrıştırır (ADR 0031). Kota doluysa\n503 döner; `Retry-After` başlığındaki saniye kadar sonra yeniden denenmelidir.\n\nDosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; Excel (.xlsx)\nen fazla 4 MB, ilk görünür sayfa okunur, eski .xls ve parolalı dosya okunmaz; PDF en fazla\n4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından\nsonrası okunmaz (`truncated`).",
                 "summary": "Dosyayı (CSV, Excel ya da PDF) çözer; sütun eşlemesini ve nereden geldiğini\n(`template`), her satırın tarih/tutar/türünü, hatalarını, hesapta zaten\nvar olup olmadığını (`duplicate`, `duplicate_reason`) ve önerilen kategoriyi döner.\nPDF kart ekstresinde dönem borcu bulunursa satırlarla karşılaştırılır (`statement`)",
                 "tags": [
                     "Import"
@@ -3337,6 +3337,16 @@
                                     "required": [
                                         "data"
                                     ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service unavailable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
                                 }
                             }
                         }

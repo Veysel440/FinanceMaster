@@ -83,6 +83,20 @@ class TransactionExportTest extends TestCase
     }
 
     /**
+     * Excel yanıtını istemciye gönderilmiş gibi yazar: geçici dosya,
+     * üretimdeki gibi gönderimden sonra silinir. Gönderilmeyen yanıtın
+     * dosyası test sonrasında geçici dizinde kalırdı.
+     */
+    private function send(TestResponse $response): void
+    {
+        $path = $response->baseResponse->getFile()->getPathname();
+        ob_start();
+        $response->baseResponse->sendContent();
+        ob_end_clean();
+        $this->assertFileDoesNotExist($path);
+    }
+
+    /**
      * Excel dosyasını açar; paylaşılan dizeleri çözer.
      *
      * @return array{rows: list<array<string, array{type: string, value: string, style: string}>>, sheet: SimpleXMLElement, zip: array<string, string>}
@@ -331,7 +345,7 @@ class TransactionExportTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'transactions.exported')->count());
 
         // Daraltılan seçim sınırın altına iner.
-        $this->export('format=xlsx&from=2026-11-15')->assertOk();
+        $this->send($this->export('format=xlsx&from=2026-11-15')->assertOk());
     }
 
     public function test_rows_read_after_counting_cannot_exceed_the_limit(): void
@@ -343,7 +357,7 @@ class TransactionExportTest extends TestCase
 
     public function test_every_export_is_audited_without_the_search_text(): void
     {
-        $this->export('format=xlsx&q=kira')->assertOk();
+        $this->send($this->export('format=xlsx&q=kira')->assertOk());
 
         $log = AuditLog::where('action', 'transactions.exported')->sole();
         $this->assertSame($this->user->id, $log->user_id);

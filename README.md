@@ -269,6 +269,15 @@ Açıklamadaki "3/12" taksiti karttaki planla eşleşirse satır tekrar sayılı
 PDF en fazla 4 MB ve 50 sayfadır; şifreli PDF reddedilir, sıkıştırma
 bombasına karşı bütün akışların açılmış boyutu önceden sayılır.
 
+**Ayrıştırma yalıtımı** ([ADR 0031](docs/adr/0031-ayristirma-yalitimi.md)).
+PDF ayrı bir PHP alt sürecinde ayrıştırılır: Laravel başlatılmaz, gizli
+ortam değişkenleri geçmez, kabuk ve ağ kapalıdır; bellek, gerçek süre ve
+çıktı sınırını aşan süreç öldürülür, kullanıcı 422 alır, web süreci
+etkilenmez. Tüm kullanıcılar için aynı anda en fazla N dosya ayrıştırılır
+(`flock` yuvaları; süreç ölse de kilit kendiliğinden düşer); kota doluysa
+503 ve `Retry-After` döner. Excel'in ham kopyası ayrı ve yalnızca sahibine
+açık bir dizinde tutulur; geride kalan dosyayı süre bazlı görev siler.
+
 **SMS ile kayıt** ([ADR 0021](docs/adr/0021-sms-ile-kayit.md)). Banka
 SMS'i `/sms` sayfasına yapıştırılır ya da Android'de "Paylaş → Finance
 Master" ile gönderilir. Sunucu SMS'i bankadan bağımsız, tek geçişli bir
@@ -1040,7 +1049,7 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `POST`   | `/api/v1/recurring-rules/suggestions/{key}/accept` | `auth:sanctum` | Öneriyi tek tıkla kurala çevirir; değerler sunucuda kayıtlardan hesaplanır. Dakikada 20 istek, `Idempotency-Key` desteklenir |
 | `POST`   | `/api/v1/recurring-rules/suggestions/{key}/dismiss` | `auth:sanctum` | Öneriyi gizler; seri bir daha önerilmez ve bildirilmez. Dakikada 20 istek |
 | `GET`    | `/api/v1/categories/suggest`   | `auth:sanctum` | `description` (ve isteğe bağlı `type`) için önerilen kategori ve eşleşme türü |
-| `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV ya da PDF önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`). Yanıtta `source`, `template` (eşlemenin kaynağı) ve PDF için `statement` (mutabakat) |
+| `POST`   | `/api/v1/imports/preview`      | `auth:sanctum`, `throttle:30,1` | CSV, Excel ya da PDF önizleme (multipart `file`, `account_id`, isteğe bağlı sütun eşlemesi ve `invert`). Yanıtta `source`, `template` (eşlemenin kaynağı) ve PDF için `statement` (mutabakat). Ayrıştırma kotası doluysa 503 + `Retry-After` |
 | `POST`   | `/api/v1/imports`              | `auth:sanctum`, `throttle:10,1` | Onaylanan satırları tek işlemde yaz (en çok 2000). İsteğe bağlı `template` (başlıklar + eşleme) öğrenilir. `Idempotency-Key` desteklenir |
 | `GET`    | `/api/v1/import-templates`     | `auth:sanctum` | Öğrenilmiş ekstre şablonları (en çok 50) |
 | `DELETE` | `/api/v1/import-templates/{id}`| `auth:sanctum` | Şablonu sil |
@@ -1251,6 +1260,7 @@ tests/
 │   │   ├── IdempotencyTest.php
 │   │   ├── IdentityPrivacyTest.php      # hesap başına giriş/2FA sayacı, ortak şifre sayacı, KVKK
 │   │   ├── ImportTest.php               # CSV ekstre, kaynak sınırları
+│   │   ├── ImportIsolationTest.php      # PDF alt süreci: süre, bellek, çökme, çıktı; eşzamanlılık kotası
 │   │   ├── PdfImportTest.php            # PDF ekstre, mutabakat, taksit, bomba
 │   │   ├── StatementTemplateTest.php    # Parmak izi, öğrenen ve hazır şablonlar
 │   │   ├── NotificationApiTest.php
@@ -1278,6 +1288,7 @@ tests/
 │   │   ├── MonthlySummaryTest.php
 │   │   ├── OperationsTest.php           # görev/iş hatası uyarısı, gecikme, kilit, yedek tazeliği, saklama
 │   │   ├── GoalAutosaveTest.php         # otomatik birikim: ayda bir, tavan, bakiye, bozuk plan, kuyruk seçimi
+│   │   ├── ImportTempFilesTest.php      # ayrıştırma geçici dosyaları: 0700/0600, kilitli dosya korunur, süre bazlı temizlik
 │   │   ├── PaymentRemindersTest.php     # kart/tekrarlayan ödeme hatırlatması, bir kez, ödenmiş ekstre, ayar
 │   │   ├── RecurringSuggestionsTest.php # düzenli ödeme bildirimi: bir kez, dokunulan seri, tek tıkla kural, gizleme
 │   │   └── SpendingAlertsTest.php       # ortanca/MAD ölçüsü, imleç, toplu insert, planlı kayıt, eşzamanlı tarama

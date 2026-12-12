@@ -331,11 +331,10 @@ class XlsxImportTest extends TestCase
             // 4 MB pay, 150 bin dizeyi tutmaya yetmez: okuma ortasında ölür.
             $process = new Process([PHP_BINARY, '-d', "sys_temp_dir={$directory}", base_path('tests/Support/xlsx-read.php'), $input, '4']);
             $process->setTimeout(60)->run();
-            $leftovers = array_values(array_diff((array) scandir($directory), ['.', '..']));
+            $leftovers = self::filesUnder($directory);
         } finally {
             @unlink($input);
-            array_map(fn (string $file) => @unlink($directory.DIRECTORY_SEPARATOR.$file), array_diff((array) scandir($directory), ['.', '..']));
-            @rmdir($directory);
+            self::removeTree($directory);
         }
 
         $this->assertNotSame(0, $process->getExitCode());
@@ -431,5 +430,28 @@ class XlsxImportTest extends TestCase
             '1.234' => '1.2340', '12.3456' => '12.3456', '1.234567890123E+12' => '1234567890123', '-0.001' => '-0.0010', '-1E-12' => '0.00', 'abc' => 'abc', '' => ''] as $in => $out) {
             $this->assertSame($out, XlsxTableReader::number((string) $in), (string) $in);
         }
+    }
+
+    /** @return list<string> Dizin altındaki tüm dosyalar (alt dizinler dahil, göreli). */
+    private static function filesUnder(string $directory): array
+    {
+        $files = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $files[] = substr((string) $file, strlen($directory) + 1);
+        }
+
+        return $files;
+    }
+
+    private static function removeTree(string $directory): void
+    {
+        if (! is_dir($directory)) {
+            return;
+        }
+        $items = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($items as $item) {
+            $item->isDir() ? @rmdir((string) $item) : @unlink((string) $item);
+        }
+        @rmdir($directory);
     }
 }

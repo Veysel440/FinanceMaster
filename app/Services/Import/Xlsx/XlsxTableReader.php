@@ -3,6 +3,7 @@
 namespace App\Services\Import\Xlsx;
 
 use App\Services\Import\InvalidStatementFile;
+use App\Services\Import\Isolation\ImportTempFiles;
 use App\Services\Import\StatementParser;
 use Closure;
 use Throwable;
@@ -70,6 +71,13 @@ final class XlsxTableReader
 
     private static bool $sweeperRegistered = false;
 
+    private ImportTempFiles $temp;
+
+    public function __construct(?ImportTempFiles $temp = null)
+    {
+        $this->temp = $temp ?? ImportTempFiles::default();
+    }
+
     private const OLE_MAGIC = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
 
     /** Yerleşik tarih biçimleri (ECMA-376 18.8.30 ve yerel Doğu Asya biçimleri). */
@@ -100,13 +108,17 @@ final class XlsxTableReader
             throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
         }
 
-        $path = tempnam(sys_get_temp_dir(), 'fm-xlsx-in-');
-        if ($path === false) {
-            throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
-        }
+        // Ayrı, 0700 dizinde, 0600 ve kilitli: süre bazlı temizlik etkin dosyaya dokunmaz.
+        [$path, $handle] = $this->temp->create();
         $zip = new ZipArchive;
-        self::track($path, fn () => $this->release($zip));
-        if (file_put_contents($path, $bytes) === false) {
+        self::track($path, function () use ($zip, $handle) {
+            $this->release($zip);
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+        });
+        if (fwrite($handle, $bytes) !== strlen($bytes) || ! fflush($handle) || ! $this->temp->hold($handle)) {
+            $this->temp->remove($path, $handle);
             self::discard($path);
             throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
         }
@@ -125,6 +137,7 @@ final class XlsxTableReader
             $this->release($zip);
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
+            $this->temp->remove($path, $handle);
             self::discard($path);
         }
     }

@@ -30,6 +30,9 @@ class ImportController extends Controller
      *
      * Satır hataları: `columns_missing`, `date_invalid`, `amount_invalid`, `amount_zero`.
      *
+     * Sunucu aynı anda sınırlı sayıda dosya ayrıştırır (ADR 0031). Kota doluysa
+     * 503 döner; `Retry-After` başlığındaki saniye kadar sonra yeniden denenmelidir.
+     *
      * Dosya sınırları: CSV en fazla 2 MB, kayıt başına 4096 bayt, 50 sütun; Excel (.xlsx)
      * en fazla 4 MB, ilk görünür sayfa okunur, eski .xls ve parolalı dosya okunmaz; PDF en fazla
      * 4 MB ve 50 sayfa, şifreli ya da taranmış PDF okunmaz. İlk 2000 veri satırından
