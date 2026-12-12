@@ -50,11 +50,14 @@ class WorkerContainmentTest extends TestCase
         file_put_contents($secret, 'GIZLI');
         $handle = fopen($secret, 'r');
         $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $caller = $this->openDescriptors();
 
         try {
             $output = (new IsolatedPhp(null, new ImportTempFiles($this->temp)))->run(
                 base_path('tests/Support/workers/fds.php'), '', '64M', 10, 1024 * 1024,
-                [base_path('tests/Support/workers'), base_path('vendor'), app_path(), '/proc'],
+                // /dev/null izinli: open_basedir dışındaki hedeflerin readlink'i boş döner,
+                // bağlanan tanıtıcıyı gizli dosyadan ayırt etmek için hedef görünmeli.
+                [base_path('tests/Support/workers'), base_path('vendor'), app_path(), '/proc', '/dev/null'],
             );
         } finally {
             fclose($handle);
@@ -65,10 +68,15 @@ class WorkerContainmentTest extends TestCase
 
         $this->assertSame([], $probe['opened'], 'php://fd ile hiçbir tanıtıcı açılmamalı.');
         $this->assertNotContains('php', $probe['wrappers']);
-        foreach ($probe['targets'] as $fd => $target) {
-            // Alt süreçte 2'den büyük her tanıtıcı /dev/null, betiğin kendisi ya da worker-guard.
-            // Boş hedef: listeyi okuyan scandir'in kendi tanıtıcısı (okununca kapanmış).
-            $this->assertTrue(in_array($target, ['/dev/null', ''], true) || str_ends_with($target, '/fds.php') || str_ends_with($target, '/bin/worker-guard.php'), "Tanıtıcı {$fd} devralınmış: {$target}");
+        $this->assertNotEmpty($caller);
+        foreach ($caller as $fd => $target) {
+            // Çağıranın açık tuttuğu her numara alt süreçte /dev/null'a bağlanmış olmalı.
+            $this->assertSame('/dev/null', $probe['targets'][$fd] ?? null, "Tanıtıcı {$fd} ({$target}) alt süreçte /dev/null'a bağlanmamış.");
+        }
+        foreach (array_diff_key($probe['targets'], $caller) as $fd => $target) {
+            // Kalanlar alt sürecin kendi açtıklarıdır (betik, worker-guard, eklentilerin
+            // eventfd'si gibi); hiçbiri çağıranın bir kaynağını göstermemeli.
+            $this->assertNotContains($target, array_diff($caller, ['/dev/null']), "Alt süreçteki tanıtıcı {$fd} çağıranın kaynağı: {$target}");
         }
         foreach (['-gizli.txt', 'socket:'] as $leak) {
             $this->assertEmpty(array_filter($probe['targets'], fn ($t) => str_contains($t, $leak)), "Alt süreçte {$leak} açık.");
@@ -123,6 +131,24 @@ class WorkerContainmentTest extends TestCase
     }
 
     /** Alt sürecin kimliği; çalışmıyorsa (ya da zombi ise) null. */
+    /**
+     * Bu sürecin şu an açık tanıtıcıları (numara => hedef); listeyi okuyan
+     * dizin tanıtıcısı okununca kapandığı için hedefsiz kalır ve atlanır.
+     *
+     * @return array<int, string>
+     */
+    private function openDescriptors(): array
+    {
+        $open = [];
+        foreach ((array) scandir('/proc/self/fd') as $fd) {
+            if (ctype_digit((string) $fd) && (int) $fd > 2 && ($target = @readlink("/proc/self/fd/{$fd}")) !== false) {
+                $open[(int) $fd] = $target;
+            }
+        }
+
+        return $open;
+    }
+
     private function processRunning(string $script): ?int
     {
         foreach ((array) glob('/proc/[0-9]*') as $dir) {
