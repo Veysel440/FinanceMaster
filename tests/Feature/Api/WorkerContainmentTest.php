@@ -73,10 +73,13 @@ class WorkerContainmentTest extends TestCase
             // Çağıranın açık tuttuğu her numara alt süreçte /dev/null'a bağlanmış olmalı.
             $this->assertSame('/dev/null', $probe['targets'][$fd] ?? null, "Tanıtıcı {$fd} ({$target}) alt süreçte /dev/null'a bağlanmamış.");
         }
+        // Devralınan tanıtıcı numarasını korur; yukarıdaki denetim her birinin /dev/null
+        // olduğunu gösterir. Kalanlar alt sürecin kendi açtıklarıdır (betik, worker-guard,
+        // eklentilerin eventfd'si) ve hiçbiri çağıranın bir kaynağını göstermemeli.
+        // anon_inode hedefleri ("anon_inode:[eventfd]") örneği ayırt etmez, karşılaştırılmaz.
+        $identifiable = array_filter($caller, fn ($t) => $t !== '/dev/null' && ! str_starts_with($t, 'anon_inode:'));
         foreach (array_diff_key($probe['targets'], $caller) as $fd => $target) {
-            // Kalanlar alt sürecin kendi açtıklarıdır (betik, worker-guard, eklentilerin
-            // eventfd'si gibi); hiçbiri çağıranın bir kaynağını göstermemeli.
-            $this->assertNotContains($target, array_diff($caller, ['/dev/null']), "Alt süreçteki tanıtıcı {$fd} çağıranın kaynağı: {$target}");
+            $this->assertNotContains($target, $identifiable, "Alt süreçteki tanıtıcı {$fd} çağıranın kaynağı: {$target}");
         }
         foreach (['-gizli.txt', 'socket:'] as $leak) {
             $this->assertEmpty(array_filter($probe['targets'], fn ($t) => str_contains($t, $leak)), "Alt süreçte {$leak} açık.");
