@@ -23,7 +23,9 @@
         "title": "Son transferler",
         "empty": "Henüz transfer yok. Hesaplar arası para aktarımı gelir ya da gider sayılmaz.",
         "delete": "Sil",
-        "deleteItem": "Transferi sil"
+        "deleteItem": "Transferi sil",
+        "autosave": "Otomatik birikim",
+        "autosaveHint": "Bu transfer bir hedefin otomatik birikimine bağlı; Hedefler'den geri alınır."
     },
     "transferForm": {
         "title": "Transfer yap",

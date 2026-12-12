@@ -21,6 +21,8 @@ class GoalResource extends JsonResource
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $this->currency,
             'end_date' => $this->end_date->format('Y-m-d'),
+            /** Arşivde mi; arşivlenmiş hedef salt okunurdur (ADR 0032). */
+            'archived' => $this->archived_at !== null,
             /** Yüzde, iki basamak ("65.42"). */
             'progress' => $progress,
             /** @var 'completed'|'ongoing' */

@@ -3,7 +3,9 @@
 namespace App\Actions\Goals;
 
 use App\Domain\Money\Money;
+use App\Exceptions\DomainConflict;
 use App\Models\Goal;
+use App\Models\GoalAutosaveRun;
 use App\Models\GoalContribution;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +40,7 @@ class RecordGoalContribution
         if (DB::transactionLevel() === 0) {
             throw new LogicException('Katkı, hedefi kilitleyen bir DB işlemi içinde eklenir.');
         }
+        $this->ensureOpen($goal);
 
         $amount = Money::of($data['amount'], $goal->current_amount->currency);
 
@@ -62,6 +65,11 @@ class RecordGoalContribution
     {
         DB::transaction(function () use ($contribution) {
             $goal = Goal::whereKey($contribution->goal_id)->lockForUpdate()->firstOrFail();
+            $this->ensureOpen($goal);
+            // Kilit sırası geri almayla aynı: hedef → çalışma (ADR 0032).
+            if (GoalAutosaveRun::lockedHoldingContribution($contribution->id) !== null) {
+                throw new DomainConflict('autosave_linked', 'Bu katkı otomatik birikimden geldi ve bir transferle bağlı olabilir. Silmek yerine otomatik birikimi geri al.');
+            }
             $before = $this->audit->snapshot($contribution);
 
             $this->applyToGoal($goal, $contribution->amount->negate(), 'contribution');
@@ -69,6 +77,14 @@ class RecordGoalContribution
             $contribution->delete();
             $this->audit->deleted('goal_contribution', $contribution, $before);
         });
+    }
+
+    /** Arşivlenmiş hedefin katkı geçmişi değişmez (ADR 0032). */
+    private function ensureOpen(Goal $goal): void
+    {
+        if ($goal->isArchived()) {
+            throw new DomainConflict('goal_archived', 'Hedef arşivde. Katkı eklemek ya da silmek için önce hedefi arşivden çıkar.');
+        }
     }
 
     /** Hedefin biriken tutarını değiştirir; sonuç eksiye düşecekse reddeder. */

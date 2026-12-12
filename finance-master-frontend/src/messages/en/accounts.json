@@ -23,7 +23,9 @@
         "title": "Recent transfers",
         "empty": "No transfers yet. Moving money between accounts does not count as income or expense.",
         "delete": "Delete",
-        "deleteItem": "Delete transfer"
+        "deleteItem": "Delete transfer",
+        "autosave": "Auto-save",
+        "autosaveHint": "This transfer belongs to a goal's auto-save; undo it from Goals."
     },
     "transferForm": {
         "title": "Make a transfer",

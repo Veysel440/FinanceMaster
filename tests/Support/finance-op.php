@@ -1,0 +1,83 @@
+<?php
+
+/**
+ * Eşzamanlılık testlerinin ayrı PHP süreci (GoalAutosaveConcurrencyTest).
+ * Laravel'i test ortamıyla (çağıranın ortam değişkenleri) başlatır, tek bir
+ * finansal işlemi yürütür ve sonucu JSON olarak yazar. Her süreç kendi
+ * veritabanı bağlantısını açar; böylece kilitler gerçekten ayrı
+ * bağlantılar arasında yarışır.
+ *
+ * Kullanım: php finance-op.php <işlem> '<json argümanlar>'
+ */
+
+use App\Actions\Goals\RecordGoalContribution;
+use App\Actions\Goals\ReverseGoalAutosave;
+use App\Actions\Transfers\DeleteTransfer;
+use App\Exceptions\DomainConflict;
+use App\Models\Account;
+use App\Models\Goal;
+use App\Models\Transfer;
+use App\Services\AccountService;
+use App\Services\Goals\GoalAutosaver;
+use App\Services\GoalService;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+require __DIR__.'/../../vendor/autoload.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+// Yalnızca test veritabanında çalışır: çağıran beklenen adı verir; yanlış
+// ortamda (ör. .env'deki geliştirme veritabanı) hiçbir şey yazılmaz.
+$expected = getenv('FM_TEST_DATABASE');
+$actual = DB::connection()->getDatabaseName();
+if (app()->environment() !== 'testing' || ! is_string($expected) || ! str_ends_with($expected, '_test') || $actual !== $expected) {
+    fwrite(STDERR, "finance-op: test veritabanı değil ({$actual}); çalıştırılmadı.\n");
+    exit(2);
+}
+
+[$op, $args] = [$argv[1] ?? '', json_decode($argv[2] ?? '{}', true, flags: JSON_THROW_ON_ERROR)];
+if (isset($args['now'])) {
+    Carbon::setTestNow($args['now']);
+    CarbonImmutable::setTestNow($args['now']);
+}
+
+// Hedef satırını kilitleyen sorgular: işlemin kaç kez denendiğini gösterir.
+$goalLocks = 0;
+DB::listen(function (QueryExecuted $q) use (&$goalLocks) {
+    if (str_starts_with($q->sql, 'select * from `goals`') && str_ends_with($q->sql, 'for update')) {
+        $goalLocks++;
+    }
+});
+
+$out = ['ok' => true];
+try {
+    $out['result'] = match ($op) {
+        'reverse' => app(ReverseGoalAutosave::class)->handle(Goal::findOrFail($args['goal']), $args['run'])->id,
+        'autosave' => app(GoalAutosaver::class)->run(
+            $args['plan'], $args['user'], CarbonImmutable::parse($args['now'])->startOfDay(),
+        )?->status,
+        'contribute' => app(RecordGoalContribution::class)->add(Goal::findOrFail($args['goal']), [
+            'amount' => $args['amount'], 'date' => $args['date'],
+        ])->id,
+        'archive-account' => app(AccountService::class)->remove(Account::findOrFail($args['account'])),
+        'archive-goal' => app(GoalService::class)->removeGoal(Goal::findOrFail($args['goal'])),
+        'delete-transfer' => (function () use ($args) {
+            app(DeleteTransfer::class)->handle(Transfer::findOrFail($args['transfer']));
+
+            return 'deleted';
+        })(),
+        default => throw new InvalidArgumentException("Bilinmeyen işlem: {$op}"),
+    };
+} catch (DomainConflict $e) {
+    $out = ['ok' => false, 'code' => $e->errorCode];
+} catch (ModelNotFoundException) {
+    $out = ['ok' => false, 'code' => 'not_found'];
+}
+$out['goal_locks'] = $goalLocks;
+
+echo json_encode($out);

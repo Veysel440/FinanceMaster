@@ -4,6 +4,7 @@ namespace App\Services\Goals;
 
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
@@ -32,8 +33,12 @@ final class GoalAutosavePlans
             $to = isset($data['to_account_id']) ? (int) $data['to_account_id'] : null;
             $this->ensureAccounts($goal, $currency, $from, $to);
 
+            // Kilit sırası çalıştırıcı ve arşivlemeyle aynı: plan → hedef.
             $plan = GoalAutosave::where('goal_id', $goal->id)->lockForUpdate()->first()
                 ?? new GoalAutosave(['user_id' => $goal->user_id, 'goal_id' => $goal->id]);
+            if (Goal::whereKey($goal->id)->lockForUpdate()->value('archived_at') !== null) {
+                throw new DomainConflict('goal_archived', 'Hedef arşivde. Otomatik birikim için önce hedefi arşivden çıkar.');
+            }
             $before = $plan->exists ? $this->audit->snapshot($plan) : null;
             $wasPaused = $plan->exists && $plan->paused_at !== null;
             $pause = (bool) ($data['paused'] ?? false);

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $goal_contribution_id
  * @property int|null $transfer_id
  * @property CarbonImmutable $ran_on
+ * @property CarbonImmutable|null $reversed_at Geri alınma anı (ADR 0032); bağlı transfer ve katkı o anda silinir.
  */
 class GoalAutosaveRun extends Model
 {
@@ -31,5 +32,21 @@ class GoalAutosaveRun extends Model
     protected $casts = [
         'amount_minor' => 'integer',
         'ran_on' => 'immutable_date',
+        'reversed_at' => 'immutable_datetime',
     ];
+
+    /**
+     * Katkıyı tutan çalışma, satır kilidiyle (ADR 0032). Çağıran hedefi önceden
+     * kilitler; geri alma da hedeften başladığı için ikisi sıralanır.
+     */
+    public static function lockedHoldingContribution(int $contributionId): ?self
+    {
+        return self::where('goal_contribution_id', $contributionId)->lockForUpdate()->first();
+    }
+
+    /** Geri alınabilir: para ayrılmış ve henüz geri alınmamış. */
+    public function isReversible(): bool
+    {
+        return $this->status === GoalAutosave::SAVED && $this->reversed_at === null;
+    }
 }
