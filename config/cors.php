@@ -27,7 +27,8 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => [],
+    // 503 yanıtındaki Retry-After ön yüzden okunabilsin (ekstre ayrıştırma kotası, ADR 0031).
+    'exposed_headers' => ['Retry-After'],
 
     'max_age' => 0,
 

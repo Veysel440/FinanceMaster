@@ -31,7 +31,10 @@ final class IsolatedPhp
     /** Alt sürece geçen ortam değişkenleri: yalnızca çalışmak için gerekenler. */
     private const ENV_ALLOW = ['PATH', 'LANG', 'LC_ALL', 'TZ', 'TMPDIR', 'TEMP', 'TMP', 'SYSTEMROOT', 'WINDIR', 'PATHEXT'];
 
-    private const DISABLED_FUNCTIONS = 'exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,pcntl_fork,putenv,mail,dl,symlink,link';
+    private const DISABLED_FUNCTIONS = 'exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,pcntl_fork,putenv,mail,dl,symlink,link,stream_wrapper_restore';
+
+    /** Her alt süreçte betikten önce çalışan sınırlar (bkz. dosyanın açıklaması). */
+    private const GUARD = __DIR__.'/../../../../bin/worker-guard.php';
 
     /** Hata sınıflandırması için stderr'in son bu kadar baytı okunur (günlüğe yazılmaz). */
     private const STDERR_KEEP = 2048;
@@ -70,9 +73,18 @@ final class IsolatedPhp
                 throw new RuntimeException('Girdi yazılamadı.');
             }
             fflush($in[1]);
+            if (DIRECTORY_SEPARATOR === '/') {
+                // Kullanımda: temizlik görevi silmez. (Linux'ta kilit tavsiye
+                // niteliğindedir, alt sürecin yazmasını engellemez; Windows'ta
+                // zorunlu olduğu için orada tutulmaz. Süre sınırı zaten
+                // dosyanın yaş eşiğine yaklaşmasını önler.)
+                foreach ($opened as [, $handle]) {
+                    $this->files->hold($handle);
+                }
+            }
 
             return $this->execute(
-                [...$this->command($script, $memoryLimit, $timeoutSeconds, $allowedPaths), ...$arguments],
+                [...$this->command($script, $memoryLimit, $timeoutSeconds, $maxOutputBytes, $allowedPaths), ...$arguments],
                 dirname($script), [$in[0], $out, $err], $timeoutSeconds, $maxOutputBytes,
             );
         } finally {
@@ -94,7 +106,7 @@ final class IsolatedPhp
         $started = hrtime(true);
         $elapsed = fn (): int => (int) ((hrtime(true) - $started) / 1_000_000);
 
-        $descriptors = [0 => ['file', $inPath, 'r'], 1 => ['file', $outPath, 'w'], 2 => ['file', $errPath, 'w']];
+        $descriptors = [0 => ['file', $inPath, 'r'], 1 => ['file', $outPath, 'w'], 2 => ['file', $errPath, 'w']] + $this->inheritedDescriptors();
         $pipes = [];
         // Dizi biçimindeki komut kabuksuz çalışır. İkili bulunamazsa uyarı
         // istisnaya çevrilmesin; sonuç yine WorkerFailed olur.
@@ -192,8 +204,9 @@ final class IsolatedPhp
      * @param  list<string>  $allowedPaths
      * @return list<string>
      */
-    private function command(string $script, string $memoryLimit, float $timeoutSeconds, array $allowedPaths): array
+    private function command(string $script, string $memoryLimit, float $timeoutSeconds, int $maxOutputBytes, array $allowedPaths): array
     {
+        $seconds = (int) ceil($timeoutSeconds);
         $ini = [
             'memory_limit' => $memoryLimit,
             // Gerçek süre sınırını çağıran uygular; bu, CPU süresine ek bir sigorta.
@@ -209,14 +222,23 @@ final class IsolatedPhp
             'disable_functions' => self::DISABLED_FUNCTIONS,
             'auto_prepend_file' => '',
             'auto_append_file' => '',
+            // worker-guard.php'nin okuduğu, çağıran ölse de geçerli sınırlar.
+            // Dosya sınırı çıktı sınırının bir fazlası: aşım yine görülür.
+            'financemaster.max_file_bytes' => (string) (max($maxOutputBytes, self::STDERR_MAX) + 1),
+            'financemaster.cpu_seconds' => (string) ($seconds + 1),
+            'financemaster.wall_seconds' => (string) ($seconds + 2),
         ];
 
         // Windows'ta -d değeri ANSI kod sayfasına çevrilir; ASCII dışı bir yol
         // (ör. "İ" içeren kullanıcı klasörü) bozulur ve open_basedir her şeyi
         // kapatır. Yalnızca o geliştirme ortamında atlanır; üretim Linux'tur.
-        $basedir = implode(PATH_SEPARATOR, $allowedPaths);
+        $guard = (string) realpath(self::GUARD);
+        $basedir = implode(PATH_SEPARATOR, [...$allowedPaths, dirname($guard)]);
         if (DIRECTORY_SEPARATOR !== '\\' || preg_match('/[^\x20-\x7E]/', $basedir) !== 1) {
             $ini['open_basedir'] = $basedir;
+            $ini['auto_prepend_file'] = $guard;
+            // Uygulanamayan open_basedir'de alt süreç hiçbir şey yapmadan çıkar.
+            $ini['financemaster.require_basedir'] = '1';
         }
 
         $command = [$this->binary()];
@@ -227,6 +249,33 @@ final class IsolatedPhp
         $command[] = $script;
 
         return $command;
+    }
+
+    /**
+     * Çağıranın açık dosya tanıtıcıları (veritabanı soketi, kota kilidi,
+     * başka isteklerin dosyaları) alt sürece geçmesin: PHP bunları kapatarak
+     * açmaz (FD_CLOEXEC yok). Linux'ta açık her tanıtıcı numarası alt süreçte
+     * /dev/null'a bağlanır. Tarama ile süreç başlatma arasında başka bir iş
+     * parçacığının açtığı tanıtıcı kaçabilir; worker-guard.php php://fd'yi
+     * kapattığı için alt süreç onu da açamaz.
+     *
+     * @return array<int, array{0: string, 1: string, 2: string}>
+     */
+    private function inheritedDescriptors(): array
+    {
+        $listing = DIRECTORY_SEPARATOR === '/' ? @scandir('/proc/self/fd') : false;
+        if ($listing === false) {
+            return [];
+        }
+
+        $descriptors = [];
+        foreach ($listing as $entry) {
+            if (ctype_digit($entry) && (int) $entry > 2) {
+                $descriptors[(int) $entry] = ['file', '/dev/null', 'r'];
+            }
+        }
+
+        return $descriptors;
     }
 
     /**

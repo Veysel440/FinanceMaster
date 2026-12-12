@@ -8,7 +8,8 @@
         "fileHint": "CSV: semicolon or comma separated, up to 2 MB. Excel: .xlsx, the first visible sheet is read; save old .xls and password-protected files as .xlsx first. PDF: the bank’s digital statement without a password, up to 4 MB and 50 pages.",
         "preview": "Preview",
         "previewing": "Reading…",
-        "failed": "Couldn't read the file."
+        "failed": "Couldn't read the file.",
+        "busy": "Many files are being processed right now; retrying automatically in {seconds} seconds."
     },
     "mapping": {
         "title": "Columns",
