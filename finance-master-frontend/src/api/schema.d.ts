@@ -405,10 +405,33 @@ export interface paths {
         put?: never;
         /**
          * Hedefe katkı ekler (artı tutar) ya da hedeften geri alır (eksi tutar).
-         *     Hesap bakiyesini değiştirmez. Biriken tutar eksiye düşecekse 422.
+         *     Hesap bakiyesini değiştirmez. Biriken tutar eksiye düşecekse 422;
+         *     arşivlenmiş hedefte 409 `goal_archived`.
          *     Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir
          */
         post: operations["goals.contributions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}/autosave/runs/{runId}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Otomatik birikimin bir ayını geri alır: katkı ve varsa transfer tek
+         *     işlemde silinir, kayıt "geri alındı" olarak kalır ve o ay yeniden
+         *     işlenmez. Hedef ya da hesap arşivdeyse, ay zaten geri alındıysa ya da
+         *     o ay para ayrılmadıysa 409. `Idempotency-Key` desteklenir (ADR 0032)
+         */
+        post: operations["goals.autosave.runs.reverse"];
         delete?: never;
         options?: never;
         head?: never;
@@ -422,6 +445,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Açık hedefler. Arşivdekiler de (sonda) için `?archived=1` */
         get: operations["goals.index"];
         put?: never;
         post: operations["goals.store"];
@@ -441,6 +465,11 @@ export interface paths {
         get: operations["goals.show"];
         put: operations["goals.update"];
         post?: never;
+        /**
+         * Katkı ya da otomatik birikim geçmişi olan hedef silinmez, arşivlenir ve
+         *     otomatik birikimi durur; geçmişi olmayan hedef silinir. Yanıttaki
+         *     `result` hangisinin olduğunu söyler (ADR 0032)
+         */
         delete: operations["goals.destroy"];
         options?: never;
         head?: never;
@@ -457,7 +486,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Katkıyı siler; biriken tutar eksiye düşecekse 422 */
+        /**
+         * Katkıyı siler; biriken tutar eksiye düşecekse 422. Otomatik birikimden
+         *     gelen katkı silinmez (409 `autosave_linked`); çalışması geri alınır.
+         *     Arşivlenmiş hedefte 409 `goal_archived`
+         */
         delete: operations["goals.contributions.destroy"];
         options?: never;
         head?: never;
@@ -482,6 +515,43 @@ export interface paths {
         post?: never;
         /** Otomatik birikim planını kaldırır; geçmiş katkılar ve transferler kalır */
         delete: operations["goals.autosave.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}/autosave/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Otomatik birikimin aylık çalışmaları, en yeniden eskiye */
+        get: operations["goals.autosave.runs.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arşivlenen hedefi geri açar; açık hedefte değişiklik yapmaz. Otomatik
+         *     birikim duraklatılmış kalır, sürdürmek ayrı bir istektir
+         */
+        post: operations["goals.restore"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1119,6 +1189,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** Otomatik birikimin transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032) */
         delete: operations["transfers.destroy"];
         options?: never;
         head?: never;
@@ -1566,6 +1637,26 @@ export interface components {
             /** @enum {string|null} */
             last_status: "saved" | "nothing" | "insufficient" | "account_unavailable" | "completed" | null;
         };
+        /** GoalAutosaveRunResource */
+        GoalAutosaveRunResource: {
+            id: number;
+            goal_id: number;
+            /** @description İşlenen ay ("2026-03"). */
+            period: string;
+            /** @enum {string} */
+            status: "saved" | "nothing" | "insufficient" | "account_unavailable" | "completed";
+            /** @description Ayrılan tutar, alt birim (kuruş). Geri alınsa da kayıt için kalır. */
+            amount_minor: number;
+            ran_on: string;
+            /** @description Bağlı katkı; geri alınınca null. */
+            goal_contribution_id: number | null;
+            /** @description Bağlı transfer (hesaplar seçildiyse); geri alınınca null. */
+            transfer_id: number | null;
+            /** @description Geri alınma anı (ISO 8601); geri alınmadıysa null. */
+            reversed_at: string | null;
+            /** @description Geri alınabilir mi: para ayrılmış ve henüz geri alınmamış. */
+            reversible: boolean;
+        };
         /** GoalContributionResource */
         GoalContributionResource: {
             id: number;
@@ -1578,6 +1669,11 @@ export interface components {
             note: string | null;
             /** @description Hedef açılırken girilen başlangıç birikimi. */
             is_opening: boolean;
+            /**
+             * @description Otomatik birikimden geldiyse çalışmanın kimliği: katkı silinmez,
+             *     `POST /goals/{goal}/autosave/runs/{run}/reverse` ile geri alınır.
+             */
+            autosave_run_id: number | null;
         };
         /** GoalResource */
         GoalResource: {
@@ -1589,6 +1685,8 @@ export interface components {
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
             end_date: string;
+            /** @description Arşivde mi; arşivlenmiş hedef salt okunurdur (ADR 0032). */
+            archived: boolean;
             /** @description Yüzde, iki basamak ("65.42"). */
             progress: string;
             /** @enum {string} */
@@ -2296,6 +2394,11 @@ export interface components {
             currency: "TRY" | "USD" | "EUR";
             date: string;
             description: string | null;
+            /**
+             * @description Otomatik birikimden geldiyse hedefin kimliği: transfer silinmez,
+             *     hedefin otomatik birikimi geri alınır (ADR 0032).
+             */
+            autosave_goal_id: number | null;
         };
         /**
          * UpdateAccountRequest
@@ -4111,9 +4214,58 @@ export interface operations {
             };
         };
     };
-    "goals.index": {
+    "goals.autosave.runs.reverse": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                id: number;
+                runId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Otomatik birikim geri alındı.";
+                        data: components["schemas"]["GoalAutosaveRunResource"];
+                        goal: components["schemas"]["GoalResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "goals.index": {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4291,8 +4443,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hedef başarıyla silindi.";
+                        /** @enum {string} */
+                        message: "Hedefin birikim geçmişi olduğu için silinmedi, arşivlendi." | "Hedef başarıyla silindi.";
+                        /** @enum {string} */
+                        result: "archived" | "deleted";
                     };
                 };
             };
@@ -4433,6 +4587,94 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "Otomatik birikim kaldırıldı.";
+                        data: components["schemas"]["GoalResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "goals.autosave.runs.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GoalAutosaveRunResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "goals.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Hedef arşivden çıkarıldı.";
                         data: components["schemas"]["GoalResource"];
                     };
                 };

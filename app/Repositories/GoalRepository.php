@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Collection;
 
 class GoalRepository implements GoalRepositoryInterface
 {
-    public function getByUserId(int $userId): Collection
+    public function getByUserId(int $userId, bool $includeArchived = false): Collection
     {
         return Goal::where('user_id', $userId)
+            ->when(! $includeArchived, fn ($q) => $q->active())
             ->with('autosave')
             ->withSum(['contributions as recent_contributions_minor' => fn ($q) => $q->recent()], 'amount_minor')
+            ->orderByRaw('archived_at IS NOT NULL')
             ->orderBy('end_date')
             ->get();
     }

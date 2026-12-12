@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 interface GoalRepositoryInterface
 {
-    public function getByUserId(int $userId): Collection;
+    /** Açık hedefler; `$includeArchived` ile arşivdekiler de (sonda). */
+    public function getByUserId(int $userId, bool $includeArchived = false): Collection;
 
     public function create(array $data): Goal;
 

@@ -40,15 +40,20 @@ class AuditLogger
         return $this->write("{$type}.created", $type, $model, null, $this->snapshot($model));
     }
 
-    /** @param  array<string, mixed>  $before */
-    public function updated(string $type, Model $model, array $before, ?string $action = null): ?AuditLog
+    /**
+     * `$userId`, kullanıcı sütunu olmayan alt kayıtlar (otomatik birikim
+     * çalışması gibi) için sahibin kimliğidir.
+     *
+     * @param  array<string, mixed>  $before
+     */
+    public function updated(string $type, Model $model, array $before, ?string $action = null, ?int $userId = null): ?AuditLog
     {
         $diff = $this->diff($before, $this->snapshot($model));
         if ($diff === null) {
             return null;
         }
 
-        return $this->write($action ?? "{$type}.updated", $type, $model, $diff[0], $diff[1]);
+        return $this->write($action ?? "{$type}.updated", $type, $model, $diff[0], $diff[1], $userId);
     }
 
     /**

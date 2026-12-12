@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Archive, ArchiveRestore, Pencil, Trash2 } from "lucide-react";
+import { ArrowRight, Archive, ArchiveRestore, Pencil, Repeat, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
@@ -287,9 +287,16 @@ const Accounts = () => {
                                                 {tr.description && <span className="block truncate text-xs text-ink-3">{tr.description}</span>}
                                             </span>
                                             <span className="figures text-sm text-ink">{money(tr.amount, tr.currency)}</span>
-                                            <button onClick={() => removeTransfer(tr)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("transfers.delete")}>
-                                                <Trash2 size={15} aria-hidden /><span className="sr-only">{t("transfers.deleteItem")}</span>
-                                            </button>
+                                            {tr.autosave_goal_id != null ? (
+                                                // Otomatik birikimin transferi tek başına silinmez; hedeften geri alınır (ADR 0032).
+                                                <Link href="/goals" className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("transfers.autosaveHint")}>
+                                                    <Repeat size={15} aria-hidden /><span className="sr-only">{t("transfers.autosave")}: {t("transfers.autosaveHint")}</span>
+                                                </Link>
+                                            ) : (
+                                                <button onClick={() => removeTransfer(tr)} className="rounded-[3px] p-1.5 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("transfers.delete")}>
+                                                    <Trash2 size={15} aria-hidden /><span className="sr-only">{t("transfers.deleteItem")}</span>
+                                                </button>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>

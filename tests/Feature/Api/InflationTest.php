@@ -246,6 +246,8 @@ class InflationTest extends TestCase
             'currency' => 'TRY', 'end_date' => '2027-12-09',
         ]);
         Goal::factory()->create(['user_id' => $this->user->id, 'end_date' => '2026-11-01', 'currency' => 'TRY']);   // vadesi geçmiş
+        Goal::factory()->create(['user_id' => $this->user->id, 'end_date' => '2027-03-01', 'currency' => 'TRY'])
+            ->forceFill(['archived_at' => now()])->save();                                                       // arşivde (ADR 0032)
         $half = Goal::factory()->create([
             'user_id' => $this->user->id, 'title' => 'Tatil', 'target_amount' => '10000', 'current_amount' => '0',
             'currency' => 'TRY', 'end_date' => '2027-06-09',
