@@ -158,6 +158,22 @@ düşürür, 503 üretir ve normal API'yi hızlandırmaz. Varsayılan 2 bu yüzd
 seçildi: en kötü durumda iki alt süreç × 128 MB, 1 GB'lık sunucuda MySQL ve
 web süreciyle birlikte sığar. Kota 8'de kuramsal tavan 1 GB'ı aşar.
 
+Yukarıdaki tablolar alt sürecin çıktısını borudan okuyan ilk sürüme
+aittir. Dosya tabanlı girdi/çıktıya geçince (bkz. Karar) iki sürüm aynı
+anda, iki tur dönüşümlü ölçüldü (kota 2; her turda sıra değişti):
+
+| Dosya | Eşz. | Boru p50 (tur 1 / 2) | Dosya p50 (tur 1 / 2) | Boru / dosya istek/sn |
+|---|---|---|---|---|
+| PDF 300 satır | 1 | 146 / 138 ms | 148 / 146 ms | 6,4–6,9 / 6,4–6,5 |
+| PDF 300 satır | 8 | 457 / 424 ms | 474 / 418 ms | 16,6–17,1 / 15,8–17,6 |
+| PDF 2000 satır | 1 | 310 / 321 ms | 311 / 315 ms | 3,1 / 3,0 |
+| PDF 2000 satır | 8 | 1305 / 1287 ms | 1230 / 1238 ms | 5,9–6,0 / 6,2–6,3 |
+
+Fark, aynı sürümün iki turu arasındaki oynamadan küçüktür; hata oranı ve
+`PDF_WORKER_FAILED` her ikisinde 0. Bu koşuda makine daha yüklüydü, bu
+yüzden mutlak sayılar ilk tablodan yüksektir; karşılaştırma yalnızca aynı
+koşunun içinde anlamlıdır.
+
 Normal API gecikmesi yoğun ayrıştırmada her sürümde artar: 8 eşzamanlı
 en kötü Excel'de p50 ~2 sn. Darboğaz CPU'dur ve ayrıştırma dışındaki işler
 (yükleme, satır işaretleme, JSON) de CPU harcar. Kullanıcı başına hız sınırı
