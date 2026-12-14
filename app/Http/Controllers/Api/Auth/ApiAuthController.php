@@ -2,22 +2,20 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
-use App\Actions\Auth\TwoFactor;
+use App\Actions\Auth\VerifyLoginCredentials;
+use App\Actions\Auth\VerifyTwoFactorLogin;
 use App\Actions\Demo\StartDemoSession;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
-use App\Services\Auth\AccountLockout;
 use App\Services\Auth\TwoFactorChallenge;
 use App\Services\AuthLogger;
 use App\Services\Demo\DemoData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 
 /**
  * İki istemci türünü destekler:
@@ -31,38 +29,18 @@ class ApiAuthController extends Controller
 {
     public function __construct(
         protected AuthLogger $authLogger,
-        protected AccountLockout $lockout,
     ) {}
 
-    public function login(Request $request, TwoFactorChallenge $challenges): JsonResponse
+    public function login(Request $request, VerifyLoginCredentials $credentials, TwoFactorChallenge $challenges): JsonResponse
     {
-        $credentials = $request->validate([
+        $validated = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:255'],
         ]);
 
-        // Hesap başına sayaç (IP'den bağımsız). Var olmayan adres de sayılır:
-        // 429 yanıtı hesabın varlığını ele vermesin.
-        $this->lockout->reserveLogin($credentials['email']);
-
-        $user = User::where('email', $credentials['email'])->first();
-
-        // Hesap yoksa da bir şifre özeti denetlenir: yanıt süresi adresin
-        // kayıtlı olup olmadığını ele vermesin.
-        $valid = Hash::check($credentials['password'], $user->password ?? self::dummyHash());
-
-        if (! $user || ! $valid) {
-            $this->authLogger->loginFailed($credentials['email']);
-            $this->lockout->loginFailed($credentials['email'], $user);
-
-            throw ValidationException::withMessages([
-                'email' => 'E-posta veya şifre hatalı.',
-            ]);
-        }
-
-        $this->lockout->loginSucceeded($credentials['email']);
-        $deviceName = $credentials['device_name'] ?? 'api-token';
+        $user = $credentials->handle($validated['email'], $validated['password']);
+        $deviceName = $validated['device_name'] ?? 'api-token';
 
         // İki adımlı doğrulama açıksa oturum henüz açılmaz: kısa ömürlü bir
         // doğrulama belirteci döner, giriş POST /two-factor-challenge ile tamamlanır.
@@ -86,7 +64,7 @@ class ApiAuthController extends Controller
      * kurtarma kodu. "challenge" alanında hata dönerse belirteç geçersizdir ve
      * kullanıcı yeniden şifresiyle giriş yapmalıdır.
      */
-    public function twoFactorChallenge(Request $request, TwoFactorChallenge $challenges, TwoFactor $twoFactor): JsonResponse
+    public function twoFactorChallenge(Request $request, VerifyTwoFactorLogin $verify): JsonResponse
     {
         $validated = $request->validate([
             'challenge' => ['required', 'string', 'max:128'],
@@ -94,30 +72,8 @@ class ApiAuthController extends Controller
             'recovery_code' => ['nullable', 'required_without:code', 'string', 'max:32'],
         ]);
 
-        $resolved = $challenges->resolve($validated['challenge'], function (int $userId) use ($validated, $twoFactor) {
-            $user = User::find($userId);
-            if ($user === null) {
-                return null;
-            }
-
-            // Belirteç başına 5 deneme yeni belirteçle aşılabilir: hesap
-            // başına sayaç 15 dakikada 10 yanlış koddan sonra 429 döner.
-            $this->lockout->reserveTwoFactor($user);
-
-            $method = $twoFactor->verifyForLogin($user, $validated['code'] ?? null, $validated['recovery_code'] ?? null);
-            if ($method === null) {
-                $this->authLogger->twoFactorFailed($user->id);
-                $this->lockout->twoFactorFailed($user);
-
-                return null;
-            }
-
-            $this->lockout->twoFactorSucceeded($user);
-
-            return $user;
-        });
-
-        $user = $resolved['result'];
+        $resolved = $verify->handle($validated['challenge'], $validated['code'] ?? null, $validated['recovery_code'] ?? null);
+        $user = $resolved['user'];
         $this->authLogger->loginSuccess($user->id, $user->email);
 
         return $this->authenticatedResponse($request, $user, $resolved['device_name']);
@@ -198,18 +154,6 @@ class ApiAuthController extends Controller
         }
 
         return response()->json(['message' => 'Çıkış yapıldı.']);
-    }
-
-    /**
-     * Var olmayan hesap için denetlenecek özet: geçerli sürücü ve maliyetle
-     * bir kez üretilir, önbellekte kalır (her istekte üretmek süreyi
-     * ikiye katlar ve yine ele verirdi).
-     */
-    private static function dummyHash(): string
-    {
-        $key = 'auth:dummy-hash:'.md5((string) json_encode([config('hashing.driver'), config('hashing.bcrypt.rounds'), config('hashing.argon')]));
-
-        return (string) Cache::rememberForever($key, fn () => Hash::make(bin2hex(random_bytes(16))));
     }
 
     private function authenticatedResponse(Request $request, User $user, string $tokenName, int $status = 200): JsonResponse

@@ -1,0 +1,17 @@
+<?php
+
+// Yalnızca Blade arayüzüne ait iletiler (next-intl'den çevrilen dosyalarda olmayanlar).
+
+return [
+    'meta' => [
+        'description' => 'Kişisel finans defteri: gelir, gider, hesaplar, bütçeler ve hedefler.',
+    ],
+    'errors' => [
+        'home' => 'Ana sayfaya dön',
+        '403' => ['title' => 'Bu sayfayı açma yetkin yok', 'body' => 'Bu işlem bu hesapla ya da bu sunucuda yapılamıyor.'],
+        '419' => ['title' => 'Sayfanın süresi doldu', 'body' => 'Form uzun süre açık kaldığı için güvenlik anahtarı yenilendi. Sayfaya dönüp yeniden dene; girdiğin bilgiler kaydedilmedi.'],
+        '429' => ['title' => 'Biraz yavaşla', 'body' => 'Kısa sürede çok fazla deneme yapıldı. Bir dakika bekleyip yeniden dene.'],
+        '500' => ['title' => 'Bir şeyler ters gitti', 'body' => 'Beklenmeyen bir hata oluştu ve kaydedildi. Biraz sonra yeniden dene.'],
+        '503' => ['title' => 'Kısa bir bakım', 'body' => 'Defter şu anda güncelleniyor. Birkaç dakika sonra yeniden dene.'],
+    ],
+];

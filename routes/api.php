@@ -62,25 +62,25 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
 
     // Para hareketi oluşturan istekler Idempotency-Key ile güvenle tekrarlanabilir.
     Route::middleware(EnsureIdempotency::class)->group(function () {
-        Route::post('transactions', [TransactionController::class, 'store'])->name('transactions.store');
-        Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
-        Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
-        Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
+        Route::post('transactions', [TransactionController::class, 'store'])->name('api.transactions.store');
+        Route::post('transfers', [TransferController::class, 'store'])->name('api.transfers.store');
+        Route::post('accounts', [AccountController::class, 'store'])->name('api.accounts.store');
+        Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('api.recurring-rules.store');
         // Her istek 200 günlük kayıtları tarar: ayrı, dar bir sınır.
         Route::post('recurring-rules/suggestions/{key}/accept', [RecurringRuleController::class, 'accept'])
-            ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('recurring-rules.suggestions.accept');
-        Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('imports.store');
-        Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('goals.contributions.store');
+            ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('api.recurring-rules.suggestions.accept');
+        Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('api.imports.store');
+        Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('api.goals.contributions.store');
         Route::post('goals/{goal}/autosave/runs/{run}/reverse', [GoalController::class, 'reverseAutosaveRun'])
-            ->whereNumber(['goal', 'run'])->name('goals.autosave.runs.reverse');
-        Route::post('installment-plans', [CardController::class, 'store'])->name('installment-plans.store');
+            ->whereNumber(['goal', 'run'])->name('api.goals.autosave.runs.reverse');
+        Route::post('installment-plans', [CardController::class, 'store'])->name('api.installment-plans.store');
     });
 
     // SMS ile kayıt (ADR 0021). Kayıt toplu ve geri alınamaz: Idempotency-Key zorunlu.
     Route::post('sms/preview', [SmsController::class, 'preview'])->middleware('throttle:30,1,sms-preview');
     Route::post('sms/commit', [SmsController::class, 'commit'])
         ->middleware(['throttle:10,1,sms-commit', RequireIdempotencyKey::class, EnsureIdempotency::class])
-        ->name('sms.commit');
+        ->name('api.sms.commit');
     Route::get('sms-patterns', [SmsController::class, 'patterns']);
     Route::delete('sms-patterns/{id}', [SmsController::class, 'destroyPattern'])->whereNumber('id');
 
@@ -101,30 +101,30 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::delete('installment-plans/{id}', [CardController::class, 'destroy'])->whereNumber('id');
 
     // Dışa aktarma kaynak rotasından önce: aksi hâlde 'export' bir işlem kimliği sanılır.
-    Route::get('transactions/export', TransactionExportController::class)->middleware('throttle:transactions-export')->name('transactions.export');
-    Route::apiResource('transactions', TransactionController::class)->except('store');
-    Route::apiResource('accounts', AccountController::class)->except('store');
-    Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('accounts.restore');
-    Route::apiResource('transfers', TransferController::class)->only(['index', 'destroy']);
+    Route::get('transactions/export', TransactionExportController::class)->middleware('throttle:transactions-export')->name('api.transactions.export');
+    Route::apiResource('transactions', TransactionController::class)->names('api.transactions')->except('store');
+    Route::apiResource('accounts', AccountController::class)->names('api.accounts')->except('store');
+    Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('api.accounts.restore');
+    Route::apiResource('transfers', TransferController::class)->names('api.transfers')->only(['index', 'destroy']);
     Route::get('recurring-rules/suggestions', [RecurringRuleController::class, 'suggestions']);
     Route::post('recurring-rules/suggestions/{key}/dismiss', [RecurringRuleController::class, 'dismiss'])
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-dismiss');
-    Route::apiResource('recurring-rules', RecurringRuleController::class)->except('store');
+    Route::apiResource('recurring-rules', RecurringRuleController::class)->names('api.recurring-rules')->except('store');
     Route::get('audit-log', [AuditLogController::class, 'index']);
     Route::post('imports/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1,imports-preview');
     // Öğrenilmiş ekstre şablonları (ADR 0020).
     Route::get('import-templates', [ImportTemplateController::class, 'index']);
     Route::delete('import-templates/{id}', [ImportTemplateController::class, 'destroy'])->whereNumber('id');
     Route::get('categories/suggest', [CategoryController::class, 'suggest']);
-    Route::apiResource('categories', CategoryController::class);
-    Route::apiResource('budgets', BudgetController::class);
-    Route::apiResource('goals', GoalController::class);
-    Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('goals.contributions.index');
-    Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('goals.contributions.destroy');
-    Route::put('goals/{goal}/autosave', [GoalController::class, 'saveAutosave'])->name('goals.autosave.update');
-    Route::delete('goals/{goal}/autosave', [GoalController::class, 'removeAutosave'])->name('goals.autosave.destroy');
-    Route::get('goals/{goal}/autosave/runs', [GoalController::class, 'autosaveRuns'])->whereNumber('goal')->name('goals.autosave.runs.index');
-    Route::post('goals/{goal}/restore', [GoalController::class, 'restore'])->whereNumber('goal')->name('goals.restore');
+    Route::apiResource('categories', CategoryController::class)->names('api.categories');
+    Route::apiResource('budgets', BudgetController::class)->names('api.budgets');
+    Route::apiResource('goals', GoalController::class)->names('api.goals');
+    Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('api.goals.contributions.index');
+    Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('api.goals.contributions.destroy');
+    Route::put('goals/{goal}/autosave', [GoalController::class, 'saveAutosave'])->name('api.goals.autosave.update');
+    Route::delete('goals/{goal}/autosave', [GoalController::class, 'removeAutosave'])->name('api.goals.autosave.destroy');
+    Route::get('goals/{goal}/autosave/runs', [GoalController::class, 'autosaveRuns'])->whereNumber('goal')->name('api.goals.autosave.runs.index');
+    Route::post('goals/{goal}/restore', [GoalController::class, 'restore'])->whereNumber('goal')->name('api.goals.restore');
 
     // Kişisel enflasyon (ADR 0028).
     Route::get('inflation', [InflationController::class, 'show'])->middleware('throttle:30,1,inflation-show');

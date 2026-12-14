@@ -3,8 +3,9 @@
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\ApiLoggingMiddleware;
 use App\Http\Middleware\RequestIdMiddleware;
+use App\Http\Middleware\ResolveLocale;
 use App\Http\Middleware\SecurityHeaders;
-use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\WebSecurityHeaders;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,15 +27,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // isteklerde session cookie + CSRF ile kimlik doğrular.
         $middleware->statefulApi();
 
-        // Oturumsuz istek: API her zaman 401 JSON döner (Accept başlığı olmasa da).
-        // Laravel'in varsayılanı olmayan bir "login" rotasına yönlendirmeye
-        // çalışıp 500 veriyordu. Web tarafında giriş sayfası ön yüzdedir.
+        // Oturumsuz istek: API her zaman 401 JSON döner (Accept başlığı olmasa da);
+        // web sayfaları giriş sayfasına yönlendirir.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') || $request->expectsJson()
             ? null
-            : rtrim((string) config('app.frontend_url'), '/').'/login');
+            : route('login'));
+        $middleware->redirectUsersTo(fn () => route('dashboard'));
 
-        $middleware->web(append: [
-            SetLocale::class,
+        $middleware->web(prepend: [
+            // En dışta: oturum ve CSRF hatalarının yanıtları da başlıkları alır.
+            WebSecurityHeaders::class,
+        ], append: [
+            ResolveLocale::class,
         ]);
 
         $middleware->api(prepend: [
