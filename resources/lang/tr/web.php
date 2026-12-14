@@ -10,6 +10,13 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'cashflow' => [
+        'safe' => 'Güvenli harcama payı',
+        'safeNote' => 'Bugün planın dışında en çok bu kadar harcarsan, kötümser senaryoda bile bakiye :days gün boyunca eksiye düşmez.',
+        'safeZero' => 'Kötümser senaryoda bakiye bu dönemde eksiye iniyor; plan dışı harcama için pay yok.',
+        'firstNegative' => 'Beklenen çizgi :date günü sıfırın altına iniyor.',
+        'weeklyCaption' => 'Haftalık bakiye tahmini (tablo)',
+    ],
     'calendar' => [
         'busiest' => 'En yoğun ödeme haftası',
         'busiestNote' => 'Bu ay kalan planlı ödemelerin en yoğun olduğu hafta: :amount',

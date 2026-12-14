@@ -10,6 +10,13 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'cashflow' => [
+        'safe' => 'Safe to spend',
+        'safeNote' => 'Spend at most this much outside your plan today and even the pessimistic balance stays above zero for :days days.',
+        'safeZero' => 'The pessimistic balance dips below zero in this period; there is no room for unplanned spending.',
+        'firstNegative' => 'The expected line drops below zero on :date.',
+        'weeklyCaption' => 'Weekly balance forecast (table)',
+    ],
     'calendar' => [
         'busiest' => 'Busiest payment week',
         'busiestNote' => 'The week with most of this month’s remaining planned payments: :amount',
