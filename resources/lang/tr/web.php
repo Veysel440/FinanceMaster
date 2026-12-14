@@ -10,6 +10,17 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'accounts' => [
+        'archived' => ':name hareketi olduğu için silinmedi, arşivlendi. Aşağıdan geri açabilirsin.',
+        'deleted' => ':name silindi.',
+        'totals' => 'Toplam bakiye',
+    ],
+    'forms' => [
+        'expired' => 'Form süresi doldu ya da eksik geldi. Bilgiler korunuyor; yeniden gönder.',
+        'inProgress' => 'Bu form az önce gönderildi ve işleniyor. Birkaç saniye bekleyip listeyi kontrol et.',
+        'reused' => 'Bu form zaten gönderilmişti. Değişikliklerin korunuyor; yeni kayıt olarak yeniden gönder.',
+        'alreadySaved' => 'Bu kayıt zaten yapılmıştı; ikinci kez eklenmedi.',
+    ],
     'errors' => [
         'home' => 'Ana sayfaya dön',
         '403' => ['title' => 'Bu sayfayı açma yetkin yok', 'body' => 'Bu işlem bu hesapla ya da bu sunucuda yapılamıyor.'],

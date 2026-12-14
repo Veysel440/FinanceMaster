@@ -70,6 +70,48 @@ Alpine.data('confirmSubmit', () => ({
     },
 }));
 
+// Transfer formu: hedef listesinde yalnızca gönderen hesapla aynı para birimindeki
+// başka hesaplar seçilebilir. Sunucu aynı kuralı ayrıca denetler.
+Alpine.data('transferForm', () => ({
+    currency: '',
+    noTargets: false,
+    init() {
+        this.sync();
+    },
+    sync() {
+        const from = this.$refs.from;
+        const to = this.$refs.to;
+        if (!from || !to) return;
+        const chosen = from.selectedOptions[0];
+        const currency = chosen ? chosen.dataset.currency || '' : '';
+        let open = 0;
+        for (const option of to.options) {
+            if (!option.value) continue;
+            option.disabled = !currency || option.value === from.value || option.dataset.currency !== currency;
+            if (!option.disabled) open++;
+        }
+        this.currency = currency;
+        this.noTargets = currency !== '' && open === 0;
+        if (to.selectedOptions[0] && to.selectedOptions[0].disabled) {
+            to.value = '';
+        }
+    },
+}));
+
+// Hesap formu: kart alanları yalnızca kredi kartında görünür.
+Alpine.data('accountForm', () => ({
+    type: '',
+    init() {
+        this.sync();
+    },
+    sync() {
+        this.type = this.$refs.type ? this.$refs.type.value : '';
+    },
+    isCard() {
+        return this.type === 'credit_card';
+    },
+}));
+
 // Klavye kısayolu: yazı alanında değilken "n" yeni kayıt sayfasını açar.
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'n' || event.ctrlKey || event.metaKey || event.altKey) return;

@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Web\AccountController;
 use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Auth\SessionController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\PreferenceController;
+use App\Http\Controllers\Web\TransferController;
+use App\Http\Middleware\SubmitOnce;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,6 +49,16 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
     Route::put('categories/{category}', [CategoryController::class, 'update'])->whereNumber('category')->name('categories.update');
     Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->whereNumber('category')->name('categories.destroy');
+
+    Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+    Route::post('accounts', [AccountController::class, 'store'])->middleware(SubmitOnce::class)->name('accounts.store');
+    Route::put('accounts/{account}', [AccountController::class, 'update'])->whereNumber('account')->name('accounts.update');
+    Route::delete('accounts/{account}', [AccountController::class, 'destroy'])->whereNumber('account')->name('accounts.destroy');
+    Route::post('accounts/{account}/restore', [AccountController::class, 'restore'])->whereNumber('account')->name('accounts.restore');
+
+    // Para hareketi oluşturan formlar bir kez işlenir (SubmitOnce).
+    Route::post('transfers', [TransferController::class, 'store'])->middleware(SubmitOnce::class)->name('transfers.store');
+    Route::delete('transfers/{transfer}', [TransferController::class, 'destroy'])->whereNumber('transfer')->name('transfers.destroy');
 });
 
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
