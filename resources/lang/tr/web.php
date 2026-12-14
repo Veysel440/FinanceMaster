@@ -10,6 +10,14 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'dashboard' => [
+        'otherCurrency' => ':currency hesapları',
+        'noSpend' => 'harcama yok',
+        'less' => 'Az',
+        'more' => 'Çok',
+        'noExpense' => 'Bu ay henüz gider yok.',
+        'trendSummary' => 'Son on iki ayın aylık gelir ve gider çubukları; her ayın tutarları çubuğun açıklamasında.',
+    ],
     'transactions' => [
         'filteredBy' => 'Yalnızca şu hesabın kayıtları:',
         'searchPlaceholder' => 'Açıklama ya da kategori',

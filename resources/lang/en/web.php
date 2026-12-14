@@ -10,6 +10,14 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'dashboard' => [
+        'otherCurrency' => ':currency accounts',
+        'noSpend' => 'no spending',
+        'less' => 'Less',
+        'more' => 'More',
+        'noExpense' => 'No expenses this month yet.',
+        'trendSummary' => 'Monthly income and expense bars for the last twelve months; each month\'s amounts are in its bar description.',
+    ],
     'transactions' => [
         'filteredBy' => 'Showing only this account:',
         'searchPlaceholder' => 'Description or category',

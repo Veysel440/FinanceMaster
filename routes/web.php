@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Auth\SessionController;
 use App\Http\Controllers\Web\CategoryController;
+use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
@@ -44,7 +45,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('gizlilik-modu', [PreferenceController::class, 'privacy'])->middleware('throttle:30,1,privacy-mode')->name('privacy.toggle');
 
     // Faz 1'de genel bakış sayfası buraya gelir.
-    Route::view('/', 'dashboard')->name('dashboard');
+    Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
