@@ -13,6 +13,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\RecurringController;
+use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
@@ -108,6 +109,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 
     Route::get('calendar', CalendarController::class)->name('calendar.index');
     Route::get('cashflow', CashflowController::class)->middleware('throttle:60,1,web-cashflow')->name('cashflow.index');
+    Route::get('reports', ReportController::class)->middleware('throttle:60,1,web-reports')->name('reports.index');
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {

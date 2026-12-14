@@ -181,6 +181,14 @@ Alpine.data('autosaveForm', () => ({
     },
 }));
 
+// Seçim değişince formu gönderir (ör. rapor para birimi); JavaScript yoksa
+// formun kendi Göster düğmesi var.
+Alpine.data('submitOnChange', () => ({
+    submit() {
+        this.$root.requestSubmit();
+    },
+}));
+
 Alpine.data('accountForm', () => ({
     type: '',
     init() {
