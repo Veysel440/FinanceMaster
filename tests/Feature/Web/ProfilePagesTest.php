@@ -215,7 +215,10 @@ class ProfilePagesTest extends TestCase
             ->assertSessionHasErrorsIn('photo', 'profile_photo');
         $this->assertNull($this->user->fresh()->profile_photo);
 
-        $this->actingAs($this->user)->post('/profile/fotograf', ['profile_photo' => UploadedFile::fake()->image('yuz.png', 64, 64)])
+        $this->actingAs($this->user)->post('/profile/fotograf', [
+            // Gerçek 1×1 PNG baytları: GD eklentisi olmayan ortamda da çalışır.
+            'profile_photo' => UploadedFile::fake()->createWithContent('yuz.png', (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')),
+        ])
             ->assertSessionHas('status', __('profile.photo.updated'));
         $this->assertNotNull($this->user->fresh()->profile_photo);
         Storage::disk('public')->assertExists($this->user->fresh()->profile_photo);
