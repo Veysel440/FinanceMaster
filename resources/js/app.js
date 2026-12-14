@@ -99,6 +99,18 @@ Alpine.data('transferForm', () => ({
 }));
 
 // Hesap formu: kart alanları yalnızca kredi kartında görünür.
+// Kayıt fişi: hesap değişince tutar alanının para birimi ipucu güncellenir.
+Alpine.data('transactionForm', () => ({
+    sync() {
+        const select = this.$refs.account;
+        const hint = document.getElementById('alan-amount-ipucu');
+        const template = this.$root.dataset.hint;
+        if (!select || !hint || !template) return;
+        const chosen = select.options[select.selectedIndex];
+        hint.textContent = template.replace(':currency', chosen ? chosen.dataset.currency || '' : '');
+    },
+}));
+
 Alpine.data('accountForm', () => ({
     type: '',
     init() {

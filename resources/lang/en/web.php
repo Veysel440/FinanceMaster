@@ -10,6 +10,18 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'transactions' => [
+        'filteredBy' => 'Showing only this account:',
+        'searchPlaceholder' => 'Description or category',
+        'apply' => 'Filter',
+        'dayNet' => 'Net for the day',
+        'installment' => 'instalment',
+        'installmentLocked' => 'This entry belongs to an instalment plan: amount, date, type and account are managed by the plan. You can change the category and description.',
+        'needAccount' => 'Open an account before recording entries.',
+        'amount' => 'Amount',
+        'currencyHint' => 'In the account currency: :currency',
+        'saveAndNew' => 'Save and add another',
+    ],
     'accounts' => [
         'archived' => ':name has movements, so it was archived instead of deleted. You can reopen it below.',
         'deleted' => ':name was deleted.',

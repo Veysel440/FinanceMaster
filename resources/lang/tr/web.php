@@ -10,6 +10,18 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'transactions' => [
+        'filteredBy' => 'Yalnızca şu hesabın kayıtları:',
+        'searchPlaceholder' => 'Açıklama ya da kategori',
+        'apply' => 'Süz',
+        'dayNet' => 'Günün neti',
+        'installment' => 'taksit',
+        'installmentLocked' => 'Bu kayıt bir taksit planına ait: tutar, tarih, tür ve hesap plandan yönetilir. Kategori ve açıklamayı değiştirebilirsin.',
+        'needAccount' => 'Kayıt yazmak için önce bir hesap aç.',
+        'amount' => 'Tutar',
+        'currencyHint' => 'Hesabın para birimiyle: :currency',
+        'saveAndNew' => 'Yaz ve yenisini aç',
+    ],
     'accounts' => [
         'archived' => ':name hareketi olduğu için silinmedi, arşivlendi. Aşağıdan geri açabilirsin.',
         'deleted' => ':name silindi.',

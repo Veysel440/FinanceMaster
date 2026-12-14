@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Auth\SessionController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\PreferenceController;
+use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Middleware\SubmitOnce;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +60,13 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     // Para hareketi oluşturan formlar bir kez işlenir (SubmitOnce).
     Route::post('transfers', [TransferController::class, 'store'])->middleware(SubmitOnce::class)->name('transfers.store');
     Route::delete('transfers/{transfer}', [TransferController::class, 'destroy'])->whereNumber('transfer')->name('transfers.destroy');
+
+    Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('transactions/yeni', [TransactionController::class, 'create'])->name('transactions.create');
+    Route::post('transactions', [TransactionController::class, 'store'])->middleware(SubmitOnce::class)->name('transactions.store');
+    Route::get('transactions/{transaction}/duzenle', [TransactionController::class, 'edit'])->whereNumber('transaction')->name('transactions.edit');
+    Route::put('transactions/{transaction}', [TransactionController::class, 'update'])->whereNumber('transaction')->name('transactions.update');
+    Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])->whereNumber('transaction')->name('transactions.destroy');
 });
 
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
