@@ -60,6 +60,16 @@ Alpine.data('mobileMenu', () => ({
     },
 }));
 
+// Geri alınamayan işlemler için onay: <form x-data="confirmSubmit" data-confirm="…" x-on:submit="check">.
+// JavaScript kapalıysa form onaysız gönderilir; sunucu yine yetki ve kullanım denetler.
+Alpine.data('confirmSubmit', () => ({
+    check(event) {
+        if (!window.confirm(this.$el.dataset.confirm || '')) {
+            event.preventDefault();
+        }
+    },
+}));
+
 // Klavye kısayolu: yazı alanında değilken "n" yeni kayıt sayfasını açar.
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'n' || event.ctrlKey || event.metaKey || event.altKey) return;

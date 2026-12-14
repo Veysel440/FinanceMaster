@@ -6,6 +6,10 @@ return [
     'meta' => [
         'description' => 'A personal finance ledger: income, spending, accounts, budgets and goals.',
     ],
+    'categories' => [
+        'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
+        'inUseShort' => 'In use; cannot be deleted',
+    ],
     'errors' => [
         'home' => 'Back to the home page',
         '403' => ['title' => 'You can\'t open this page', 'body' => 'This action isn\'t available for this account or on this server.'],

@@ -6,6 +6,10 @@ return [
     'meta' => [
         'description' => 'Kişisel finans defteri: gelir, gider, hesaplar, bütçeler ve hedefler.',
     ],
+    'categories' => [
+        'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
+        'inUseShort' => 'Kullanımda; silinemez',
+    ],
     'errors' => [
         'home' => 'Ana sayfaya dön',
         '403' => ['title' => 'Bu sayfayı açma yetkin yok', 'body' => 'Bu işlem bu hesapla ya da bu sunucuda yapılamıyor.'],

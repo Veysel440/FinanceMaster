@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Auth\SessionController;
+use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\PreferenceController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,12 +34,18 @@ Route::middleware('guest')->group(function () {
 
 Route::post('dil', [PreferenceController::class, 'locale'])->middleware('throttle:20,1,locale')->name('locale.update');
 
-Route::middleware('auth')->group(function () {
+// Oturumlu sayfalar API ile aynı kullanıcı başı sınırı paylaşır (throttle:api, 120/dk).
+Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('logout', [SessionController::class, 'destroy'])->name('logout');
     Route::post('gizlilik-modu', [PreferenceController::class, 'privacy'])->middleware('throttle:30,1,privacy-mode')->name('privacy.toggle');
 
     // Faz 1'de genel bakış sayfası buraya gelir.
     Route::view('/', 'dashboard')->name('dashboard');
+
+    Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+    Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('categories/{category}', [CategoryController::class, 'update'])->whereNumber('category')->name('categories.update');
+    Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->whereNumber('category')->name('categories.destroy');
 });
 
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
