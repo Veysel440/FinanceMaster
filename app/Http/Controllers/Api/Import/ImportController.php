@@ -46,7 +46,7 @@ class ImportController extends Controller
         try {
             $result = $reader->read((string) file_get_contents($request->file('file')->getRealPath()), $account, $mapping);
         } catch (InvalidStatementFile $e) {
-            throw ValidationException::withMessages(['file' => $this->message($e->reason)]);
+            throw ValidationException::withMessages(['file' => self::message($e->reason)]);
         }
 
         return response()->json(['data' => new ImportPreviewResource([
@@ -70,7 +70,8 @@ class ImportController extends Controller
         ], 201);
     }
 
-    private function message(string $reason): string
+    /** Dosya hatasının kullanıcıya gösterilen iletisi (web arayüzü de kullanır). */
+    public static function message(string $reason): string
     {
         return match ($reason) {
             InvalidStatementFile::BINARY => 'Dosya tanınmadı. Bankanızın CSV, Excel (.xlsx) ya da PDF ekstresini yükleyin.',

@@ -12,6 +12,7 @@ use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\EmailChangeController;
 use App\Http\Controllers\Web\GoalController;
+use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InflationController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PreferenceController;
@@ -149,6 +150,12 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         Route::post('profile/silme', [ProfileController::class, 'requestDeletion'])->middleware('throttle:6,1,web-deletion-request')->name('profile.deletion.request');
         Route::delete('profile/silme', [ProfileController::class, 'cancelDeletion'])->middleware('throttle:6,1,web-deletion-cancel')->name('profile.deletion.cancel');
     });
+    Route::get('import', [ImportController::class, 'index'])->name('import.index');
+    Route::post('import/onizleme', [ImportController::class, 'preview'])->middleware('throttle:30,1,web-imports-preview')->name('import.preview');
+    Route::post('import/kaydet', [ImportController::class, 'commit'])->middleware('throttle:10,1,web-imports-commit')->name('import.commit');
+    Route::delete('import/taslak', [ImportController::class, 'discard'])->middleware('throttle:30,1,web-imports-discard')->name('import.discard');
+    Route::delete('import/sablon/{template}', [ImportController::class, 'destroyTemplate'])
+        ->whereNumber('template')->middleware('throttle:30,1,web-import-template-delete')->name('import.templates.destroy');
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {

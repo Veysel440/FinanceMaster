@@ -10,6 +10,22 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'import' => [
+        'busy' => 'Sunucu şu an başka dosyaları okuyor. Birkaç saniye sonra yeniden deneyin.',
+        'expired' => 'Önizlemenin süresi doldu ya da başka bir sekmede değişti. Dosyayı yeniden yükleyin.',
+        'groupsTitle' => 'Kategoriler',
+        'groupsNote' => 'Aynı yerden gelen satırlar birlikte gösterilir; seçimi değiştirirseniz o satırların hepsine uygulanır.',
+        'groupRows' => '{1} :count satır|[0,*] :count satır',
+        'skip' => 'Atla',
+        'includeAnyway' => 'Yine de aktar',
+        'remap' => 'Bu eşlemeyle yeniden oku',
+        'remapHint' => 'Güvenlik için dosya sunucuda saklanmaz; eşlemeyi değiştirmek için dosyayı yeniden seçin.',
+        'discard' => 'Vazgeç',
+        'previewFor' => ':account · :count satır',
+        'errorRows' => '{1} :count satır okunamadı; aktarılmaz.|[0,*] :count satır okunamadı; aktarılmaz.',
+        'duplicateRows' => '{1} :count satır zaten var gibi görünüyor; varsayılan olarak atlanır.|[0,*] :count satır zaten var gibi görünüyor; varsayılan olarak atlanır.',
+        'categoryNone' => '— kategori seçin —',
+    ],
     'profile' => [
         'security' => 'Hesap güvenliği',
         'next' => [

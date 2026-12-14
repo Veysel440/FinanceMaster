@@ -10,6 +10,22 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'import' => [
+        'busy' => 'The server is reading other files right now. Try again in a few seconds.',
+        'expired' => 'The preview expired or changed in another tab. Upload the file again.',
+        'groupsTitle' => 'Categories',
+        'groupsNote' => 'Rows from the same place are shown together; changing the choice applies it to all of them.',
+        'groupRows' => '{1} :count row|[0,*] :count rows',
+        'skip' => 'Skip',
+        'includeAnyway' => 'Import anyway',
+        'remap' => 'Read again with this mapping',
+        'remapHint' => 'For safety the file is not kept on the server; choose the file again to change the mapping.',
+        'discard' => 'Discard',
+        'previewFor' => ':account · :count rows',
+        'errorRows' => '{1} :count row could not be read; it is not imported.|[0,*] :count rows could not be read; they are not imported.',
+        'duplicateRows' => '{1} :count row looks like it already exists; skipped by default.|[0,*] :count rows look like they already exist; skipped by default.',
+        'categoryNone' => '— choose a category —',
+    ],
     'profile' => [
         'security' => 'Account security',
         'next' => [
