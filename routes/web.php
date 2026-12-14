@@ -24,6 +24,7 @@ use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
+use App\Http\Controllers\Web\WelcomeController;
 use App\Http\Middleware\RestrictDemoWeb;
 use App\Http\Middleware\SubmitOnce;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('dil', [PreferenceController::class, 'locale'])->middleware('throttle:20,1,locale')->name('locale.update');
+
+// Gizlilik bildirimi (KVKK): herkese açık, sabit sayfa.
+Route::view('gizlilik', 'privacy')->name('privacy');
 
 // E-posta değişikliği onayı: oturumla da oturumsuz da açılır; yetki bağlantıdaki belirteçtir.
 Route::get('email-dogrula', [EmailChangeController::class, 'show'])->name('email-change.show');
@@ -151,6 +155,11 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         Route::post('profile/silme', [ProfileController::class, 'requestDeletion'])->middleware('throttle:6,1,web-deletion-request')->name('profile.deletion.request');
         Route::delete('profile/silme', [ProfileController::class, 'cancelDeletion'])->middleware('throttle:6,1,web-deletion-cancel')->name('profile.deletion.cancel');
     });
+    Route::get('welcome', [WelcomeController::class, 'show'])->name('welcome');
+    Route::post('welcome/para-birimi', [WelcomeController::class, 'currency'])->middleware('throttle:20,1,web-welcome-currency')->name('welcome.currency');
+    Route::post('welcome/hesap', [WelcomeController::class, 'account'])->middleware('throttle:20,1,web-welcome-account')->name('welcome.account');
+    Route::post('welcome/kayit', [WelcomeController::class, 'entry'])->middleware('throttle:20,1,web-welcome-entry')->name('welcome.entry');
+    Route::post('welcome/butce', [WelcomeController::class, 'budget'])->middleware('throttle:20,1,web-welcome-budget')->name('welcome.budget');
     Route::get('sms', [SmsController::class, 'index'])->name('sms.index');
     Route::post('sms/oku', [SmsController::class, 'preview'])->middleware('throttle:30,1,web-sms-preview')->name('sms.preview');
     Route::post('sms/kaydet', [SmsController::class, 'commit'])->middleware('throttle:10,1,web-sms-commit')->name('sms.commit');

@@ -32,7 +32,7 @@
                 <p class="font-serif text-lg font-semibold text-ink">{{ __('onboarding.banner.title') }}</p>
                 <p class="text-sm text-ink-2">{{ __('onboarding.banner.body') }}</p>
             </div>
-            <x-ui.button :href="route('accounts.index')">{{ __('onboarding.banner.action') }}<x-icon name="arrow-right" :size="15" /></x-ui.button>
+            <x-ui.button :href="route('welcome')">{{ __('onboarding.banner.action') }}<x-icon name="arrow-right" :size="15" /></x-ui.button>
         </aside>
     @endunless
 
