@@ -40,13 +40,13 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
     @if ($archived)
-        <x-ui.alert tone="info" class="mb-6">
-            {{ __('web.goals.archivedNote') }}
-            <form method="POST" action="{{ route('goals.restore', $goal->id) }}" class="mt-2">
+        <div class="mb-6 space-y-2">
+            <x-ui.alert tone="info">{{ __('web.goals.archivedNote') }}</x-ui.alert>
+            <form method="POST" action="{{ route('goals.restore', $goal->id) }}">
                 @csrf
                 <x-ui.button variant="quiet"><x-icon name="archive-restore" :size="15" />{{ __('goals.archived.restore') }}</x-ui.button>
             </form>
-        </x-ui.alert>
+        </div>
     @endif
 
     <section class="mb-8" aria-label="{{ __('goals.list.progressLabel', ['name' => $goal->title]) }}">

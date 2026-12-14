@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\RecurringController;
+use App\Http\Controllers\Web\RuleController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Middleware\SubmitOnce;
@@ -98,9 +99,19 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('recurring/{recurring_rule}/durum', [RecurringController::class, 'pause'])->whereNumber('recurring_rule')->name('recurring.pause');
     Route::delete('recurring/{recurring_rule}', [RecurringController::class, 'destroy'])->whereNumber('recurring_rule')->name('recurring.destroy');
     Route::post('recurring/oneri/{key}/ekle', [RecurringController::class, 'accept'])
-        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('recurring.suggestions.accept');
+        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-accept')->name('recurring.suggestions.accept');
     Route::post('recurring/oneri/{key}/gizle', [RecurringController::class, 'dismiss'])
-        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
+        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
+
+    Route::get('rules', [RuleController::class, 'index'])->name('rules.index');
+    Route::post('rules', [RuleController::class, 'store'])->middleware(['throttle:30,1,web-rules-create', SubmitOnce::class])->name('rules.store');
+    Route::prefix('rules/{rule}')->whereNumber('rule')->group(function () {
+        Route::put('/', [RuleController::class, 'update'])->middleware('throttle:30,1,web-rules-update')->name('rules.update');
+        Route::delete('/', [RuleController::class, 'destroy'])->name('rules.destroy');
+        Route::post('durum', [RuleController::class, 'toggle'])->middleware('throttle:30,1,web-rules-toggle')->name('rules.toggle');
+        Route::get('uygula', [RuleController::class, 'preview'])->middleware('throttle:30,1,web-rules-preview')->name('rules.preview');
+        Route::post('uygula', [RuleController::class, 'apply'])->middleware('throttle:10,1,web-rules-apply')->name('rules.apply');
+    });
 });
 
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
