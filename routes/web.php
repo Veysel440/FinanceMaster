@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\PreferenceController;
+use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Middleware\SubmitOnce;
@@ -90,6 +91,16 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         Route::delete('otomatik', [GoalController::class, 'removeAutosave'])->name('goals.autosave.destroy');
         Route::post('otomatik/{run}/geri-al', [GoalController::class, 'reverseRun'])->whereNumber('run')->name('goals.autosave.reverse');
     });
+
+    Route::get('recurring', [RecurringController::class, 'index'])->name('recurring.index');
+    Route::post('recurring', [RecurringController::class, 'store'])->middleware(SubmitOnce::class)->name('recurring.store');
+    Route::put('recurring/{recurring_rule}', [RecurringController::class, 'update'])->whereNumber('recurring_rule')->name('recurring.update');
+    Route::post('recurring/{recurring_rule}/durum', [RecurringController::class, 'pause'])->whereNumber('recurring_rule')->name('recurring.pause');
+    Route::delete('recurring/{recurring_rule}', [RecurringController::class, 'destroy'])->whereNumber('recurring_rule')->name('recurring.destroy');
+    Route::post('recurring/oneri/{key}/ekle', [RecurringController::class, 'accept'])
+        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('recurring.suggestions.accept');
+    Route::post('recurring/oneri/{key}/gizle', [RecurringController::class, 'dismiss'])
+        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
 });
 
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
