@@ -10,6 +10,14 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'calendar' => [
+        'busiest' => 'Busiest payment week',
+        'busiestNote' => 'The week with most of this month’s remaining planned payments: :amount',
+        'weekdays' => 'Weekdays',
+        'dayTitle' => ':date',
+        'openDay' => 'Open :date',
+        'otherCurrency' => ':currency',
+    ],
     'cards' => [
         'late' => 'Payment overdue',
         'dueSoon' => 'Payment due',

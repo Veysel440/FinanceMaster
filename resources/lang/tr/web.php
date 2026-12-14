@@ -10,6 +10,14 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'calendar' => [
+        'busiest' => 'En yoğun ödeme haftası',
+        'busiestNote' => 'Bu ay kalan planlı ödemelerin en yoğun olduğu hafta: :amount',
+        'weekdays' => 'Haftanın günleri',
+        'dayTitle' => ':date',
+        'openDay' => ':date gününü aç',
+        'otherCurrency' => ':currency',
+    ],
     'cards' => [
         'late' => 'Ödeme gecikti',
         'dueSoon' => 'Ödeme bekliyor',

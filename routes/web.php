@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Auth\SessionController;
 use App\Http\Controllers\Web\BudgetController;
+use App\Http\Controllers\Web\CalendarController;
 use App\Http\Controllers\Web\CardController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
@@ -104,6 +105,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('recurring/oneri/{key}/gizle', [RecurringController::class, 'dismiss'])
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
 
+    Route::get('calendar', CalendarController::class)->name('calendar.index');
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
