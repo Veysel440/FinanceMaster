@@ -21,6 +21,7 @@ use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
 use App\Http\Controllers\Web\SettingsController;
+use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Middleware\RestrictDemoWeb;
@@ -150,6 +151,11 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         Route::post('profile/silme', [ProfileController::class, 'requestDeletion'])->middleware('throttle:6,1,web-deletion-request')->name('profile.deletion.request');
         Route::delete('profile/silme', [ProfileController::class, 'cancelDeletion'])->middleware('throttle:6,1,web-deletion-cancel')->name('profile.deletion.cancel');
     });
+    Route::get('sms', [SmsController::class, 'index'])->name('sms.index');
+    Route::post('sms/oku', [SmsController::class, 'preview'])->middleware('throttle:30,1,web-sms-preview')->name('sms.preview');
+    Route::post('sms/kaydet', [SmsController::class, 'commit'])->middleware('throttle:10,1,web-sms-commit')->name('sms.commit');
+    Route::delete('sms/bicim/{pattern}', [SmsController::class, 'destroyPattern'])
+        ->whereNumber('pattern')->middleware('throttle:30,1,web-sms-pattern-delete')->name('sms.patterns.destroy');
     Route::get('import', [ImportController::class, 'index'])->name('import.index');
     Route::post('import/onizleme', [ImportController::class, 'preview'])->middleware('throttle:30,1,web-imports-preview')->name('import.preview');
     Route::post('import/kaydet', [ImportController::class, 'commit'])->middleware('throttle:10,1,web-imports-commit')->name('import.commit');
