@@ -4,6 +4,7 @@ use App\Http\Controllers\Web\AccountController;
 use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Auth\SessionController;
+use App\Http\Controllers\Web\BudgetController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\PreferenceController;
@@ -68,6 +69,12 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::get('transactions/{transaction}/duzenle', [TransactionController::class, 'edit'])->whereNumber('transaction')->name('transactions.edit');
     Route::put('transactions/{transaction}', [TransactionController::class, 'update'])->whereNumber('transaction')->name('transactions.update');
     Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])->whereNumber('transaction')->name('transactions.destroy');
+
+    Route::get('budgets', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::post('budgets', [BudgetController::class, 'store'])->name('budgets.store');
+    Route::post('budgets/kopyala', [BudgetController::class, 'copy'])->name('budgets.copy');
+    Route::put('budgets/{budget}', [BudgetController::class, 'update'])->whereNumber('budget')->name('budgets.update');
+    Route::delete('budgets/{budget}', [BudgetController::class, 'destroy'])->whereNumber('budget')->name('budgets.destroy');
 });
 
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının

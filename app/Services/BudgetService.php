@@ -9,6 +9,7 @@ use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -39,6 +40,39 @@ class BudgetService
 
             return $budget;
         });
+    }
+
+    /**
+     * Bir ayın bütçelerini başka aya kopyalar; hedef ayda zaten bütçesi olan
+     * kategoriler atlanır. Tekrar çalıştırmak güvenlidir (idempotent): ikinci
+     * çağrı 0 döner. Eşzamanlı iki kopyalamada benzersiz anahtar (kullanıcı,
+     * kategori, ay) çakışanı düşürür; o satır sessizce atlanır.
+     *
+     * @return int Oluşturulan bütçe sayısı.
+     */
+    public function copyMonth(int $userId, string $fromMonth, string $toMonth): int
+    {
+        $taken = Budget::where('user_id', $userId)->whereDate('month', $toMonth)->pluck('category_id')->all();
+        $sources = Budget::where('user_id', $userId)->whereDate('month', $fromMonth)
+            ->whereNotIn('category_id', $taken)->orderBy('id')->get();
+
+        $created = 0;
+        foreach ($sources as $source) {
+            try {
+                DB::transaction(function () use ($source, $userId, $toMonth) {
+                    $budget = new Budget(['user_id' => $userId, 'category_id' => $source->category_id, 'month' => $toMonth]);
+                    // Para birimi kaynağınkiyle aynı kalır (Money ataması ikisini birlikte yazar).
+                    $budget->amount = $source->amount;
+                    $budget->save();
+                    $this->audit->created('budget', $budget);
+                });
+                $created++;
+            } catch (UniqueConstraintViolationException) {
+                continue;
+            }
+        }
+
+        return $created;
     }
 
     public function getBudget(int $id): ?Budget
