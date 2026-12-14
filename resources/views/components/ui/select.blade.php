@@ -1,8 +1,8 @@
 {{-- Etiketli açılır liste; seçenekler slot olarak verilir. Hata alanın altında, aria-describedby ile bağlı. --}}
-@props(['name', 'label', 'hint' => null])
+@props(['name', 'label', 'hint' => null, 'bag' => 'default'])
 @php
     $id = $attributes->get('id', 'alan-'.str_replace(['[', ']', '.'], '-', $name));
-    $error = $errors->first($name);
+    $error = $errors->getBag($bag)->first($name);
     $describedBy = trim(($hint ? $id.'-ipucu ' : '').($error ? $id.'-hata' : ''));
 @endphp
 <div>

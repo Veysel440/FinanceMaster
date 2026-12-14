@@ -1,8 +1,12 @@
 {{-- Etiketli form alanı; doğrulama hatası alanın altında ve aria-describedby ile bağlı. --}}
-@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null])
+{{--
+    bag: hata çantası (aynı sayfada aynı adlı alan taşıyan iki form için).
+    form: verilirse eski girdi yalnızca o form gönderildiyse (_form) geri basılır.
+--}}
+@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null, 'bag' => 'default', 'form' => null])
 @php
     $id = $attributes->get('id', 'alan-'.str_replace(['[', ']', '.'], '-', $name));
-    $error = $errors->first($name);
+    $error = $errors->getBag($bag)->first($name);
     $describedBy = trim(($hint ? $id.'-ipucu ' : '').($error ? $id.'-hata' : ''));
 @endphp
 <div>
@@ -11,7 +15,7 @@
         id="{{ $id }}"
         name="{{ $name }}"
         type="{{ $type }}"
-        @if ($type !== 'password') value="{{ old($name, $value) }}" @endif
+        @if ($type !== 'password') value="{{ $form !== null && old('_form') !== $form ? $value : old($name, $value) }}" @endif
         @if ($error) aria-invalid="true" @endif
         @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
         {{ $attributes->except('id')->class([

@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Auth\SessionController;
 use App\Http\Controllers\Web\BudgetController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
@@ -75,6 +76,20 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('budgets/kopyala', [BudgetController::class, 'copy'])->name('budgets.copy');
     Route::put('budgets/{budget}', [BudgetController::class, 'update'])->whereNumber('budget')->name('budgets.update');
     Route::delete('budgets/{budget}', [BudgetController::class, 'destroy'])->whereNumber('budget')->name('budgets.destroy');
+
+    Route::get('goals', [GoalController::class, 'index'])->name('goals.index');
+    Route::post('goals', [GoalController::class, 'store'])->middleware(SubmitOnce::class)->name('goals.store');
+    Route::prefix('goals/{goal}')->whereNumber('goal')->group(function () {
+        Route::get('/', [GoalController::class, 'show'])->name('goals.show');
+        Route::put('/', [GoalController::class, 'update'])->name('goals.update');
+        Route::delete('/', [GoalController::class, 'destroy'])->name('goals.destroy');
+        Route::post('restore', [GoalController::class, 'restore'])->name('goals.restore');
+        Route::post('katki', [GoalController::class, 'contribute'])->middleware(SubmitOnce::class)->name('goals.contributions.store');
+        Route::delete('katki/{contribution}', [GoalController::class, 'removeContribution'])->whereNumber('contribution')->name('goals.contributions.destroy');
+        Route::put('otomatik', [GoalController::class, 'saveAutosave'])->name('goals.autosave.update');
+        Route::delete('otomatik', [GoalController::class, 'removeAutosave'])->name('goals.autosave.destroy');
+        Route::post('otomatik/{run}/geri-al', [GoalController::class, 'reverseRun'])->whereNumber('run')->name('goals.autosave.reverse');
+    });
 });
 
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının

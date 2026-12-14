@@ -111,6 +111,24 @@ Alpine.data('transactionForm', () => ({
     },
 }));
 
+// Otomatik birikim: seçilen türe göre tutar ya da yüzde alanı görünür.
+Alpine.data('autosaveForm', () => ({
+    mode: '',
+    init() {
+        this.sync();
+    },
+    sync() {
+        const checked = this.$root.querySelector('input[name="mode"]:checked');
+        this.mode = checked ? checked.value : '';
+    },
+    isFixed() {
+        return this.mode !== 'percent';
+    },
+    isPercent() {
+        return this.mode === 'percent';
+    },
+}));
+
 Alpine.data('accountForm', () => ({
     type: '',
     init() {
