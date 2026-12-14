@@ -10,16 +10,19 @@ use App\Http\Controllers\Web\CardController;
 use App\Http\Controllers\Web\CashflowController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\EmailChangeController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\InflationController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PreferenceController;
+use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
+use App\Http\Middleware\RestrictDemoWeb;
 use App\Http\Middleware\SubmitOnce;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +52,10 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('dil', [PreferenceController::class, 'locale'])->middleware('throttle:20,1,locale')->name('locale.update');
+
+// E-posta değişikliği onayı: oturumla da oturumsuz da açılır; yetki bağlantıdaki belirteçtir.
+Route::get('email-dogrula', [EmailChangeController::class, 'show'])->name('email-change.show');
+Route::post('email-dogrula', [EmailChangeController::class, 'confirm'])->middleware('throttle:6,1,web-email-change-confirm')->name('email-change.confirm');
 
 // Oturumlu sayfalar API ile aynı kullanıcı başı sınırı paylaşır (throttle:api, 120/dk).
 Route::middleware(['auth', 'throttle:api'])->group(function () {
@@ -126,6 +133,22 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->where('id', NotificationController::ID)->middleware('throttle:60,1,web-notifications-read')->name('notifications.read');
     Route::post('notifications/{id}/ac', [NotificationController::class, 'open'])
         ->where('id', NotificationController::ID)->middleware('throttle:60,1,web-notifications-open')->name('notifications.open');
+    Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::middleware(RestrictDemoWeb::class)->group(function () {
+        Route::put('profile', [ProfileController::class, 'update'])->middleware('throttle:10,1,web-profile-update')->name('profile.update');
+        Route::delete('profile/e-posta', [ProfileController::class, 'cancelEmail'])->middleware('throttle:10,1,web-email-change-cancel')->name('profile.email.cancel');
+        Route::put('profile/sifre', [ProfileController::class, 'password'])->middleware('throttle:6,1,web-password-change')->name('profile.password');
+        Route::post('profile/fotograf', [ProfileController::class, 'photo'])->middleware('throttle:10,1,web-photo-upload')->name('profile.photo.store');
+        Route::delete('profile/fotograf', [ProfileController::class, 'deletePhoto'])->middleware('throttle:10,1,web-photo-delete')->name('profile.photo.destroy');
+        Route::post('profile/iki-adim', [ProfileController::class, 'twoFactorBegin'])->middleware('throttle:6,1,web-two-factor-begin')->name('profile.two-factor.begin');
+        Route::post('profile/iki-adim/onay', [ProfileController::class, 'twoFactorConfirm'])->middleware('throttle:6,1,web-two-factor-confirm')->name('profile.two-factor.confirm');
+        Route::delete('profile/iki-adim/kurulum', [ProfileController::class, 'twoFactorCancelSetup'])->middleware('throttle:10,1,web-two-factor-cancel')->name('profile.two-factor.cancel');
+        Route::delete('profile/iki-adim', [ProfileController::class, 'twoFactorDisable'])->middleware('throttle:6,1,web-two-factor-disable')->name('profile.two-factor.disable');
+        Route::post('profile/iki-adim/kodlar', [ProfileController::class, 'twoFactorCodes'])->middleware('throttle:6,1,web-two-factor-codes')->name('profile.two-factor.codes');
+        Route::post('profile/veriler', [ProfileController::class, 'export'])->middleware('throttle:data-export')->name('profile.export');
+        Route::post('profile/silme', [ProfileController::class, 'requestDeletion'])->middleware('throttle:6,1,web-deletion-request')->name('profile.deletion.request');
+        Route::delete('profile/silme', [ProfileController::class, 'cancelDeletion'])->middleware('throttle:6,1,web-deletion-cancel')->name('profile.deletion.cancel');
+    });
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
