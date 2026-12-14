@@ -10,6 +10,16 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'inflation' => [
+        'threshold' => 'Gelir eşiği',
+        'thresholdNote' => 'Dönem başındaki aylık gelirin (:base) senin sepetinle bugün :needed etmeli.',
+        'thresholdAbove' => 'Son 3 ayın ortalaması :current: eşiğin :gap üstünde, alım gücün korunmuş.',
+        'thresholdBelow' => 'Son 3 ayın ortalaması :current: eşiğin :gap altında, alım gücün azalmış.',
+        'driver' => 'Sepetini en çok :group pahalandırdı (:points).',
+        'save' => 'Kaydet',
+        'perMonth' => ':amount / ay',
+        'officialOnly' => 'Gösterilen oran resmî TÜFE.',
+    ],
     'reports' => [
         'custom' => 'Özel aralık',
         'from' => 'Başlangıç',

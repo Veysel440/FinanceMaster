@@ -10,6 +10,16 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'inflation' => [
+        'threshold' => 'Income threshold',
+        'thresholdNote' => 'Your monthly income at the start (:base) should be :needed today for your basket.',
+        'thresholdAbove' => 'Your last 3 months average :current: :gap above the threshold; purchasing power kept.',
+        'thresholdBelow' => 'Your last 3 months average :current: :gap below the threshold; purchasing power lost.',
+        'driver' => ':group pushed your basket up the most (:points).',
+        'save' => 'Save',
+        'perMonth' => ':amount / month',
+        'officialOnly' => 'The rate shown is the official CPI.',
+    ],
     'reports' => [
         'custom' => 'Custom range',
         'from' => 'From',

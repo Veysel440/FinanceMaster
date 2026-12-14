@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\CashflowController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GoalController;
+use App\Http\Controllers\Web\InflationController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
@@ -110,6 +111,11 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::get('calendar', CalendarController::class)->name('calendar.index');
     Route::get('cashflow', CashflowController::class)->middleware('throttle:60,1,web-cashflow')->name('cashflow.index');
     Route::get('reports', ReportController::class)->middleware('throttle:60,1,web-reports')->name('reports.index');
+    Route::get('inflation', [InflationController::class, 'show'])->middleware('throttle:30,1,web-inflation-show')->name('inflation.index');
+    Route::put('inflation/kategori/{category}', [InflationController::class, 'updateCategory'])
+        ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
+    Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
+        ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
