@@ -10,6 +10,14 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'cards' => [
+        'late' => 'Ödeme gecikti',
+        'dueSoon' => 'Ödeme bekliyor',
+        'perCurrency' => ':currency taksitleri',
+        'finishedToggle' => 'Biten ve iptal edilenler',
+        'monthBar' => ':month: :amount',
+        'noCards' => 'Taksit eklemek için önce bir kredi kartı ekleyin.',
+    ],
     'rules' => [
         'shadowed' => 'Hiç çalışmaz: önce denenen “:name” bu kurala uyan her kaydı zaten yakalıyor. Bu kuralın sırasını küçültün.',
         'probeSubmit' => 'Dene',

@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Auth\SessionController;
 use App\Http\Controllers\Web\BudgetController;
+use App\Http\Controllers\Web\CardController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GoalController;
@@ -102,6 +103,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-accept')->name('recurring.suggestions.accept');
     Route::post('recurring/oneri/{key}/gizle', [RecurringController::class, 'dismiss'])
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
+
+    Route::get('cards', [CardController::class, 'index'])->name('cards.index');
+    Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
+    Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
+        Route::post('kapat', [CardController::class, 'close'])->name('cards.plans.close');
+        Route::post('iptal', [CardController::class, 'cancel'])->name('cards.plans.cancel');
+        Route::delete('/', [CardController::class, 'destroy'])->name('cards.plans.destroy');
+    });
 
     Route::get('rules', [RuleController::class, 'index'])->name('rules.index');
     Route::post('rules', [RuleController::class, 'store'])->middleware(['throttle:30,1,web-rules-create', SubmitOnce::class])->name('rules.store');

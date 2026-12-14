@@ -10,6 +10,14 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'cards' => [
+        'late' => 'Payment overdue',
+        'dueSoon' => 'Payment due',
+        'perCurrency' => ':currency installments',
+        'finishedToggle' => 'Finished and cancelled',
+        'monthBar' => ':month: :amount',
+        'noCards' => 'Add a credit card first to record installments.',
+    ],
     'rules' => [
         'shadowed' => 'Never runs: “:name” is tried first and already catches every entry this rule would. Give this rule a smaller order number.',
         'probeSubmit' => 'Test',

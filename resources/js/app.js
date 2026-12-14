@@ -111,6 +111,58 @@ Alpine.data('transactionForm', () => ({
     },
 }));
 
+// Yerel tutar → kuruş (sunucudaki AmountInput ile aynı kural: son ayraçtan
+// sonra 3 hane binlik, 1–2 hane ondalık). Okunamazsa null.
+function toMinor(text) {
+    const clean = String(text).replace(/[\s\u00A0\u202F₺$€]|TL|TRY|USD|EUR/gi, '');
+    if (!/^[0-9.,]+$/.test(clean)) return null;
+    const last = Math.max(clean.lastIndexOf('.'), clean.lastIndexOf(','));
+    let lira = clean;
+    let kurus = '0';
+    if (last >= 0) {
+        const tail = clean.slice(last + 1);
+        if (tail.length === 3) {
+            lira = clean.replace(/[.,]/g, '');
+        } else if (tail.length === 1 || tail.length === 2) {
+            lira = clean.slice(0, last).replace(/[.,]/g, '') || '0';
+            kurus = tail.padEnd(2, '0');
+        } else {
+            return null;
+        }
+    }
+    if (lira.length > 12) return null;
+    return Number(lira) * 100 + Number(kurus);
+}
+
+// Taksit önizlemesi: kuruşlar bölünür, artan kuruş 1. taksite (InstallmentSchedule).
+Alpine.data('installmentPreview', () => ({
+    preview: '',
+    noCycle: false,
+    init() {
+        this.update();
+    },
+    update() {
+        const root = this.$root;
+        const card = this.$refs.card;
+        const chosen = card ? card.options[card.selectedIndex] : null;
+        const currency = chosen ? chosen.dataset.currency : 'TRY';
+        this.noCycle = chosen ? chosen.dataset.cycle === '0' : false;
+        const total = toMinor(this.$refs.amount ? this.$refs.amount.value : '');
+        const count = Number(this.$refs.count ? this.$refs.count.value : 0);
+        if (!total || !count || total < count) {
+            this.preview = root.dataset.empty;
+            return;
+        }
+        const fmt = new Intl.NumberFormat(root.dataset.locale === 'tr' ? 'tr-TR' : 'en-US', { style: 'currency', currency });
+        const money = (minor) => fmt.format(minor / 100);
+        const base = Math.floor(total / count);
+        const first = base + (total - base * count);
+        this.preview = first === base
+            ? root.dataset.even.replace(':count', count).replace(':amount', money(base))
+            : root.dataset.uneven.replace(':first', money(first)).replace(':rest', count - 1).replace(':amount', money(base));
+    },
+}));
+
 // Otomatik birikim: seçilen türe göre tutar ya da yüzde alanı görünür.
 Alpine.data('autosaveForm', () => ({
     mode: '',
