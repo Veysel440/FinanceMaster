@@ -10,6 +10,20 @@ return [
         'inUse' => ':name kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.',
         'inUseShort' => 'Kullanımda; silinemez',
     ],
+    'settings' => [
+        'unchanged' => 'Değişiklik yok; ayarlar zaten böyle.',
+        'notificationsLegend' => 'Bildirimler',
+        'formatLegend' => 'Biçim',
+    ],
+    'notifications' => [
+        'groups' => [
+            'today' => 'Bugün',
+            'yesterday' => 'Dün',
+            'thisWeek' => 'Bu hafta',
+            'older' => 'Daha eski',
+        ],
+        'allCaughtUp' => 'Okunmamış bildirimin yok.',
+    ],
     'inflation' => [
         'threshold' => 'Gelir eşiği',
         'thresholdNote' => 'Dönem başındaki aylık gelirin (:base) senin sepetinle bugün :needed etmeli.',

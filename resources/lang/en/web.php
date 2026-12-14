@@ -10,6 +10,20 @@ return [
         'inUse' => ':name is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.',
         'inUseShort' => 'In use; cannot be deleted',
     ],
+    'settings' => [
+        'unchanged' => 'Nothing changed; your settings are already like this.',
+        'notificationsLegend' => 'Notifications',
+        'formatLegend' => 'Format',
+    ],
+    'notifications' => [
+        'groups' => [
+            'today' => 'Today',
+            'yesterday' => 'Yesterday',
+            'thisWeek' => 'This week',
+            'older' => 'Older',
+        ],
+        'allCaughtUp' => 'No unread notifications.',
+    ],
     'inflation' => [
         'threshold' => 'Income threshold',
         'thresholdNote' => 'Your monthly income at the start (:base) should be :needed today for your basket.',

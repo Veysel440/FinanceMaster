@@ -12,10 +12,12 @@ use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\InflationController;
+use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
+use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Middleware\SubmitOnce;
@@ -116,6 +118,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
     Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
         ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
+    Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [SettingsController::class, 'update'])->middleware('throttle:20,1,web-settings')->name('settings.update');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/okundu', [NotificationController::class, 'readAll'])->middleware('throttle:30,1,web-notifications')->name('notifications.read-all');
+    Route::post('notifications/{id}/okundu', [NotificationController::class, 'read'])
+        ->where('id', NotificationController::ID)->middleware('throttle:60,1,web-notifications')->name('notifications.read');
+    Route::post('notifications/{id}/ac', [NotificationController::class, 'open'])
+        ->where('id', NotificationController::ID)->middleware('throttle:60,1,web-notifications')->name('notifications.open');
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
