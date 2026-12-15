@@ -15,8 +15,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   [rehber](docs/paylasimli-hosting.md)).
 - Eklendi: Blade arayüzü ana ekrana kurulabilir; Android'in paylaş menüsünden
   gelen SMS tarayıcıda kalır, kullanıcı onaylamadan sunucuya gitmez.
-- Paket PHP sürümünü yalnızca kendi klasöründe seçebilir (`--alt-php=84`);
+- Paket PHP sürümünü yalnızca kendi klasöründe seçebilir (`--alt-php=83`);
   hesaptaki öteki siteler etkilenmez.
+- PHP 8.3 desteği: uygulama 8.3 ve 8.4'te çalışır. Symfony paketleri 7.4'e
+  (uzun süreli destek) alındı.
 - MariaDB 10.6 desteği testlerle doğrulandı. Düzeltme: `DB_CONNECTION=mariadb`
   seçilince `READ COMMITTED` yalıtımı uygulanmıyordu.
 - `proc_open` kapalı sunucuda zamanlanmış görevler ve kuyruk çalışır; PDF ekstre

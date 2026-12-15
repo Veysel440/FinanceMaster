@@ -87,8 +87,8 @@ final class HostingPackage
      */
     public static function phpHandler(string $version): string
     {
-        if (preg_match('/^[89]\d$/D', $version) !== 1 || (int) $version < 84) {
-            throw new InvalidArgumentException('--alt-php en az 84 olmalı (PHP 8.4), noktasız yazılır.');
+        if (preg_match('/^[89]\d$/D', $version) !== 1 || (int) $version < 83) {
+            throw new InvalidArgumentException('--alt-php en az 83 olmalı (PHP 8.3), noktasız yazılır.');
         }
 
         return "# PHP sürümü yalnızca bu klasörde (hesabın varsayılanı değişmez).\nAddHandler application/x-httpd-alt-php{$version}___lsphp .php\n\n";

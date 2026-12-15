@@ -59,7 +59,7 @@ class HostingCheck
         $missing = array_filter($needed, fn (string $name) => ! $this->extensionLoaded($name));
 
         return [
-            $this->row(version_compare(PHP_VERSION, '8.4.0', '>='), 'PHP sürümü', PHP_VERSION, PHP_VERSION.' — en az 8.4 gerekli.'),
+            $this->row(version_compare(PHP_VERSION, '8.3.0', '>='), 'PHP sürümü', PHP_VERSION, PHP_VERSION.' — en az 8.3 gerekli.'),
             $this->row($missing === [], 'PHP uzantıları', 'hepsi var', 'eksik: '.implode(', ', $missing)),
             $this->processes->available()
                 ? $this->row(true, 'Alt süreç', 'açık')

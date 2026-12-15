@@ -114,7 +114,8 @@ class HostingPackageTest extends TestCase
     public function test_php_handler_is_limited_to_supported_versions(): void
     {
         $this->assertStringContainsString("AddHandler application/x-httpd-alt-php84___lsphp .php\n", HostingPackage::phpHandler('84'));
-        foreach (['83', '8.4', '84 x', "84\n", '', '840'] as $bad) {
+        $this->assertStringContainsString('alt-php83___lsphp', HostingPackage::phpHandler('83'));
+        foreach (['82', '8.4', '84 x', "84\n", '', '840'] as $bad) {
             try {
                 HostingPackage::phpHandler($bad);
                 $accepted = true;

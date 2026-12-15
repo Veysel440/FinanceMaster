@@ -9,7 +9,7 @@ FinanceMaster'ı Node.js ve Docker olmadan, sıradan bir cPanel hesabında
 
 | Gerekli | Nerede bakılır |
 |---------|----------------|
-| PHP 8.4 (hem site hem komut satırı) | cPanel → MultiPHP Manager / Select PHP Version |
+| PHP 8.3 ya da 8.4 (hem site hem komut satırı) | cPanel → MultiPHP Manager / Select PHP Version |
 | Uzantılar: `bcmath`, `curl`, `dom`, `fileinfo`, `intl`, `mbstring`, `openssl`, `pdo_mysql`, `xmlreader`, `zip` (`sodium` yalnızca şifreli yedek için; `opcache` hız için önerilir) | Select PHP Version → Extensions |
 | MySQL 8.4 ya da MariaDB 10.6 (testler ikisinde de geçer) | cPanel → MySQL Databases |
 | Cron (en geç 5 dakikada bir) | cPanel → Cron Jobs |
@@ -25,28 +25,24 @@ FinanceMaster'ı Node.js ve Docker olmadan, sıradan bir cPanel hesabında
 ## Hesapta başka siteler varsa
 
 PHP sürümünü panelden değiştirmek hesaptaki **bütün** siteleri etkileyebilir.
-CloudLinux + LiteSpeed sunucuda (Natro böyledir) 8.4'ü yalnızca web klasöründe
-seçen paketi üretin:
+Varsayılan sürüm 8.3 ya da 8.4 ise hiçbir şey değiştirmeyin: paket ikisinde de
+çalışır. Varsayılan daha eskiyse ve sunucu CloudLinux + LiteSpeed ise sürümü
+yalnızca web klasöründe seçen paketi üretin:
 
 ```
-php scripts/paket.php --alt-php=84
+php scripts/paket.php --alt-php=83
 ```
 
 Bu, klasörün `.htaccess` dosyasına bir `AddHandler` satırı ekler; öteki siteler
 varsayılan sürümde kalır. Dikkat edilecekler:
 
-- **Uzantılar sürüme göre ayrıdır.** 8.3'te açık olan uzantı 8.4'te kapalı
-  olabilir. Varsayılan sürümü değiştirmeden yalnızca 8.4 için açılmasını
-  barındırma desteğinden isteyin.
-- **Komut satırı da 8.4 olmalı.** `.htaccess` cron'u etkilemez; komutlarda tam
-  yolu yazın: `/opt/alt/php84/usr/bin/php`.
+- **Uzantılar sürüme göre ayrıdır.** Bir sürümde açık olan uzantı ötekinde kapalı
+  olabilir (Natro'da 8.3'ünkiler açık, 8.4'ünkilerin çoğu kapalıydı).
+- **Komut satırı da aynı sürüm olmalı.** `.htaccess` cron'u etkilemez; komutlarda
+  tam yolu yazın: `/opt/alt/php83/usr/bin/php`.
 - **Siteler birbirinden yalıtılmış olmayabilir.** Aynı hesaptaki başka bir site
   ele geçirilirse `.env` ve veritabanı da okunabilir. Böyle bir hesapta yalnızca
   tanıtım (demo) çalıştırın; gerçek finans verisi girmeyin.
-
-Natro'da 15 Aralık 2026'da geçici bir dosyayla denendi: yalnızca bu klasörde
-PHP 8.4.28 çalıştı, cron dakikada bir kurulabiliyordu, `proc_open`, `exec` ve
-`symlink` kapalıydı, 8.4'ün uzantılarının çoğu kapalı geldi.
 
 ## 1. Paketi hazırlayın (kendi bilgisayarınızda)
 
@@ -100,7 +96,7 @@ php artisan finance:hosting:check
 
 Terminal yoksa aynı komutları Cron Jobs'ta geçici bir görevle bir kez
 çalıştırın, çıktı e-postayla gelir; sonra görevi **silin**. `php` yolu sunucuya
-göre değişir, 8.4 olduğundan emin olun (ör. `/opt/alt/php84/usr/bin/php` ya da
+göre değişir, sitedekiyle aynı olduğundan emin olun (ör. `/opt/alt/php83/usr/bin/php` ya da
 `/opt/cpanel/ea-php84/root/usr/bin/php`).
 
 > `key:generate` yalnızca ilk kurulumda çalıştırılır. `APP_KEY` değişirse iki

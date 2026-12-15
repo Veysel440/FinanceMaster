@@ -67,7 +67,7 @@ veritabanı ve cron'u denetler; hiçbir ayarın değerini yazmaz.
 
 ### 6. Hesaptaki öteki sitelere dokunulmaz
 
-Bir hesapta onlarca site aynı PHP ayarını paylaşabilir. `--alt-php=84` ile
+Bir hesapta onlarca site aynı PHP ayarını paylaşabilir. `--alt-php=83` ile
 üretilen paket sürümü yalnızca web klasörünün `.htaccess` dosyasında seçer.
 
 ### 7. MariaDB 10.6
@@ -76,6 +76,20 @@ cPanel sunucularında çoğunlukla MariaDB vardır. Test takımı MySQL 8.4'ün 
 MariaDB 10.6'da da çalışır; eşzamanlı birikim, geri alma ve gerçek kilitlenme
 testleri dahil. `mariadb` bağlantısı da `mysql` gibi `READ COMMITTED` kullanır:
 eksikti ve bütçe eşiği ile kilit sonrası okumalar (ADR 0005) buna dayanır.
+
+### 8. PHP 8.3 ve 8.4
+
+Denenen sunucuda varsayılan sürüm 8.3'tü; 8.4'ün uzantıları kapalıydı ve sürümü
+değiştirmek 21 siteyi etkilerdi. Uygulama bu yüzden ikisinde de çalışır:
+
+- Symfony paketleri 8.2 yerine 7.4'te (uzun süreli destek) tutulur; Composer
+  sürümleri `platform.php` 8.3'e göre seçer.
+- `XMLReader::fromStream` (8.4) yerine `XmlStreamWrapper`: aynı akış ve aynı bayt
+  sınırı, tek kullanımlık adresle `XMLReader::open`'a verilir.
+- PHPStan 8.3–8.4 aralığını denetler; CI testleri 8.3 + MariaDB 10.6'da da
+  çalıştırır.
+
+8.3'ün güvenlik desteği 2027 sonunda biter; o tarihten önce 8.4'e geçilmelidir.
 
 ## Değerlendirilen seçenekler
 
@@ -92,5 +106,5 @@ eksikti ve bütçe eşiği ile kilit sonrası okumalar (ADR 0005) buna dayanır.
 - Deneme ortamı: Apache + PHP 8.4, `proc_open`, `exec` ve `symlink` kapalı,
   `/finans` altında HTTPS. Kurulum, zamanlayıcı, demo hesabı, 20'den fazla
   sayfa, fotoğraf rotası ve bakım modu bu ortamda denendi.
-- Gerçek paylaşımlı sunucuda (Natro) yalnızca klasöre özel PHP 8.4 denendi;
+- Gerçek paylaşımlı sunucuda (Natro) yalnızca klasöre özel PHP sürümü denendi;
   uygulamanın kendisi henüz kurulmadı.

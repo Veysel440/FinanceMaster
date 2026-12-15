@@ -3,6 +3,10 @@ includes:
 
 parameters:
     level: 5
+    # Paylaşımlı sunucu 8.3, Docker 8.4: 8.4'e özel işlev kullanılırsa burada yakalanır.
+    phpVersion:
+        min: 80300
+        max: 80499
     paths:
         - app
         - bin
