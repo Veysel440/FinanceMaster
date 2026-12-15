@@ -59,6 +59,7 @@ Diğer ekranlar: [giriş ve demo](docs/screenshots/01-giris.jpg),
 **Belgeler:** [Mimari karar kayıtları (ADR)](docs/adr/README.md) ·
 [Tehdit modeli](docs/tehdit-modeli.md) · [OpenAPI](docs/openapi.json) ·
 [Ücretsiz canlıya alma](docs/canliya-alma.md) ·
+[Paylaşımlı sunucuya kurulum](docs/paylasimli-hosting.md) ·
 [Güvenlik politikası](SECURITY.md) · [Değişiklik günlüğü](CHANGELOG.md)
 
 ---
@@ -460,8 +461,9 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 | Üretim yığını | Docker Compose: FrankenPHP, Next.js `standalone`, MySQL 8.4 | §5.7, ADR 0016 |
 | Yedek | `mysqldump` + `tar`, libsodium ile şifreli | §5.8 |
 
-> Repo kökünde Blade/Vite arayüzü yoktur; tüm arayüz `finance-master-frontend/`
-> içindeki Next.js uygulamasıdır. `composer dev` API sunucusu, kuyruk, günlük
+> İki arayüz vardır: repo kökündeki Laravel Blade arayüzü (`resources/views`,
+> Node.js'siz sunucular için, ADR 0033) ve `finance-master-frontend/` içindeki
+> Next.js uygulaması. `composer dev` API sunucusu, kuyruk, günlük
 > izleme ve Next geliştirme sunucusunu birlikte başlatır.
 
 ---
@@ -914,6 +916,13 @@ kenarda kalır. Seçenekler:
 
 > Eski bir yedek yüklendiğinde, yedek tarihinden sonra silinmiş hesaplar
 > geri gelir; bunların yeniden silinmesi gerekir (tehdit modeli, açık risk 6).
+
+### 5.9 Paylaşımlı sunucu (cPanel)
+
+Blade arayüzü Node.js, Docker ve sürekli çalışan işçi istemeden, bir alt dizinde
+bile çalışır. `php scripts/paket.php` yüklenecek arşivi hazırlar;
+`php artisan finance:hosting:check` sunucudaki kurulumu denetler. Adım adım:
+[docs/paylasimli-hosting.md](docs/paylasimli-hosting.md).
 
 ---
 
