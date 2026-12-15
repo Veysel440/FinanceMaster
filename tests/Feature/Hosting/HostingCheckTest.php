@@ -74,6 +74,41 @@ class HostingCheckTest extends TestCase
         $this->assertSame(HostingCheck::FAIL, $this->statuses()['Tablolar']);
     }
 
+    /** Koda yeni bir uzantı bağımlılığı girerse denetim listesi de onu bilmeli. */
+    public function test_extension_list_covers_the_code(): void
+    {
+        $uses = ['bcmath' => '/\bbc(?:add|sub|mul|div|mod|comp|pow|sqrt|round)\(/', 'sodium' => '/\bsodium_/', 'mbstring' => '/\bmb_/', 'zip' => '/\bZipArchive\b/', 'xmlreader' => '/\bXMLReader\b/', 'intl' => '/\b(?:NumberFormatter|Collator|Normalizer|IntlDateFormatter|Transliterator)\b/', 'gd' => '/\bimagecreate/', 'gmp' => '/\bgmp_/', 'pcntl' => '/\bpcntl_\w+\(/', 'exif' => '/\bexif_/', 'curl' => '/\bcurl_/', 'iconv' => '/\biconv/'];
+        $used = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $code = php_strip_whitespace($file->getPathname());
+            foreach ($uses as $extension => $pattern) {
+                if (preg_match($pattern, $code) === 1) {
+                    $used[$extension] = true;
+                }
+            }
+        }
+
+        $this->assertArrayHasKey('bcmath', $used);
+        $this->assertSame([], array_diff(array_keys($used), HostingCheck::EXTENSIONS));
+    }
+
+    public function test_env_readable_by_others_is_found(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Windows dosya izin bitlerini tutmaz.');
+        }
+        $file = (string) tempnam(sys_get_temp_dir(), 'env');
+        $check = $this->app->make(HostingCheck::class);
+        chmod($file, 0o644);
+        $open = $check->envFile($file)[0]['status'];
+        chmod($file, 0o600);
+        clearstatcache();
+        $closed = $check->envFile($file)[0]['status'];
+        unlink($file);
+
+        $this->assertSame([HostingCheck::FAIL, HostingCheck::OK], [$open, $closed]);
+    }
+
     public function test_partial_upload_is_found(): void
     {
         $root = sys_get_temp_dir().DIRECTORY_SEPARATOR.'fm-butunluk-'.bin2hex(random_bytes(4));

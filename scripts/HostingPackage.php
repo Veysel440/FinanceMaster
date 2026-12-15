@@ -58,6 +58,7 @@ final class HostingPackage
             use Illuminate\\Http\\Request;
 
             define('LARAVEL_START', microtime(true));
+            header_remove('X-Powered-By');
 
             // Uygulama web kökünün dışındadır; burada yalnızca herkese açık dosyalar durur.
             \$base = dirname(__DIR__, {$up}).'/{$app}';

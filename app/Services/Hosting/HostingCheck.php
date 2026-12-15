@@ -26,7 +26,7 @@ final class HostingCheck
     /** Paketin dosya listesi (scripts/HostingPackage.php yazar). */
     public const CHECKSUMS = 'DOSYALAR.sha256';
 
-    private const EXTENSIONS = ['ctype', 'curl', 'dom', 'fileinfo', 'filter', 'hash', 'iconv', 'intl', 'json', 'mbstring', 'openssl', 'pdo_mysql', 'session', 'sodium', 'tokenizer', 'xml', 'xmlreader', 'zip', 'zlib'];
+    public const EXTENSIONS = ['bcmath', 'ctype', 'curl', 'dom', 'fileinfo', 'filter', 'hash', 'iconv', 'intl', 'json', 'mbstring', 'openssl', 'pdo_mysql', 'session', 'sodium', 'tokenizer', 'xml', 'xmlreader', 'zip', 'zlib'];
 
     private const WRITABLE = ['storage/app', 'storage/framework/cache/data', 'storage/framework/views', 'storage/framework/sessions', 'storage/logs', 'bootstrap/cache'];
 
@@ -95,8 +95,24 @@ final class HostingCheck
         return [
             $this->row($blocked === [], 'Yazılabilir klasörler', 'hepsi', 'yok ya da yazılamıyor: '.implode(', ', $blocked)),
             $this->row(! $exposed, 'Uygulama klasörü', 'web kökünün dışında', 'web kökünün içinde: .env ve günlükler internetten okunabilir. Bir üst klasöre taşıyın.'),
+            ...$this->envFile(base_path('.env')),
             ...(is_file(base_path(self::CHECKSUMS)) ? [$this->integrity(base_path(self::CHECKSUMS), base_path())] : []),
         ];
+    }
+
+    /**
+     * Aynı sunucudaki öteki hesaplar .env'i okuyabiliyor mu? Windows'ta izin
+     * bitleri anlamsızdır.
+     *
+     * @return list<Row>
+     */
+    public function envFile(string $file): array
+    {
+        if (PHP_OS_FAMILY === 'Windows' || ! is_file($file)) {
+            return [];
+        }
+
+        return [$this->row((fileperms($file) & 0o077) === 0, '.env izni', 'yalnızca siz okuyabilirsiniz', 'başkaları okuyabilir: dosya iznini 600 yapın.')];
     }
 
     /**
