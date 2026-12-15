@@ -14,7 +14,6 @@
  */
 
 use Illuminate\Filesystem\Filesystem;
-use Symfony\Component\Process\Process;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 require __DIR__.'/HostingPackage.php';
@@ -23,14 +22,15 @@ $repo = dirname(__DIR__);
 $options = getopt('', ['web:', 'composer:']) ?: [];
 $fs = new Filesystem;
 
+// Kabuksuz: komut dizi olarak verilir. Hata iletileri doğrudan ekrana düşer.
 $run = static function (array $command, string $cwd): string {
-    $process = new Process($command, $cwd, timeout: 900);
-    $process->run();
-    if (! $process->isSuccessful()) {
-        throw new RuntimeException(implode(' ', array_slice($command, 0, 3))." başarısız:\n".$process->getErrorOutput().$process->getOutput());
+    $process = proc_open($command, [1 => ['pipe', 'w'], 2 => STDERR], $pipes, $cwd);
+    $output = $process === false ? '' : (string) stream_get_contents($pipes[1]);
+    if ($process === false || proc_close($process) !== 0) {
+        throw new RuntimeException(basename($command[0])." başarısız:\n".$output);
     }
 
-    return $process->getOutput();
+    return $output;
 };
 $put = static function (string $file, string $content) use ($fs): void {
     $fs->ensureDirectoryExists(dirname($file));
@@ -73,10 +73,17 @@ try {
 
     $step('PHP paketleri kuruluyor (geliştirme araçları hariç)');
     $composer = (string) ($options['composer'] ?? 'composer');
-    $run([...(str_ends_with($composer, '.phar') ? [PHP_BINARY, $composer] : [$composer]), 'install', '--no-dev', '--no-scripts', '--no-interaction', '--no-progress', '--prefer-dist', '--optimize-autoloader'], $app);
+    if (str_ends_with($composer, '.phar')) {
+        // Göreli adla: Windows'ta php.exe argümandaki Türkçe harfli yolu okuyamaz.
+        $copy($composer, $stage.'/composer.phar');
+        $composer = [PHP_BINARY, '../../composer.phar'];
+    } else {
+        $composer = [$composer];
+    }
+    $run([...$composer, 'install', '--no-dev', '--no-scripts', '--no-interaction', '--no-progress', '--prefer-dist', '--optimize-autoloader'], $app);
 
     $step('Arayüz derleniyor');
-    $run(PHP_OS_FAMILY === 'Windows' ? ['cmd', '/c', 'npm', 'run', 'build'] : ['npm', 'run', 'build'], $repo);
+    $run(['node', 'node_modules/vite/bin/vite.js', 'build'], $repo);
     if (! $fs->copyDirectory($repo.'/public/build', "{$root}/{$web}/build")) {
         throw new RuntimeException('Derleme çıktısı kopyalanamadı.');
     }
