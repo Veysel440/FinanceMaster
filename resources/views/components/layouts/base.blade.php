@@ -10,6 +10,8 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ __('common.brand') }}</title>
     {{-- Tema ilk boyamadan önce uygulanır; koyu temada açık sayfa bir an parlamaz. --}}
     <script nonce="{{ \App\Http\Middleware\WebSecurityHeaders::nonce() }}">(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");}catch(e){}})();</script>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa/icon-192.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen">

@@ -56,6 +56,12 @@ Route::middleware('guest')->group(function () {
 
 Route::post('dil', [PreferenceController::class, 'locale'])->middleware('throttle:20,1,locale')->name('locale.update');
 
+// Paylaşım hedefinin yedeği (ADR 0021): service worker kuruluysa istek buraya
+// hiç gelmez. Gövde okunmaz. Web grubu dışında: başka bir siteden gönderilen
+// form oturum çerezini taşımaz (SameSite) ve yeni bir boş oturum açıp
+// kullanıcıyı çıkarırdı; burada çerez yazılmaz.
+Route::post('paylas', fn () => redirect()->route('sms.index', status: 303))->withoutMiddleware('web')->name('share.fallback');
+
 // Gizlilik bildirimi (KVKK): herkese açık, sabit sayfa.
 Route::view('gizlilik', 'privacy')->name('privacy');
 

@@ -22,13 +22,15 @@
     @error('form')<x-ui.alert class="mb-6">{{ $message }}</x-ui.alert>@enderror
 
     <x-ui.sheet :title="__('sms.input.title')">
-        <form method="POST" action="{{ route('sms.preview') }}" class="space-y-3 p-4">
+        <form method="POST" action="{{ route('sms.preview') }}" class="space-y-3 p-4" x-data="sharedSms">
             @csrf
             <label for="sms-metin" class="block text-sm font-medium text-ink-2">{{ __('sms.input.label') }}</label>
-            <textarea id="sms-metin" name="text" rows="6" required maxlength="{{ PreviewSmsRequest::MAX_MESSAGES * (\App\Services\Sms\SmsText::MAX_LENGTH + 4) }}"
+            <textarea id="sms-metin" name="text" x-ref="text" rows="6" required maxlength="{{ PreviewSmsRequest::MAX_MESSAGES * (\App\Services\Sms\SmsText::MAX_LENGTH + 4) }}"
                 placeholder="{{ __('sms.input.placeholder') }}" aria-describedby="sms-metin-ipucu"
                 class="block w-full rounded-[3px] border border-rule-strong bg-sheet px-3 py-2 text-sm text-ink">{{ $items === null ? old('text') : '' }}</textarea>
             <p id="sms-metin-ipucu" class="text-xs text-ink-3">{{ __('sms.input.hint', ['max' => PreviewSmsRequest::MAX_MESSAGES]) }}</p>
+            <p class="text-xs text-ink-3">{{ __('sms.input.share') }}</p>
+            <p x-cloak x-show="loaded" class="text-sm text-income" role="status">{{ __('sms.input.shared') }}</p>
             @error('text')<p class="text-sm text-danger" role="alert">{{ $message }}</p>@enderror
             <x-ui.button type="submit">{{ __('sms.input.preview') }}</x-ui.button>
         </form>

@@ -1,6 +1,7 @@
 // Alpine'in CSP sürümü: eval kullanmaz, nonce'lu güçlü CSP ile çalışır.
 // İfadeler yalnızca Alpine.data ile kayıtlı bileşenlerin alan ve yöntemleridir.
 import Alpine from '@alpinejs/csp';
+import { readInbox } from './share-inbox.js';
 
 const THEMES = ['light', 'dark', 'system'];
 
@@ -181,6 +182,24 @@ Alpine.data('autosaveForm', () => ({
     },
 }));
 
+// SMS sayfası: paylaş menüsünden gelindiyse (?paylasim=1) metni kutuya yazar.
+// Metin kendiliğinden gönderilmez; kullanıcı görüp "Oku"ya basar.
+Alpine.data('sharedSms', () => ({
+    loaded: false,
+    async init() {
+        const url = new URL(window.location.href);
+        if (!url.searchParams.has('paylasim')) return;
+        url.searchParams.delete('paylasim');
+        window.history.replaceState(window.history.state, '', url);
+        const text = await readInbox({ take: true }).catch(() => null);
+        if (text) {
+            this.$refs.text.value = text;
+            this.loaded = true;
+            this.$refs.text.focus();
+        }
+    },
+}));
+
 // Seçim değişince formu gönderir (ör. rapor para birimi); JavaScript yoksa
 // formun kendi Göster düğmesi var.
 Alpine.data('submitOnChange', () => ({
@@ -216,3 +235,12 @@ document.addEventListener('keydown', (event) => {
 
 window.Alpine = Alpine;
 Alpine.start();
+
+// PWA: yalnızca paylaş menüsü için service worker (önbellek yok). Adres
+// manifest bağlantısından gelir; alt dizinde de doğru kapsamla kaydolur.
+const manifest = document.querySelector('link[rel="manifest"]');
+if (manifest && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register(new URL('sw.js', manifest.href), { updateViaCache: 'none' }).catch(() => undefined);
+}
+// Paylaşılıp hiç açılmamış, süresi dolmuş SMS metni tarayıcıda kalmasın.
+readInbox({ take: false }).catch(() => undefined);
