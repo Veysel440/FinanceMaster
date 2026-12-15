@@ -3,6 +3,7 @@
 namespace App\Services\Backup;
 
 use App\Services\Backup\Exceptions\BackupException;
+use App\Support\ProcessSupport;
 use Closure;
 use Throwable;
 
@@ -23,6 +24,10 @@ class StreamingProcess
     {
         if ($onOutput !== null && $input !== null) {
             throw new BackupException('Aynı anda hem girdi hem çıktı akışı desteklenmez.');
+        }
+
+        if (! (new ProcessSupport)->available()) {
+            throw new BackupException('Bu sunucuda komut çalıştırılamıyor (proc_open kapalı). Yedeği barındırma panelinden alın.');
         }
 
         $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';

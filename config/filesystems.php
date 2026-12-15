@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app'),
-            'serve' => true,
+            // Kapalı: açıkken Laravel bu özel diski (yedekler dahil) imzalı adresle
+            // okumaya ve yazmaya açar. Uygulama bunu kullanmaz.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

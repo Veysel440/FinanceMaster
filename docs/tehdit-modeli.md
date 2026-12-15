@@ -156,6 +156,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **I** Finansal yanıtların ara önbellekte kalması | Oturumlu API yanıtları `Cache-Control: no-store, private` | `SecurityHeadersTest::test_authenticated_responses_are_never_cached` |
 | **I** Bağlantıdaki belirtecin Referer ile sızması | API `Referrer-Policy: no-referrer`; e-posta doğrulama ve şifre yenileme sayfaları `no-referrer` + belirteci adres çubuğundan siler | ADR 0011, ADR 0013 |
 | **I** HTTPS'ten HTTP'ye düşürme | HTTPS isteklerinde HSTS (1 yıl) | `SecurityHeadersTest::test_hsts_is_sent_only_over_https` |
+| **D** Alt dizindeki kurulumun alan adının öteki alt alanlarını bir yıl HTTPS'e bağlaması | Alt dizinde HSTS `includeSubDomains` içermez | `HostingModeTest::test_hsts_does_not_bind_sibling_subdomains_from_a_subdirectory` |
 | **T** XSS | React metni kaçışlar; `dangerouslySetInnerHTML` kullanılmaz; API yalnızca JSON döner ve `default-src 'none'` CSP'si taşır | kod incelemesi |
 | **I** Paylaş menüsünden gelen SMS'in adres çubuğuna, geçmişe ya da önbelleğe düşmesi | Service worker yalnızca aynı kökenden `POST /paylas`'ı karşılar, metni IndexedDB'ye yazıp 303 ile `/sms?shared=1`'e yönlendirir; kayıt bir kez okunup silinir, 10 dk'dan eskisi kullanılmaz; Cache Storage kullanılmaz | ADR 0021, `scripts/sms-share.test.mjs` (7 test) |
 | **T** Başka sitenin paylaşım adresine form göndermesi | En fazla önizleme kutusu dolar; kayıt oturum ve kullanıcının onayını ister | ADR 0021 |
@@ -206,7 +207,19 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 | **E** Konteynerden kaçış etkisinin büyümesi | Kök olmayan kullanıcı, salt okunur kod, `no-new-privileges`, MySQL kökü yalnızca `localhost` | `docker/app/Dockerfile`, `compose.yaml` |
 | **I** Yazılım sürümünün sızması | `Server`, `X-Powered-By` gönderilmez | CI Docker işi |
 
-### 4.9 Tedarik zinciri ve süreç
+### 4.9 Paylaşımlı sunucu (ADR 0033)
+
+| Tehdit | Önlem | Kanıt |
+|--------|-------|-------|
+| **I** `.env` ve günlüklerin web'den okunması | Uygulama web kökünün dışında; `financemaster/.htaccess` ikinci kat; denetim komutu yanlış yeri ve izni bildirir | `HostingPackageTest::test_index_points_outside_web_root`, `HostingCheckTest::test_env_readable_by_others_is_found` |
+| **I** Pakete gizli dosya girmesi | Son commit'ten izin listesi; yasak ad ve gizli değer taraması, bulunursa arşiv yazılmaz | `HostingPackageTest::test_forbidden_file_stops_the_package` |
+| **I** Denetim çıktısının gizli bilgi taşıması | Yalnızca ayar adı yazılır; veritabanı sürücüsünün iletisi yazılmaz | `HostingCheckTest::test_output_never_contains_values` |
+| **E** PDF yalıtımının sessizce kalkması | `proc_open` yoksa PDF reddedilir, web sürecinde ayrıştırılmaz | `HostingModeTest::test_pdf_without_processes_gets_clear_message` |
+| **I** Fotoğraf rotasıyla başka dosyanın okunması | Ad deseni kapalı, `nosniff`, `default-src 'none'`; `local` diskin imzalı rotaları kapalı | `HostingModeTest::test_photo_is_served_without_symlink_and_path_is_locked` |
+| **D** Zamanlayıcının sessizce durması | Hata ve sıfırdan farklı çıkış kodu bildirilir; patlayan görev ötekileri durdurmaz | `HostingModeTest::test_inline_failure_is_reported_releases_lock_and_next_task_still_runs` |
+| **S** Başka sitenin paylaşım formuyla kullanıcıyı oturumdan düşürmesi | `POST /paylas` oturumsuz çalışır, çerez yazmaz, gövdeyi okumaz | `PwaTest::test_share_fallback_ignores_body_and_never_touches_session` |
+
+### 4.10 Tedarik zinciri ve süreç
 
 | Tehdit | Önlem |
 |--------|-------|
@@ -264,6 +277,14 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      liste kendisi kişisel veri olurdu.
 7. **Demo kapasite denetimi kilitsiz.**
    - Durum: eşzamanlı isteklerde sınır birkaç hesap aşılabilir (ADR 0012).
+8. **Paylaşımlı sunucuda yalıtım barındırıcıya bağlı.**
+   - Durum: aynı makinedeki öteki hesaplardan ve panel erişiminden korunma
+     barındırma firmasının işidir. Panelden alınan yedekler uygulamanın yedeği
+     gibi şifreli değildir. Aynı alan adındaki başka bir sitede XSS olursa,
+     tarayıcı ikisini aynı köken saydığı için FinanceMaster sayfalarına
+     erişebilir; çerez yolu bunu önlemez.
+   - Öneri: gerçek kullanıcı verisi için ayrı alan adı ya da alt alan; alt
+     dizin yalnızca tanıtım için.
 
 ## 6. Canlıya alma denetim listesi
 

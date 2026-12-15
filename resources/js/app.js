@@ -1,0 +1,246 @@
+// Alpine'in CSP sürümü: eval kullanmaz, nonce'lu güçlü CSP ile çalışır.
+// İfadeler yalnızca Alpine.data ile kayıtlı bileşenlerin alan ve yöntemleridir.
+import Alpine from '@alpinejs/csp';
+import { readInbox } from './share-inbox.js';
+
+const THEMES = ['light', 'dark', 'system'];
+
+function prefersDark() {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function savedTheme() {
+    try {
+        const value = localStorage.getItem('theme');
+        return THEMES.includes(value) ? value : 'system';
+    } catch {
+        return 'system';
+    }
+}
+
+function applyTheme(mode) {
+    document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && prefersDark()));
+    try {
+        localStorage.setItem('theme', mode);
+    } catch {
+        // Gizli pencerede depolama kapalı olabilir; tema yine uygulanır.
+    }
+    document.dispatchEvent(new CustomEvent('theme-change', { detail: mode }));
+}
+
+// "Sistem" seçiliyken işletim sistemi teması değişirse izle.
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (savedTheme() === 'system') {
+        applyTheme('system');
+    }
+});
+
+Alpine.data('themeSwitch', () => ({
+    mode: savedTheme(),
+    init() {
+        document.addEventListener('theme-change', (event) => {
+            this.mode = event.detail;
+        });
+    },
+    choose() {
+        applyTheme(this.$el.dataset.mode);
+    },
+    isChecked() {
+        return this.mode === this.$el.dataset.mode ? 'true' : 'false';
+    },
+}));
+
+Alpine.data('mobileMenu', () => ({
+    isOpen: false,
+    open() {
+        this.isOpen = true;
+        this.$nextTick(() => this.$refs.closeButton?.focus());
+    },
+    close() {
+        this.isOpen = false;
+    },
+}));
+
+// Geri alınamayan işlemler için onay: <form x-data="confirmSubmit" data-confirm="…" x-on:submit="check">.
+// JavaScript kapalıysa form onaysız gönderilir; sunucu yine yetki ve kullanım denetler.
+Alpine.data('confirmSubmit', () => ({
+    check(event) {
+        if (!window.confirm(this.$el.dataset.confirm || '')) {
+            event.preventDefault();
+        }
+    },
+}));
+
+// Transfer formu: hedef listesinde yalnızca gönderen hesapla aynı para birimindeki
+// başka hesaplar seçilebilir. Sunucu aynı kuralı ayrıca denetler.
+Alpine.data('transferForm', () => ({
+    currency: '',
+    noTargets: false,
+    init() {
+        this.sync();
+    },
+    sync() {
+        const from = this.$refs.from;
+        const to = this.$refs.to;
+        if (!from || !to) return;
+        const chosen = from.selectedOptions[0];
+        const currency = chosen ? chosen.dataset.currency || '' : '';
+        let open = 0;
+        for (const option of to.options) {
+            if (!option.value) continue;
+            option.disabled = !currency || option.value === from.value || option.dataset.currency !== currency;
+            if (!option.disabled) open++;
+        }
+        this.currency = currency;
+        this.noTargets = currency !== '' && open === 0;
+        if (to.selectedOptions[0] && to.selectedOptions[0].disabled) {
+            to.value = '';
+        }
+    },
+}));
+
+// Hesap formu: kart alanları yalnızca kredi kartında görünür.
+// Kayıt fişi: hesap değişince tutar alanının para birimi ipucu güncellenir.
+Alpine.data('transactionForm', () => ({
+    sync() {
+        const select = this.$refs.account;
+        const hint = document.getElementById('alan-amount-ipucu');
+        const template = this.$root.dataset.hint;
+        if (!select || !hint || !template) return;
+        const chosen = select.options[select.selectedIndex];
+        hint.textContent = template.replace(':currency', chosen ? chosen.dataset.currency || '' : '');
+    },
+}));
+
+// Yerel tutar → kuruş (sunucudaki AmountInput ile aynı kural: son ayraçtan
+// sonra 3 hane binlik, 1–2 hane ondalık). Okunamazsa null.
+function toMinor(text) {
+    const clean = String(text).replace(/[\s\u00A0\u202F₺$€]|TL|TRY|USD|EUR/gi, '');
+    if (!/^[0-9.,]+$/.test(clean)) return null;
+    const last = Math.max(clean.lastIndexOf('.'), clean.lastIndexOf(','));
+    let lira = clean;
+    let kurus = '0';
+    if (last >= 0) {
+        const tail = clean.slice(last + 1);
+        if (tail.length === 3) {
+            lira = clean.replace(/[.,]/g, '');
+        } else if (tail.length === 1 || tail.length === 2) {
+            lira = clean.slice(0, last).replace(/[.,]/g, '') || '0';
+            kurus = tail.padEnd(2, '0');
+        } else {
+            return null;
+        }
+    }
+    if (lira.length > 12) return null;
+    return Number(lira) * 100 + Number(kurus);
+}
+
+// Taksit önizlemesi: kuruşlar bölünür, artan kuruş 1. taksite (InstallmentSchedule).
+Alpine.data('installmentPreview', () => ({
+    preview: '',
+    noCycle: false,
+    init() {
+        this.update();
+    },
+    update() {
+        const root = this.$root;
+        const card = this.$refs.card;
+        const chosen = card ? card.options[card.selectedIndex] : null;
+        const currency = chosen ? chosen.dataset.currency : 'TRY';
+        this.noCycle = chosen ? chosen.dataset.cycle === '0' : false;
+        const total = toMinor(this.$refs.amount ? this.$refs.amount.value : '');
+        const count = Number(this.$refs.count ? this.$refs.count.value : 0);
+        if (!total || !count || total < count) {
+            this.preview = root.dataset.empty;
+            return;
+        }
+        const fmt = new Intl.NumberFormat(root.dataset.locale === 'tr' ? 'tr-TR' : 'en-US', { style: 'currency', currency });
+        const money = (minor) => fmt.format(minor / 100);
+        const base = Math.floor(total / count);
+        const first = base + (total - base * count);
+        this.preview = first === base
+            ? root.dataset.even.replace(':count', count).replace(':amount', money(base))
+            : root.dataset.uneven.replace(':first', money(first)).replace(':rest', count - 1).replace(':amount', money(base));
+    },
+}));
+
+// Otomatik birikim: seçilen türe göre tutar ya da yüzde alanı görünür.
+Alpine.data('autosaveForm', () => ({
+    mode: '',
+    init() {
+        this.sync();
+    },
+    sync() {
+        const checked = this.$root.querySelector('input[name="mode"]:checked');
+        this.mode = checked ? checked.value : '';
+    },
+    isFixed() {
+        return this.mode !== 'percent';
+    },
+    isPercent() {
+        return this.mode === 'percent';
+    },
+}));
+
+// SMS sayfası: paylaş menüsünden gelindiyse (?paylasim=1) metni kutuya yazar.
+// Metin kendiliğinden gönderilmez; kullanıcı görüp "Oku"ya basar.
+Alpine.data('sharedSms', () => ({
+    loaded: false,
+    async init() {
+        const url = new URL(window.location.href);
+        if (!url.searchParams.has('paylasim')) return;
+        url.searchParams.delete('paylasim');
+        window.history.replaceState(window.history.state, '', url);
+        const text = await readInbox({ take: true }).catch(() => null);
+        if (text) {
+            this.$refs.text.value = text;
+            this.loaded = true;
+            this.$refs.text.focus();
+        }
+    },
+}));
+
+// Seçim değişince formu gönderir (ör. rapor para birimi); JavaScript yoksa
+// formun kendi Göster düğmesi var.
+Alpine.data('submitOnChange', () => ({
+    submit() {
+        this.$root.requestSubmit();
+    },
+}));
+
+Alpine.data('accountForm', () => ({
+    type: '',
+    init() {
+        this.sync();
+    },
+    sync() {
+        this.type = this.$refs.type ? this.$refs.type.value : '';
+    },
+    isCard() {
+        return this.type === 'credit_card';
+    },
+}));
+
+// Klavye kısayolu: yazı alanında değilken "n" yeni kayıt sayfasını açar.
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'n' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+    const link = document.querySelector('[data-shortcut="n"]');
+    if (link instanceof HTMLAnchorElement) {
+        event.preventDefault();
+        link.click();
+    }
+});
+
+window.Alpine = Alpine;
+Alpine.start();
+
+// PWA: yalnızca paylaş menüsü için service worker (önbellek yok). Adres
+// manifest bağlantısından gelir; alt dizinde de doğru kapsamla kaydolur.
+const manifest = document.querySelector('link[rel="manifest"]');
+if (manifest && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register(new URL('sw.js', manifest.href), { updateViaCache: 'none' }).catch(() => undefined);
+}
+// Paylaşılıp hiç açılmamış, süresi dolmuş SMS metni tarayıcıda kalmasın.
+readInbox({ take: false }).catch(() => undefined);

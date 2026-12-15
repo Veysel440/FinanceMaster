@@ -3,21 +3,16 @@
 namespace App\Http\Controllers\Api\Recurring;
 
 use App\Actions\Recurring\SaveRecurringRule;
-use App\Domain\Money\Currency;
-use App\Domain\Money\Money;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Recurring\StoreRecurringRuleRequest;
 use App\Http\Requests\Recurring\UpdateRecurringRuleRequest;
 use App\Http\Resources\Recurring\RecurringRuleResource;
 use App\Http\Resources\Recurring\RecurringSuggestionResource;
 use App\Models\RecurringRule;
-use App\Models\User;
-use App\Services\Planning\RecurringDetector;
+use App\Services\Planning\RecurringSuggestions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 
 /**
  * Tekrarlayan gelir/gider kuralları. Tekrarlar her gün zamanlayıcıyla
@@ -43,38 +38,17 @@ class RecurringRuleController extends Controller
      * gün): kural olarak eklenmesi önerilir. Mevcut bir kuralın kapsadığı
      * seriler listelenmez.
      */
-    public function suggestions(Request $request, RecurringDetector $detector): JsonResponse
+    public function suggestions(Request $request, RecurringSuggestions $suggestions): JsonResponse
     {
         return response()->json([
-            'data' => RecurringSuggestionResource::collection($this->openSuggestions($request->user()->id, $detector)),
+            'data' => RecurringSuggestionResource::collection($suggestions->open($request->user()->id)),
         ]);
     }
 
-    /**
-     * Öneriyi tek tıkla kurala çevirir (ADR 0027). Öneri sunucuda yeniden
-     * hesaplanır: istemciden yalnızca seri anahtarı alınır, tutar ve hesap
-     * kayıtlardan gelir. İlk tekrar, bir sonraki beklenen gündür.
-     */
-    public function accept(Request $request, string $key, RecurringDetector $detector, SaveRecurringRule $save): JsonResponse
+    /** Öneriyi tek tıkla kurala çevirir (ADR 0027); bkz. RecurringSuggestions::accept. */
+    public function accept(Request $request, string $key, RecurringSuggestions $suggestions): JsonResponse
     {
-        $userId = $request->user()->id;
-        // Kullanıcı satırı kilitlenir ve öneri kilit altında yeniden hesaplanır:
-        // eşzamanlı iki tık aynı seriden iki kural açamaz (ikincisi seriyi kapsanmış bulur).
-        $rule = DB::transaction(function () use ($userId, $key, $detector, $save) {
-            User::whereKey($userId)->lockForUpdate()->first();
-            $s = $this->suggestion($userId, $key, $detector);
-
-            return $s === null ? null : $save->create($userId, [
-                'account_id' => $s['account_id'],
-                'category_id' => $s['category_id'],
-                'type' => $s['type'],
-                'amount' => Money::ofMinor($s['amount_minor'], Currency::from($s['currency']))->toDecimal(),
-                'description' => Str::limit($s['description'], 255, ''),
-                'frequency' => $s['frequency'],
-                'interval' => 1,
-                'start_date' => $s['next_date'],
-            ]);
-        });
+        $rule = $suggestions->accept($request->user()->id, $key);
         if ($rule === null) {
             return response()->json(['message' => 'Öneri artık geçerli değil.'], 404);
         }
@@ -86,50 +60,13 @@ class RecurringRuleController extends Controller
     }
 
     /** Öneriyi gizler; seri bir daha önerilmez ve bildirilmez. */
-    public function dismiss(Request $request, string $key, RecurringDetector $detector): JsonResponse
+    public function dismiss(Request $request, string $key, RecurringSuggestions $suggestions): JsonResponse
     {
-        $userId = $request->user()->id;
-        if ($this->suggestion($userId, $key, $detector) === null) {
+        if (! $suggestions->dismiss($request->user()->id, $key)) {
             return response()->json(['message' => 'Öneri artık geçerli değil.'], 404);
         }
-        DB::table('recurring_suggestion_notices')->upsert(
-            [['user_id' => $userId, 'series_key' => $key, 'dismissed_at' => now(), 'created_at' => now()]],
-            ['user_id', 'series_key'],
-            ['dismissed_at'],
-        );
 
         return response()->json(['message' => 'Öneri gizlendi.']);
-    }
-
-    /**
-     * Gizlenmemiş öneriler.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function openSuggestions(int $userId, RecurringDetector $detector): array
-    {
-        $found = $detector->detect($userId);
-        if ($found === []) {
-            return [];
-        }
-        $hidden = DB::table('recurring_suggestion_notices')->where('user_id', $userId)
-            ->whereIn('series_key', array_column($found, 'key'))
-            ->whereNotNull('dismissed_at')
-            ->pluck('series_key')->flip();
-
-        return array_values(array_filter($found, fn (array $s) => ! $hidden->has($s['key'])));
-    }
-
-    /** @return array<string, mixed>|null */
-    private function suggestion(int $userId, string $key, RecurringDetector $detector): ?array
-    {
-        foreach ($this->openSuggestions($userId, $detector) as $s) {
-            if (hash_equals($s['key'], $key)) {
-                return $s;
-            }
-        }
-
-        return null;
     }
 
     /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır. */

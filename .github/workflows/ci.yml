@@ -89,6 +89,9 @@ jobs:
       - name: Testler
         run: php artisan test
 
+      - name: Service worker ve paylaşım kutusu testleri
+        run: node --test "tests/js/*.test.js"
+
       - name: OpenAPI belgesi güncel mi
         run: php artisan api:openapi --check
 

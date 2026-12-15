@@ -4374,7 +4374,7 @@
         "/recurring-rules/suggestions/{key}/accept": {
             "post": {
                 "operationId": "recurring-rules.suggestions.accept",
-                "summary": "Öneriyi tek tıkla kurala çevirir (ADR 0027). Öneri sunucuda yeniden\nhesaplanır: istemciden yalnızca seri anahtarı alınır, tutar ve hesap\nkayıtlardan gelir. İlk tekrar, bir sonraki beklenen gündür",
+                "summary": "Öneriyi tek tıkla kurala çevirir (ADR 0027); bkz. RecurringSuggestions::accept",
                 "tags": [
                     "RecurringRule"
                 ],

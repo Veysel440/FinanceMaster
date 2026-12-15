@@ -46,7 +46,7 @@ class ImportController extends Controller
         try {
             $result = $reader->read((string) file_get_contents($request->file('file')->getRealPath()), $account, $mapping);
         } catch (InvalidStatementFile $e) {
-            throw ValidationException::withMessages(['file' => $this->message($e->reason)]);
+            throw ValidationException::withMessages(['file' => self::message($e->reason)]);
         }
 
         return response()->json(['data' => new ImportPreviewResource([
@@ -70,7 +70,8 @@ class ImportController extends Controller
         ], 201);
     }
 
-    private function message(string $reason): string
+    /** Dosya hatasının kullanıcıya gösterilen iletisi (web arayüzü de kullanır). */
+    public static function message(string $reason): string
     {
         return match ($reason) {
             InvalidStatementFile::BINARY => 'Dosya tanınmadı. Bankanızın CSV, Excel (.xlsx) ya da PDF ekstresini yükleyin.',
@@ -84,6 +85,7 @@ class ImportController extends Controller
             InvalidStatementFile::PDF_ENCRYPTED => 'PDF parolalı. Bankanızdan parolasız ekstre indirin.',
             InvalidStatementFile::PDF_TOO_MANY_PAGES => 'PDF en fazla '.PdfStatementExtractor::MAX_PAGES.' sayfa olabilir.',
             InvalidStatementFile::PDF_TOO_COMPLEX => 'PDF okunamayacak kadar büyük ya da karmaşık.',
+            InvalidStatementFile::PDF_UNAVAILABLE => 'Bu sunucuda PDF okunamıyor. Bankanızın CSV ya da Excel (.xlsx) ekstresini yükleyin.',
             InvalidStatementFile::PDF_NO_TEXT => 'PDF içinde metin yok (taranmış görüntü olabilir). Bankanın dijital ekstresini yükleyin.',
             default => 'PDF okunamadı. Dosya bozuk olabilir.',
         };

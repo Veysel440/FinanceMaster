@@ -1,14 +1,206 @@
 <?php
 
+use App\Http\Controllers\Web\AccountController;
+use App\Http\Controllers\Web\Auth\PasswordResetController;
+use App\Http\Controllers\Web\Auth\RegisterController;
+use App\Http\Controllers\Web\Auth\SessionController;
+use App\Http\Controllers\Web\BudgetController;
+use App\Http\Controllers\Web\CalendarController;
+use App\Http\Controllers\Web\CardController;
+use App\Http\Controllers\Web\CashflowController;
+use App\Http\Controllers\Web\CategoryController;
+use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\EmailChangeController;
+use App\Http\Controllers\Web\GoalController;
+use App\Http\Controllers\Web\ImportController;
+use App\Http\Controllers\Web\InflationController;
+use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\PreferenceController;
+use App\Http\Controllers\Web\ProfileController;
+use App\Http\Controllers\Web\ProfilePhotoFileController;
+use App\Http\Controllers\Web\RecurringController;
+use App\Http\Controllers\Web\ReportController;
+use App\Http\Controllers\Web\RuleController;
+use App\Http\Controllers\Web\SettingsController;
+use App\Http\Controllers\Web\SmsController;
+use App\Http\Controllers\Web\TransactionController;
+use App\Http\Controllers\Web\TransferController;
+use App\Http\Controllers\Web\WelcomeController;
+use App\Http\Middleware\RestrictDemoWeb;
+use App\Http\Middleware\SubmitOnce;
 use Illuminate\Support\Facades\Route;
 
-// Minimal landing endpoint. The Next.js SPA lives at a separate origin
-// (http://localhost:3000 in dev) and consumes /api/* exclusively. The
-// web layer keeps only the root health response and the framework
-// health route registered in bootstrap/app.php (/up).
-Route::get('/', fn () => response()->json([
-    'app' => config('app.name'),
-    'frontend' => 'https://github.com/Veysel440/FinanceMaster (see finance-master-frontend/)',
-    'api' => url('/api/v1'),
-    'docs' => app()->isLocal() ? url('/docs/api') : null,
-]))->name('welcome');
+/*
+ * Blade arayüzü. Yollar eski Next.js ön yüzüyle aynıdır: e-postalardaki
+ * bağlantılar (FRONTEND_URL + /login, /sifre-yenile, /budgets …) değişmeden
+ * çalışır. Hız sınırları API'deki karşılıklarıyla aynıdır.
+ */
+
+Route::middleware('guest')->group(function () {
+    Route::get('login', [SessionController::class, 'create'])->name('login');
+    Route::post('login', [SessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
+
+    Route::get('iki-adimli-dogrulama', [SessionController::class, 'twoFactor'])->name('two-factor.create');
+    Route::post('iki-adimli-dogrulama', [SessionController::class, 'verifyTwoFactor'])->middleware('throttle:two-factor')->name('two-factor.store');
+    Route::post('iki-adimli-dogrulama/vazgec', [SessionController::class, 'cancelTwoFactor'])->name('two-factor.cancel');
+
+    Route::post('demo', [SessionController::class, 'startDemo'])->middleware('throttle:3,10,demo-start')->name('demo.start');
+
+    Route::get('register', [RegisterController::class, 'create'])->name('register');
+    Route::post('register', [RegisterController::class, 'store'])->middleware('throttle:10,1,register')->name('register.store');
+
+    Route::get('sifremi-unuttum', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('sifremi-unuttum', [PasswordResetController::class, 'email'])->middleware('throttle:forgot-password')->name('password.email');
+    Route::get('sifre-yenile', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('sifre-yenile', [PasswordResetController::class, 'update'])->middleware('throttle:reset-password')->name('password.update');
+});
+
+Route::post('dil', [PreferenceController::class, 'locale'])->middleware('throttle:20,1,locale')->name('locale.update');
+
+// Paylaşım hedefinin yedeği (ADR 0021): service worker kuruluysa istek buraya
+// hiç gelmez. Gövde okunmaz. Web grubu dışında: başka bir siteden gönderilen
+// form oturum çerezini taşımaz (SameSite) ve yeni bir boş oturum açıp
+// kullanıcıyı çıkarırdı; burada çerez yazılmaz.
+Route::post('paylas', fn () => redirect()->route('sms.index', status: 303))->withoutMiddleware('web')->name('share.fallback');
+
+// Profil fotoğrafı: yalnızca storage:link yapılamayan sunucuda buraya düşer (ADR 0033).
+Route::get('storage/profile-photos/{name}', ProfilePhotoFileController::class)
+    ->where('name', ProfilePhotoFileController::NAME)->withoutMiddleware('web')->name('profile.photo.file');
+
+// Gizlilik bildirimi (KVKK): herkese açık, sabit sayfa.
+Route::view('gizlilik', 'privacy')->name('privacy');
+
+// E-posta değişikliği onayı: oturumla da oturumsuz da açılır; yetki bağlantıdaki belirteçtir.
+Route::get('email-dogrula', [EmailChangeController::class, 'show'])->name('email-change.show');
+Route::post('email-dogrula', [EmailChangeController::class, 'confirm'])->middleware('throttle:6,1,web-email-change-confirm')->name('email-change.confirm');
+
+// Oturumlu sayfalar API ile aynı kullanıcı başı sınırı paylaşır (throttle:api, 120/dk).
+Route::middleware(['auth', 'throttle:api'])->group(function () {
+    Route::post('logout', [SessionController::class, 'destroy'])->name('logout');
+    Route::post('gizlilik-modu', [PreferenceController::class, 'privacy'])->middleware('throttle:30,1,privacy-mode')->name('privacy.toggle');
+
+    // Faz 1'de genel bakış sayfası buraya gelir.
+    Route::get('/', DashboardController::class)->name('dashboard');
+
+    Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+    Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('categories/{category}', [CategoryController::class, 'update'])->whereNumber('category')->name('categories.update');
+    Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->whereNumber('category')->name('categories.destroy');
+
+    Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+    Route::post('accounts', [AccountController::class, 'store'])->middleware(SubmitOnce::class)->name('accounts.store');
+    Route::put('accounts/{account}', [AccountController::class, 'update'])->whereNumber('account')->name('accounts.update');
+    Route::delete('accounts/{account}', [AccountController::class, 'destroy'])->whereNumber('account')->name('accounts.destroy');
+    Route::post('accounts/{account}/restore', [AccountController::class, 'restore'])->whereNumber('account')->name('accounts.restore');
+
+    // Para hareketi oluşturan formlar bir kez işlenir (SubmitOnce).
+    Route::post('transfers', [TransferController::class, 'store'])->middleware(SubmitOnce::class)->name('transfers.store');
+    Route::delete('transfers/{transfer}', [TransferController::class, 'destroy'])->whereNumber('transfer')->name('transfers.destroy');
+
+    Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('transactions/yeni', [TransactionController::class, 'create'])->name('transactions.create');
+    Route::post('transactions', [TransactionController::class, 'store'])->middleware(SubmitOnce::class)->name('transactions.store');
+    Route::get('transactions/{transaction}/duzenle', [TransactionController::class, 'edit'])->whereNumber('transaction')->name('transactions.edit');
+    Route::put('transactions/{transaction}', [TransactionController::class, 'update'])->whereNumber('transaction')->name('transactions.update');
+    Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])->whereNumber('transaction')->name('transactions.destroy');
+
+    Route::get('budgets', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::post('budgets', [BudgetController::class, 'store'])->name('budgets.store');
+    Route::post('budgets/kopyala', [BudgetController::class, 'copy'])->name('budgets.copy');
+    Route::put('budgets/{budget}', [BudgetController::class, 'update'])->whereNumber('budget')->name('budgets.update');
+    Route::delete('budgets/{budget}', [BudgetController::class, 'destroy'])->whereNumber('budget')->name('budgets.destroy');
+
+    Route::get('goals', [GoalController::class, 'index'])->name('goals.index');
+    Route::post('goals', [GoalController::class, 'store'])->middleware(SubmitOnce::class)->name('goals.store');
+    Route::prefix('goals/{goal}')->whereNumber('goal')->group(function () {
+        Route::get('/', [GoalController::class, 'show'])->name('goals.show');
+        Route::put('/', [GoalController::class, 'update'])->name('goals.update');
+        Route::delete('/', [GoalController::class, 'destroy'])->name('goals.destroy');
+        Route::post('restore', [GoalController::class, 'restore'])->name('goals.restore');
+        Route::post('katki', [GoalController::class, 'contribute'])->middleware(SubmitOnce::class)->name('goals.contributions.store');
+        Route::delete('katki/{contribution}', [GoalController::class, 'removeContribution'])->whereNumber('contribution')->name('goals.contributions.destroy');
+        Route::put('otomatik', [GoalController::class, 'saveAutosave'])->name('goals.autosave.update');
+        Route::delete('otomatik', [GoalController::class, 'removeAutosave'])->name('goals.autosave.destroy');
+        Route::post('otomatik/{run}/geri-al', [GoalController::class, 'reverseRun'])->whereNumber('run')->name('goals.autosave.reverse');
+    });
+
+    Route::get('recurring', [RecurringController::class, 'index'])->name('recurring.index');
+    Route::post('recurring', [RecurringController::class, 'store'])->middleware(SubmitOnce::class)->name('recurring.store');
+    Route::put('recurring/{recurring_rule}', [RecurringController::class, 'update'])->whereNumber('recurring_rule')->name('recurring.update');
+    Route::post('recurring/{recurring_rule}/durum', [RecurringController::class, 'pause'])->whereNumber('recurring_rule')->name('recurring.pause');
+    Route::delete('recurring/{recurring_rule}', [RecurringController::class, 'destroy'])->whereNumber('recurring_rule')->name('recurring.destroy');
+    Route::post('recurring/oneri/{key}/ekle', [RecurringController::class, 'accept'])
+        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-accept')->name('recurring.suggestions.accept');
+    Route::post('recurring/oneri/{key}/gizle', [RecurringController::class, 'dismiss'])
+        ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
+
+    Route::get('calendar', CalendarController::class)->name('calendar.index');
+    Route::get('cashflow', CashflowController::class)->middleware('throttle:60,1,web-cashflow')->name('cashflow.index');
+    Route::get('reports', ReportController::class)->middleware('throttle:60,1,web-reports')->name('reports.index');
+    Route::get('inflation', [InflationController::class, 'show'])->middleware('throttle:30,1,web-inflation-show')->name('inflation.index');
+    Route::put('inflation/kategori/{category}', [InflationController::class, 'updateCategory'])
+        ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
+    Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
+        ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
+    Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [SettingsController::class, 'update'])->middleware('throttle:20,1,web-settings')->name('settings.update');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/okundu', [NotificationController::class, 'readAll'])->middleware('throttle:30,1,web-notifications-read-all')->name('notifications.read-all');
+    Route::post('notifications/{id}/okundu', [NotificationController::class, 'read'])
+        ->where('id', NotificationController::ID)->middleware('throttle:60,1,web-notifications-read')->name('notifications.read');
+    Route::post('notifications/{id}/ac', [NotificationController::class, 'open'])
+        ->where('id', NotificationController::ID)->middleware('throttle:60,1,web-notifications-open')->name('notifications.open');
+    Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::middleware(RestrictDemoWeb::class)->group(function () {
+        Route::put('profile', [ProfileController::class, 'update'])->middleware('throttle:10,1,web-profile-update')->name('profile.update');
+        Route::delete('profile/e-posta', [ProfileController::class, 'cancelEmail'])->middleware('throttle:10,1,web-email-change-cancel')->name('profile.email.cancel');
+        Route::put('profile/sifre', [ProfileController::class, 'password'])->middleware('throttle:6,1,web-password-change')->name('profile.password');
+        Route::post('profile/fotograf', [ProfileController::class, 'photo'])->middleware('throttle:10,1,web-photo-upload')->name('profile.photo.store');
+        Route::delete('profile/fotograf', [ProfileController::class, 'deletePhoto'])->middleware('throttle:10,1,web-photo-delete')->name('profile.photo.destroy');
+        Route::post('profile/iki-adim', [ProfileController::class, 'twoFactorBegin'])->middleware('throttle:6,1,web-two-factor-begin')->name('profile.two-factor.begin');
+        Route::post('profile/iki-adim/onay', [ProfileController::class, 'twoFactorConfirm'])->middleware('throttle:6,1,web-two-factor-confirm')->name('profile.two-factor.confirm');
+        Route::delete('profile/iki-adim/kurulum', [ProfileController::class, 'twoFactorCancelSetup'])->middleware('throttle:10,1,web-two-factor-cancel')->name('profile.two-factor.cancel');
+        Route::delete('profile/iki-adim', [ProfileController::class, 'twoFactorDisable'])->middleware('throttle:6,1,web-two-factor-disable')->name('profile.two-factor.disable');
+        Route::post('profile/iki-adim/kodlar', [ProfileController::class, 'twoFactorCodes'])->middleware('throttle:6,1,web-two-factor-codes')->name('profile.two-factor.codes');
+        Route::post('profile/veriler', [ProfileController::class, 'export'])->middleware('throttle:data-export')->name('profile.export');
+        Route::post('profile/silme', [ProfileController::class, 'requestDeletion'])->middleware('throttle:6,1,web-deletion-request')->name('profile.deletion.request');
+        Route::delete('profile/silme', [ProfileController::class, 'cancelDeletion'])->middleware('throttle:6,1,web-deletion-cancel')->name('profile.deletion.cancel');
+    });
+    Route::get('welcome', [WelcomeController::class, 'show'])->name('welcome');
+    Route::post('welcome/para-birimi', [WelcomeController::class, 'currency'])->middleware('throttle:20,1,web-welcome-currency')->name('welcome.currency');
+    Route::post('welcome/hesap', [WelcomeController::class, 'account'])->middleware('throttle:20,1,web-welcome-account')->name('welcome.account');
+    Route::post('welcome/kayit', [WelcomeController::class, 'entry'])->middleware('throttle:20,1,web-welcome-entry')->name('welcome.entry');
+    Route::post('welcome/butce', [WelcomeController::class, 'budget'])->middleware('throttle:20,1,web-welcome-budget')->name('welcome.budget');
+    Route::get('sms', [SmsController::class, 'index'])->name('sms.index');
+    Route::post('sms/oku', [SmsController::class, 'preview'])->middleware('throttle:30,1,web-sms-preview')->name('sms.preview');
+    Route::post('sms/kaydet', [SmsController::class, 'commit'])->middleware('throttle:10,1,web-sms-commit')->name('sms.commit');
+    Route::delete('sms/bicim/{pattern}', [SmsController::class, 'destroyPattern'])
+        ->whereNumber('pattern')->middleware('throttle:30,1,web-sms-pattern-delete')->name('sms.patterns.destroy');
+    Route::get('import', [ImportController::class, 'index'])->name('import.index');
+    Route::post('import/onizleme', [ImportController::class, 'preview'])->middleware('throttle:30,1,web-imports-preview')->name('import.preview');
+    Route::post('import/kaydet', [ImportController::class, 'commit'])->middleware('throttle:10,1,web-imports-commit')->name('import.commit');
+    Route::delete('import/taslak', [ImportController::class, 'discard'])->middleware('throttle:30,1,web-imports-discard')->name('import.discard');
+    Route::delete('import/sablon/{template}', [ImportController::class, 'destroyTemplate'])
+        ->whereNumber('template')->middleware('throttle:30,1,web-import-template-delete')->name('import.templates.destroy');
+    Route::get('cards', [CardController::class, 'index'])->name('cards.index');
+    Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
+    Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
+        Route::post('kapat', [CardController::class, 'close'])->name('cards.plans.close');
+        Route::post('iptal', [CardController::class, 'cancel'])->name('cards.plans.cancel');
+        Route::delete('/', [CardController::class, 'destroy'])->name('cards.plans.destroy');
+    });
+
+    Route::get('rules', [RuleController::class, 'index'])->name('rules.index');
+    Route::post('rules', [RuleController::class, 'store'])->middleware(['throttle:30,1,web-rules-create', SubmitOnce::class])->name('rules.store');
+    Route::prefix('rules/{rule}')->whereNumber('rule')->group(function () {
+        Route::put('/', [RuleController::class, 'update'])->middleware('throttle:30,1,web-rules-update')->name('rules.update');
+        Route::delete('/', [RuleController::class, 'destroy'])->name('rules.destroy');
+        Route::post('durum', [RuleController::class, 'toggle'])->middleware('throttle:30,1,web-rules-toggle')->name('rules.toggle');
+        Route::get('uygula', [RuleController::class, 'preview'])->middleware('throttle:30,1,web-rules-preview')->name('rules.preview');
+        Route::post('uygula', [RuleController::class, 'apply'])->middleware('throttle:10,1,web-rules-apply')->name('rules.apply');
+    });
+});
+
+// Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
+// dilinde ve güvenlik başlıklarıyla döner. api/ altı JSON zarfında kalır.
+Route::fallback(fn () => abort(404))->where('fallbackPlaceholder', '^(?!api(/|$)).*');

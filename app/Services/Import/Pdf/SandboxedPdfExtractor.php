@@ -53,6 +53,7 @@ class SandboxedPdfExtractor
             Log::warning('PDF_WORKER_FAILED', $e->context());
 
             throw new InvalidStatementFile(match ($e->reason) {
+                WorkerFailed::UNAVAILABLE => InvalidStatementFile::PDF_UNAVAILABLE,
                 WorkerFailed::CRASHED, WorkerFailed::BAD_OUTPUT => InvalidStatementFile::PDF_UNREADABLE,
                 default => InvalidStatementFile::PDF_TOO_COMPLEX,
             });

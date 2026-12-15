@@ -57,6 +57,12 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    /*
+    | Gizlilik bildiriminde gösterilen iletişim e-postası (KVKK başvuruları).
+    | Boş ya da geçersizse sayfa yalnızca profil üzerinden başvuruyu anlatır.
+    */
+    'privacy_contact' => env('PRIVACY_CONTACT'),
+
     // E-postalardaki bağlantılar SPA'ya gider.
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 

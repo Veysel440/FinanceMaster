@@ -1,0 +1,63 @@
+<?php
+
+namespace App\View;
+
+use NumberFormatter;
+
+/**
+ * Alt birim tutarı (kuruş) dile uygun para metnine çevirir: "₺1.234,56",
+ * "$1,234.56". Hesap kayan noktaya hiç girmez: tam kısım ICU ile gruplanır,
+ * kuruş tam sayı aritmetiğiyle eklenir; para birimi simgesinin yeri ve
+ * boşluğu ICU'nun o dil için ürettiği kalıptan alınır.
+ *
+ * Gizlilik modunda rakamlar "•••" olur; simge yerinde kalır. Rakamlar sayfaya
+ * hiç yazılmaz (yalnızca görsel gizleme değil).
+ */
+final class MoneyFormatter
+{
+    /** @var array<string, array{prefix: string, suffix: string, group: NumberFormatter, decimal: string}> */
+    private static array $cache = [];
+
+    public static function format(int $minor, string $currency, string $locale, bool $masked = false, bool $absolute = false): string
+    {
+        $parts = self::parts($currency, $locale);
+        $negative = $minor < 0 && ! $absolute;
+
+        if ($masked) {
+            return ($negative ? '-' : '').$parts['prefix'].'•••'.$parts['suffix'];
+        }
+
+        // intdiv/% ile tam ve kesir kısmı; intdiv sonucu hiçbir zaman PHP_INT_MIN
+        // olmadığından abs() tam sayıda kalır (kayan noktaya dönmez).
+        $units = intdiv($minor, 100);
+        $cents = $minor % 100;
+        $whole = (string) $parts['group']->format(abs($units));
+
+        return ($negative ? '-' : '').$parts['prefix'].$whole.$parts['decimal'].str_pad((string) abs($cents), 2, '0', STR_PAD_LEFT).$parts['suffix'];
+    }
+
+    /** @return array{prefix: string, suffix: string, group: NumberFormatter, decimal: string} */
+    private static function parts(string $currency, string $locale): array
+    {
+        $key = $locale.'|'.$currency;
+        if (isset(self::$cache[$key])) {
+            return self::$cache[$key];
+        }
+
+        $icu = $locale === 'en' ? 'en_US' : 'tr_TR';
+        $currencyFormat = new NumberFormatter($icu, NumberFormatter::CURRENCY);
+        // Yalnızca kalıp için sabit sıfır biçimlenir; tutar değildir.
+        $sample = (string) $currencyFormat->formatCurrency(0, $currency);
+        preg_match('/^(\D*)[\d.,\s\x{00A0}\x{202F}]*?\d(?:.*\d)?(\D*)$/u', $sample, $m);
+
+        $group = new NumberFormatter($icu, NumberFormatter::DECIMAL);
+        $group->setAttribute(NumberFormatter::FRACTION_DIGITS, 0);
+
+        return self::$cache[$key] = [
+            'prefix' => $m[1] ?? '',
+            'suffix' => $m[2] ?? '',
+            'group' => $group,
+            'decimal' => (string) $currencyFormat->getSymbol(NumberFormatter::MONETARY_SEPARATOR_SYMBOL),
+        ];
+    }
+}

@@ -47,5 +47,6 @@ yeni kayda bağlantı verilir.
 | [0030](0030-excel-ekstre-ice-aktarma.md) | Excel (.xlsx) ekstreyi içe aktarma: akışlı, bayt sınırlı okuma, XXE ve yol aşımı koruması | Kabul edildi |
 | [0031](0031-ayristirma-yalitimi.md) | Ayrıştırma yalıtımı: PDF alt süreci, tüm kullanıcılar için eşzamanlılık kotası, geçici dosya temizliği | Kabul edildi |
 | [0032](0032-otomatik-birikim-geri-alma-ve-hedef-arsivi.md) | Otomatik birikim bütünlüğü: bağlı kayıtlar tek başına silinmez, atomik geri alma, hedef arşivi | Kabul edildi |
+| [0033](0033-paylasimli-barindirma.md) | Paylaşımlı barındırma: alt süreçsiz zamanlayıcı, kuyruğu cron'la boşaltma, alt dizin, denetimli paket | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

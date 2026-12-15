@@ -30,6 +30,9 @@ class InvalidStatementFile extends RuntimeException
     /** Metin yok: taranmış görüntü. */
     public const PDF_NO_TEXT = 'pdf_no_text';
 
+    /** Sunucu PDF'i yalıtılmış süreçte okuyamıyor (proc_open kapalı). */
+    public const PDF_UNAVAILABLE = 'pdf_unavailable';
+
     /** .xlsx açılamadı: ZIP ya da XML bozuk, Excel paketi değil, DOCTYPE içeriyor. */
     public const XLSX_UNREADABLE = 'xlsx_unreadable';
 

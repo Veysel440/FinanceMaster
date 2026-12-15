@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class CalendarRequest extends FormRequest
 {
     /** Takvim kuralları ileriye doğru açar; sınırsız ay, sınırsız döngü demek. */
-    private const YEARS = 5;
+    public const YEARS = 5;
 
     public function authorize(): bool
     {

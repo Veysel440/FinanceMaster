@@ -6,6 +6,20 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Blade arayüzü ve paylaşımlı barındırma
+- Eklendi: Arayüzün tamamı Laravel Blade ile de çalışır; sunucuda Node.js
+  gerekmez. Next.js arayüzü şimdilik depoda duruyor.
+- Eklendi: cPanel'e kurulum paketi (`scripts/paket.php`) ve kurulum denetimi
+  (`finance:hosting:check`)
+  ([ADR 0033](docs/adr/0033-paylasimli-barindirma.md),
+  [rehber](docs/paylasimli-hosting.md)).
+- Eklendi: Blade arayüzü ana ekrana kurulabilir; Android'in paylaş menüsünden
+  gelen SMS tarayıcıda kalır, kullanıcı onaylamadan sunucuya gitmez.
+- `proc_open` kapalı sunucuda zamanlanmış görevler ve kuyruk çalışır; PDF ekstre
+  yerine CSV ya da Excel istenir (PDF yalıtımsız okunmaz).
+- Güvenlik: kullanılmayan imzalı dosya okuma/yazma rotaları kapatıldı; alt
+  dizindeki kurulumda HSTS öteki alt alanları bağlamaz.
+
 ### Excel ekstresini içe aktarma
 - Eklendi: İçe aktarma artık bankanın Excel (.xlsx) dosyasını doğrudan okur;
   önce CSV'ye çevirmek gerekmiyor

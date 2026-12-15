@@ -108,7 +108,9 @@ class RateLimitIsolationTest extends TestCase
         $this->assertSame([], $unprefixed, 'Öneksiz sayısal hız sınırı: '.implode(', ', $unprefixed));
         // Bir önek yalnızca bilerek ortak sayaç paylaşan uçlarda tekrar eder:
         // iki adımlı doğrulamayı açma/onaylama/kapatma tek bir işlemin adımlarıdır.
-        $sharedOnPurpose = ['two-factor-manage'];
+        // Kayıt ve demo başlatma API'de ve web arayüzünde aynı işlemdir; ortak
+        // sayaç, iki kapıyı sırayla kullanarak hakkı ikiye katlamayı önler.
+        $sharedOnPurpose = ['two-factor-manage', 'register', 'demo-start'];
         foreach (array_diff_key($prefixes, array_flip($sharedOnPurpose)) as $prefix => $uris) {
             $this->assertCount(1, array_unique($uris), "'{$prefix}' öneki farklı uçlarda: ".implode(', ', array_unique($uris)));
         }
