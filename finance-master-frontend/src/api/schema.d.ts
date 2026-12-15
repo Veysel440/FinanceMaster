@@ -836,11 +836,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Öneriyi tek tıkla kurala çevirir (ADR 0027). Öneri sunucuda yeniden
-         *     hesaplanır: istemciden yalnızca seri anahtarı alınır, tutar ve hesap
-         *     kayıtlardan gelir. İlk tekrar, bir sonraki beklenen gündür
-         */
+        /** Öneriyi tek tıkla kurala çevirir (ADR 0027); bkz. RecurringSuggestions::accept */
         post: operations["recurring-rules.suggestions.accept"];
         delete?: never;
         options?: never;
