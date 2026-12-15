@@ -105,6 +105,16 @@ class HostingPackageTest extends TestCase
         $zip->close();
     }
 
+    public function test_css_must_not_point_to_the_domain_root(): void
+    {
+        $name = 'public_html/finans/build/assets/app.css';
+        foreach (['url(/build/a.woff2)' => 1, 'url( "/a.png")' => 1, "URL('//baska.test/a.png')" => 1, 'url(./a.woff2)' => 0, 'url(data:image/png;base64,/9j/)' => 0] as $css => $count) {
+            $this->put($name, "a{src:{$css}}");
+            $this->assertCount($count, HostingPackage::violations([$name => $this->root.'/'.$name]), $css);
+        }
+        $this->assertStringContainsString("base: './'", (string) file_get_contents(__DIR__.'/../../vite.config.js'));
+    }
+
     public function test_index_points_outside_web_root(): void
     {
         $this->assertStringContainsString("dirname(__DIR__, 2).'/financemaster'", HostingPackage::index('public_html/finans'));

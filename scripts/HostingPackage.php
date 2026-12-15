@@ -23,6 +23,9 @@ final class HostingPackage
 
     private const SECRET = '#APP_KEY=base64:[A-Za-z0-9+/]{20}|-----BEGIN [A-Z ]*PRIVATE KEY-----|^(?:DB|MAIL|REDIS)_PASSWORD=(?!null\s*$)\S+#m';
 
+    /** CSS'te alan adının köküne bakan dosya adresi: url(/build/x.woff2). */
+    private const ROOT_URL = '#url\(\s*["\']?/#i';
+
     public static function allowed(string $path): bool
     {
         foreach (self::ALLOWED as $rule) {
@@ -117,6 +120,8 @@ final class HostingPackage
                 $bad[] = $name.' (çalışma verisi)';
             } elseif (! $vendor && preg_match(self::SECRET, (string) file_get_contents($file)) === 1) {
                 $bad[] = $name.' (gizli değer)';
+            } elseif (! $vendor && str_ends_with($name, '.css') && preg_match(self::ROOT_URL, (string) file_get_contents($file)) === 1) {
+                $bad[] = $name.' (kök adres: alt klasörde bulunamaz)';
             }
         }
 
