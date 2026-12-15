@@ -15,6 +15,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   [rehber](docs/paylasimli-hosting.md)).
 - Eklendi: Blade arayüzü ana ekrana kurulabilir; Android'in paylaş menüsünden
   gelen SMS tarayıcıda kalır, kullanıcı onaylamadan sunucuya gitmez.
+- Paket PHP sürümünü yalnızca kendi klasöründe seçebilir (`--alt-php=84`);
+  hesaptaki öteki siteler etkilenmez.
+- MariaDB 10.6 desteği testlerle doğrulandı. Düzeltme: `DB_CONNECTION=mariadb`
+  seçilince `READ COMMITTED` yalıtımı uygulanmıyordu.
 - `proc_open` kapalı sunucuda zamanlanmış görevler ve kuyruk çalışır; PDF ekstre
   yerine CSV ya da Excel istenir (PDF yalıtımsız okunmaz).
 - Güvenlik: kullanılmayan imzalı dosya okuma/yazma rotaları kapatıldı; alt

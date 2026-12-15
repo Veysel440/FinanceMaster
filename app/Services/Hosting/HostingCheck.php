@@ -15,7 +15,7 @@ use Throwable;
  *
  * @phpstan-type Row array{status: string, name: string, message: string}
  */
-final class HostingCheck
+class HostingCheck
 {
     public const OK = 'tamam';
 
@@ -54,7 +54,9 @@ final class HostingCheck
     /** @return list<Row> */
     private function php(): array
     {
-        $missing = array_filter(self::EXTENSIONS, fn (string $name) => ! extension_loaded($name));
+        // sodium yalnızca uygulama içi şifreli yedekte kullanılır.
+        $needed = config('backup.enabled') ? self::EXTENSIONS : array_diff(self::EXTENSIONS, ['sodium']);
+        $missing = array_filter($needed, fn (string $name) => ! $this->extensionLoaded($name));
 
         return [
             $this->row(version_compare(PHP_VERSION, '8.4.0', '>='), 'PHP sürümü', PHP_VERSION, PHP_VERSION.' — en az 8.4 gerekli.'),
@@ -174,6 +176,12 @@ final class HostingCheck
                 ? $this->row(true, 'Kuyruk', 'ayrı işçi gerekmiyor')
                 : $this->warn('Kuyruk', 'QUEUE_VIA_SCHEDULE kapalı: ayrı bir kuyruk işçisi yoksa e-postalar gönderilmez.'),
         ];
+    }
+
+    /** Testte değiştirilebilsin diye ayrı. */
+    protected function extensionLoaded(string $name): bool
+    {
+        return extension_loaded($name);
     }
 
     /** @return Row */
