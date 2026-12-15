@@ -37,7 +37,7 @@ class HostingCheckTest extends TestCase
     {
         $statuses = $this->statuses();
         // Testin koştuğu makinenin uzantıları ve klasörü denetimin konusu değil.
-        unset($statuses['PHP uzantıları'], $statuses['Uygulama klasörü'], $statuses['Yazılabilir klasörler']);
+        unset($statuses['PHP uzantıları'], $statuses['Uygulama klasörü'], $statuses['Yazılabilir klasörler'], $statuses['.env izni']);
 
         $this->assertNotContains(HostingCheck::FAIL, $statuses);
         $this->assertSame(HostingCheck::WARN, $statuses['Cron']);
