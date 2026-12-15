@@ -87,6 +87,8 @@ class PlanningTest extends TestCase
         $this->rule();
         $this->rule(['type' => 'income', 'amount' => '30000', 'description' => 'Maaş', 'start_date' => '2026-04-15']);
         Goal::factory()->create(['user_id' => $this->user->id, 'title' => 'Tatil', 'target_amount' => '5000', 'end_date' => '2026-04-30']);
+        // Arşivdeki hedefin son tarihi takvime düşmez (ADR 0032).
+        Goal::factory()->create(['user_id' => $this->user->id, 'title' => 'Eski', 'end_date' => '2026-04-20'])->forceFill(['archived_at' => now()])->save();
 
         $this->actingAs($this->user)->getJson('/api/v1/calendar?month=2026-04')
             ->assertOk()

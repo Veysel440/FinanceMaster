@@ -50,6 +50,15 @@ final class GoalAutosaver
                 ->lockForUpdate()->firstOrFail();
             $done = $goal->getAttribute('autosaved_until');
             $goal->offsetUnset('autosaved_until');
+
+            // Arşivlenmiş hedef (arşivleme planı zaten durdurur; doğrudan yazılmış
+            // ya da yarışta kalmış plan için): hiçbir şey yazılmaz, plan durur.
+            if ($goal->isArchived()) {
+                $plan->paused_at = now()->toImmutable();
+                $plan->save();
+
+                return null;
+            }
             $period = $plan->next_run_on->format('Y-m');
 
             // Bir ay bir kez, hedef için: silinip yeniden kurulan ya da doğrudan yazılmış

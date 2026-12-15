@@ -21,6 +21,13 @@ class GoalContributionResource extends JsonResource
             'note' => $this->note,
             /** Hedef açılırken girilen başlangıç birikimi. */
             'is_opening' => $this->is_opening,
+            /**
+             * Otomatik birikimden geldiyse çalışmanın kimliği: katkı silinmez,
+             * `POST /goals/{goal}/autosave/runs/{run}/reverse` ile geri alınır.
+             *
+             * @var int|null
+             */
+            'autosave_run_id' => $this->getAttribute('autosave_run_id'),
         ];
     }
 }

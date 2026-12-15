@@ -6,6 +6,7 @@ use App\Casts\AsMoney;
 use App\Domain\Money\Money;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property Money $target_amount
  * @property Money $current_amount Katkıların toplamı; yalnızca RecordGoalContribution yazar.
  * @property string $currency ISO 4217 kodu.
+ * @property CarbonImmutable|null $archived_at Arşivlenme anı; açık hedefte null (ADR 0032).
  */
 class Goal extends Model
 {
@@ -27,6 +29,7 @@ class Goal extends Model
 
     protected $casts = [
         'end_date' => 'date',
+        'archived_at' => 'immutable_datetime',
         'target_amount' => AsMoney::class.':target_amount_minor',
         'current_amount' => AsMoney::class.':current_amount_minor',
     ];
@@ -36,6 +39,21 @@ class Goal extends Model
         static::creating(function (Goal $goal) {
             $goal->currency ??= User::whereKey($goal->user_id)->value('currency');
         });
+    }
+
+    /**
+     * Arşivlenmiş hedef salt okunurdur: katkı, otomatik birikim ve geri alma
+     * kabul etmez; geçmişi korunur (ADR 0032).
+     */
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    /** @param  Builder<Goal>  $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('archived_at');
     }
 
     /** Hedefe ulaşma yüzdesi, iki basamak ("65.42"). */
@@ -111,5 +129,11 @@ class Goal extends Model
     public function contributions(): HasMany
     {
         return $this->hasMany(GoalContribution::class);
+    }
+
+    /** @return HasMany<GoalAutosaveRun, $this> */
+    public function autosaveRuns(): HasMany
+    {
+        return $this->hasMany(GoalAutosaveRun::class);
     }
 }

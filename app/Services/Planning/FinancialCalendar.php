@@ -85,6 +85,7 @@ class FinancialCalendar
         }
 
         $goals = Goal::where('user_id', $userId)
+            ->active() // Arşivdeki hedefin son tarihi takvime düşmez (ADR 0032).
             ->whereBetween('end_date', [$start->toDateString(), $end->toDateString()])
             ->get();
         foreach ($goals as $goal) {

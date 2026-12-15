@@ -71,6 +71,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
             ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('recurring-rules.suggestions.accept');
         Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('imports.store');
         Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('goals.contributions.store');
+        Route::post('goals/{goal}/autosave/runs/{run}/reverse', [GoalController::class, 'reverseAutosaveRun'])
+            ->whereNumber(['goal', 'run'])->name('goals.autosave.runs.reverse');
         Route::post('installment-plans', [CardController::class, 'store'])->name('installment-plans.store');
     });
 
@@ -121,6 +123,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('goals.contributions.destroy');
     Route::put('goals/{goal}/autosave', [GoalController::class, 'saveAutosave'])->name('goals.autosave.update');
     Route::delete('goals/{goal}/autosave', [GoalController::class, 'removeAutosave'])->name('goals.autosave.destroy');
+    Route::get('goals/{goal}/autosave/runs', [GoalController::class, 'autosaveRuns'])->whereNumber('goal')->name('goals.autosave.runs.index');
+    Route::post('goals/{goal}/restore', [GoalController::class, 'restore'])->whereNumber('goal')->name('goals.restore');
 
     // Kişisel enflasyon (ADR 0028).
     Route::get('inflation', [InflationController::class, 'show'])->middleware('throttle:30,1,inflation-show');

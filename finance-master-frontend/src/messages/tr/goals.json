@@ -47,9 +47,12 @@
         "created": "Hedef eklendi.",
         "updateFailed": "Hedef güncellenemedi.",
         "createFailed": "Hedef eklenemedi.",
-        "deleteConfirm": "Bu hedefi silmek istediğine emin misin?",
+        "deleteConfirm": "Bu hedef silinsin mi? Katkı geçmişi varsa silinmez, arşivlenir ve otomatik birikimi durur.",
         "deleted": "Hedef silindi.",
-        "deleteFailed": "Hedef silinemedi."
+        "deleteFailed": "Hedef silinemedi.",
+        "archived": "Hedefin geçmişi olduğu için silinmedi, arşivlendi.",
+        "restored": "{name} arşivden çıkarıldı. Otomatik birikim duraklatılmış kalır.",
+        "restoreFailed": "Hedef arşivden çıkarılamadı."
     },
     "contribution": {
         "legend": "Katkı türü",
@@ -71,7 +74,11 @@
         "delete": "Katkıyı sil",
         "deleteConfirm": "Bu katkı silinsin mi? Biriken tutar buna göre düşer.",
         "deleted": "Katkı silindi.",
-        "deleteFailed": "Katkı silinemedi."
+        "deleteFailed": "Katkı silinemedi.",
+        "reverse": "Otomatik birikimi geri al",
+        "reverseConfirm": "Bu ayın otomatik birikimi geri alınsın mı? Katkı ve hesaplar arası transfer birlikte silinir; bu ay yeniden ayrılmaz.",
+        "reversed": "Otomatik birikim geri alındı.",
+        "reverseFailed": "Otomatik birikim geri alınamadı."
     },
     "autosave": {
         "legend": "Otomatik birikim türü",
@@ -112,5 +119,10 @@
             "account": "Hesap kullanılamıyor",
             "insufficient": "Geçen sefer bakiye yetmedi."
         }
+    },
+    "archived": {
+        "title": "Arşivlenen hedefler",
+        "note": "Geçmişi korunur; katkı ve otomatik birikim kabul etmez.",
+        "restore": "Arşivden çıkar"
     }
 }

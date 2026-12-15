@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { History, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { ArchiveRestore, History, Pencil, Plus, Repeat, Trash2, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
 import type { Account, Goal, GoalContribution } from "@/api/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
-import { Button, PageHeader, Tag, fieldClass, labelClass } from "@/components/ui";
+import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
@@ -91,7 +91,10 @@ function ContributionForm({ goal, onDone }: { goal: Goal; onDone: () => void }) 
     );
 }
 
-/** Hedefin katkı geçmişi; yalnızca açıldığında yüklenir. */
+/**
+ * Hedefin katkı geçmişi; yalnızca açıldığında yüklenir. Otomatik birikimden
+ * gelen katkı silinmez: ayı geri alınır, transferi de birlikte gider (ADR 0032).
+ */
 function ContributionHistory({ goal, locale }: { goal: Goal; locale: string }) {
     const t = useTranslations("goals.contribution");
     const invalidate = useInvalidate();
@@ -105,6 +108,17 @@ function ContributionHistory({ goal, locale }: { goal: Goal; locale: string }) {
             await invalidate("goals");
         } catch (err) {
             toast.error(errorMessage(err, t("deleteFailed")));
+        }
+    };
+
+    const reverse = async (runId: number) => {
+        if (!window.confirm(t("reverseConfirm"))) return;
+        try {
+            await api.post(`/goals/${goal.id}/autosave/runs/${runId}/reverse`, null, idempotent(newIdempotencyKey()));
+            toast.success(t("reversed"));
+            await Promise.all([invalidate("goals"), invalidate("ledger")]);
+        } catch (err) {
+            toast.error(errorMessage(err, t("reverseFailed")));
         }
     };
 
@@ -126,9 +140,15 @@ function ContributionHistory({ goal, locale }: { goal: Goal; locale: string }) {
                                     <span className={`figures text-sm font-medium ${out ? "text-danger" : "text-ink"}`}>
                                         {out ? "−" : "+"}{formatMoney(Math.abs(Number(c.amount)), c.currency, locale)}
                                     </span>
-                                    <button onClick={() => remove(c)} className="rounded-[3px] p-1 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("delete")}>
-                                        <Trash2 size={14} aria-hidden /><span className="sr-only">{t("delete")}</span>
-                                    </button>
+                                    {goal.archived ? null : c.autosave_run_id != null ? (
+                                        <button onClick={() => reverse(c.autosave_run_id as number)} className="rounded-[3px] p-1 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("reverse")}>
+                                            <Undo2 size={14} aria-hidden /><span className="sr-only">{t("reverse")}</span>
+                                        </button>
+                                    ) : (
+                                        <button onClick={() => remove(c)} className="rounded-[3px] p-1 text-ink-3 hover:bg-danger-wash hover:text-danger" title={t("delete")}>
+                                            <Trash2 size={14} aria-hidden /><span className="sr-only">{t("delete")}</span>
+                                        </button>
+                                    )}
                                 </li>
                             );
                         })}
@@ -419,7 +439,10 @@ const Goals = () => {
     const [editId, setEditId] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
 
-    const goals = useApi(["goals"], async () => unwrap<Goal[]>(await api.get("/goals")));
+    const goals = useApi(["goals", "with-archived"], async () => unwrap<Goal[]>(await api.get("/goals", { params: { archived: 1 } })));
+    const active = (goals.data ?? []).filter((g) => !g.archived);
+    const archivedGoals = (goals.data ?? []).filter((g) => g.archived);
+    const [archiveOpen, setArchiveOpen] = useState<number | null>(null);
     const invalidate = useInvalidate();
 
     const change = (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -454,12 +477,22 @@ const Goals = () => {
     const handleDelete = async (id: number) => {
         if (!window.confirm(t("toast.deleteConfirm"))) return;
         try {
-            await api.delete(`/goals/${id}`);
-            toast.success(t("toast.deleted"));
+            const res = await api.delete<{ result: "archived" | "deleted" }>(`/goals/${id}`);
+            toast.success(res.data.result === "archived" ? t("toast.archived") : t("toast.deleted"));
             if (editId === id) reset();
             await invalidate("goals");
         } catch (err) {
             toast.error(errorMessage(err, t("toast.deleteFailed")));
+        }
+    };
+
+    const restore = async (g: Goal) => {
+        try {
+            await api.post(`/goals/${g.id}/restore`);
+            toast.success(t("toast.restored", { name: g.title }));
+            await invalidate("goals");
+        } catch (err) {
+            toast.error(errorMessage(err, t("toast.restoreFailed")));
         }
     };
 
@@ -477,11 +510,11 @@ const Goals = () => {
                     {goals.loading && <LoadingState rows={4} />}
                     {goals.error && <ErrorState message={goals.error} onRetry={goals.reload} />}
                     {goals.data && !goals.loading && (
-                        goals.data.length === 0 ? (
+                        active.length === 0 ? (
                             <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />
                         ) : (
                             <ul className="space-y-4">
-                                {goals.data.map((g) => (
+                                {active.map((g) => (
                                     <GoalCard
                                         key={g.id}
                                         goal={g}
@@ -493,6 +526,33 @@ const Goals = () => {
                                 ))}
                             </ul>
                         )
+                    )}
+
+                    {archivedGoals.length > 0 && (
+                        <div className="mt-8">
+                            <Sheet title={t("archived.title")} id="hedef-arsivi">
+                                <p className="px-4 pt-3 text-xs text-ink-3">{t("archived.note")}</p>
+                                <ul className="divide-y divide-rule">
+                                    {archivedGoals.map((g) => (
+                                        <li key={g.id} className="px-4 py-3 text-ink-2">
+                                            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                                                <span className="min-w-0 flex-1 truncate">{g.title}</span>
+                                                <span className="figures text-sm">
+                                                    {formatMoney(Number(g.current_amount), g.currency, locale)} / {formatMoney(Number(g.target_amount), g.currency, locale)}
+                                                </span>
+                                                <button onClick={() => setArchiveOpen(archiveOpen === g.id ? null : g.id)} aria-expanded={archiveOpen === g.id} className="inline-flex items-center gap-1 rounded-[3px] p-1.5 text-xs text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                                    <History size={15} aria-hidden />{archiveOpen === g.id ? t("list.hideHistory") : t("list.history")}<span className="sr-only">: {g.title}</span>
+                                                </button>
+                                                <button onClick={() => restore(g)} className="inline-flex items-center gap-1 rounded-[3px] p-1.5 text-xs text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                                    <ArchiveRestore size={15} aria-hidden />{t("archived.restore")}<span className="sr-only">: {g.title}</span>
+                                                </button>
+                                            </div>
+                                            {archiveOpen === g.id && <ContributionHistory goal={g} locale={locale} />}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </Sheet>
+                        </div>
                     )}
                 </section>
 

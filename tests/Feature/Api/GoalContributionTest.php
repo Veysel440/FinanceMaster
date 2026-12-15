@@ -130,10 +130,11 @@ class GoalContributionTest extends TestCase
         $id = $this->createGoal();
         $this->contribute($id, '250');
         $this->actingAs($this->user)->putJson("/api/v1/goals/{$id}", ['target_amount' => '15000'])->assertOk();
-        $this->actingAs($this->user)->deleteJson("/api/v1/goals/{$id}")->assertOk();
+        // Katkısı olan hedef silinmez, arşivlenir (ADR 0032).
+        $this->actingAs($this->user)->deleteJson("/api/v1/goals/{$id}")->assertOk()->assertJsonPath('result', 'archived');
 
         $this->assertSame(
-            ['goal.created', 'goal.contributed', 'goal_contribution.created', 'goal.updated', 'goal.deleted'],
+            ['goal.created', 'goal.contributed', 'goal_contribution.created', 'goal.updated', 'goal.archived'],
             AuditLog::orderBy('id')->pluck('action')->all(),
         );
     }

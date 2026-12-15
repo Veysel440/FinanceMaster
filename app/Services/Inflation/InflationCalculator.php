@@ -383,6 +383,7 @@ final class InflationCalculator
         $goals = [];
         foreach (DB::table('goals')
             ->where('user_id', $userId)
+            ->whereNull('archived_at') // Arşivdeki hedef planlanmaz (ADR 0032).
             ->where('currency', $currency)
             ->where('end_date', '>', $today->toDateString())
             ->whereColumn('current_amount_minor', '<', 'target_amount_minor')

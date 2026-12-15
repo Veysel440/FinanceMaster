@@ -22,6 +22,13 @@ class TransferResource extends JsonResource
             'currency' => $this->currency,
             'date' => $this->date->format('Y-m-d'),
             'description' => $this->description,
+            /**
+             * Otomatik birikimden geldiyse hedefin kimliği: transfer silinmez,
+             * hedefin otomatik birikimi geri alınır (ADR 0032).
+             *
+             * @var int|null
+             */
+            'autosave_goal_id' => $this->getAttribute('autosave_goal_id'),
         ];
     }
 }

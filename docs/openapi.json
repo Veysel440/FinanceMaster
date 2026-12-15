@@ -2545,7 +2545,7 @@
         "/goals/{id}/contributions": {
             "post": {
                 "operationId": "goals.contributions.store",
-                "summary": "Hedefe katkı ekler (artı tutar) ya da hedeften geri alır (eksi tutar).\nHesap bakiyesini değiştirmez. Biriken tutar eksiye düşecekse 422.\nAynı isteğin tekrarına karşı `Idempotency-Key` desteklenir",
+                "summary": "Hedefe katkı ekler (artı tutar) ya da hedeften geri alır (eksi tutar).\nHesap bakiyesini değiştirmez. Biriken tutar eksiye düşecekse 422;\narşivlenmiş hedefte 409 `goal_archived`.\nAynı isteğin tekrarına karşı `Idempotency-Key` desteklenir",
                 "tags": [
                     "Goal"
                 ],
@@ -2695,11 +2695,104 @@
                 }
             }
         },
+        "/goals/{id}/autosave/runs/{runId}/reverse": {
+            "post": {
+                "operationId": "goals.autosave.runs.reverse",
+                "summary": "Otomatik birikimin bir ayını geri alır: katkı ve varsa transfer tek\nişlemde silinir, kayıt \"geri alındı\" olarak kalır ve o ay yeniden\nişlenmez. Hedef ya da hesap arşivdeyse, ay zaten geri alındıysa ya da\no ay para ayrılmadıysa 409. `Idempotency-Key` desteklenir (ADR 0032)",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "runId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Otomatik birikim geri alındı."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/GoalAutosaveRunResource"
+                                        },
+                                        "goal": {
+                                            "$ref": "#/components/schemas/GoalResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "goal"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/goals": {
             "get": {
                 "operationId": "goals.index",
+                "summary": "Açık hedefler. Arşivdekiler de (sonda) için `?archived=1`",
                 "tags": [
                     "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "archived",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -2943,6 +3036,7 @@
             },
             "delete": {
                 "operationId": "goals.destroy",
+                "summary": "Katkı ya da otomatik birikim geçmişi olan hedef silinmez, arşivlenir ve\notomatik birikimi durur; geçmişi olmayan hedef silinir. Yanıttaki\n`result` hangisinin olduğunu söyler (ADR 0032)",
                 "tags": [
                     "Goal"
                 ],
@@ -2966,11 +3060,22 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Hedef başarıyla silindi."
+                                            "enum": [
+                                                "Hedefin birikim geçmişi olduğu için silinmedi, arşivlendi.",
+                                                "Hedef başarıyla silindi."
+                                            ]
+                                        },
+                                        "result": {
+                                            "type": "string",
+                                            "enum": [
+                                                "archived",
+                                                "deleted"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "message"
+                                        "message",
+                                        "result"
                                     ]
                                 }
                             }
@@ -3008,7 +3113,7 @@
         "/goals/{id}/contributions/{contributionId}": {
             "delete": {
                 "operationId": "goals.contributions.destroy",
-                "summary": "Katkıyı siler; biriken tutar eksiye düşecekse 422",
+                "summary": "Katkıyı siler; biriken tutar eksiye düşecekse 422. Otomatik birikimden\ngelen katkı silinmez (409 `autosave_linked`); çalışması geri alınır.\nArşivlenmiş hedefte 409 `goal_archived`",
                 "tags": [
                     "Goal"
                 ],
@@ -3192,6 +3297,144 @@
                                         "message": {
                                             "type": "string",
                                             "const": "Otomatik birikim kaldırıldı."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/GoalResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/goals/{id}/autosave/runs": {
+            "get": {
+                "operationId": "goals.autosave.runs.index",
+                "summary": "Otomatik birikimin aylık çalışmaları, en yeniden eskiye",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/GoalAutosaveRunResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/goals/{id}/restore": {
+            "post": {
+                "operationId": "goals.restore",
+                "summary": "Arşivlenen hedefi geri açar; açık hedefte değişiklik yapmaz. Otomatik\nbirikim duraklatılmış kalır, sürdürmek ayrı bir istektir",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Hedef arşivden çıkarıldı."
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalResource"
@@ -6328,6 +6571,7 @@
         "/transfers/{id}": {
             "delete": {
                 "operationId": "transfers.destroy",
+                "summary": "Otomatik birikimin transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032)",
                 "tags": [
                     "Transfer"
                 ],
@@ -8238,6 +8482,76 @@
                 ],
                 "title": "GoalAutosaveResource"
             },
+            "GoalAutosaveRunResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "goal_id": {
+                        "type": "integer"
+                    },
+                    "period": {
+                        "type": "string",
+                        "description": "İşlenen ay (\"2026-03\")."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "saved",
+                            "nothing",
+                            "insufficient",
+                            "account_unavailable",
+                            "completed"
+                        ]
+                    },
+                    "amount_minor": {
+                        "type": "integer",
+                        "description": "Ayrılan tutar, alt birim (kuruş). Geri alınsa da kayıt için kalır."
+                    },
+                    "ran_on": {
+                        "type": "string"
+                    },
+                    "goal_contribution_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Bağlı katkı; geri alınınca null."
+                    },
+                    "transfer_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Bağlı transfer (hesaplar seçildiyse); geri alınınca null."
+                    },
+                    "reversed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Geri alınma anı (ISO 8601); geri alınmadıysa null."
+                    },
+                    "reversible": {
+                        "type": "boolean",
+                        "description": "Geri alınabilir mi: para ayrılmış ve henüz geri alınmamış."
+                    }
+                },
+                "required": [
+                    "id",
+                    "goal_id",
+                    "period",
+                    "status",
+                    "amount_minor",
+                    "ran_on",
+                    "goal_contribution_id",
+                    "transfer_id",
+                    "reversed_at",
+                    "reversible"
+                ],
+                "title": "GoalAutosaveRunResource"
+            },
             "GoalContributionResource": {
                 "type": "object",
                 "properties": {
@@ -8271,6 +8585,13 @@
                     "is_opening": {
                         "type": "boolean",
                         "description": "Hedef açılırken girilen başlangıç birikimi."
+                    },
+                    "autosave_run_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Otomatik birikimden geldiyse çalışmanın kimliği: katkı silinmez,\n`POST /goals/{goal}/autosave/runs/{run}/reverse` ile geri alınır."
                     }
                 },
                 "required": [
@@ -8280,7 +8601,8 @@
                     "currency",
                     "date",
                     "note",
-                    "is_opening"
+                    "is_opening",
+                    "autosave_run_id"
                 ],
                 "title": "GoalContributionResource"
             },
@@ -8310,6 +8632,10 @@
                     },
                     "end_date": {
                         "type": "string"
+                    },
+                    "archived": {
+                        "type": "boolean",
+                        "description": "Arşivde mi; arşivlenmiş hedef salt okunurdur (ADR 0032)."
                     },
                     "progress": {
                         "type": "string",
@@ -8364,6 +8690,7 @@
                     "current_amount",
                     "currency",
                     "end_date",
+                    "archived",
                     "progress",
                     "status",
                     "remaining",
@@ -10917,6 +11244,13 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "autosave_goal_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Otomatik birikimden geldiyse hedefin kimliği: transfer silinmez,\nhedefin otomatik birikimi geri alınır (ADR 0032)."
                     }
                 },
                 "required": [
@@ -10928,7 +11262,8 @@
                     "amount",
                     "currency",
                     "date",
-                    "description"
+                    "description",
+                    "autosave_goal_id"
                 ],
                 "title": "TransferResource"
             },
