@@ -427,11 +427,13 @@ class InflationTest extends TestCase
             ->firstWhere('name', 'transactions_user_ledger_cover_index')['columns'] ?? null;
 
         $this->assertSame(['user_id', 'currency', 'date', 'type', 'category_id', 'amount_minor'], $columns);
-        if (DB::connection()->getDriverName() === 'mysql') {
-            $plan = collect(DB::select("EXPLAIN FORMAT=TREE select t.user_id, t.currency, t.date, t.type, t.category_id, SUM(t.amount_minor) total
+        if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $plan = DB::selectOne("EXPLAIN select t.user_id, t.currency, t.date, t.type, t.category_id, SUM(t.amount_minor) total
                 from transactions t where t.type in ('income','expense') and t.date between '2025-12-01' and '2026-11-30' and t.user_id = ? and t.currency = 'TRY'
-                group by t.user_id, t.currency, t.date, t.type, t.category_id", [$this->user->id]))->map(fn ($r) => current((array) $r))->implode("\n");
-            $this->assertStringContainsString('transactions_user_ledger_cover_index', $plan);
+                group by t.user_id, t.currency, t.date, t.type, t.category_id", [$this->user->id]);
+            $this->assertSame('transactions_user_ledger_cover_index', $plan->key);
+            // Tabloya hiç gidilmez: gereken her sütun dizinde.
+            $this->assertStringContainsString('Using index', preg_replace('/Using index condition/', '', (string) $plan->Extra));
         }
     }
 }

@@ -3,6 +3,9 @@
 namespace Tests\Feature\Hosting;
 
 use App\Services\Hosting\HostingCheck;
+use App\Services\Ops\ScheduleMonitor;
+use App\Support\ProcessSupport;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -74,10 +77,33 @@ class HostingCheckTest extends TestCase
         $this->assertSame(HostingCheck::FAIL, $this->statuses()['Tablolar']);
     }
 
+    public function test_sodium_is_required_only_for_encrypted_backups(): void
+    {
+        $check = new class($this->app->make(ProcessSupport::class), $this->app->make(ScheduleMonitor::class), $this->app->make(Schedule::class)) extends HostingCheck
+        {
+            /** @var list<string> */
+            public array $absent = ['sodium'];
+
+            protected function extensionLoaded(string $name): bool
+            {
+                return ! in_array($name, $this->absent, true);
+            }
+        };
+        $status = fn () => array_column($check->run(), 'status', 'name')['PHP uzantıları'];
+
+        config(['backup.enabled' => false]);
+        $this->assertSame(HostingCheck::OK, $status());
+        config(['backup.enabled' => true]);
+        $this->assertSame(HostingCheck::FAIL, $status());
+        config(['backup.enabled' => false]);
+        $check->absent = ['sodium', 'mbstring'];
+        $this->assertSame(HostingCheck::FAIL, $status());
+    }
+
     /** Koda yeni bir uzantı bağımlılığı girerse denetim listesi de onu bilmeli. */
     public function test_extension_list_covers_the_code(): void
     {
-        $uses = ['bcmath' => '/\bbc(?:add|sub|mul|div|mod|comp|pow|sqrt|round)\(/', 'sodium' => '/\bsodium_/', 'mbstring' => '/\bmb_/', 'zip' => '/\bZipArchive\b/', 'xmlreader' => '/\bXMLReader\b/', 'intl' => '/\b(?:NumberFormatter|Collator|Normalizer|IntlDateFormatter|Transliterator)\b/', 'gd' => '/\bimagecreate/', 'gmp' => '/\bgmp_/', 'pcntl' => '/\bpcntl_\w+\(/', 'exif' => '/\bexif_/', 'curl' => '/\bcurl_/', 'iconv' => '/\biconv/'];
+        $uses = ['bcmath' => '/\bbc(?:add|sub|mul|div|mod|comp|pow|sqrt|round)\(/', 'sodium' => '/\bsodium_/', 'mbstring' => '/\bmb_/', 'zip' => '/\bZipArchive\b/', 'xmlreader' => '/\bXMLReader\b/', 'xmlwriter' => '/\bXMLWriter\b/', 'intl' => '/\b(?:NumberFormatter|Collator|Normalizer|IntlDateFormatter|Transliterator)\b/', 'gd' => '/\bimagecreate/', 'gmp' => '/\bgmp_/', 'pcntl' => '/\bpcntl_\w+\(/', 'exif' => '/\bexif_/', 'curl' => '/\bcurl_/', 'iconv' => '/\biconv/'];
         $used = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS)) as $file) {
             $code = php_strip_whitespace($file->getPathname());

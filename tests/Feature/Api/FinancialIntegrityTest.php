@@ -87,9 +87,14 @@ class FinancialIntegrityTest extends TestCase
         // REPEATABLE READ'de kilidi bekleyen ikinci gider, ilk okumasının
         // anlık görüntüsünü kullanır ve diğerinin commit ettiği gideri görmez:
         // eşik ya hiç bildirilmez ya da iki kez kaydedilmeye çalışılır.
-        $level = DB::selectOne('SELECT @@transaction_isolation AS level')->level;
+        // MariaDB 11.1'den eski sürümler değişkeni yalnızca tx_isolation adıyla bilir.
+        $variable = str_contains((string) DB::scalar('SELECT VERSION()'), 'MariaDB') ? 'tx_isolation' : 'transaction_isolation';
+        $level = DB::selectOne("SELECT @@{$variable} AS level")->level;
 
         $this->assertSame('READ-COMMITTED', $level);
+        // Sunucu MariaDB ise hangi bağlantı adı seçilirse seçilsin.
+        $this->assertSame('READ COMMITTED', config('database.connections.mysql.isolation_level'));
+        $this->assertSame('READ COMMITTED', config('database.connections.mariadb.isolation_level'));
     }
 
     // --- F2: taksit işlemleri plan üzerinden yönetilir ---

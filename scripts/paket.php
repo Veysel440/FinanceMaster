@@ -3,7 +3,10 @@
 /**
  * Paylaşımlı sunucu paketi (ADR 0033, docs/paylasimli-hosting.md).
  *
- *   php scripts/paket.php [--web=public_html/finans] [--composer=/yol/composer.phar]
+ *   php scripts/paket.php [--web=public_html/finans] [--alt-php=84] [--composer=/yol/composer.phar]
+ *
+ * --alt-php: CloudLinux + LiteSpeed sunucuda PHP sürümünü yalnızca web
+ * klasöründe seçer; hesaptaki öteki siteler etkilenmez.
  *
  * Çıktı: dist/financemaster-<commit>.zip. Hesabın ana dizininde açılır:
  *   financemaster/        uygulama (web kökünün dışında)
@@ -19,7 +22,7 @@ require dirname(__DIR__).'/vendor/autoload.php';
 require __DIR__.'/HostingPackage.php';
 
 $repo = dirname(__DIR__);
-$options = getopt('', ['web:', 'composer:']) ?: [];
+$options = getopt('', ['web:', 'composer:', 'alt-php:']) ?: [];
 $fs = new Filesystem;
 
 // Kabuksuz: komut dizi olarak verilir. Hata iletileri doğrudan ekrana düşer.
@@ -44,6 +47,7 @@ $step = static fn (string $text) => fwrite(STDOUT, "- {$text}\n");
 $stage = sys_get_temp_dir().DIRECTORY_SEPARATOR.'fm-paket-'.bin2hex(random_bytes(6));
 try {
     $web = HostingPackage::webPath((string) ($options['web'] ?? 'public_html/finans'));
+    $handler = isset($options['alt-php']) ? HostingPackage::phpHandler((string) $options['alt-php']) : '';
     if (trim($run(['git', 'status', '--porcelain'], $repo)) !== '') {
         throw new RuntimeException('Kaydedilmemiş değişiklik var. Önce commit edin.');
     }
@@ -71,6 +75,8 @@ try {
     $put($app.'/.htaccess', HostingPackage::denyAll());
     $put("{$root}/{$web}/index.php", HostingPackage::index($web));
 
+    $put("{$root}/{$web}/.htaccess", $handler.file_get_contents($source.'/public/.htaccess'));
+
     $step('PHP paketleri kuruluyor (geliştirme araçları hariç)');
     $composer = (string) ($options['composer'] ?? 'composer');
     if (str_ends_with($composer, '.phar')) {
@@ -92,7 +98,7 @@ try {
 
     $step('Yasak dosya taraması ve arşiv');
     $fs->ensureDirectoryExists($repo.'/dist');
-    $target = "{$repo}/dist/financemaster-{$commit}.zip";
+    $target = "{$repo}/dist/financemaster-{$commit}".($handler === '' ? '' : '-alt'.$options['alt-php']).'.zip';
     $count = HostingPackage::zip($root, $target, (int) $time);
     $hash = (string) hash_file('sha256', $target);
     $put($target.'.sha256', $hash.'  '.basename($target)."\n");

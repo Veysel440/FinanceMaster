@@ -111,10 +111,24 @@ class HostingPackageTest extends TestCase
         $this->assertStringContainsString("dirname(__DIR__, 1).'/financemaster'", HostingPackage::index('public_html'));
     }
 
+    public function test_php_handler_is_limited_to_supported_versions(): void
+    {
+        $this->assertStringContainsString("AddHandler application/x-httpd-alt-php84___lsphp .php\n", HostingPackage::phpHandler('84'));
+        foreach (['83', '8.4', '84 x', "84\n", '', '840'] as $bad) {
+            try {
+                HostingPackage::phpHandler($bad);
+                $accepted = true;
+            } catch (InvalidArgumentException) {
+                $accepted = false;
+            }
+            $this->assertFalse($accepted, $bad);
+        }
+    }
+
     public function test_web_path_is_validated(): void
     {
         $this->assertSame('public_html/finans', HostingPackage::webPath('/public_html/finans/'));
-        foreach (['', '../x', 'a/../b', 'financemaster/public', "a'b", 'a b'] as $bad) {
+        foreach (['', '../x', 'a/../b', 'financemaster/public', "a'b", 'a b', "a\n"] as $bad) {
             try {
                 HostingPackage::webPath($bad);
                 $accepted = true;

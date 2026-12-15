@@ -296,6 +296,12 @@ class GoalAutosaveConcurrencyTest extends TestCase
      */
     private function waitForLockWaits(int $count, array $processes): void
     {
+        // MariaDB kilit beklemelerini başka tabloda gösterir ve tabloyu ancak son
+        // okumadan 0,1 sn geçtiyse yeniler: daha sık sorulursa hep eskisi görünür.
+        $mariadb = str_contains((string) DB::scalar('SELECT VERSION()'), 'MariaDB');
+        $waits = $mariadb
+            ? 'SELECT COUNT(DISTINCT requesting_trx_id) FROM information_schema.INNODB_LOCK_WAITS'
+            : 'SELECT COUNT(DISTINCT requesting_engine_transaction_id) FROM performance_schema.data_lock_waits';
         $deadline = microtime(true) + 20;
         do {
             foreach ($processes as $p) {
@@ -303,11 +309,11 @@ class GoalAutosaveConcurrencyTest extends TestCase
                     $this->fail("Alt süreç kilide girmeden bitti:\n".$p->getOutput().$p->getErrorOutput());
                 }
             }
-            $waiting = (int) DB::scalar('SELECT COUNT(DISTINCT requesting_engine_transaction_id) FROM performance_schema.data_lock_waits');
+            $waiting = (int) DB::scalar($waits);
             if ($waiting >= $count) {
                 return;
             }
-            usleep(20_000);
+            usleep($mariadb ? 150_000 : 20_000);
         } while (microtime(true) < $deadline);
 
         $list = collect(DB::select('SELECT db, command, state, info FROM information_schema.processlist WHERE command <> \'Sleep\''))

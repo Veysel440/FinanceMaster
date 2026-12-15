@@ -65,6 +65,18 @@ doldurulmuş parola bulursa arşivi yazmaz. Aynı commit aynı içeriği verir.
 `finance:hosting:check` sunucuda sürüm, uzantı, ayar, izin, dosya bütünlüğü,
 veritabanı ve cron'u denetler; hiçbir ayarın değerini yazmaz.
 
+### 6. Hesaptaki öteki sitelere dokunulmaz
+
+Bir hesapta onlarca site aynı PHP ayarını paylaşabilir. `--alt-php=84` ile
+üretilen paket sürümü yalnızca web klasörünün `.htaccess` dosyasında seçer.
+
+### 7. MariaDB 10.6
+
+cPanel sunucularında çoğunlukla MariaDB vardır. Test takımı MySQL 8.4'ün yanında
+MariaDB 10.6'da da çalışır; eşzamanlı birikim, geri alma ve gerçek kilitlenme
+testleri dahil. `mariadb` bağlantısı da `mysql` gibi `READ COMMITTED` kullanır:
+eksikti ve bütçe eşiği ile kilit sonrası okumalar (ADR 0005) buna dayanır.
+
 ## Değerlendirilen seçenekler
 
 - **Cron'a görevleri tek tek yazmak:** zamanlama iki yerde dururdu; kilit ve
@@ -80,4 +92,5 @@ veritabanı ve cron'u denetler; hiçbir ayarın değerini yazmaz.
 - Deneme ortamı: Apache + PHP 8.4, `proc_open`, `exec` ve `symlink` kapalı,
   `/finans` altında HTTPS. Kurulum, zamanlayıcı, demo hesabı, 20'den fazla
   sayfa, fotoğraf rotası ve bakım modu bu ortamda denendi.
-- Gerçek paylaşımlı sunucuda henüz denenmedi.
+- Gerçek paylaşımlı sunucuda (Natro) yalnızca klasöre özel PHP 8.4 denendi;
+  uygulamanın kendisi henüz kurulmadı.
