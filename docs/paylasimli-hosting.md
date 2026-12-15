@@ -150,6 +150,7 @@ uygulamanın şifreli yedeği (ADR 0016) gibi şifreli **değildir**.
 | Belirti | Neden |
 |---------|-------|
 | Tarayıcı sayfa yerine `index.php` indiriyor | Sunucu `--alt-php` satırını tanımıyor; paketi o seçenek olmadan üretin ve sürümü panelden seçin |
+| `1071 Specified key was too long` | Tablolar MyISAM olarak açılıyor: paket eski, yenisini kurun |
 | 500, boş sayfa | PHP sürümü ya da uzantı. `finance:hosting:check`; günlük: `financemaster/storage/logs` |
 | Girişten sonra yine giriş sayfası | `SESSION_PATH` adresle aynı değil ya da site HTTP'de açılıyor |
 | Ayar değişikliği etkisiz | `php artisan optimize` yeniden çalıştırılmalı |

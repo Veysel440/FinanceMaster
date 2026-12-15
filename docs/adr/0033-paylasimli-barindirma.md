@@ -91,6 +91,13 @@ değiştirmek 21 siteyi etkilerdi. Uygulama bu yüzden ikisinde de çalışır:
 
 8.3'ün güvenlik desteği 2027 sonunda biter; o tarihten önce 8.4'e geçilmelidir.
 
+### 9. Tablo türü her zaman InnoDB
+
+Denenen sunucunun varsayılanı MyISAM'di. İlk kurulum 1000 baytlık dizin
+sınırına takılıp durdu; takılmasaydı işlemler geri alınamaz ve satır kilitleri
+çalışmazdı. Bağlantı ayarı türü açıkça yazar, `finance:hosting:check` her
+tabloyu denetler.
+
 ## Değerlendirilen seçenekler
 
 - **Cron'a görevleri tek tek yazmak:** zamanlama iki yerde dururdu; kilit ve

@@ -19,6 +19,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   hesaptaki öteki siteler etkilenmez.
 - PHP 8.3 desteği: uygulama 8.3 ve 8.4'te çalışır. Symfony paketleri 7.4'e
   (uzun süreli destek) alındı.
+- Düzeltme: tablolar sunucunun varsayılanına bakılmadan InnoDB olur; MyISAM
+  varsayılanlı sunucuda kurulum yarıda kalıyordu.
 - MariaDB 10.6 desteği testlerle doğrulandı. Düzeltme: `DB_CONNECTION=mariadb`
   seçilince `READ COMMITTED` yalıtımı uygulanmıyordu.
 - `proc_open` kapalı sunucuda zamanlanmış görevler ve kuyruk çalışır; PDF ekstre

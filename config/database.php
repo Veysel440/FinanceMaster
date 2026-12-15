@@ -56,7 +56,9 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            // Sunucunun varsayılanı MyISAM olabilir (paylaşımlı barındırma): o tür
+            // işlemi geri alamaz ve satır kilitleyemez.
+            'engine' => 'InnoDB',
             // Kilit alındıktan sonraki okumalar commit edilmiş son satırları
             // görmeli (bütçe eşiği, ADR 0005). REPEATABLE READ'de kilidi bekleyen
             // istek ilk okumasının eski görüntüsüyle devam ederdi.
@@ -80,7 +82,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            'engine' => 'InnoDB',
             // mysql bağlantısıyla aynı neden (ADR 0005).
             'isolation_level' => 'READ COMMITTED',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
