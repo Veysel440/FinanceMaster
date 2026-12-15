@@ -97,6 +97,25 @@ final class HostingPackage
         return "# PHP sürümü yalnızca bu klasörde (hesabın varsayılanı değişmez).\nAddHandler application/x-httpd-alt-php{$version}___lsphp .php\n\n";
     }
 
+    /**
+     * Web klasörünün .htaccess'ine eklenir. Alt klasördeki RewriteEngine, üst
+     * klasörün HTTPS yönlendirmesini devre dışı bırakır; oturum çerezi http'de
+     * gönderilmediği için giriş orada çalışmaz.
+     */
+    public static function httpsRedirect(): string
+    {
+        return <<<'HTACCESS'
+            <IfModule mod_rewrite.c>
+                RewriteEngine On
+                RewriteCond %{HTTPS} !=on
+                RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+                RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+            </IfModule>
+
+
+            HTACCESS;
+    }
+
     /** Uygulama klasörü yanlışlıkla web köküne açılırsa hiçbir dosya verilmesin. */
     public static function denyAll(): string
     {

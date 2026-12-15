@@ -105,6 +105,15 @@ class HostingPackageTest extends TestCase
         $zip->close();
     }
 
+    public function test_http_is_redirected_before_the_application_runs(): void
+    {
+        $rules = HostingPackage::httpsRedirect();
+        $this->assertStringContainsString("RewriteCond %{HTTPS} !=on\n", $rules);
+        $this->assertStringContainsString('RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]', $rules);
+        $this->assertStringEndsWith("</IfModule>\n\n", $rules);
+        $this->assertStringContainsString('$handler.HostingPackage::httpsRedirect().file_get_contents(', (string) file_get_contents(__DIR__.'/../../scripts/paket.php'));
+    }
+
     public function test_css_must_not_point_to_the_domain_root(): void
     {
         $name = 'public_html/finans/build/assets/app.css';

@@ -75,7 +75,7 @@ try {
     $put($app.'/.htaccess', HostingPackage::denyAll());
     $put("{$root}/{$web}/index.php", HostingPackage::index($web));
 
-    $put("{$root}/{$web}/.htaccess", $handler.file_get_contents($source.'/public/.htaccess'));
+    $put("{$root}/{$web}/.htaccess", $handler.HostingPackage::httpsRedirect().file_get_contents($source.'/public/.htaccess'));
 
     $step('PHP paketleri kuruluyor (geliştirme araçları hariç)');
     $composer = (string) ($options['composer'] ?? 'composer');
