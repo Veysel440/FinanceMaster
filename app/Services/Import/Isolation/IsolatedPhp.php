@@ -2,6 +2,7 @@
 
 namespace App\Services\Import\Isolation;
 
+use App\Support\ProcessSupport;
 use RuntimeException;
 use Symfony\Component\Process\PhpExecutableFinder;
 
@@ -49,7 +50,7 @@ final class IsolatedPhp
 
     private ImportTempFiles $files;
 
-    public function __construct(private ?string $binary = null, ?ImportTempFiles $files = null)
+    public function __construct(private ?string $binary = null, ?ImportTempFiles $files = null, private ProcessSupport $processes = new ProcessSupport)
     {
         $this->files = $files ?? ImportTempFiles::default();
     }
@@ -63,6 +64,11 @@ final class IsolatedPhp
      */
     public function run(string $script, string $input, string $memoryLimit, float $timeoutSeconds, int $maxOutputBytes, array $allowedPaths, array $arguments = []): string
     {
+        // Alt süreç yoksa ana süreçte ayrıştırmaya geçilmez: yalıtım kalkardı.
+        if (! $this->processes->available()) {
+            throw new WorkerFailed(WorkerFailed::UNAVAILABLE);
+        }
+
         $opened = [];
         try {
             [$in, $out, $err] = $opened = [$this->files->create(), $this->files->create(), $this->files->create()];

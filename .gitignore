@@ -36,3 +36,6 @@ storage/logs/*.log
 # Docker ortamı (gizli değerler)
 .env.docker
 .env.public
+
+# Paylaşımlı sunucu paketi (scripts/paket.php)
+/dist

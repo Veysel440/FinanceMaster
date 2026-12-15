@@ -23,6 +23,9 @@ final class WorkerFailed extends RuntimeException
     /** Çıktı sınırı aşıldı; süreç öldürüldü. */
     public const OUTPUT_TOO_LARGE = 'output_too_large';
 
+    /** Sunucu alt süreç başlatmaya izin vermiyor (proc_open kapalı, ADR 0033). */
+    public const UNAVAILABLE = 'unavailable';
+
     /** Çıktı beklenen biçimde değil. */
     public const BAD_OUTPUT = 'bad_output';
 

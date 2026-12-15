@@ -144,3 +144,13 @@ Schedule::command('finance:ops:check', ['--alert'])
     ->hourly()
     ->withoutOverlapping(10)
     ->onOneServer();
+
+// Sürekli kuyruk işçisi olmayan sunucu (ADR 0033): e-postalar ve uyarılar
+// dakikada bir boşaltılır. Arka planda: diğer görevleri bekletmez.
+if (config('hosting.drain_queue')) {
+    Schedule::command('queue:work', ['--stop-when-empty', '--max-time='.config('hosting.queue_seconds'), '--tries=3', '--sleep=1'])
+        ->everyMinute()
+        ->withoutOverlapping(5)
+        ->runInBackground()
+        ->onOneServer();
+}

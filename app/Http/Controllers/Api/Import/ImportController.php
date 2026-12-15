@@ -85,6 +85,7 @@ class ImportController extends Controller
             InvalidStatementFile::PDF_ENCRYPTED => 'PDF parolalı. Bankanızdan parolasız ekstre indirin.',
             InvalidStatementFile::PDF_TOO_MANY_PAGES => 'PDF en fazla '.PdfStatementExtractor::MAX_PAGES.' sayfa olabilir.',
             InvalidStatementFile::PDF_TOO_COMPLEX => 'PDF okunamayacak kadar büyük ya da karmaşık.',
+            InvalidStatementFile::PDF_UNAVAILABLE => 'Bu sunucuda PDF okunamıyor. Bankanızın CSV ya da Excel (.xlsx) ekstresini yükleyin.',
             InvalidStatementFile::PDF_NO_TEXT => 'PDF içinde metin yok (taranmış görüntü olabilir). Bankanın dijital ekstresini yükleyin.',
             default => 'PDF okunamadı. Dosya bozuk olabilir.',
         };

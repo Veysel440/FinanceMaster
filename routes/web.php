@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\InflationController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
+use App\Http\Controllers\Web\ProfilePhotoFileController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
@@ -61,6 +62,10 @@ Route::post('dil', [PreferenceController::class, 'locale'])->middleware('throttl
 // form oturum çerezini taşımaz (SameSite) ve yeni bir boş oturum açıp
 // kullanıcıyı çıkarırdı; burada çerez yazılmaz.
 Route::post('paylas', fn () => redirect()->route('sms.index', status: 303))->withoutMiddleware('web')->name('share.fallback');
+
+// Profil fotoğrafı: yalnızca storage:link yapılamayan sunucuda buraya düşer (ADR 0033).
+Route::get('storage/profile-photos/{name}', ProfilePhotoFileController::class)
+    ->where('name', ProfilePhotoFileController::NAME)->withoutMiddleware('web')->name('profile.photo.file');
 
 // Gizlilik bildirimi (KVKK): herkese açık, sabit sayfa.
 Route::view('gizlilik', 'privacy')->name('privacy');

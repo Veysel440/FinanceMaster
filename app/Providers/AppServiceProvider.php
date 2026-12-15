@@ -6,6 +6,7 @@ use App\Services\Backup\Contracts\DatabaseBackupDriver;
 use App\Services\Backup\Contracts\FileArchiver;
 use App\Services\Backup\MysqlBackupDriver;
 use App\Services\Backup\TarFileArchiver;
+use App\Services\Hosting\InlineSchedule;
 use App\Services\Import\Isolation\ImportTempFiles;
 use App\Services\Import\Isolation\IsolatedPhp;
 use App\Services\Import\Isolation\ParseSlots;
@@ -13,10 +14,13 @@ use App\Services\Import\Pdf\PdfGuard;
 use App\Services\Import\Pdf\SandboxedPdfExtractor;
 use App\Services\Ops\OpsAlerter;
 use App\Services\Ops\ScheduleMonitor;
+use App\Support\ProcessSupport;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
@@ -43,6 +47,16 @@ class AppServiceProvider extends ServiceProvider
             $this->app->register(TelescopeServiceProvider::class);
         }
 
+        // proc_open kapalı sunucuda görevler bu süreçte çalışır (ADR 0033).
+        $this->app->singleton(Schedule::class, function ($app) {
+            $mode = config('hosting.schedule_mode');
+            $inline = $mode === 'inline' || ($mode !== 'process' && ! $app->make(ProcessSupport::class)->available());
+
+            return $inline
+                ? (new InlineSchedule(config('app.schedule_timezone', config('app.timezone'))))->useCache(config('cache.schedule_store'))
+                : $app->make(ConsoleKernel::class)->resolveConsoleSchedule();
+        });
+
         // Yedekleme araçları (testlerde sahteleriyle değiştirilir).
         $this->app->bind(DatabaseBackupDriver::class, MysqlBackupDriver::class);
         $this->app->bind(FileArchiver::class, TarFileArchiver::class);
@@ -56,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(IsolatedPhp::class, fn ($app) => new IsolatedPhp(
             config('imports.pdf_worker.php_binary') ?: null,
             $app->make(ImportTempFiles::class),
+            $app->make(ProcessSupport::class),
         ));
         $this->app->bind(SandboxedPdfExtractor::class, fn ($app) => new SandboxedPdfExtractor(
             $app->make(PdfGuard::class),

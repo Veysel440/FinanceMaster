@@ -89,6 +89,14 @@ final class ScheduleMonitor
         return $late;
     }
 
+    /** Herhangi bir görevin en son başarısı; cron hiç çalışmadıysa null. */
+    public function lastSuccess(Schedule $schedule): ?Carbon
+    {
+        $times = array_filter(array_map(fn (Event $event) => Cache::get($this->key($event)), $schedule->events()), 'is_int');
+
+        return $times === [] ? null : Carbon::createFromTimestamp(max($times));
+    }
+
     /** "'php' 'artisan' finance:x --y" → "finance:x --y" */
     public static function name(Event $event): string
     {

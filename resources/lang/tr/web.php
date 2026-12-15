@@ -20,6 +20,7 @@ return [
         'includeAnyway' => 'Yine de aktar',
         'remap' => 'Bu eşlemeyle yeniden oku',
         'remapHint' => 'Güvenlik için dosya sunucuda saklanmaz; eşlemeyi değiştirmek için dosyayı yeniden seçin.',
+        'noPdf' => 'Bu sunucuda PDF okunamıyor; CSV ya da Excel yükleyin.',
         'discard' => 'Vazgeç',
         'previewFor' => ':account · :count satır',
         'errorRows' => '{1} :count satır okunamadı; aktarılmaz.|[0,*] :count satır okunamadı; aktarılmaz.',

@@ -20,6 +20,7 @@ return [
         'includeAnyway' => 'Import anyway',
         'remap' => 'Read again with this mapping',
         'remapHint' => 'For safety the file is not kept on the server; choose the file again to change the mapping.',
+        'noPdf' => 'This server cannot read PDFs; upload CSV or Excel.',
         'discard' => 'Discard',
         'previewFor' => ':account · :count rows',
         'errorRows' => '{1} :count row could not be read; it is not imported.|[0,*] :count rows could not be read; they are not imported.',

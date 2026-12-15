@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Hsts;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -50,7 +51,7 @@ class WebSecurityHeaders
         }
 
         if ($request->isSecure()) {
-            $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            $headers->set('Strict-Transport-Security', Hsts::value($request));
         }
 
         return $response;

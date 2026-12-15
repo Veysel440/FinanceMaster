@@ -48,6 +48,7 @@
                     <input id="ice-dosya" type="file" name="file" required accept=".csv,.txt,.tsv,.xlsx,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                         aria-describedby="ice-dosya-ipucu" class="mt-1 block w-full text-sm text-ink-2 file:mr-3 file:rounded-[3px] file:border file:border-rule-strong file:bg-sheet file:px-3 file:py-1.5 file:text-ink">
                     <p id="ice-dosya-ipucu" class="mt-1 text-xs text-ink-3">{{ __('import.upload.fileHint') }}</p>
+                    @unless (app(\App\Support\ProcessSupport::class)->available())<p class="mt-1 text-xs text-accent">{{ __('web.import.noPdf') }}</p>@endunless
                     @if ($errors->upload->has('file'))<p class="mt-1 text-sm text-danger" role="alert">{{ $errors->upload->first('file') }}</p>@endif
                 </div>
             </div>
