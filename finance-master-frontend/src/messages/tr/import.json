@@ -8,7 +8,8 @@
         "fileHint": "CSV: noktalı virgül ya da virgül ayraçlı, en fazla 2 MB. Excel: .xlsx, ilk görünür sayfa okunur; eski .xls ve parolalı dosyayı önce .xlsx olarak kaydedin. PDF: bankanın parolasız dijital ekstresi, en fazla 4 MB ve 50 sayfa.",
         "preview": "Önizle",
         "previewing": "Okunuyor…",
-        "failed": "Dosya okunamadı."
+        "failed": "Dosya okunamadı.",
+        "busy": "Şu anda çok sayıda dosya işleniyor; {seconds} saniye sonra kendiliğinden yeniden denenecek."
     },
     "mapping": {
         "title": "Sütunlar",

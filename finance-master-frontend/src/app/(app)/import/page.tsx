@@ -5,7 +5,7 @@ import Link from "next/link";
 import { FileUp, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
+import api, { errorMessage, idempotent, newIdempotencyKey, retryAfterSeconds, unwrap } from "@/api/axios";
 import type { Account, Category, ImportPreview, ImportRow, ImportTemplate } from "@/api/types";
 import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/components/ui";
@@ -73,7 +73,7 @@ export default function ImportPage() {
     const categoryName = (id: string) => (categories.data ?? []).find((c) => String(c.id) === id)?.name;
 
     /** Dosyayı sunucuda çözdürür; eşleme verilirse tahmin yerine o kullanılır. */
-    const runPreview = async (target: File, account: string, mapping?: Mapping) => {
+    const runPreview = async (target: File, account: string, mapping?: Mapping, retried = false) => {
         const seq = ++previewSeq.current;
         setReading(true);
         const body = new FormData();
@@ -91,6 +91,17 @@ export default function ImportPage() {
         } catch (err) {
             if (seq !== previewSeq.current) return;
             setLoaded(null);
+            // Sunucu aynı anda sınırlı sayıda dosya okur (503 + Retry-After):
+            // bir kez, söylenen süre sonra kendiliğinden yeniden denenir. Bu
+            // arada dosya ya da hesap değişirse sıra numarası eski denemeyi düşürür.
+            const wait = retried ? null : retryAfterSeconds(err);
+            if (wait !== null) {
+                toast(t("upload.busy", { seconds: wait }));
+                window.setTimeout(() => {
+                    if (seq === previewSeq.current) void runPreview(target, account, mapping, true);
+                }, wait * 1000);
+                return;
+            }
             toast.error(errorMessage(err, t("upload.failed")));
         } finally {
             if (seq === previewSeq.current) setReading(false);

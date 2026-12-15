@@ -57,4 +57,17 @@ export function errorMessage(error: unknown, fallback: string): string {
     return e.response?.data?.message ?? fallback;
 }
 
+/**
+ * Sunucu geçici olarak meşgulse (503) kaç saniye sonra yeniden denenmeli:
+ * `Retry-After` başlığı okunabiliyorsa o, değilse varsayılan. 1–30 sn ile
+ * sınırlı. 503 değilse null.
+ */
+export function retryAfterSeconds(error: unknown, fallback = 5): number | null {
+    const e = error as AxiosError;
+    if (e.response?.status !== 503) return null;
+    const header = Number(e.response.headers?.["retry-after"]);
+    const seconds = Number.isFinite(header) && header > 0 ? header : fallback;
+    return Math.min(30, Math.max(1, Math.round(seconds)));
+}
+
 export default api;

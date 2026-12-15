@@ -297,6 +297,13 @@ class ImportIsolationTest extends TestCase
         $this->preview($this->statement())->assertStatus(503)
             ->assertHeader('Retry-After', '5')
             ->assertJsonPath('message', 'Şu anda çok sayıda dosya işleniyor. Birkaç saniye sonra yeniden deneyin.');
+        // Ön yüz başka kökendeyse Retry-After okunabilir olmalı (otomatik yeniden deneme).
+        $this->actingAs($this->user)->post('/api/v1/imports/preview', [
+            'account_id' => $this->card->id,
+            'file' => UploadedFile::fake()->createWithContent('ekstre.pdf', $this->statement()),
+        ], ['Accept' => 'application/json', 'Origin' => 'http://localhost:3000'])
+            ->assertStatus(503)
+            ->assertHeader('Access-Control-Expose-Headers', 'Retry-After');
         // CSV de aynı kotayı paylaşır.
         $this->preview("Tarih;Açıklama;Tutar\n01.03.2026;KAHVE;-10,00\n", 'ekstre.csv')->assertStatus(503);
 
