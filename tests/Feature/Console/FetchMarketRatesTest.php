@@ -208,10 +208,10 @@ class FetchMarketRatesTest extends TestCase
             $this->source['data'][$symbol->sourceKey()] = ['buying' => 10, 'selling' => 10.1, 'change' => 0.1];
         }
         $this->source['data']['AZN'] = ['buying' => 30117, 'selling' => 30117, 'change' => 0];
-        $this->artisan('finance:fetch-rates')->expectsOutputToContain('20 fiyat alındı')->assertSuccessful();
-        $this->assertSame(20, DB::table('market_rates')->count());
-        $this->assertCount(20, app(MarketRates::class)->latest());
-        $this->assertCount(20, array_unique(array_map(fn (MarketSymbol $s) => $s->sourceKey(), MarketSymbol::cases())));
+        $this->artisan('finance:fetch-rates')->expectsOutputToContain('16 fiyat alındı')->assertSuccessful();
+        $this->assertSame(16, DB::table('market_rates')->count());
+        $this->assertCount(16, app(MarketRates::class)->latest());
+        $this->assertCount(16, array_unique(array_map(fn (MarketSymbol $s) => $s->sourceKey(), MarketSymbol::cases())));
     }
 
     public function test_item_dropped_by_the_source_leaves_the_list_but_full_outage_keeps_it(): void

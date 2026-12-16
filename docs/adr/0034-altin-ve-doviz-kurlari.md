@@ -16,7 +16,7 @@ fiyat gerekmez.
 | | Ana kaynak | Yedek |
 |---|---|---|
 | Servis | Trunçgil Finans | TCMB `today.xml` |
-| İçerik | 6 altın türü, gümüş, 13 döviz | Başlıca dövizler |
+| İçerik | 6 altın türü, gümüş, 9 döviz | Başlıca dövizler |
 | Ölçülen tazelik | Dakikada bir | İş günü 15:30 |
 | Anahtar | Gerekmez | Gerekmez |
 | Kaynak adı | Belgelerinde şart yok; gösterilmez | Gösterilir |
@@ -31,7 +31,13 @@ satılmadan önce iki kaynaktan da yazılı izin alınmalıdır.
 **Kalem seçimi.** Kaynak 86 kalem verir; hepsi ne gereklidir ne doğrudur
 (manat 1000 kat büyük, yen 100 kat küçük geliyordu). İki ölçüt uygulandı:
 
-1. Doviz.com, Bigpara ve Canlı Döviz'in öne çıkardığı kalemler.
+1. İlgi: Doviz.com, Bigpara, Canlı Döviz, Uzmanpara, altin.in'in öne çıkardığı
+   kalemler ve Türkçe Vikipedi'de Aralık 2025–Kasım 2026 okunma sayıları (dolar
+   46.592, euro 31.285, sterlin 16.021, frank 13.692, ruble 8.781, dinar 8.393,
+   riyal 8.220, Avustralya 4.168, Kanada doları 2.970). Okunma, fiyat aramasının
+   dolaylı ölçüsüdür; Google'ın arama hacmi açık veri değildir. Kanada doları
+   okunmada düşük, ama beş sitenin dördünün kısa listesindedir. Dirhem ve
+   kronlar ikisinde de geride kaldığı için çıkarıldı.
 2. 2026-12-16'da en az üç başka kaynakla %3'ten az fark. Dövizde TCMB, ECB,
    ExchangeRate-API ve Doviz.com; altında Doviz.com, Bigpara, Canlı Döviz,
    Gramhane ve Mehis.

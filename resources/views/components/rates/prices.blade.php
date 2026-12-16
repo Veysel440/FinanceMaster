@@ -18,26 +18,34 @@
     @endif
 @else
     @if ($variant === 'table')
-        <div class="grid items-start gap-6 lg:grid-cols-2">
+        {{-- Düzen ekrana değil kutunun genişliğine bakar: dar kutuda günlük değişim
+             adın altına iner, en dar telefonda alış gizlenir; satırlar hep eşit yükseklikte. --}}
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             @foreach (MarketRateText::groups($rates) as $group => $items)
-                <x-ui.sheet :title="__('rates.groups.'.$group)" :id="'kur-'.$group" class="min-w-0">
+                <x-ui.sheet :title="__('rates.groups.'.$group)" :id="'kur-'.$group" class="@container min-w-0">
                     <table class="w-full text-left">
                         <caption class="sr-only">{{ __('rates.groups.'.$group) }}</caption>
                         <thead class="border-b border-rule text-xs text-ink-3">
                             <tr>
-                                <th scope="col" class="py-2 pl-3 font-medium sm:pl-4"><span class="sr-only">{{ __('rates.columns.name') }}</span></th>
-                                <th scope="col" class="px-1 py-2 text-right font-medium sm:px-2">{{ __('rates.columns.buy') }}</th>
-                                <th scope="col" class="px-1 py-2 text-right font-medium sm:px-2">{{ __('rates.columns.sell') }}</th>
-                                <th scope="col" class="py-2 pr-3 pl-1 text-right font-medium sm:pr-4">{{ __('rates.columns.change') }}</th>
+                                <th scope="col" class="py-2 pl-4 font-medium"><span class="sr-only">{{ __('rates.columns.name') }}</span></th>
+                                <th scope="col" class="hidden py-2 pl-2 text-right font-medium @xs:table-cell">{{ __('rates.columns.buy') }}</th>
+                                <th scope="col" class="py-2 pr-4 pl-2 text-right font-medium @sm:pl-3 @md:pr-2">{{ __('rates.columns.sell') }}</th>
+                                <th scope="col" class="hidden py-2 pr-4 pl-3 text-right font-medium @md:table-cell">{{ __('rates.columns.change') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-rule">
                             @foreach ($items as $rate)
                                 <tr>
-                                    <th scope="row" class="py-2.5 pl-3 text-sm font-medium text-ink sm:pl-4">{{ __('rates.symbols.'.$rate->symbol) }} @if ($group === 'currencies')<span class="text-xs font-normal whitespace-nowrap text-ink-3">{{ strtoupper($rate->symbol) }}</span>@endif</th>
-                                    <td class="figures px-1 py-2.5 text-right text-xs whitespace-nowrap text-ink-2 sm:px-2 sm:text-sm">{{ MarketRateText::price($rate->buy, $locale) }}</td>
-                                    <td class="figures px-1 py-2.5 text-right text-xs font-semibold whitespace-nowrap text-ink sm:px-2 sm:text-sm">{{ MarketRateText::price($rate->sell, $locale) }}</td>
-                                    <td class="py-2.5 pr-3 pl-1 text-right text-xs sm:pr-4"><x-rates.change :points="$rate->change" /></td>
+                                    <th scope="row" class="py-2.5 pl-4 text-sm font-medium whitespace-nowrap text-ink">
+                                        {{ __('rates.symbols.'.$rate->symbol) }}
+                                        @if ($group === 'currencies')
+                                            <span class="hidden text-xs font-normal text-ink-3 @md:inline">{{ strtoupper($rate->symbol) }}</span>
+                                        @endif
+                                        <span class="mt-0.5 block text-xs font-normal @md:hidden"><x-rates.change :points="$rate->change" /></span>
+                                    </th>
+                                    <td class="figures hidden py-2.5 pl-2 text-right text-[0.8125rem] whitespace-nowrap text-ink-2 @xs:table-cell @sm:text-sm">{{ MarketRateText::price($rate->buy, $locale) }}</td>
+                                    <td class="figures py-2.5 pr-4 pl-2 text-right text-[0.8125rem] font-semibold whitespace-nowrap text-ink @sm:pl-3 @sm:text-sm @md:pr-2">{{ MarketRateText::price($rate->sell, $locale) }}</td>
+                                    <td class="hidden py-2.5 pr-4 pl-3 text-right text-xs @md:table-cell"><x-rates.change :points="$rate->change" /></td>
                                 </tr>
                             @endforeach
                         </tbody>

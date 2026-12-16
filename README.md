@@ -337,7 +337,7 @@ enflasyonlu karşılığı ve gelecek ay için bütçe önerisi. Yeni TÜFE aç�
 11:30'da kişisel ve resmî oran bildirilir; Ayarlar'dan kapatılabilir
 (ADR 0028). API: `GET /api/inflation`, `PUT /api/inflation/categories/{id}`.
 
-**Altın ve döviz.** Altın türleri, gümüş ve 13 döviz dakikada bir ücretsiz kaynaktan
+**Altın ve döviz.** Altın türleri, gümüş ve 9 döviz dakikada bir ücretsiz kaynaktan
 alınır (`finance:fetch-rates`, anahtar gerekmez), `market_rates` tablosunda sembol başına tek
 satır tutulur. Kaynak 30 dakika susarsa başlıca dövizler TCMB'den gelir. Sayfalar
 dış kaynağa hiç gitmez; açık sekme çerezsiz bir parçayla yenilenir (ADR 0034).

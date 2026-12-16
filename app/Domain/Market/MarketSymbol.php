@@ -3,7 +3,7 @@
 namespace App\Domain\Market;
 
 /**
- * İzlenen fiyatlar; sıra ekrandaki sıradır. Büyük kur sitelerinin öne çıkardığı
+ * İzlenen fiyatlar; sıra ekrandaki sıradır. Türkiye'de en çok bakılan
  * ve en az üç başka kaynakla tutan kalemlerdir (ADR 0034). Yeni kalem aynı
  * karşılaştırma yapılmadan eklenmez: kaynakta 1000 kat yanlış kur görüldü.
  */
@@ -21,15 +21,11 @@ enum MarketSymbol: string
     case Eur = 'eur';
     case Gbp = 'gbp';
     case Chf = 'chf';
-    case Cad = 'cad';
-    case Aud = 'aud';
-    case Sar = 'sar';
     case Rub = 'rub';
-    case Aed = 'aed';
     case Kwd = 'kwd';
-    case Sek = 'sek';
-    case Dkk = 'dkk';
-    case Nok = 'nok';
+    case Sar = 'sar';
+    case Aud = 'aud';
+    case Cad = 'cad';
 
     /** Giriş ve genel bakışta görünen, gecikince uyarı verilen fiyatlar. */
     public const HEADLINE = [self::Gold, self::Usd, self::Eur];
