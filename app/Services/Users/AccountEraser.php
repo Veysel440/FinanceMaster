@@ -15,6 +15,7 @@ use App\Models\IdempotencyKey;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\NetWorthItem;
+use App\Models\Reconciliation;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\SmsPattern;
@@ -68,6 +69,8 @@ class AccountEraser
             Scenario::where('user_id', $user->id)->delete();
             // Elle izlenen varlık ve borçlar; değerleri birlikte gider (ADR 0036).
             NetWorthItem::where('user_id', $user->id)->delete();
+            // Mutabakatlar; beklemede bırakılan hareket kayıtları birlikte gider (ADR 0037).
+            Reconciliation::where('user_id', $user->id)->delete();
             // İşlemler kurala nullOnDelete ile bağlıdır; ikisi de aşağıda silinir.
             RecurringRule::where('user_id', $user->id)->delete();
             Transaction::where('user_id', $user->id)->delete();

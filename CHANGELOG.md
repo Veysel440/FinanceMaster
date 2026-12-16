@@ -6,6 +6,13 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Banka hesap mutabakatı
+- Eklendi: Hesaplar sayfasından mutabakat. Bankadaki bakiye yazılır; kayıtlarla
+  tutmuyorsa farkı kuruşu kuruşuna açıklayan olasılıklar (yansımamış, iki kez
+  yazılmış, yanlış yazılmış) gösterilir
+  ([ADR 0037](docs/adr/0037-banka-mutabakati.md)).
+- Onaylanan bir kayıt sonradan değişirse ya da silinirse hangisi olduğu görünür.
+
 ### Net varlık
 - Eklendi: Net varlık sayfası. Hesaplar, kartlar ve kalan taksitler kendiliğinden
   gelir; ev, araç, kredi gibi kalemler elle izlenir. 6, 12 ya da 24 aylık geçmiş

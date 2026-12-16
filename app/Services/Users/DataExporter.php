@@ -14,6 +14,7 @@ use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\NetWorthItem;
 use App\Models\NetWorthValue;
+use App\Models\Reconciliation;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
@@ -261,6 +262,16 @@ class DataExporter
                     'amount' => Money::ofMinor($v->amount_minor, Currency::from($i->currency))->toDecimal(),
                 ])->all(),
                 'created_at' => $this->time($i->created_at),
+            ]),
+            'reconciliations' => $this->map(Reconciliation::with('account:id,currency')->where('user_id', $id), fn (Reconciliation $r) => [
+                'id' => $r->id,
+                'account_id' => $r->account_id,
+                'account' => $this->accountNames[$r->account_id] ?? null,
+                'date' => $this->date($r->statement_on),
+                'bank_balance' => Money::ofMinor($r->bank_balance_minor, Currency::from($r->account->currency))->toDecimal(),
+                'adjustment' => Money::ofMinor($r->adjustment_minor, Currency::from($r->account->currency))->toDecimal(),
+                'currency' => $r->account->currency,
+                'completed_at' => $this->time($r->completed_at),
             ]),
             // Kategori → TÜFE grubu seçimleri (ADR 0028).
             'category_cpi_groups' => $this->rows(

@@ -7,6 +7,7 @@ use App\Http\Requests\Web\StoreAccountForm;
 use App\Http\Requests\Web\UpdateAccountForm;
 use App\Models\Account;
 use App\Models\GoalAutosaveRun;
+use App\Models\Reconciliation;
 use App\Models\Transfer;
 use App\Services\AccountService;
 use Illuminate\Http\RedirectResponse;
@@ -52,6 +53,9 @@ class AccountController extends Controller
             'totals' => $totals,
             'transfers' => $transfers,
             'autosave' => $autosave,
+            'reconciling' => Reconciliation::where('user_id', $userId)->whereNull('completed_at')->pluck('id', 'account_id'),
+            'reconciled' => Reconciliation::where('user_id', $userId)->whereNotNull('completed_at')
+                ->groupBy('account_id')->selectRaw('account_id, MAX(statement_on) AS day')->toBase()->pluck('day', 'account_id'),
             'editing' => $active->firstWhere('id', $request->integer('duzenle')),
             'defaultCurrency' => (string) $request->user()->currency,
         ]);

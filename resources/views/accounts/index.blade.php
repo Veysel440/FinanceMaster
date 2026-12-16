@@ -56,6 +56,11 @@
                                             <x-ui.tag tone="bad">{{ __('accounts.balances.debt') }}</x-ui.tag>
                                         @endif
                                     </span>
+                                    @if (isset($reconciling[$account->id]))
+                                        <a href="{{ route('accounts.reconcile', $account->id) }}" class="mt-0.5 inline-block text-xs text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('reconcile.running') }}</a>
+                                    @elseif (isset($reconciled[$account->id]))
+                                        <span class="mt-0.5 block text-xs text-ink-3">{{ __('reconcile.badge', ['date' => \Carbon\CarbonImmutable::parse($reconciled[$account->id])->locale(app()->getLocale())->translatedFormat('j M Y')]) }}</span>
+                                    @endif
                                 </div>
                                 <span class="text-right">
                                     <x-ui.amount :minor="$balance" :currency="$account->currency" @class(['block font-serif text-lg font-semibold', 'text-danger' => $balance < 0]) />
@@ -66,6 +71,9 @@
                                     @endif
                                 </span>
                                 <span class="flex gap-0.5">
+                                    <a href="{{ route('accounts.reconcile', $account->id) }}" title="{{ __('reconcile.open') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                        <x-icon name="list-checks" :size="15" /><span class="sr-only">{{ __('reconcile.openSr', ['name' => $account->name]) }}</span>
+                                    </a>
                                     <a href="{{ route('accounts.index', ['duzenle' => $account->id]) }}#hesap-baslik" title="{{ __('accounts.balances.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.balances.editItem', ['name' => $account->name]) }}</span>
                                     </a>

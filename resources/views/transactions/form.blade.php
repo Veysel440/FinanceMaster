@@ -8,6 +8,8 @@
     $locked = $tx?->installment_plan_id !== null;
     $type = old('type', $defaults['type']);
     $currencyOf = $accounts->pluck('currency', 'id');
+    // Mutabakattan gelindi: kaydedince o hesabın mutabakatına dönülür.
+    $reconciling = request()->integer('mutabakat') ?: (int) old('mutabakat');
     $accountId = (int) old('account_id', $defaults['account_id']);
 @endphp
 <x-layouts.app :title="$tx ? __('transactions.form.editTitle') : __('transactions.form.title')">
@@ -29,6 +31,10 @@
                 @method('PUT')
             @else
                 <x-form-once />
+            @endif
+
+            @if ($reconciling > 0)
+                <input type="hidden" name="mutabakat" value="{{ $reconciling }}">
             @endif
 
             @if ($locked)
@@ -87,7 +93,7 @@
                 @unless ($tx)
                     <x-ui.button variant="quiet" name="another" value="1">{{ __('web.transactions.saveAndNew') }}</x-ui.button>
                 @endunless
-                <x-ui.button variant="link" :href="route('transactions.index')">{{ __('transactions.form.cancel') }}</x-ui.button>
+                <x-ui.button variant="link" :href="$reconciling > 0 ? route('accounts.reconcile', $reconciling) : route('transactions.index')">{{ __('transactions.form.cancel') }}</x-ui.button>
             </div>
         </form>
     @endif
