@@ -2,7 +2,7 @@
     Giriş ve kayıt sayfaları: solda defter kapağı (cilt bezi, etiket), sağda
     kâğıt üzerinde form. Mobilde kapak üstte ince bir şerit olur.
 --}}
-@props(['title'])
+@props(['title', 'rates' => []])
 <x-layouts.base :title="$title">
     <div class="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <aside class="relative flex flex-col justify-between overflow-hidden bg-cloth px-6 py-6 text-cloth-ink lg:px-12 lg:py-12">
@@ -14,6 +14,9 @@
                     <p class="mt-2 text-sm text-cloth-muted">{{ __('auth.layout.coverSubtitle') }}</p>
                 </div>
             </div>
+            @if ($rates !== [])
+                <x-rates.live :rates="$rates" variant="cover" class="relative mt-4 w-full max-w-sm lg:mt-0 lg:self-center" />
+            @endif
             <p class="relative hidden max-w-[36ch] text-sm text-cloth-muted lg:block">{{ __('auth.layout.tagline') }}</p>
         </aside>
 

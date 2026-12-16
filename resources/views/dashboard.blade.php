@@ -85,7 +85,15 @@
         </dl>
     </section>
 
-    <div class="mt-10 grid gap-6 lg:grid-cols-2">
+    {{-- Altın, dolar ve euronun son durumu; fiyat yoksa hiç görünmez --}}
+    @if ($rates !== [])
+        <x-ui.sheet :title="__('rates.dashboardTitle')" id="kurlar" class="mt-10">
+            <x-slot:aside><a href="{{ route('rates.index') }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">{{ __('rates.title') }}<x-icon name="arrow-right" :size="14" /></a></x-slot:aside>
+            <x-rates.live :rates="$rates" variant="strip" />
+        </x-ui.sheet>
+    @endif
+
+    <div @class(['grid gap-6 lg:grid-cols-2', 'mt-6' => $rates !== [], 'mt-10' => $rates === []])>
         {{-- Günlük harcama ısı haritası --}}
         <x-ui.sheet :title="__('dashboard.daily.title')" id="gunluk">
             <x-slot:aside><span class="text-xs text-ink-3">{{ $o['month']->locale($locale)->translatedFormat('F') }}</span></x-slot:aside>

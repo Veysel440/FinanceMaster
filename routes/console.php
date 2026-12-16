@@ -115,6 +115,12 @@ Schedule::command('finance:notify-inflation')
     ->withoutOverlapping(60)
     ->onOneServer();
 
+// Altın, dolar ve euronun son fiyatı (ADR 0034). Kaynak dakikada bir yenilenir.
+Schedule::command('finance:fetch-rates')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
 // Hedefe otomatik birikim: vadesi gelen planlar, ayda bir kez (ADR 0025).
 Schedule::command('finance:run-goal-autosaves')
     ->dailyAt('06:00')

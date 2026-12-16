@@ -1,0 +1,81 @@
+# 0034. Altın ve döviz kurları
+
+- Durum: Kabul edildi
+- Tarih: 2026-12-16
+
+## Bağlam
+
+Kullanıcı gram altın, dolar ve euronun son durumunu uygulamada görmek istiyor.
+Kaynak ücretsiz olmalı. Amaç bilgilendirmedir: alım satım yapılmaz, saniyelik
+fiyat gerekmez.
+
+## Karar
+
+### 1. Kaynak
+
+| | Ana kaynak | Yedek |
+|---|---|---|
+| Servis | Trunçgil Finans | TCMB `today.xml` |
+| İçerik | Gram altın, dolar, euro | Dolar, euro |
+| Ölçülen tazelik | Dakikada bir | İş günü 15:30 |
+| Anahtar | Gerekmez | Gerekmez |
+| Kaynak adı | Belgelerinde şart yok; gösterilmez | Gösterilir |
+
+Gramhane de denendi: kaynak adını göstermek kullanım şartıdır ve fiyatı
+ölçümde 15 dakikada bir değişti (2026-12-16). Bu yüzden seçilmedi.
+
+Trunçgil ayda 100 bin ücretsiz istek verir; dakikada bir istek yaklaşık
+45 bindir. Yazılı bir ticari kullanım metni bulunamadı: ücretli üyelik
+satılmadan önce iki kaynaktan da yazılı izin alınmalıdır.
+
+### 2. Yalnızca sunucu çeker
+
+`finance:fetch-rates` dakikada bir çalışır. Sayfalar `market_rates` tablosundan
+okur; kullanıcı sayısı kaynağa giden istek sayısını değiştirmez. Tablo sembol
+başına tek satırdır, büyümez, kişisel veri içermez. Geçmiş tutulmaz.
+
+Fiyat TL'nin on binde biri, değişim yüzdenin yüzde biri olarak tam sayıdır.
+
+### 3. Hatalı fiyat eskisinin üstüne yazılmaz
+
+- Pozitif olmayan, satışı alıştan düşük, makası %15'ten geniş ya da gelecek
+  tarihli fiyat reddedilir.
+- Son alınan fiyattan %20'den fazla sapan değer bir gün boyunca reddedilir;
+  sonra kabul edilir ki gerçek bir değişim sonsuza dek takılmasın.
+- Eldekinden eski tarihli fiyat yok sayılır: kesintide dünkü TCMB bülteni daha
+  yeni fiyatın yerine geçmez.
+
+Sınır: ilk kurulumda karşılaştırılacak fiyat yoktur, yalnızca birinci ve son
+kural işler.
+
+### 4. Kesinti
+
+Kısa kesinti hata sayılmaz. 15 dakikadan eski fiyatın yanında uyarı görünür;
+30 dakikada TCMB denenir; 60 dakikada görev hata ile biter ve işletim uyarısı
+gider.
+
+### 5. Açık sayfa kendini yeniler
+
+`GET /rates/parca/{tür}/{dil}` sunucuda çizilmiş küçük bir HTML parçası döner;
+görünür sekme dakikada bir ister. Yol `web` grubunun dışındadır: oturum açmaz,
+çerez yazmaz. Oturumlu olsaydı açık bırakılan sekme oturumu sonsuza dek
+uzatırdı. Tür ve dil kapalı listedendir, istek IP başına sınırlıdır.
+
+### 6. Güvenlik
+
+- Yalnızca https, yönlendirme izlenmez, yanıt 256 KB ile sınırlıdır.
+- Hata iletisine yalnızca alan adı ve hata türü yazılır.
+- TCMB belgesi XML çözümleyiciye verilmez; varlık genişletme yüzeyi yoktur.
+- Kaynaktan gelen metin saklanmaz ve gösterilmez; yalnızca sayı ve tarih okunur.
+
+## Değerlendirilen seçenekler
+
+- **Tarayıcıdan doğrudan istek:** CSP'yi gevşetir ve ziyaretçinin IP'sini
+  kaynağa verir.
+- **Ücretli servis:** ayda yaklaşık 1.000–9.000 TL; bu amaç için gerekmiyor.
+  Yeni kaynak, `Quote` listesi döndüren bir istemciyle eklenir.
+
+## Sonuçlar
+
+Kurlar sayfası, genel bakış ve giriş sayfası aynı bileşeni kullanır.
+`MARKET_RATES_ENABLED=false` hepsini gizler ve isteği durdurur.

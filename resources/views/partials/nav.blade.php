@@ -16,6 +16,7 @@
         ['/goals', 'goals', 'piggy-bank'],
         ['/reports', 'reports', 'chart-column'],
         ['/inflation', 'inflation', 'trending-up'],
+        ['/rates', 'rates', 'coins'],
     ];
     $secondary = [
         ['/categories', 'categories', 'tags'],

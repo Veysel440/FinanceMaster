@@ -6,6 +6,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Altın ve döviz kurları
+- Eklendi: Kurlar sayfası; gram altın, dolar ve euronun alış, satış ve günlük
+  değişimi. Genel bakışta ve giriş sayfasında kısa şerit. Sayfa açıkken
+  dakikada bir kendiliğinden yenilenir
+  ([ADR 0034](docs/adr/0034-altin-ve-doviz-kurlari.md)).
+- Ücretsiz ve anahtarsız kaynak kullanılır; kesintide dolar ve euro Merkez
+  Bankası'ndan gelir. Hatalı görünen fiyat yazılmaz, eskiyen fiyatın yanında
+  uyarı çıkar.
+
 ### Blade arayüzü ve paylaşımlı barındırma
 - Eklendi: Arayüzün tamamı Laravel Blade ile de çalışır; sunucuda Node.js
   gerekmez. Next.js arayüzü şimdilik depoda duruyor.

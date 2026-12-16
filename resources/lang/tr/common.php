@@ -16,6 +16,7 @@ return [
         'goals' => 'Hedefler',
         'reports' => 'Raporlar',
         'inflation' => 'Enflasyon',
+        'rates' => 'Kurlar',
         'categories' => 'Kategoriler',
         'import' => 'İçe aktar',
         'sms' => 'SMS ile kayıt',
