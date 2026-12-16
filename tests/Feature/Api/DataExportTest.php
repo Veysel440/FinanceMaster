@@ -86,6 +86,7 @@ class DataExportTest extends TestCase
             'sms_receipts' => DB::table('sms_receipts')->where('user_id', $id)->count(),
             'budgets' => DB::table('budgets')->where('user_id', $id)->count(),
             'goals' => DB::table('goals')->where('user_id', $id)->count(),
+            'scenarios' => DB::table('scenarios')->where('user_id', $id)->count(),
             'goal_contributions' => DB::table('goal_contributions')->where('user_id', $id)->count(),
             'notifications' => DB::table('notifications')->where('notifiable_id', $id)->count(),
             'audit_log' => DB::table('audit_logs')->where('user_id', $id)->count(),
@@ -95,6 +96,8 @@ class DataExportTest extends TestCase
         }
         $this->assertGreaterThan(50, $expected['transactions']);
         $this->assertGreaterThan(0, $expected['transfers']);
+        $this->assertSame(2, $expected['scenarios']);
+        $this->assertSame(['250000.00', null], array_map(fn ($s) => $s['changes'][0]['amount'], array_reverse($doc['scenarios'])));
         $this->assertGreaterThan(0, $expected['transaction_rules']);
     }
 

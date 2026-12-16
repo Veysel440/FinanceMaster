@@ -22,6 +22,7 @@ use App\Http\Controllers\Web\RateController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
+use App\Http\Controllers\Web\ScenarioController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\TransactionController;
@@ -144,6 +145,20 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 
     Route::get('calendar', CalendarController::class)->name('calendar.index');
     Route::get('cashflow', CashflowController::class)->middleware('throttle:60,1,web-cashflow')->name('cashflow.index');
+
+    // Senaryolar (ADR 0035): her görüntüleme yeni tahmin hesaplar, sınır nakit akışınınkiyle aynı.
+    Route::get('scenarios', [ScenarioController::class, 'index'])->middleware('throttle:60,1,web-scenarios')->name('scenarios.index');
+    Route::post('scenarios', [ScenarioController::class, 'store'])->middleware(['throttle:30,1,web-scenarios-create', SubmitOnce::class])->name('scenarios.store');
+    Route::prefix('scenarios/{scenario}')->whereNumber(['scenario', 'change'])->group(function () {
+        Route::get('/', [ScenarioController::class, 'show'])->middleware('throttle:60,1,web-scenario')->name('scenarios.show');
+        Route::put('/', [ScenarioController::class, 'update'])->middleware('throttle:30,1,web-scenario-edit')->name('scenarios.update');
+        Route::delete('/', [ScenarioController::class, 'destroy'])->middleware('throttle:30,1,web-scenario-edit')->name('scenarios.destroy');
+        Route::post('kopyala', [ScenarioController::class, 'copy'])->middleware(['throttle:30,1,web-scenario-copy', SubmitOnce::class])->name('scenarios.copy');
+        Route::post('degisiklik', [ScenarioController::class, 'storeChange'])->middleware(['throttle:30,1,web-scenario-change-create', SubmitOnce::class])->name('scenarios.changes.store');
+        Route::put('degisiklik/{change}', [ScenarioController::class, 'updateChange'])->middleware('throttle:30,1,web-scenario-change-edit')->name('scenarios.changes.update');
+        Route::delete('degisiklik/{change}', [ScenarioController::class, 'destroyChange'])->middleware('throttle:30,1,web-scenario-change-edit')->name('scenarios.changes.destroy');
+    });
+
     Route::get('reports', ReportController::class)->middleware('throttle:60,1,web-reports')->name('reports.index');
     Route::get('inflation', [InflationController::class, 'show'])->middleware('throttle:30,1,web-inflation-show')->name('inflation.index');
     Route::put('inflation/kategori/{category}', [InflationController::class, 'updateCategory'])

@@ -2,6 +2,7 @@
 
 namespace App\Services\Users;
 
+use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\AuditLog;
@@ -12,6 +13,8 @@ use App\Models\GoalContribution;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
+use App\Models\Scenario;
+use App\Models\ScenarioChange;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
@@ -229,6 +232,21 @@ class DataExporter
                 ...$this->money('amount', $c->amount),
                 'note' => $c->note,
                 'is_opening' => $c->is_opening,
+            ]),
+            'scenarios' => $this->map(Scenario::with('adjustments')->where('user_id', $id), fn (Scenario $s) => [
+                'id' => $s->id,
+                'name' => $s->name,
+                'currency' => $s->currency,
+                'changes' => $s->adjustments->map(fn (ScenarioChange $c) => [
+                    'kind' => $c->kind->value,
+                    'label' => $c->label,
+                    'amount' => $c->amount_minor === null ? null : Money::ofMinor($c->amount_minor, Currency::from($s->currency))->toDecimal(),
+                    'percent' => $c->percent,
+                    'recurring_rule_id' => $c->recurring_rule_id,
+                    'starts_on' => $this->date($c->starts_on),
+                    'months' => $c->months,
+                ])->all(),
+                'created_at' => $this->time($s->created_at),
             ]),
             // Kategori → TÜFE grubu seçimleri (ADR 0028).
             'category_cpi_groups' => $this->rows(

@@ -249,6 +249,30 @@ Alpine.data('liveRates', () => ({
     },
 }));
 
+// Senaryo değişikliği: seçilen türün kullanmadığı alanlar gizlenir.
+Alpine.data('scenarioForm', () => ({
+    fields: '',
+    init() {
+        this.sync();
+    },
+    sync() {
+        const option = this.$refs.kind ? this.$refs.kind.selectedOptions[0] : null;
+        this.fields = option ? option.dataset.fields || '' : '';
+    },
+    hasRule() {
+        return this.fields.includes('rule');
+    },
+    hasAmount() {
+        return this.fields.includes('amount');
+    },
+    hasPercent() {
+        return this.fields.includes('percent');
+    },
+    hasMonths() {
+        return this.fields.includes('months');
+    },
+}));
+
 Alpine.data('accountForm', () => ({
     type: '',
     init() {

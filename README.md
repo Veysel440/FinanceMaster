@@ -405,6 +405,11 @@ planlanan kalemler gününde eklenir, kurala bağlı olmayan günlük harcama is
 son üç tam ayın günlük ortalamalarından çıkarılır (beklenen çizgi ortanca
 ay, aralık en düşük ve en yüksek ay). Düzensiz gelirler tahmine girmez.
 
+**Senaryolar.** "Ya olursa" değişiklikleri (peşinat, kredi taksidi, maaşın
+durması…) nakit akışı tahmininin üstüne fark olarak eklenir; gerçek kayıtlara
+yazılmaz. Her gider için eksiye düşmeden en çok ne kadar harcanabileceği ve en
+erken ne zaman yapılabileceği hesaplanır (ADR 0035).
+
 **Denetim kaydı.** İşlem, transfer, hesap, bütçe, hedef ve hedef katkısı üzerindeki her
 oluşturma/değişiklik/silme `audit_logs` tablosuna önceki ve sonraki değerlerle
 (yalnızca değişen alanlar) yazılır. Kayıt değişiklikle aynı DB işlemindedir ve
@@ -677,6 +682,8 @@ npm run dev
   ayrıntısı açılır. Dar ekranda tutarlar yerine renkli işaretler görünür.
 - **Nakit akışı:** `/cashflow` önümüzdeki 30/60/90 gün için bakiye tahminini
   olası aralığıyla çizer; bakiyenin eksiye düşeceği gün varsa uyarır.
+- **Senaryolar:** `/scenarios` denemeleri mevcut planla karşılaştırır; senaryo
+  sayfasında değişiklikler eklenir ve 6, 12 ya da 24 aylık sonuç görülür.
 - **İçe aktarma:** `/import` sayfasında banka CSV'si ya da kart PDF'i
   seçilir; sütun eşlemesi düzeltilebilir ve bir sonraki dosya için
   hatırlanır, hatalı ve zaten var olan satırlar (taksit planındakiler dâhil)

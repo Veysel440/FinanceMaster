@@ -6,6 +6,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Finansal senaryolar
+- Eklendi: Senaryolar sayfası. Büyük bir alışveriş, yeni bir aylık ödeme, işten
+  ayrılma ya da maaş artışı gerçek kayıtlara dokunmadan denenir; sonuç mevcut
+  planla yan yana görünür
+  ([ADR 0035](docs/adr/0035-finansal-senaryolar.md)).
+- Her gider için "en çok ne kadar" ve "en erken ne zaman" cevabı verilir.
+- Hızlandı: Düzenli işlemlerin ileri tarihleri; takvim ve nakit akışı da
+  yararlanır.
+
 ### Altın ve döviz kurları
 - Düzeltildi: Hesaplar, Raporlar, Enflasyon, Nakit akışı ve Genel Bakış dar
   telefonlarda yana taşıyordu; yan menüde gereksiz yatay kaydırma çubuğu vardı.

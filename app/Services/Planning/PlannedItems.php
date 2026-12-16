@@ -32,18 +32,19 @@ class PlannedItems
 
         $items = [];
         foreach ($rules as $rule) {
+            // Model alanları kural başına bir kez okunur: uzun dönemde tekrar sayısı çoktur.
+            $item = [
+                'source' => 'recurring',
+                'ref_id' => $rule->id,
+                'rule_id' => $rule->id,
+                'title' => $rule->description ?: (string) $rule->category?->name,
+                'type' => $rule->type,
+                'amount_minor' => $rule->amount->minor,
+                'currency' => $rule->currency,
+                'account_id' => $rule->account_id,
+            ];
             foreach ($rule->pendingOccurrencesUntil($to) as $date) {
-                $items[] = [
-                    'date' => $date,
-                    'source' => 'recurring',
-                    'ref_id' => $rule->id,
-                    'rule_id' => $rule->id,
-                    'title' => $rule->description ?: (string) $rule->category?->name,
-                    'type' => $rule->type,
-                    'amount_minor' => $rule->amount->minor,
-                    'currency' => $rule->currency,
-                    'account_id' => $rule->account_id,
-                ];
+                $items[] = ['date' => $date, ...$item];
             }
         }
 

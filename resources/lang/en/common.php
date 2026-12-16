@@ -10,6 +10,7 @@ return [
         'transactions' => 'Transactions',
         'calendar' => 'Calendar',
         'cashflow' => 'Cash flow',
+        'scenarios' => 'Scenarios',
         'recurring' => 'Recurring',
         'accounts' => 'Accounts',
         'budgets' => 'Budgets',
