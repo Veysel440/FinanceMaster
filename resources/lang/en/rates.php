@@ -8,6 +8,7 @@ return [
     'disclaimer' => 'Prices are for information only and are not investment advice. Jewellers and banks may quote different prices.',
     'sellNote' => 'Selling price',
     'updated' => 'Last updated',
+    'refreshing' => 'Refreshing prices…',
     'stale' => 'Prices cannot be updated right now.',
     'columns' => ['name' => 'Name', 'buy' => 'Buy', 'sell' => 'Sell', 'change' => 'Daily'],
     'groups' => ['metals' => 'Gold and silver', 'currencies' => 'Currencies'],

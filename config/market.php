@@ -23,6 +23,12 @@ return [
         'url' => 'https://www.tcmb.gov.tr/kurlar/today.xml',
     ],
 
+    // Son alım bu kadar saniyeden eskiyse açık sayfanın yenileme isteği fiyatı
+    // kendisi aldırır; dakikada en çok bir istek. Görevle birlikte en kötü
+    // durumda ayda 90 bin istek eder, sınırın altındadır.
+    'on_demand_seconds' => 50,
+    // Fiyat bu kadar dakikadan eskiyse sayfa açılır açılmaz yenilenir.
+    'overdue_minutes' => 2,
     // Bu kadar dakikadır yenilenmeyen fiyat "güncel değil" diye gösterilir.
     'stale_minutes' => 15,
     // Dolar ve euro bu kadar dakikadır gelmiyorsa TCMB denenir.

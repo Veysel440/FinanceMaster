@@ -8,6 +8,7 @@ return [
     'disclaimer' => 'Fiyatlar bilgi amaçlıdır, yatırım tavsiyesi değildir. Kuyumcu ve bankadaki fiyat farklı olabilir.',
     'sellNote' => 'Satış fiyatı',
     'updated' => 'Son güncelleme',
+    'refreshing' => 'Fiyatlar yenileniyor…',
     'stale' => 'Fiyatlar şu an güncellenemiyor.',
     'columns' => ['name' => 'Ad', 'buy' => 'Alış', 'sell' => 'Satış', 'change' => 'Günlük'],
     'groups' => ['metals' => 'Altın ve gümüş', 'currencies' => 'Döviz'],

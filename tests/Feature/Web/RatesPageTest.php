@@ -114,8 +114,13 @@ class RatesPageTest extends TestCase
     {
         $this->rates(['quoted_at' => '2026-12-15 12:30:00', 'fetched_at' => '2026-12-16 11:15:00', 'source' => 'tcmb', 'change' => null]);
         $this->actingAs($this->user)->get('/rates')->assertOk()
-            ->assertSeeInOrder(['Merkez Bankası', '15 Ara 15:30', 'Fiyatlar şu an güncellenemiyor.'])
+            ->assertSeeInOrder(['data-overdue', 'Merkez Bankası', '15 Ara 15:30', 'Fiyatlar yenileniyor…'], false)
             ->assertSee('günlük değişim bilinmiyor');
+
+        // Kaynak yanıt vermiyorsa yenileme isteği bunu açıkça söyler.
+        Http::fake(['finans.truncgil.com/*' => Http::response('', 503)]);
+        $this->get('/rates/parca/table/tr')->assertOk()
+            ->assertSee('Fiyatlar şu an güncellenemiyor.')->assertDontSee('yenileniyor');
     }
 
     public function test_privacy_mode_does_not_hide_public_prices(): void
@@ -144,6 +149,80 @@ class RatesPageTest extends TestCase
         $this->get('/rates/parca/admin/tr')->assertNotFound();
         $this->get('/rates/parca/table/de')->assertNotFound();
         $this->get('/rates/parca/table/..%2F..%2F.env')->assertNotFound();
+    }
+
+    private function fakeSource(float $usd = 52.0): void
+    {
+        Http::fake(['finans.truncgil.com/*' => fn () => Http::response([
+            'meta' => ['updated_at' => CarbonImmutable::now('Europe/Istanbul')->format('Y-m-d H:i:s')],
+            'data' => [
+                'GRA' => ['buying' => 6100, 'selling' => 6110, 'change' => 0.1],
+                'USD' => ['buying' => $usd - 0.1, 'selling' => $usd, 'change' => 0.1],
+                'EUR' => ['buying' => 55, 'selling' => 55.1, 'change' => 0.1],
+            ],
+        ])]);
+    }
+
+    private function at(string $utc): void
+    {
+        $this->travelTo($utc);
+        CarbonImmutable::setTestNow($utc);
+    }
+
+    public function test_open_page_refreshes_prices_itself_when_the_scheduler_is_stopped(): void
+    {
+        $this->rates();
+        $this->fakeSource();
+        $this->at('2026-12-16 11:35:50');   // zamanlayıcı zamanında: kaynağa gidilmez
+        $this->get('/rates/parca/table/tr')->assertSee('₺51,32');
+        Http::assertNothingSent();
+
+        $this->at('2026-12-16 12:20:00');
+        $this->get('/rates/parca/table/tr')->assertOk()->assertSee('₺52,00')->assertSee('15:20')->assertDontSee('güncellenemiyor');
+        Http::assertSentCount(1);
+
+        // Zamanlayıcı hiç çalışmasa da açık sayfa her dakika taze fiyat alır.
+        foreach (['12:21:00', '12:22:00', '12:23:00'] as $i => $time) {
+            $this->at('2026-12-16 '.$time);
+            $this->get('/rates/parca/table/tr')->assertSee('15:2'.($i + 1));
+            Http::assertSentCount($i + 2);
+        }
+    }
+
+    public function test_many_visitors_cause_at_most_one_request_a_minute_even_in_an_outage(): void
+    {
+        $this->rates();
+        Http::fake(['finans.truncgil.com/*' => Http::response('', 503)]);
+        $this->at('2026-12-16 12:20:00');
+        for ($i = 0; $i < 30; $i++) {
+            $this->get('/rates/parca/'.['table', 'strip', 'cover'][$i % 3].'/tr')->assertOk()->assertSee('₺51,32');
+        }
+        Http::assertSentCount(1);
+
+        $this->at('2026-12-16 12:21:00');
+        $this->get('/rates/parca/table/tr')->assertOk();
+        Http::assertSentCount(2);
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'tcmb'));
+    }
+
+    public function test_first_visit_after_install_fills_the_empty_page(): void
+    {
+        $this->fakeSource();
+        $this->actingAs($this->user)->get('/rates')->assertSee('data-overdue', false);
+        $this->get('/rates/parca/table/tr')->assertOk()->assertSee('₺52,00');
+    }
+
+    public function test_pages_never_wait_for_the_source_and_disabled_module_never_asks(): void
+    {
+        $this->rates();
+        $this->fakeSource();
+        $this->at('2026-12-16 12:20:00');
+        $this->get('/login')->assertOk()->assertSee('data-overdue', false);
+        $this->actingAs($this->user)->get('/rates')->assertOk();
+        $this->actingAs($this->user)->get('/')->assertOk();
+        config(['market.enabled' => false]);
+        $this->get('/rates/parca/table/tr')->assertOk();
+        Http::assertNothingSent();
     }
 
     public function test_fragment_is_rate_limited(): void

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Services\Market\MarketRates;
+use App\Services\Market\RateRefresher;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
@@ -19,11 +20,13 @@ class RateController extends Controller
 
     /**
      * Fiyatların güncel HTML parçası. Oturum ve çerez kullanılmaz: dakikada
-     * bir gelen yenileme, boşta kalan oturumun süresini uzatmamalı.
+     * bir gelen yenileme, boşta kalan oturumun süresini uzatmamalı. Zamanlayıcı
+     * gecikmişse fiyat burada alınır: istek arka plandadır, kimse beklemez.
      */
-    public function fragment(MarketRates $rates, string $variant, string $locale): Response
+    public function fragment(MarketRates $rates, RateRefresher $refresher, string $variant, string $locale): Response
     {
         app()->setLocale($locale);
+        $refresher->whenOverdue();
 
         return response()->view('rates.fragment', [
             'variant' => $variant,

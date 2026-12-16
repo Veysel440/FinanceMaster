@@ -50,8 +50,16 @@ yanlış olduğu için yoktur. Ons altın kaynakta boş gelir. Liste
 
 ### 2. Yalnızca sunucu çeker
 
-`finance:fetch-rates` dakikada bir çalışır. Sayfalar `market_rates` tablosundan
-okur; kullanıcı sayısı kaynağa giden istek sayısını değiştirmez. Tablo sembol
+`finance:fetch-rates` dakikada bir çalışır. Kaynak her dakikanın 1–2.
+saniyesinde yenilendiği için (ölçüm, 2026-12-16) görev 5 saniye bekler; yoksa
+hep bir dakika önceki fiyatı alırdı. Sayfalar `market_rates` tablosundan okur;
+kullanıcı sayısı kaynağa giden istek sayısını değiştirmez.
+
+Zamanlayıcı durur ya da seyrek çalışırsa (ör. beş dakikalık cron) açık sayfanın
+yenileme isteği fiyatı kendisi aldırır: son alım 50 saniyeden eskiyse ve son 55
+saniyede denenmemişse. Kilit önbellektedir; görevle birlikte en kötü durumda
+dakikada iki, ayda yaklaşık 90 bin istek eder.
+Sayfa açılışı kaynağı hiç beklemez. Tablo sembol
 başına tek satırdır, büyümez, kişisel veri içermez. Geçmiş tutulmaz.
 
 Fiyat TL'nin on binde biri, değişim yüzdenin yüzde biri olarak tam sayıdır.
@@ -79,7 +87,8 @@ gider.
 ### 5. Açık sayfa kendini yeniler
 
 `GET /rates/parca/{tür}/{dil}` sunucuda çizilmiş küçük bir HTML parçası döner;
-görünür sekme dakikada bir ister. Yol `web` grubunun dışındadır: oturum açmaz,
+görünür sekme dakikada bir, dakikanın 10.–18. saniyesinde ister; gecikmiş
+fiyatla açılan sayfa hemen ister. Yol `web` grubunun dışındadır: oturum açmaz,
 çerez yazmaz. Oturumlu olsaydı açık bırakılan sekme oturumu sonsuza dek
 uzatırdı. Tür ve dil kapalı listedendir, istek IP başına sınırlıdır.
 

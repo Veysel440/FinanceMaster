@@ -74,7 +74,23 @@ final class MarketRateText
     /** @param  list<StoredRate>  $rates */
     public static function isStale(array $rates): bool
     {
-        $limit = CarbonImmutable::now()->subMinutes((int) config('market.stale_minutes'));
+        return self::olderThan($rates, (int) config('market.stale_minutes'));
+    }
+
+    /**
+     * Zamanlayıcı gecikmiş: açık sayfa dakikayı beklemeden yeniler.
+     *
+     * @param  list<StoredRate>  $rates
+     */
+    public static function isOverdue(array $rates): bool
+    {
+        return $rates === [] || self::olderThan($rates, (int) config('market.overdue_minutes'));
+    }
+
+    /** @param  list<StoredRate>  $rates */
+    private static function olderThan(array $rates, int $minutes): bool
+    {
+        $limit = CarbonImmutable::now()->subMinutes($minutes);
         foreach ($rates as $rate) {
             if ($rate->fetchedAt->lessThan($limit)) {
                 return true;

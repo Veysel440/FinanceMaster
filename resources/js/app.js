@@ -208,25 +208,37 @@ Alpine.data('submitOnChange', () => ({
     },
 }));
 
-// Altın ve döviz fiyatları: sayfa görünürken dakikada bir yenilenir. Parça
-// sunucuda çizilir ve kaçışlanır; istek çerezsizdir, oturumu uzatmaz. Hata
-// olursa eldeki fiyat saatiyle birlikte durur, sonraki turda yeniden denenir.
+// Altın ve döviz fiyatları: sayfa görünürken dakikada bir yenilenir. Sunucu
+// yeni fiyatı dakikanın ilk saniyelerinde alır; istek 10.-18. saniyeye yayılır
+// ki hem taze fiyat gelsin hem bütün sekmeler aynı anda istemesin. Gecikmiş
+// fiyatla açılan sayfa hemen yeniler. Parça sunucuda çizilir ve kaçışlanır;
+// istek çerezsizdir, oturumu uzatmaz. Hata olursa eldeki fiyat saatiyle
+// birlikte durur, sonraki turda yeniden denenir.
 Alpine.data('liveRates', () => ({
     last: Date.now(),
     init() {
-        this.timer = setInterval(() => this.refresh(), 60000);
-        this.onVisible = () => this.refresh();
+        this.offset = 10000 + Math.random() * 8000;
+        this.onVisible = () => {
+            if (Date.now() - this.last > 60000) this.refresh();
+        };
         document.addEventListener('visibilitychange', this.onVisible);
+        this.schedule();
+        if ('overdue' in this.$root.dataset) this.refresh();
     },
     destroy() {
-        clearInterval(this.timer);
+        clearTimeout(this.timer);
         document.removeEventListener('visibilitychange', this.onVisible);
     },
+    schedule() {
+        this.timer = setTimeout(() => {
+            this.refresh();
+            this.schedule();
+        }, 60000 - (Date.now() % 60000) + this.offset);
+    },
     async refresh() {
-        if (document.hidden || Date.now() - this.last < 50000) return;
         const root = this.$root;
         // Klavyeyle kaynak bağlantısındayken yenileme odağı düşürürdü.
-        if (root.contains(document.activeElement)) return;
+        if (document.hidden || root.contains(document.activeElement)) return;
         this.last = Date.now();
         try {
             const response = await fetch(root.dataset.url, { credentials: 'omit', redirect: 'error' });

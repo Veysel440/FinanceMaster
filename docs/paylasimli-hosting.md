@@ -110,7 +110,8 @@ göre değişir, sitedekiyle aynı olduğundan emin olun (ör. `/opt/alt/php83/u
 ```
 
 Panel dakikalık cron'a izin vermiyorsa `*/5` kullanın: hiçbir görev kaçmaz,
-e-postalar en fazla beş dakika gecikir.
+e-postalar en fazla beş dakika gecikir. Altın ve döviz fiyatını o arada açık
+sayfa kendisi yeniler.
 
 ## 6. Denetim
 

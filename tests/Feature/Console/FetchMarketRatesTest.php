@@ -6,12 +6,14 @@ use App\Domain\Market\DecimalText;
 use App\Domain\Market\MarketSymbol;
 use App\Services\Market\MarketRates;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -284,6 +286,22 @@ class FetchMarketRatesTest extends TestCase
         $this->source['dolgu'] = str_repeat('x', 300_000);
         $this->artisan('finance:fetch-rates')->expectsOutputToContain('çok büyük')->assertFailed();
         $this->assertSame([], $this->stored());
+    }
+
+    public function test_scheduled_run_waits_for_the_source_and_wait_is_bounded(): void
+    {
+        Sleep::fake();
+        $this->artisan('finance:fetch-rates')->assertSuccessful();
+        Sleep::assertNeverSlept();
+        $this->artisan('finance:fetch-rates', ['--wait' => 5])->assertSuccessful();
+        $this->artisan('finance:fetch-rates', ['--wait' => 9999])->assertSuccessful();
+        $this->artisan('finance:fetch-rates', ['--wait' => 'x'])->assertSuccessful();
+        Sleep::assertSequence([Sleep::for(5)->seconds(), Sleep::for(30)->seconds()]);
+
+        $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'finance:fetch-rates'));
+        $this->assertNotNull($event);
+        $this->assertSame('* * * * *', $event->expression);
+        $this->assertStringContainsString('--wait=5', (string) $event->command);
     }
 
     public function test_disabled_module_sends_nothing(): void

@@ -5,7 +5,7 @@
     (kullanım koşulu).
       table: Kurlar sayfası · strip: genel bakış · cover: giriş sayfasının kapağı
 --}}
-@props(['rates', 'variant' => 'table'])
+@props(['rates', 'variant' => 'table', 'pending' => false])
 @use('App\View\MarketRateText')
 @php
     $locale = app()->getLocale();
@@ -76,7 +76,9 @@
             @endif
             <time datetime="{{ $at->toIso8601ZuluString() }}" class="figures">{{ MarketRateText::time($at, $locale) }}</time>@if (! $loop->last) · @endif
         @endforeach
-        @if (MarketRateText::isStale($rates))
+        @if ($pending)
+            <span class="block">{{ __('rates.refreshing') }}</span>
+        @elseif (MarketRateText::isStale($rates))
             <strong @class(['block font-semibold', 'text-danger' => ! $cover, 'text-cloth-ink' => $cover])>{{ __('rates.stale') }}</strong>
         @endif
     </p>

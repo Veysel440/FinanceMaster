@@ -225,7 +225,8 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 |--------|-------|-------|
 | **T** Kaynağın bozuk ya da saçma fiyat vermesi | Makas, tarih ve sıçrama denetimi; hatalı değer eskisinin üstüne yazılmaz | `FetchMarketRatesTest::test_absurd_jump_is_rejected_for_a_day_then_accepted` |
 | **S** Kaynağın başka adrese yönlendirmesi | Yalnızca https, yönlendirme izlenmez; kaynaktan gelen metin gösterilmez | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
-| **D** Dev yanıt ya da takılan kaynak | 256 KB ve 5 sn sınırı; sayfalar kaynağa gitmez | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
+| **D** Dev yanıt ya da takılan kaynak | 256 KB ve 5 sn sınırı; sayfa açılışı kaynağı beklemez | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
+| **D** Yenileme yolunun kaynağa istek yağdırmak için kullanılması | Sabit adres; kilitle dakikada en çok bir istek, IP başına sınır | `RatesPageTest::test_many_visitors_cause_at_most_one_request_a_minute_even_in_an_outage` |
 | **E** Açık sekmenin oturumu sonsuza dek uzatması | Yenileme parçası oturumsuz ve çerezsiz | `RatesPageTest::test_fragment_is_sessionless_and_localised` |
 
 ### 4.11 Tedarik zinciri ve süreç

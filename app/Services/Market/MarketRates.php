@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Son fiyatlar: sembol başına tek satır (ADR 0034). Sayfalar yalnızca buradan
- * okur; dış kaynağa kullanıcı isteğiyle hiç gidilmez.
+ * okur; kaynağa yalnızca RateRefresher gider.
  */
 final class MarketRates
 {
@@ -102,14 +102,14 @@ final class MarketRates
     }
 
     /**
-     * Verilen sembollerden biri bu kadar dakikadır alınamadı mı?
+     * Verilen sembollerden biri bu kadar saniyedir alınamadı mı?
      *
      * @param  list<MarketSymbol>  $symbols
      */
-    public function olderThan(int $minutes, array $symbols): bool
+    public function olderThan(int $seconds, array $symbols): bool
     {
         $rows = $this->rows($symbols);
-        $limit = CarbonImmutable::now()->subMinutes($minutes);
+        $limit = CarbonImmutable::now()->subSeconds($seconds);
         foreach ($symbols as $symbol) {
             $row = $rows[$symbol->value] ?? null;
             if ($row === null || $row->fetchedAt->lessThan($limit)) {

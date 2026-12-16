@@ -115,8 +115,9 @@ Schedule::command('finance:notify-inflation')
     ->withoutOverlapping(60)
     ->onOneServer();
 
-// Altın ve döviz fiyatları (ADR 0034). Kaynak dakikada bir yenilenir.
-Schedule::command('finance:fetch-rates')
+// Altın ve döviz fiyatları (ADR 0034). Kaynak her dakikanın 1-2. saniyesinde
+// yenilenir; 5 saniye beklenmezse hep bir dakika önceki fiyat alınırdı.
+Schedule::command('finance:fetch-rates', ['--wait=5'])
     ->everyMinute()
     ->withoutOverlapping(5)
     ->onOneServer();
