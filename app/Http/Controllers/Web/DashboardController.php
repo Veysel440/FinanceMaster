@@ -18,7 +18,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'o' => $overview->for((int) $user->id, (string) $user->currency),
             'firstName' => strtok((string) $user->name, ' ') ?: '',
-            'rates' => $rates->latest(),
+            'rates' => $rates->headline(),
         ]);
     }
 }

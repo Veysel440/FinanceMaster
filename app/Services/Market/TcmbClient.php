@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use RuntimeException;
 
 /**
- * TCMB'nin günlük gösterge kuru: yalnızca dolar ve euro, yedek kaynak.
+ * TCMB'nin günlük gösterge kuru: yedek kaynak, yalnızca dövizler.
  * Belge XML çözümleyiciye verilmez (varlık genişletme yüzeyi yok); gereken
  * alanlar düz desenle okunur. Bülten iş günleri 15:30'da yayımlanır.
  */
@@ -31,7 +31,8 @@ final class TcmbClient
         }
 
         $quotes = [];
-        foreach (['USD' => MarketSymbol::Usd, 'EUR' => MarketSymbol::Eur] as $code => $symbol) {
+        foreach (array_filter(MarketSymbol::cases(), fn (MarketSymbol $s) => $s->isCurrency()) as $symbol) {
+            $code = $symbol->sourceKey();
             if (preg_match('/<Currency\s[^>]*?\bCurrencyCode="'.$code.'"[^>]*>(.*?)<\/Currency>/s', $body, $block) !== 1
                 || ! str_contains($block[1], '<Unit>1</Unit>')) {
                 continue;

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
- * Altın, dolar ve euronun son fiyatını alır (ADR 0034). Dakikada bir çalışır;
+ * Altın ve döviz fiyatlarını alır (ADR 0034). Dakikada bir çalışır;
  * kaynağın kısa kesintisi hata sayılmaz, uzun süren kesinti görevi hata ile
  * bitirir ve işletim uyarısı gider.
  */
@@ -21,7 +21,7 @@ class FetchMarketRates extends Command
 {
     protected $signature = 'finance:fetch-rates';
 
-    protected $description = 'Altın, dolar ve euronun son fiyatını alır.';
+    protected $description = 'Altın ve döviz fiyatlarını alır.';
 
     public function handle(TruncgilClient $truncgil, TcmbClient $tcmb, MarketRates $rates): int
     {
@@ -39,7 +39,7 @@ class FetchMarketRates extends Command
             $this->refresh('TCMB', $tcmb->fetch(...), $rates);
         }
 
-        if ($rates->olderThan((int) config('market.alert_minutes'), MarketSymbol::cases())) {
+        if ($rates->olderThan((int) config('market.alert_minutes'), MarketSymbol::HEADLINE)) {
             $this->error('Fiyatlar uzun süredir alınamıyor.');
 
             return self::FAILURE;

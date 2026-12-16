@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Altın, dolar ve euronun son fiyatı (ADR 0034). Sembol başına tek satır:
+ * Altın ve dövizlerin son fiyatı (ADR 0034). Sembol başına tek satır:
  * tablo büyümez. Fiyatlar TL'nin on binde biri, değişim yüzdenin yüzde biri.
  */
 return new class extends Migration

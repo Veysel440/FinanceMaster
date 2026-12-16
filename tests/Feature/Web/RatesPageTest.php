@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Web;
 
+use App\Domain\Market\MarketSymbol;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,6 +56,27 @@ class RatesPageTest extends TestCase
             ->assertDontSee('truncgil')->assertDontSee('Merkez Bankası')
             ->assertSee('yatırım tavsiyesi değildir')
             ->assertDontSee('güncellenemiyor');
+    }
+
+    public function test_page_groups_metals_and_currencies_and_shows_small_prices_with_four_digits(): void
+    {
+        $this->rates();
+        foreach (['quarter' => [98_450_000, 99_640_000], 'rub' => [6_102, 6_172], 'gbp' => [653_747, 653_871]] as $symbol => [$buy, $sell]) {
+            DB::table('market_rates')->insert(['symbol' => $symbol, 'buy' => $buy, 'sell' => $sell, 'change' => 1, 'source' => 'truncgil', 'quoted_at' => '2026-12-16 11:35:03', 'fetched_at' => '2026-12-16 11:35:05']);
+        }
+        $this->actingAs($this->user)->get('/rates')->assertOk()->assertSeeInOrder([
+            'Altın ve gümüş', 'Gram altın', 'Çeyrek altın', '₺9.964,00', 'Döviz', 'Dolar', 'USD', 'İngiliz sterlini', '₺65,39', 'Rus rublesi', '₺0,6172',
+        ]);
+        $this->actingAs($this->user)->get('/')->assertOk()->assertDontSee('İngiliz sterlini');
+    }
+
+    public function test_every_symbol_has_a_name_in_both_languages(): void
+    {
+        foreach (['tr', 'en'] as $locale) {
+            foreach (MarketSymbol::cases() as $symbol) {
+                $this->assertTrue(app('translator')->hasForLocale('rates.symbols.'.$symbol->value, $locale), "{$locale}: {$symbol->value}");
+            }
+        }
     }
 
     public function test_guest_cannot_open_the_page_and_empty_state_is_clear(): void

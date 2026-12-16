@@ -115,7 +115,7 @@ Schedule::command('finance:notify-inflation')
     ->withoutOverlapping(60)
     ->onOneServer();
 
-// Altın, dolar ve euronun son fiyatı (ADR 0034). Kaynak dakikada bir yenilenir.
+// Altın ve döviz fiyatları (ADR 0034). Kaynak dakikada bir yenilenir.
 Schedule::command('finance:fetch-rates')
     ->everyMinute()
     ->withoutOverlapping(5)

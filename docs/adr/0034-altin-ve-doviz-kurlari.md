@@ -5,7 +5,7 @@
 
 ## Bağlam
 
-Kullanıcı gram altın, dolar ve euronun son durumunu uygulamada görmek istiyor.
+Kullanıcı altın ve dövizin son durumunu uygulamada görmek istiyor.
 Kaynak ücretsiz olmalı. Amaç bilgilendirmedir: alım satım yapılmaz, saniyelik
 fiyat gerekmez.
 
@@ -16,7 +16,7 @@ fiyat gerekmez.
 | | Ana kaynak | Yedek |
 |---|---|---|
 | Servis | Trunçgil Finans | TCMB `today.xml` |
-| İçerik | Gram altın, dolar, euro | Dolar, euro |
+| İçerik | 6 altın türü, gümüş, 13 döviz | Başlıca dövizler |
 | Ölçülen tazelik | Dakikada bir | İş günü 15:30 |
 | Anahtar | Gerekmez | Gerekmez |
 | Kaynak adı | Belgelerinde şart yok; gösterilmez | Gösterilir |
@@ -27,6 +27,20 @@ Gramhane de denendi: kaynak adını göstermek kullanım şartıdır ve fiyatı
 Trunçgil ayda 100 bin ücretsiz istek verir; dakikada bir istek yaklaşık
 45 bindir. Yazılı bir ticari kullanım metni bulunamadı: ücretli üyelik
 satılmadan önce iki kaynaktan da yazılı izin alınmalıdır.
+
+**Kalem seçimi.** Kaynak 86 kalem verir; hepsi ne gereklidir ne doğrudur
+(manat 1000 kat büyük, yen 100 kat küçük geliyordu). İki ölçüt uygulandı:
+
+1. Doviz.com, Bigpara ve Canlı Döviz'in öne çıkardığı kalemler.
+2. 2026-12-16'da en az üç başka kaynakla %3'ten az fark. Dövizde TCMB, ECB,
+   ExchangeRate-API ve Doviz.com; altında Doviz.com, Bigpara, Canlı Döviz,
+   Gramhane ve Mehis.
+
+Doviz.com'un fiyatları ana kaynakla neredeyse birebirdir, aynı yerden besleniyor
+olabilir; tek başına teyit sayılmadı. Gümüş borsa fiyatıdır, kuyumcudaki
+gümüş yaklaşık %7–10 pahalıdır. Yen üç sitede de öne çıkar ama kaynaktaki değeri
+yanlış olduğu için yoktur. Ons altın kaynakta boş gelir. Liste
+`MarketSymbol`'dadır.
 
 ### 2. Yalnızca sunucu çeker
 
@@ -41,7 +55,9 @@ Fiyat TL'nin on binde biri, değişim yüzdenin yüzde biri olarak tam sayıdır
 - Pozitif olmayan, satışı alıştan düşük, makası %15'ten geniş ya da gelecek
   tarihli fiyat reddedilir.
 - Son alınan fiyattan %20'den fazla sapan değer bir gün boyunca reddedilir;
-  sonra kabul edilir ki gerçek bir değişim sonsuza dek takılmasın.
+  sonra kabul edilir ki gerçek bir değişim sonsuza dek takılmasın. İki kattan
+  büyük fark birim hatasıdır, hiç kabul edilmez.
+- Kaynak yenilenirken 60 dakikadır gelmeyen kalem listeden düşer.
 - Eldekinden eski tarihli fiyat yok sayılır: kesintide dünkü TCMB bülteni daha
   yeni fiyatın yerine geçmez.
 

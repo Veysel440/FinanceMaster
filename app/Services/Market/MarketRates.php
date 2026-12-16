@@ -53,17 +53,46 @@ final class MarketRates
 
     /**
      * Ekrandaki sırayla son fiyatlar; hiç alınmamış sembol listede yoktur.
+     * Kaynağı yenilenirken kendisi gelmeyen kalem (kaldırılmış ya da sürekli
+     * hatalı) eski fiyatıyla güncelmiş gibi durmasın diye listeden düşer.
      *
      * @return list<StoredRate>
      */
     public function latest(): array
     {
-        if (! config('market.enabled')) {
-            return [];
+        $rows = config('market.enabled') ? $this->rows() : [];
+        $newest = [];
+        foreach ($rows as $row) {
+            $known = $newest[$row->source] ?? null;
+            $newest[$row->source] = $known === null ? $row->fetchedAt : $known->max($row->fetchedAt);
         }
-        $rows = $this->rows();
+        $minutes = (int) config('market.alert_minutes');
+
+        return $this->ordered(
+            array_filter($rows, fn (StoredRate $r) => $r->fetchedAt->greaterThanOrEqualTo($newest[$r->source]->subMinutes($minutes))),
+            MarketSymbol::cases(),
+        );
+    }
+
+    /**
+     * Giriş ve genel bakıştaki üç fiyat.
+     *
+     * @return list<StoredRate>
+     */
+    public function headline(): array
+    {
+        return config('market.enabled') ? $this->ordered($this->rows(MarketSymbol::HEADLINE), MarketSymbol::HEADLINE) : [];
+    }
+
+    /**
+     * @param  array<string, StoredRate>  $rows
+     * @param  list<MarketSymbol>  $symbols
+     * @return list<StoredRate>
+     */
+    private function ordered(array $rows, array $symbols): array
+    {
         $list = [];
-        foreach (MarketSymbol::cases() as $symbol) {
+        foreach ($symbols as $symbol) {
             if (isset($rows[$symbol->value])) {
                 $list[] = $rows[$symbol->value];
             }
@@ -79,7 +108,7 @@ final class MarketRates
      */
     public function olderThan(int $minutes, array $symbols): bool
     {
-        $rows = $this->rows();
+        $rows = $this->rows($symbols);
         $limit = CarbonImmutable::now()->subMinutes($minutes);
         foreach ($symbols as $symbol) {
             $row = $rows[$symbol->value] ?? null;
@@ -91,21 +120,35 @@ final class MarketRates
         return false;
     }
 
-    /** Bir gün içindeki aşırı sıçrama. Eldeki fiyat bir günden eskiyse yeni fiyat kabul edilir. */
+    /**
+     * Aşırı sıçrama: bir gün içinde %20, sonrasında iki kat. İki kattan büyük
+     * fark birim hatasıdır (kaynakta 1000 kat yanlış kur görüldü), süreyle
+     * kabul edilmez; paradan sıfır atılırsa satır elle silinir.
+     */
     private function jumps(Quote $quote, ?StoredRate $previous, CarbonImmutable $now): bool
     {
-        if ($previous === null || $previous->fetchedAt->lessThan($now->subDay())) {
+        if ($previous === null) {
             return false;
+        }
+        if ($previous->fetchedAt->lessThan($now->subDay())) {
+            return $quote->sell > $previous->sell * 2 || $quote->sell * 2 < $previous->sell;
         }
 
         return abs($quote->sell - $previous->sell) * 100 > $previous->sell * (int) config('market.max_jump_percent');
     }
 
-    /** @return array<string, StoredRate> */
-    private function rows(): array
+    /**
+     * @param  list<MarketSymbol>|null  $symbols  Boşsa hepsi.
+     * @return array<string, StoredRate>
+     */
+    private function rows(?array $symbols = null): array
     {
+        $query = DB::table('market_rates');
+        if ($symbols !== null) {
+            $query->whereIn('symbol', array_column($symbols, 'value'));
+        }
         $rows = [];
-        foreach (DB::table('market_rates')->get() as $row) {
+        foreach ($query->get() as $row) {
             $rows[(string) $row->symbol] = new StoredRate(
                 (string) $row->symbol,
                 (int) $row->buy,

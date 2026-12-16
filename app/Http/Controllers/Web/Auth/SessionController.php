@@ -36,7 +36,7 @@ class SessionController extends Controller
         return view('auth.login', [
             'registrationEnabled' => (bool) config('accounts.registration_enabled'),
             'demo' => ['enabled' => (bool) config('demo.enabled'), 'ttl_hours' => (int) config('demo.ttl_hours')],
-            'rates' => $rates->latest(),
+            'rates' => $rates->headline(),
         ]);
     }
 

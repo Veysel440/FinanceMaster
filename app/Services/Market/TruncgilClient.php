@@ -8,12 +8,10 @@ use App\Domain\Market\Quote;
 use Carbon\CarbonImmutable;
 use RuntimeException;
 
-/** Trunçgil Finans: gram altın, dolar ve euro tek JSON yanıtında, anahtarsız (ADR 0034). */
+/** Trunçgil Finans: altın, gümüş ve dövizler tek JSON yanıtında, anahtarsız (ADR 0034). */
 final class TruncgilClient
 {
     public const SOURCE = 'truncgil';
-
-    private const KEYS = ['GRA' => MarketSymbol::Gold, 'USD' => MarketSymbol::Usd, 'EUR' => MarketSymbol::Eur];
 
     public function __construct(private MarketHttp $http) {}
 
@@ -31,8 +29,8 @@ final class TruncgilClient
         }
 
         $quotes = [];
-        foreach (self::KEYS as $name => $symbol) {
-            $row = $rates[$name] ?? null;
+        foreach (MarketSymbol::cases() as $symbol) {
+            $row = $rates[$symbol->sourceKey()] ?? null;
             if (! is_array($row)) {
                 continue;
             }

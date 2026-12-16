@@ -25,7 +25,10 @@ class RateController extends Controller
     {
         app()->setLocale($locale);
 
-        return response()->view('rates.fragment', ['variant' => $variant, 'rates' => $rates->latest()])->withHeaders([
+        return response()->view('rates.fragment', [
+            'variant' => $variant,
+            'rates' => $variant === 'table' ? $rates->latest() : $rates->headline(),
+        ])->withHeaders([
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'none'",

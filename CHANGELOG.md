@@ -7,11 +7,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ## [Yayımlanmadı]
 
 ### Altın ve döviz kurları
-- Eklendi: Kurlar sayfası; gram altın, dolar ve euronun alış, satış ve günlük
-  değişimi. Genel bakışta ve giriş sayfasında kısa şerit. Sayfa açıkken
+- Eklendi: Kurlar sayfası; 6 altın türü, gümüş ve 13 dövizin alış, satış ve
+  günlük değişimi. Genel bakışta ve giriş sayfasında kısa şerit. Açık sayfa
   dakikada bir kendiliğinden yenilenir
   ([ADR 0034](docs/adr/0034-altin-ve-doviz-kurlari.md)).
-- Ücretsiz ve anahtarsız kaynak kullanılır; kesintide dolar ve euro Merkez
+- Ücretsiz ve anahtarsız kaynak kullanılır; kesintide başlıca dövizler Merkez
   Bankası'ndan gelir. Hatalı görünen fiyat yazılmaz, eskiyen fiyatın yanında
   uyarı çıkar.
 

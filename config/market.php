@@ -1,11 +1,11 @@
 <?php
 
 /*
-| Altın, dolar ve euro kurları (ADR 0034).
+| Altın ve döviz kurları (ADR 0034).
 |
 | Ana kaynak Trunçgil Finans'tır: ücretsiz, anahtarsız, dakikada bir yenilenir
 | (ayda 100 bin istek sınırı; dakikada bir istek ayda yaklaşık 45 bindir).
-| Susarsa dolar ve euro TCMB'nin günlük kurundan gelir.
+| Susarsa başlıca dövizler TCMB'nin günlük kurundan gelir.
 */
 
 return [

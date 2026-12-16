@@ -3,6 +3,7 @@
 namespace Tests\Feature\Console;
 
 use App\Domain\Market\DecimalText;
+use App\Domain\Market\MarketSymbol;
 use App\Services\Market\MarketRates;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -135,7 +136,7 @@ class FetchMarketRatesTest extends TestCase
 
         $this->at('2026-12-16 12:40:00');
         $this->artisan('finance:fetch-rates')->expectsOutputToContain('uzun süredir alınamıyor')->assertFailed();
-        $this->assertSame($before, $this->stored());   // dünkü bülten eldeki fiyattan eski: yazılmaz
+        $this->assertSame($before, array_intersect_key($this->stored(), $before));   // dünkü bülten eldeki fiyattan eski: yazılmaz
     }
 
     public function test_tcmb_newer_bulletin_replaces_currencies_but_not_gold(): void
@@ -164,7 +165,7 @@ class FetchMarketRatesTest extends TestCase
     {
         $this->sourceStatus = 410;
         $this->artisan('finance:fetch-rates')->expectsOutputToContain('HTTP 410')->assertFailed();
-        $this->assertSame(['eur', 'usd'], array_keys(collect($this->stored())->sortKeys()->all()));
+        $this->assertSame(['aud', 'eur', 'usd'], array_keys(collect($this->stored())->sortKeys()->all()));
 
         $this->tcmbStatus = 500;
         DB::table('market_rates')->delete();
@@ -188,6 +189,42 @@ class FetchMarketRatesTest extends TestCase
         $this->at('2026-12-17 12:00:10');
         $this->artisan('finance:fetch-rates')->assertSuccessful();
         $this->assertSame(40_000_000, $this->stored()['gold'][0]);
+    }
+
+    public function test_unit_error_is_never_accepted_however_long_it_lasts(): void
+    {
+        $this->artisan('finance:fetch-rates')->assertSuccessful();
+        foreach (['2026-12-18', '2026-12-30'] as $day) {
+            $this->at($day.' 12:00:10');
+            $this->source = $this->payload($day.' 15:00:00', usd: 51_314.4);
+            $this->artisan('finance:fetch-rates')->expectsOutputToContain('reddedilen: usd');
+        }
+        $this->assertLessThan(600_000, $this->stored()['usd'][0]);
+    }
+
+    public function test_all_listed_symbols_are_read_and_unlisted_ones_ignored(): void
+    {
+        foreach (MarketSymbol::cases() as $symbol) {
+            $this->source['data'][$symbol->sourceKey()] = ['buying' => 10, 'selling' => 10.1, 'change' => 0.1];
+        }
+        $this->source['data']['AZN'] = ['buying' => 30117, 'selling' => 30117, 'change' => 0];
+        $this->artisan('finance:fetch-rates')->expectsOutputToContain('20 fiyat alındı')->assertSuccessful();
+        $this->assertSame(20, DB::table('market_rates')->count());
+        $this->assertCount(20, app(MarketRates::class)->latest());
+        $this->assertCount(20, array_unique(array_map(fn (MarketSymbol $s) => $s->sourceKey(), MarketSymbol::cases())));
+    }
+
+    public function test_item_dropped_by_the_source_leaves_the_list_but_full_outage_keeps_it(): void
+    {
+        $this->source['data']['GBP'] = ['buying' => 65.1, 'selling' => 65.4, 'change' => 0];
+        $this->artisan('finance:fetch-rates')->assertSuccessful();
+        $this->at('2026-12-16 13:00:00');
+        $symbols = fn () => array_column(app(MarketRates::class)->latest(), 'symbol');
+        $this->assertContains('gbp', $symbols());   // kaynak susunca hepsi durur
+
+        $this->source = $this->payload('2026-12-16 15:59:30');
+        $this->artisan('finance:fetch-rates')->assertSuccessful();
+        $this->assertSame(['gold', 'usd', 'eur'], $symbols());
     }
 
     /** @return array<string, array{0: array<string, mixed>}> */
