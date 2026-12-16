@@ -100,6 +100,24 @@ class HostingCheckTest extends TestCase
         $this->assertSame(HostingCheck::FAIL, $status());
     }
 
+    public function test_every_table_is_innodb_whatever_the_server_default_is(): void
+    {
+        $this->assertSame('InnoDB', config('database.connections.mysql.engine'));
+        $this->assertSame('InnoDB', config('database.connections.mariadb.engine'));
+        $this->assertSame(HostingCheck::OK, $this->statuses()['Tablo türü']);
+
+        $check = new class($this->app->make(ProcessSupport::class), $this->app->make(ScheduleMonitor::class), $this->app->make(Schedule::class)) extends HostingCheck
+        {
+            protected function engines(): array
+            {
+                return [...parent::engines(), 'transactions' => 'MyISAM'];
+            }
+        };
+        $row = collect($check->run())->firstWhere('name', 'Tablo türü');
+        $this->assertSame(HostingCheck::FAIL, $row['status']);
+        $this->assertStringContainsString('transactions', implode(' ', $row));
+    }
+
     /** Koda yeni bir uzantı bağımlılığı girerse denetim listesi de onu bilmeli. */
     public function test_extension_list_covers_the_code(): void
     {

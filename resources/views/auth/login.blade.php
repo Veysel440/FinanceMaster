@@ -1,4 +1,4 @@
-<x-layouts.auth :title="__('auth.login.title')">
+<x-layouts.auth :title="__('auth.login.title')" :rates="$rates">
     <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
         @csrf
         <x-ui.field name="email" type="email" :label="__('auth.fields.email')" autocomplete="email" required autofocus />

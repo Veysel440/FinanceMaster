@@ -20,7 +20,7 @@
         @enderror
     @endforeach
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             <x-ui.sheet :title="__('accounts.balances.title')" id="bakiyeler">
                 @if ($totals !== [])
@@ -44,7 +44,7 @@
                     <ul class="divide-y divide-rule">
                         @foreach ($active as $account)
                             @php($balance = $account->balance->minor)
-                            <li @if ($editing?->id === $account->id) aria-current="true" @endif @class(['flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3.5', 'bg-paper-2' => $editing?->id === $account->id])>
+                            <li @if ($editing?->id === $account->id) aria-current="true" @endif @class(['flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5', 'bg-paper-2' => $editing?->id === $account->id])>
                                 <div class="min-w-0 flex-1">
                                     <a href="{{ url('/transactions?hesap='.$account->id) }}" class="group inline-flex items-baseline gap-1.5 font-medium text-ink hover:text-accent">
                                         <span class="break-words">{{ $account->name }}</span>
@@ -88,7 +88,7 @@
                     <p class="px-4 pt-3 text-xs text-ink-3">{{ __('accounts.archived.note') }}</p>
                     <ul class="divide-y divide-rule">
                         @foreach ($archived as $account)
-                            <li class="flex items-baseline gap-4 px-4 py-3 text-ink-2">
+                            <li class="flex items-center gap-4 px-4 py-3 text-ink-2">
                                 <span class="min-w-0 flex-1 truncate">{{ $account->name }}</span>
                                 <x-ui.amount :minor="$account->balance->minor" :currency="$account->currency" class="text-sm" />
                                 <form method="POST" action="{{ route('accounts.restore', $account->id) }}">
@@ -109,7 +109,7 @@
                 @else
                     <ul class="margin-rule pl-3">
                         @foreach ($transfers as $transfer)
-                            <li class="flex items-baseline gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
+                            <li class="flex items-center gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
                                 <time datetime="{{ $transfer->date->toDateString() }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $transfer->date->translatedFormat('j M') }}</time>
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-sm text-ink">{{ $transfer->fromAccount?->name }} → {{ $transfer->toAccount?->name }}</span>

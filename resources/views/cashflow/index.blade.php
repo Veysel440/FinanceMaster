@@ -46,9 +46,9 @@
             @endif
         </div>
 
-        <div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="space-y-8">
-                <dl class="figures grid gap-4 sm:grid-cols-3">
+                <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div class="rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.start') }}</dt>
                         <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($f['start_minor']) }}</dd>

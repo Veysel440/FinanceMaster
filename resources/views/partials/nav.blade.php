@@ -16,6 +16,7 @@
         ['/goals', 'goals', 'piggy-bank'],
         ['/reports', 'reports', 'chart-column'],
         ['/inflation', 'inflation', 'trending-up'],
+        ['/rates', 'rates', 'coins'],
     ];
     $secondary = [
         ['/categories', 'categories', 'tags'],
@@ -32,7 +33,7 @@
 @endphp
 
 {{-- Geniş ekran: sol ray --}}
-<nav aria-label="{{ __('common.nav.mainMenu') }}" class="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-cloth pt-6 pb-4 pl-4 lg:flex">
+<nav aria-label="{{ __('common.nav.mainMenu') }}" class="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto [scrollbar-color:var(--color-cloth-muted)_transparent] [scrollbar-width:thin] bg-cloth pt-6 pb-4 pl-4 lg:flex">
     <div class="pr-4">
         <a href="{{ url('/') }}" class="inline-flex items-baseline gap-2 text-cloth-ink">
             <span class="font-serif text-xl font-semibold tracking-[-0.01em]">{{ __('common.brand') }}</span>
@@ -55,7 +56,7 @@
                 @php($current = $isCurrent($href))
                 <li>
                     <a href="{{ url($href) }}" @if ($current) aria-current="page" @endif @class([
-                        'relative -mr-px flex items-center gap-3 rounded-l-[4px] py-2 pr-4 pl-3 text-[0.95rem] transition-colors duration-150',
+                        'relative flex items-center gap-3 rounded-l-[4px] py-2 pr-4 pl-3 text-[0.95rem] transition-colors duration-150',
                         'bg-paper font-semibold text-ink' => $current,
                         'text-cloth-muted hover:bg-cloth-2 hover:text-cloth-ink' => ! $current,
                     ])>

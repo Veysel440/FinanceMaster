@@ -18,6 +18,7 @@ use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ProfilePhotoFileController;
+use App\Http\Controllers\Web\RateController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Controllers\Web\WelcomeController;
+use App\Http\Middleware\ResolveLocale;
 use App\Http\Middleware\RestrictDemoWeb;
 use App\Http\Middleware\SubmitOnce;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +68,12 @@ Route::post('paylas', fn () => redirect()->route('sms.index', status: 303))->wit
 // Profil fotoğrafı: yalnızca storage:link yapılamayan sunucuda buraya düşer (ADR 0033).
 Route::get('storage/profile-photos/{name}', ProfilePhotoFileController::class)
     ->where('name', ProfilePhotoFileController::NAME)->withoutMiddleware('web')->name('profile.photo.file');
+
+// Açık sayfalardaki fiyatları yeniler (ADR 0034). Herkese açık piyasa verisi;
+// web grubu dışında: yenileme oturumun süresini uzatmaz, çerez yazmaz.
+Route::get('rates/parca/{variant}/{locale}', [RateController::class, 'fragment'])
+    ->whereIn('variant', RateController::VARIANTS)->whereIn('locale', ResolveLocale::SUPPORTED)
+    ->withoutMiddleware('web')->middleware('throttle:120,1,rates-fragment')->name('rates.fragment');
 
 // Gizlilik bildirimi (KVKK): herkese açık, sabit sayfa.
 Route::view('gizlilik', 'privacy')->name('privacy');
@@ -142,6 +150,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
     Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
         ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
+    Route::get('rates', [RateController::class, 'index'])->name('rates.index');
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [SettingsController::class, 'update'])->middleware('throttle:20,1,web-settings')->name('settings.update');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

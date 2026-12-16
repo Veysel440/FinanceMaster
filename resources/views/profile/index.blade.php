@@ -19,7 +19,7 @@
         <x-ui.alert tone="info" class="mb-6"><strong>{{ __('profile.demo.note') }}.</strong> {{ __('profile.demo.locked') }}</x-ui.alert>
     @endif
 
-    <div class="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="max-w-2xl space-y-12">
 
             {{-- Hesap bilgileri ve fotoğraf --}}

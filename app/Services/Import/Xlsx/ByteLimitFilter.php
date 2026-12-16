@@ -34,7 +34,8 @@ final class ByteLimitFilter extends php_user_filter
             return PSFS_ERR_FATAL;
         }
         while ($bucket = stream_bucket_make_writeable($in)) {
-            $consumed += $bucket->datalen;
+            $length = strlen($bucket->data);
+            $consumed += $length;
             $left = $state->limit - $state->seen;
             if ($left <= 0) {
                 $state->cut = true;
@@ -42,7 +43,7 @@ final class ByteLimitFilter extends php_user_filter
                 // Akış durur: sıkıştırılmış verinin kalanı açılmaz.
                 return PSFS_ERR_FATAL;
             }
-            if ($bucket->datalen > $left) {
+            if ($length > $left) {
                 $bucket->data = substr($bucket->data, 0, $left);
                 $state->cut = true;
             }

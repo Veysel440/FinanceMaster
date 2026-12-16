@@ -37,7 +37,7 @@
     @endunless
 
     {{-- Ayın hikâyesi: çift çizgili net ve tek cümle --}}
-    <section aria-label="{{ __('dashboard.summary.ariaLabel') }}" class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
+    <section aria-label="{{ __('dashboard.summary.ariaLabel') }}" class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
         <div>
             <p class="text-sm text-ink-2">{{ $firstName !== '' ? __('dashboard.summary.leftThisMonthNamed', ['name' => $firstName]) : __('dashboard.summary.leftThisMonth') }}</p>
             <p @class(['figures mt-1 inline-block font-serif text-[3.25rem] leading-[1.05] font-semibold tracking-[-0.02em] sm:text-[4.5rem]', 'text-danger' => $o['net'] < 0, 'text-ink' => $o['net'] >= 0])>
@@ -85,7 +85,15 @@
         </dl>
     </section>
 
-    <div class="mt-10 grid gap-6 lg:grid-cols-2">
+    {{-- Altın, dolar ve euronun son durumu; fiyat yoksa hiç görünmez --}}
+    @if ($rates !== [])
+        <x-ui.sheet :title="__('rates.dashboardTitle')" id="kurlar" class="mt-10">
+            <x-slot:aside><a href="{{ route('rates.index') }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">{{ __('rates.title') }}<x-icon name="arrow-right" :size="14" /></a></x-slot:aside>
+            <x-rates.live :rates="$rates" variant="strip" />
+        </x-ui.sheet>
+    @endif
+
+    <div @class(['grid grid-cols-1 gap-6 lg:grid-cols-2', 'mt-6' => $rates !== [], 'mt-10' => $rates === []])>
         {{-- Günlük harcama ısı haritası --}}
         <x-ui.sheet :title="__('dashboard.daily.title')" id="gunluk">
             <x-slot:aside><span class="text-xs text-ink-3">{{ $o['month']->locale($locale)->translatedFormat('F') }}</span></x-slot:aside>

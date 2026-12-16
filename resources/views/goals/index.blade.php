@@ -19,7 +19,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             @if ($active->isEmpty())
                 <x-ui.sheet>
@@ -89,7 +89,7 @@
                     <p class="px-4 pt-3 text-xs text-ink-3">{{ __('goals.archived.note') }}</p>
                     <ul class="divide-y divide-rule">
                         @foreach ($archived as $goal)
-                            <li class="flex items-baseline gap-4 px-4 py-3 text-ink-2">
+                            <li class="flex items-center gap-4 px-4 py-3 text-ink-2">
                                 <a href="{{ route('goals.show', $goal->id) }}" class="min-w-0 flex-1 truncate hover:text-ink">{{ $goal->title }}</a>
                                 <x-ui.amount :minor="$goal->current_amount->minor" :currency="$goal->currency" class="text-sm" />
                                 <form method="POST" action="{{ route('goals.restore', $goal->id) }}">

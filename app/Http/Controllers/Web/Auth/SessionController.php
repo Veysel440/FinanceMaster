@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Auth\TwoFactorChallenge;
 use App\Services\AuthLogger;
 use App\Services\Demo\DemoData;
+use App\Services\Market\MarketRates;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,11 +31,12 @@ class SessionController extends Controller
 
     public function __construct(private AuthLogger $authLogger) {}
 
-    public function create(): View
+    public function create(MarketRates $rates): View
     {
         return view('auth.login', [
             'registrationEnabled' => (bool) config('accounts.registration_enabled'),
             'demo' => ['enabled' => (bool) config('demo.enabled'), 'ttl_hours' => (int) config('demo.ttl_hours')],
+            'rates' => $rates->headline(),
         ]);
     }
 

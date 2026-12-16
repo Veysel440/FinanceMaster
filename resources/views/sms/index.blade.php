@@ -90,7 +90,7 @@
                                 <p class="mt-1 text-xs text-accent">{{ __('sms.items.missing', ['fields' => collect($item['missing'])->map(fn ($f) => __('sms.items.fields.'.$f))->join(', ')]) }}</p>
                             @endif
 
-                            <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 @if ($reverse)
                                     @if ($item['reversal_of'])
                                         <p class="text-sm text-ink-2 sm:col-span-2 lg:col-span-3">{{ __('sms.items.reversal', ['date' => $item['reversal_of']['date'], 'description' => $item['reversal_of']['description'] ?? '', 'amount' => $fmt($item['reversal_of']['amount'], $accountsById[$item['account_id']]->currency ?? 'TRY')]) }}</p>

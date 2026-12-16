@@ -98,6 +98,55 @@ jobs:
       - name: Güvenlik denetimi (Composer)
         run: composer audit
 
+  backend-shared:
+    name: Arka uç (PHP 8.3, MariaDB 10.6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mariadb:
+        # Paylaşımlı sunucudaki sürümle aynı (ADR 0033).
+        image: mariadb:10.6@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: finance_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: finance_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Bağımlılıklar
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Ortam
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Testler
+        run: php artisan test
+
   frontend:
     name: Ön yüz (Next.js)
     runs-on: ubuntu-latest

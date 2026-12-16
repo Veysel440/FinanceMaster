@@ -6,6 +6,20 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Altın ve döviz kurları
+- Düzeltildi: Hesaplar, Raporlar, Enflasyon, Nakit akışı ve Genel Bakış dar
+  telefonlarda yana taşıyordu; yan menüde gereksiz yatay kaydırma çubuğu vardı.
+- Düzeltildi: Zamanlayıcı durunca fiyatlar eskiyordu; açık sayfa artık fiyatı
+  kendisi yenilettirir, görev de o dakikanın fiyatını alır.
+- Güvenlik: Symfony 7.4.27 (16 Aralık 2026 duyurularındaki 25 açık).
+- Eklendi: Kurlar sayfası; 6 altın türü, gümüş ve 9 dövizin alış, satış ve
+  günlük değişimi. Genel bakışta ve giriş sayfasında kısa şerit. Açık sayfa
+  dakikada bir kendiliğinden yenilenir
+  ([ADR 0034](docs/adr/0034-altin-ve-doviz-kurlari.md)).
+- Ücretsiz ve anahtarsız kaynak kullanılır; kesintide başlıca dövizler Merkez
+  Bankası'ndan gelir. Hatalı görünen fiyat yazılmaz, eskiyen fiyatın yanında
+  uyarı çıkar.
+
 ### Blade arayüzü ve paylaşımlı barındırma
 - Eklendi: Arayüzün tamamı Laravel Blade ile de çalışır; sunucuda Node.js
   gerekmez. Next.js arayüzü şimdilik depoda duruyor.
@@ -15,8 +29,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   [rehber](docs/paylasimli-hosting.md)).
 - Eklendi: Blade arayüzü ana ekrana kurulabilir; Android'in paylaş menüsünden
   gelen SMS tarayıcıda kalır, kullanıcı onaylamadan sunucuya gitmez.
-- Paket PHP sürümünü yalnızca kendi klasöründe seçebilir (`--alt-php=84`);
+- Paket PHP sürümünü yalnızca kendi klasöründe seçebilir (`--alt-php=83`);
   hesaptaki öteki siteler etkilenmez.
+- PHP 8.3 desteği: uygulama 8.3 ve 8.4'te çalışır. Symfony paketleri 7.4'e
+  (uzun süreli destek) alındı.
+- Düzeltme: paylaşımlı sunucu paketi `http` adresini `https`'e yönlendirir.
+- Düzeltme: alt klasörde (site.com/finans) yazı tipleri yükleniyor; kök adres
+  içeren CSS paketlenmez.
+- Düzeltme: tablolar sunucunun varsayılanına bakılmadan InnoDB olur; MyISAM
+  varsayılanlı sunucuda kurulum yarıda kalıyordu.
 - MariaDB 10.6 desteği testlerle doğrulandı. Düzeltme: `DB_CONNECTION=mariadb`
   seçilince `READ COMMITTED` yalıtımı uygulanmıyordu.
 - `proc_open` kapalı sunucuda zamanlanmış görevler ve kuyruk çalışır; PDF ekstre

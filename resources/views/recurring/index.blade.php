@@ -35,12 +35,12 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             @if ($outlook !== [])
                 <section aria-labelledby="ileri-baslik">
                     <h2 id="ileri-baslik" class="sr-only">{{ __('web.recurring.outlookTitle') }}</h2>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                         @foreach (['thisMonth' => __('web.recurring.thisMonth'), 'nextMonth' => __('web.recurring.nextMonth').' · '.$nextMonthName] as $slot => $label)
                             <div class="rounded-[4px] border border-rule bg-sheet p-4">
                                 <p class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ $label }}</p>
@@ -89,7 +89,7 @@
                                     @if ($s['amount_varies'])<span class="text-xs text-ink-3">{{ __('recurring.suggestions.approx') }}</span>@endif
                                     {{ $money($s['amount_minor'], $s['currency']) }}
                                 </span>
-                                <span class="flex items-center gap-1">
+                                <span class="flex flex-wrap items-center gap-1">
                                     <form method="POST" action="{{ route('recurring.suggestions.accept', $s['key']) }}">
                                         @csrf
                                         <x-ui.button variant="quiet" title="{{ __('recurring.suggestions.acceptItem', ['name' => $name]) }}">{{ __('recurring.suggestions.accept') }}</x-ui.button>
@@ -125,7 +125,7 @@
                                 $name = $rule->description ?: ($rule->category->name ?? '—');
                                 $finished = $rule->next_run_on === null;
                             @endphp
-                            <li @if ($form?->id === $rule->id) aria-current="true" @endif @class(['flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3', 'bg-accent/5' => $form?->id === $rule->id, 'text-ink-3' => $rule->isPaused() || $finished])>
+                            <li @if ($form?->id === $rule->id) aria-current="true" @endif @class(['flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3', 'bg-accent/5' => $form?->id === $rule->id, 'text-ink-3' => $rule->isPaused() || $finished])>
                                 <div class="min-w-0 flex-1">
                                     <p class="flex flex-wrap items-baseline gap-2">
                                         <span @class(['truncate font-medium', 'text-ink' => ! ($rule->isPaused() || $finished)])>{{ $name }}</span>

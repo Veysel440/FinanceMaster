@@ -2,12 +2,12 @@
 
 <p align="center">
   <strong>Kişisel finans defteri: gelir, gider, hesaplar, bütçeler, hedefler.</strong><br/>
-  Laravel 13 REST API · Next.js 16 SPA · MySQL · Sanctum · PHP 8.4
+  Laravel 13 REST API · Next.js 16 SPA · MySQL · Sanctum · PHP 8.3+
 </p>
 
 <p align="center">
   <a href="https://github.com/Veysel440/FinanceMaster/actions/workflows/ci.yml"><img src="https://github.com/Veysel440/FinanceMaster/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
-  <img src="https://img.shields.io/badge/PHP-%5E8.4-777BB4?logo=php&logoColor=white" alt="PHP 8.4">
+  <img src="https://img.shields.io/badge/PHP-%5E8.3-777BB4?logo=php&logoColor=white" alt="PHP 8.3+">
   <img src="https://img.shields.io/badge/Laravel-%5E13.0-FF2D20?logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/Sanctum-%5E4.3-FF2D20" alt="Sanctum 4.3">
   <img src="https://img.shields.io/badge/Next.js-16.5.0-000?logo=next.js&logoColor=white" alt="Next.js 16">
@@ -337,6 +337,11 @@ enflasyonlu karşılığı ve gelecek ay için bütçe önerisi. Yeni TÜFE aç�
 11:30'da kişisel ve resmî oran bildirilir; Ayarlar'dan kapatılabilir
 (ADR 0028). API: `GET /api/inflation`, `PUT /api/inflation/categories/{id}`.
 
+**Altın ve döviz.** Altın türleri, gümüş ve 9 döviz dakikada bir ücretsiz kaynaktan
+alınır (`finance:fetch-rates`, anahtar gerekmez), `market_rates` tablosunda sembol başına tek
+satır tutulur. Kaynak 30 dakika susarsa başlıca dövizler TCMB'den gelir. Sayfalar
+dış kaynağa hiç gitmez; açık sekme çerezsiz bir parçayla yenilenir (ADR 0034).
+
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan
 açıklama (en az 3 harf) ya da aynı ilk kelime, bu sırayla; her adımda önce aynı
@@ -414,7 +419,7 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 
 | Katman | Teknoloji | Sürüm |
 |--------|-----------|-------|
-| Dil | PHP | `^8.4` |
+| Dil | PHP | `^8.3` |
 | Framework | Laravel | `^13.0` |
 | API Auth | Laravel Sanctum | `^4.5` |
 | API belgesi | dedoc/scramble (OpenAPI) | `^0.13` |
@@ -590,7 +595,7 @@ Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
 
 ### 5.1 Gereksinimler
 
-- **PHP 8.4+** (`pdo_mysql` extension yüklü; SQLite kullanılacaksa
+- **PHP 8.3+** (`pdo_mysql` extension yüklü; SQLite kullanılacaksa
   `pdo_sqlite` da gereklidir)
 - **Composer 2.x**
 - **Node.js 22.18+** (frontend SPA için; CI ve Docker Node 22 kullanır, ön yüz testleri TypeScript'i Node'un kendisine ayıklatır)

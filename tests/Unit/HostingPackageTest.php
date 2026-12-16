@@ -105,6 +105,25 @@ class HostingPackageTest extends TestCase
         $zip->close();
     }
 
+    public function test_http_is_redirected_before_the_application_runs(): void
+    {
+        $rules = HostingPackage::httpsRedirect();
+        $this->assertStringContainsString("RewriteCond %{HTTPS} !=on\n", $rules);
+        $this->assertStringContainsString('RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]', $rules);
+        $this->assertStringEndsWith("</IfModule>\n\n", $rules);
+        $this->assertStringContainsString('$handler.HostingPackage::httpsRedirect().file_get_contents(', (string) file_get_contents(__DIR__.'/../../scripts/paket.php'));
+    }
+
+    public function test_css_must_not_point_to_the_domain_root(): void
+    {
+        $name = 'public_html/finans/build/assets/app.css';
+        foreach (['url(/build/a.woff2)' => 1, 'url( "/a.png")' => 1, "URL('//baska.test/a.png')" => 1, 'url(./a.woff2)' => 0, 'url(data:image/png;base64,/9j/)' => 0] as $css => $count) {
+            $this->put($name, "a{src:{$css}}");
+            $this->assertCount($count, HostingPackage::violations([$name => $this->root.'/'.$name]), $css);
+        }
+        $this->assertStringContainsString("base: './'", (string) file_get_contents(__DIR__.'/../../vite.config.js'));
+    }
+
     public function test_index_points_outside_web_root(): void
     {
         $this->assertStringContainsString("dirname(__DIR__, 2).'/financemaster'", HostingPackage::index('public_html/finans'));
@@ -114,7 +133,8 @@ class HostingPackageTest extends TestCase
     public function test_php_handler_is_limited_to_supported_versions(): void
     {
         $this->assertStringContainsString("AddHandler application/x-httpd-alt-php84___lsphp .php\n", HostingPackage::phpHandler('84'));
-        foreach (['83', '8.4', '84 x', "84\n", '', '840'] as $bad) {
+        $this->assertStringContainsString('alt-php83___lsphp', HostingPackage::phpHandler('83'));
+        foreach (['82', '8.4', '84 x', "84\n", '', '840'] as $bad) {
             try {
                 HostingPackage::phpHandler($bad);
                 $accepted = true;

@@ -582,7 +582,15 @@ final class XlsxTableReader
             throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
         }
 
-        $x = XMLReader::fromStream($stream, 'UTF-8', LIBXML_NONET | LIBXML_COMPACT);
+        $x = new XMLReader;
+        $uri = XmlStreamWrapper::register($stream);
+        // @: açılamazsa uyarı 500'e dönüşmez, dosya aşağıda düzgünce reddedilir.
+        $opened = @$x->open($uri, 'UTF-8', LIBXML_NONET | LIBXML_COMPACT);
+        XmlStreamWrapper::forget($uri);
+        if (! $opened) {
+            fclose($stream);
+            throw new InvalidStatementFile(InvalidStatementFile::XLSX_UNREADABLE);
+        }
         $this->open[spl_object_id($x)] = [$stream, $state];
 
         return $x;

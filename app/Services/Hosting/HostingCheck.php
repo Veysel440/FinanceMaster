@@ -59,7 +59,7 @@ class HostingCheck
         $missing = array_filter($needed, fn (string $name) => ! $this->extensionLoaded($name));
 
         return [
-            $this->row(version_compare(PHP_VERSION, '8.4.0', '>='), 'PHP sürümü', PHP_VERSION, PHP_VERSION.' — en az 8.4 gerekli.'),
+            $this->row(version_compare(PHP_VERSION, '8.3.0', '>='), 'PHP sürümü', PHP_VERSION, PHP_VERSION.' — en az 8.3 gerekli.'),
             $this->row($missing === [], 'PHP uzantıları', 'hepsi var', 'eksik: '.implode(', ', $missing)),
             $this->processes->available()
                 ? $this->row(true, 'Alt süreç', 'açık')
@@ -155,7 +155,40 @@ class HostingCheck
         return [
             $this->row(true, 'Veritabanı', 'bağlandı'),
             $this->row($pending === 0, 'Tablolar', 'güncel', "{$pending} geçiş bekliyor: php artisan migrate --force"),
+            ...$this->tableEngines(),
         ];
+    }
+
+    /**
+     * InnoDB dışındaki tablo işlemi geri alamaz ve satır kilitleyemez: yarım
+     * kalan bir kayıt bakiyeyi bozar.
+     *
+     * @return list<Row>
+     */
+    private function tableEngines(): array
+    {
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return [];
+        }
+        $wrong = array_keys(array_filter($this->engines(), fn (string $engine) => strcasecmp($engine, 'InnoDB') !== 0));
+
+        return [$this->row($wrong === [], 'Tablo türü', 'InnoDB', count($wrong).' tablo InnoDB değil. İlki: '.($wrong[0] ?? '-'))];
+    }
+
+    /**
+     * Testte değiştirilebilsin diye ayrı.
+     *
+     * @return array<string, string> tablo => tür
+     */
+    protected function engines(): array
+    {
+        return DB::table('information_schema.tables')
+            ->where('table_schema', DB::connection()->getDatabaseName())
+            ->where('table_type', 'BASE TABLE')
+            ->selectRaw('table_name AS name, engine AS engine')
+            ->pluck('engine', 'name')
+            ->map(fn (mixed $engine) => (string) $engine)
+            ->all();
     }
 
     /** @return list<Row> */

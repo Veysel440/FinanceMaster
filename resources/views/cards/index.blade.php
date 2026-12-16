@@ -33,7 +33,7 @@
             </div>
         </x-ui.sheet>
     @else
-        <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="space-y-8">
                 @foreach ($cards as $card)
                     @php
@@ -75,7 +75,7 @@
                             </div>
 
                             @if ($s && $p)
-                                <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div class="rounded-[3px] bg-paper-2 p-3 text-sm">
                                         <p class="font-medium text-ink">{{ __('cards.card.lastStatement') }} <span class="font-normal text-ink-3">· {{ __('cards.card.closedOn', ['date' => $date($s['closing_on'])]) }}</span></p>
                                         <dl class="figures mt-2 grid grid-cols-[1fr_auto] gap-y-0.5 text-ink-2">

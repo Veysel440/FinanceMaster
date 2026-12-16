@@ -66,7 +66,7 @@
         </p>
     </section>
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             <x-ui.sheet :title="__('web.goals.contributionsTitle')" id="katkilar">
                 @if ($contributions->isEmpty())

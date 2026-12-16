@@ -23,6 +23,9 @@ final class HostingPackage
 
     private const SECRET = '#APP_KEY=base64:[A-Za-z0-9+/]{20}|-----BEGIN [A-Z ]*PRIVATE KEY-----|^(?:DB|MAIL|REDIS)_PASSWORD=(?!null\s*$)\S+#m';
 
+    /** CSS'te alan adının köküne bakan dosya adresi: url(/build/x.woff2). */
+    private const ROOT_URL = '#url\(\s*["\']?/#i';
+
     public static function allowed(string $path): bool
     {
         foreach (self::ALLOWED as $rule) {
@@ -87,11 +90,30 @@ final class HostingPackage
      */
     public static function phpHandler(string $version): string
     {
-        if (preg_match('/^[89]\d$/D', $version) !== 1 || (int) $version < 84) {
-            throw new InvalidArgumentException('--alt-php en az 84 olmalı (PHP 8.4), noktasız yazılır.');
+        if (preg_match('/^[89]\d$/D', $version) !== 1 || (int) $version < 83) {
+            throw new InvalidArgumentException('--alt-php en az 83 olmalı (PHP 8.3), noktasız yazılır.');
         }
 
         return "# PHP sürümü yalnızca bu klasörde (hesabın varsayılanı değişmez).\nAddHandler application/x-httpd-alt-php{$version}___lsphp .php\n\n";
+    }
+
+    /**
+     * Web klasörünün .htaccess'ine eklenir. Alt klasördeki RewriteEngine, üst
+     * klasörün HTTPS yönlendirmesini devre dışı bırakır; oturum çerezi http'de
+     * gönderilmediği için giriş orada çalışmaz.
+     */
+    public static function httpsRedirect(): string
+    {
+        return <<<'HTACCESS'
+            <IfModule mod_rewrite.c>
+                RewriteEngine On
+                RewriteCond %{HTTPS} !=on
+                RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+                RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+            </IfModule>
+
+
+            HTACCESS;
     }
 
     /** Uygulama klasörü yanlışlıkla web köküne açılırsa hiçbir dosya verilmesin. */
@@ -117,6 +139,8 @@ final class HostingPackage
                 $bad[] = $name.' (çalışma verisi)';
             } elseif (! $vendor && preg_match(self::SECRET, (string) file_get_contents($file)) === 1) {
                 $bad[] = $name.' (gizli değer)';
+            } elseif (! $vendor && str_ends_with($name, '.css') && preg_match(self::ROOT_URL, (string) file_get_contents($file)) === 1) {
+                $bad[] = $name.' (kök adres: alt klasörde bulunamaz)';
             }
         }
 

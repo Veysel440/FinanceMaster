@@ -16,6 +16,7 @@ return [
         'goals' => 'Goals',
         'reports' => 'Reports',
         'inflation' => 'Inflation',
+        'rates' => 'Rates',
         'categories' => 'Categories',
         'import' => 'Import',
         'sms' => 'From SMS',
