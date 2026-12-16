@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\AsMoney;
 use App\Domain\Money\Money;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -61,20 +62,31 @@ class RecurringRule extends Model
      */
     public function occurrence(int $n): ?CarbonImmutable
     {
+        return ($this->schedule())($n);
+    }
+
+    /**
+     * Tekrar sırasından tarihe giden hesap. Model alanları bir kez okunur:
+     * uzun dönemli tahminlerde yüzlerce tekrar art arda istenir.
+     *
+     * @return Closure(int): ?CarbonImmutable
+     */
+    private function schedule(): Closure
+    {
         $start = CarbonImmutable::parse($this->start_date)->startOfDay();
-        $steps = $n * max(1, (int) $this->interval);
+        $end = $this->end_date === null ? null : CarbonImmutable::parse($this->end_date);
+        $interval = max(1, (int) $this->interval);
+        $frequency = $this->frequency;
 
-        $date = match ($this->frequency) {
-            'weekly' => $start->addWeeks($steps),
-            'monthly' => $start->addMonthsNoOverflow($steps),
-            'yearly' => $start->addYearsNoOverflow($steps),
+        return function (int $n) use ($start, $end, $interval, $frequency): ?CarbonImmutable {
+            $date = match ($frequency) {
+                'weekly' => $start->addDays($n * $interval * 7),
+                'monthly' => $start->addMonthsNoOverflow($n * $interval),
+                'yearly' => $start->addYearsNoOverflow($n * $interval),
+            };
+
+            return $end !== null && $date->greaterThan($end) ? null : $date;
         };
-
-        if ($this->end_date !== null && $date->greaterThan(CarbonImmutable::parse($this->end_date))) {
-            return null;
-        }
-
-        return $date;
     }
 
     /**
@@ -86,8 +98,9 @@ class RecurringRule extends Model
     public function pendingOccurrencesUntil(CarbonImmutable $to, int $limit = 400): array
     {
         $dates = [];
+        $occurrence = $this->schedule();
         for ($n = (int) $this->occurrence_count; count($dates) < $limit; $n++) {
-            $date = $this->occurrence($n);
+            $date = $occurrence($n);
             if ($date === null || $date->greaterThan($to)) {
                 break;
             }

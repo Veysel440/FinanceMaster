@@ -16,6 +16,8 @@ use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Planning\Scenarios\ChangeKind;
+use App\Services\Planning\Scenarios\Scenarios;
 use App\Services\Users\AccountEraser;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -157,6 +159,13 @@ class DemoData
         $rule('kira', 'expense', 18500, 2, 'Ev kirası');
         $rule('fatura', 'expense', 449.90, 12, 'İnternet');
         $rule('ulasim', 'expense', 1300, 1, 'Aylık kart');
+
+        // Senaryo: "Senaryolar" sayfası boş kalmasın; maaş kuralını ve büyük bir alışverişi kullanır.
+        $scenarios = app(Scenarios::class);
+        $scenarios->create($user->id, 'İşten ayrılırsam', 'TRY', 'job_loss');
+        $scenarios->addChange($scenarios->create($user->id, 'Araba alırsam', 'TRY', 'blank'), [
+            'kind' => ChangeKind::OnceOut, 'label' => 'Peşinat', 'amount_minor' => 25000000, 'starts_on' => $today->copy()->addMonthsNoOverflow(3)->toDateString(),
+        ]);
 
         // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.
         // Geçmiş taksitler plan açılırken yazılır; kalanlar zamanlayıcıyla düşer.

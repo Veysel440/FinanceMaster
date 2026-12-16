@@ -9,6 +9,7 @@
         ['/transactions', 'transactions', 'receipt-text'],
         ['/calendar', 'calendar', 'calendar-days'],
         ['/cashflow', 'cashflow', 'chart-spline'],
+        ['/scenarios', 'scenarios', 'flask-conical'],
         ['/recurring', 'recurring', 'repeat'],
         ['/accounts', 'accounts', 'landmark'],
         ['/cards', 'cards', 'credit-card'],

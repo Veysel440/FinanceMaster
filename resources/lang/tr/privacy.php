@@ -15,7 +15,7 @@ return [
             'items' => [
                 'Hesap bilgileri: adın, e-posta adresin, dil ve para birimi tercihin. Parolan yalnızca tek yönlü özeti (bcrypt) olarak saklanır; parolanın kendisini kimse göremez.',
                 'İsteğe bağlı profil fotoğrafın.',
-                'Girdiğin finansal kayıtlar: hesaplar, işlemler, transferler, bütçeler, hedefler, kategoriler ve düzenli ödemeler. İçe aktardığın banka ekstresi dosyası diske yazılmaz; yalnızca onayladığın işlemler kaydedilir.',
+                'Girdiğin finansal kayıtlar: hesaplar, işlemler, transferler, bütçeler, hedefler, kategoriler, düzenli ödemeler ve denediğin senaryolar. İçe aktardığın banka ekstresi dosyası diske yazılmaz; yalnızca onayladığın işlemler kaydedilir.',
                 'İki adımlı doğrulamayı açtıysan: şifrelenmiş doğrulama anahtarı ve kurtarma kodlarının özetleri.',
                 'Güvenlik kayıtları: açık oturumların (IP adresi ve tarayıcı bilgisiyle) ve hesabında yapılan değişikliklerin geçmişi (ne, ne zaman, hangi IP adresinden).',
                 'Uygulama içi bildirimlerin (bütçe uyarıları, aylık özet).',

@@ -10,6 +10,7 @@ return [
         'transactions' => 'İşlemler',
         'calendar' => 'Takvim',
         'cashflow' => 'Nakit akışı',
+        'scenarios' => 'Senaryolar',
         'recurring' => 'Düzenli',
         'accounts' => 'Hesaplar',
         'budgets' => 'Bütçeler',

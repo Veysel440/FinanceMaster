@@ -15,6 +15,7 @@ use App\Models\IdempotencyKey;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
+use App\Models\Scenario;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
@@ -62,6 +63,8 @@ class AccountEraser
             // Otomatik birikim çalışmaları transfere ve katkıya RESTRICT ile bağlıdır (ADR 0032): önce onlar.
             GoalAutosaveRun::query()->whereIn('goal_id', Goal::where('user_id', $user->id)->select('id'))->delete();
             Transfer::where('user_id', $user->id)->delete();
+            // Senaryo değişiklikleri senaryoyla birlikte gider (ADR 0035).
+            Scenario::where('user_id', $user->id)->delete();
             // İşlemler kurala nullOnDelete ile bağlıdır; ikisi de aşağıda silinir.
             RecurringRule::where('user_id', $user->id)->delete();
             Transaction::where('user_id', $user->id)->delete();
