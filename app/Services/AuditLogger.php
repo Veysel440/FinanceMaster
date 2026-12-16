@@ -35,9 +35,9 @@ class AuditLogger
         return $attributes;
     }
 
-    public function created(string $type, Model $model): AuditLog
+    public function created(string $type, Model $model, ?int $userId = null): AuditLog
     {
-        return $this->write("{$type}.created", $type, $model, null, $this->snapshot($model));
+        return $this->write("{$type}.created", $type, $model, null, $this->snapshot($model), $userId);
     }
 
     /**
@@ -142,9 +142,9 @@ class AuditLogger
     }
 
     /** @param  array<string, mixed>  $before */
-    public function deleted(string $type, Model $model, array $before): AuditLog
+    public function deleted(string $type, Model $model, array $before, ?int $userId = null): AuditLog
     {
-        return $this->write("{$type}.deleted", $type, $model, $before, null);
+        return $this->write("{$type}.deleted", $type, $model, $before, null, $userId);
     }
 
     /**

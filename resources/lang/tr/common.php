@@ -13,6 +13,7 @@ return [
         'scenarios' => 'Senaryolar',
         'recurring' => 'Düzenli',
         'accounts' => 'Hesaplar',
+        'netWorth' => 'Net varlık',
         'budgets' => 'Bütçeler',
         'goals' => 'Hedefler',
         'reports' => 'Raporlar',

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class MarketRates
 {
+    public function __construct(private RateHistory $history) {}
+
     /**
      * Geçerli fiyatları yazar. Hatalı görünen değer eskisinin üstüne yazılmaz;
      * eldekinden eski bir fiyat (ör. dünkü TCMB bülteni) yok sayılır.
@@ -25,6 +27,7 @@ final class MarketRates
         $now = CarbonImmutable::now();
         $current = $this->rows();
         $rows = [];
+        $accepted = [];
         $rejected = [];
 
         foreach ($quotes as $quote) {
@@ -37,6 +40,7 @@ final class MarketRates
 
                 continue;
             }
+            $accepted[] = $quote;
             $rows[] = [
                 'symbol' => $quote->symbol->value, 'buy' => $quote->buy, 'sell' => $quote->sell,
                 'change' => $quote->change, 'source' => $quote->source,
@@ -46,6 +50,7 @@ final class MarketRates
 
         if ($rows !== []) {
             DB::table('market_rates')->upsert($rows, ['symbol'], ['buy', 'sell', 'change', 'source', 'quoted_at', 'fetched_at']);
+            $this->history->record($accepted);
         }
 
         return ['stored' => count($rows), 'rejected' => $rejected];

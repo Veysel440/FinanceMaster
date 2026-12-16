@@ -14,7 +14,8 @@ final class MarketHttp
 {
     private const MAX_BYTES = 262_144;
 
-    public function get(string $url): string
+    /** @param  int|null  $patience  Yavaş kaynak için bağlantı ve yanıt süresi (saniye); yalnızca arka planda. */
+    public function get(string $url, ?int $patience = null): string
     {
         $host = (string) parse_url($url, PHP_URL_HOST);
         if (! str_starts_with($url, 'https://')) {
@@ -24,8 +25,8 @@ final class MarketHttp
         try {
             $response = Http::withUserAgent((string) config('market.user_agent'))
                 ->withoutRedirecting()
-                ->connectTimeout(3)
-                ->timeout((int) config('market.timeout', 5))
+                ->connectTimeout($patience ?? 3)
+                ->timeout($patience ?? (int) config('market.timeout', 5))
                 ->get($url);
             $status = $response->status();
             $body = $response->body();
@@ -34,7 +35,7 @@ final class MarketHttp
         }
 
         if ($status !== 200) {
-            throw new RuntimeException("{$host} yanıtı başarısız: HTTP {$status}.");
+            throw new RuntimeException("{$host} yanıtı başarısız: HTTP {$status}.", $status);
         }
         if (strlen($body) > self::MAX_BYTES) {
             throw new RuntimeException("{$host} yanıtı çok büyük.");

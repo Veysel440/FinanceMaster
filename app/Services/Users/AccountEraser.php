@@ -14,6 +14,7 @@ use App\Models\GoalContribution;
 use App\Models\IdempotencyKey;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
+use App\Models\NetWorthItem;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\SmsPattern;
@@ -65,6 +66,8 @@ class AccountEraser
             Transfer::where('user_id', $user->id)->delete();
             // Senaryo değişiklikleri senaryoyla birlikte gider (ADR 0035).
             Scenario::where('user_id', $user->id)->delete();
+            // Elle izlenen varlık ve borçlar; değerleri birlikte gider (ADR 0036).
+            NetWorthItem::where('user_id', $user->id)->delete();
             // İşlemler kurala nullOnDelete ile bağlıdır; ikisi de aşağıda silinir.
             RecurringRule::where('user_id', $user->id)->delete();
             Transaction::where('user_id', $user->id)->delete();

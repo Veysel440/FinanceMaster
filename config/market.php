@@ -21,7 +21,14 @@ return [
 
     'tcmb' => [
         'url' => 'https://www.tcmb.gov.tr/kurlar/today.xml',
+        // Yıl-ay ve gün-ay-yıl: kurlar/202511/28112025.xml
+        'archive_url' => 'https://www.tcmb.gov.tr/kurlar/%s/%s.xml',
     ],
+
+    // Net varlık geçmişi en çok bu kadar ay geriye bakar; ay sonu kurları tamamlanır.
+    'history_months' => 24,
+    // Tamamlama görevi bir çalışmada en çok bu kadar saniye sürer; kalanı sonrakine kalır.
+    'history_seconds' => 40,
 
     // Son alım bu kadar saniyeden eskiyse açık sayfanın yenileme isteği fiyatı
     // kendisi aldırır; dakikada en çok bir istek. Görevle birlikte en kötü

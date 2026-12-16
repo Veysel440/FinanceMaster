@@ -17,12 +17,41 @@ final class TcmbClient
 {
     public const SOURCE = 'tcmb';
 
+    /** TLS el sıkışması 3–9 saniye sürebiliyor. Yalnızca zamanlanmış görevler çağırır, sayfa beklemez. */
+    private const PATIENCE = 20;
+
     public function __construct(private MarketHttp $http) {}
 
     /** @return list<Quote> */
     public function fetch(): array
     {
-        $body = $this->http->get((string) config('market.tcmb.url'));
+        return $this->parse($this->http->get((string) config('market.tcmb.url'), self::PATIENCE));
+    }
+
+    /**
+     * Geçmiş bir günün bülteni; tatilse null (arşivde dosya yoktur).
+     *
+     * @return list<Quote>|null
+     */
+    public function archive(CarbonImmutable $day): ?array
+    {
+        try {
+            $body = $this->http->get(sprintf((string) config('market.tcmb.archive_url'), $day->format('Ym'), $day->format('dmY')), self::PATIENCE);
+        } catch (RuntimeException $e) {
+            if ($e->getCode() === 404) {
+                return null;
+            }
+            throw $e;
+        }
+
+        $now = CarbonImmutable::now();
+
+        return array_values(array_filter($this->parse($body), fn (Quote $q) => $q->isSane($now)));
+    }
+
+    /** @return list<Quote> */
+    private function parse(string $body): array
+    {
         $at = preg_match('/<Tarih_Date\s[^>]*?\bTarih="(\d\d\.\d\d\.\d{4})"/', $body, $m) === 1
             ? CarbonImmutable::createFromFormat('!d.m.Y H:i', $m[1].' 15:30', 'Europe/Istanbul')
             : null;

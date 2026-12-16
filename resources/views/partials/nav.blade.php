@@ -13,6 +13,7 @@
         ['/recurring', 'recurring', 'repeat'],
         ['/accounts', 'accounts', 'landmark'],
         ['/cards', 'cards', 'credit-card'],
+        ['/net-worth', 'netWorth', 'scale'],
         ['/budgets', 'budgets', 'wallet'],
         ['/goals', 'goals', 'piggy-bank'],
         ['/reports', 'reports', 'chart-column'],

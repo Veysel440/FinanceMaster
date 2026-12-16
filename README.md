@@ -410,6 +410,13 @@ durması…) nakit akışı tahmininin üstüne fark olarak eklenir; gerçek kay
 yazılmaz. Her gider için eksiye düşmeden en çok ne kadar harcanabileceği ve en
 erken ne zaman yapılabileceği hesaplanır (ADR 0035).
 
+**Net varlık.** Ay sonu bakiyeleri saklanmaz, hareketlerden hesaplanır
+(`App\Services\NetWorth`). Ev, araç, kredi gibi kalemlerin tarihli değerleri elle
+yazılır. İki ay arasındaki fark gelir − gider, kalan taksitler, değer güncellemesi,
+kur farkı ve yeni/kapanan kalemlere tam olarak bölünür. Geçmiş, o günün kuruyla
+çevrilir; eksik ay sonlarını `finance:backfill-rates` TCMB arşivinden tamamlar
+(ADR 0036).
+
 **Denetim kaydı.** İşlem, transfer, hesap, bütçe, hedef ve hedef katkısı üzerindeki her
 oluşturma/değişiklik/silme `audit_logs` tablosuna önceki ve sonraki değerlerle
 (yalnızca değişen alanlar) yazılır. Kayıt değişiklikle aynı DB işlemindedir ve
@@ -684,6 +691,8 @@ npm run dev
   olası aralığıyla çizer; bakiyenin eksiye düşeceği gün varsa uyarır.
 - **Senaryolar:** `/scenarios` denemeleri mevcut planla karşılaştırır; senaryo
   sayfasında değişiklikler eklenir ve 6, 12 ya da 24 aylık sonuç görülür.
+- **Net varlık:** `/net-worth` varlıkları, borçları, aylık geçmişi ve neyin
+  değiştiğini gösterir; ev, araç, kredi gibi kalemler buradan eklenir.
 - **İçe aktarma:** `/import` sayfasında banka CSV'si ya da kart PDF'i
   seçilir; sütun eşlemesi düzeltilebilir ve bir sonraki dosya için
   hatırlanır, hatalı ve zaten var olan satırlar (taksit planındakiler dâhil)

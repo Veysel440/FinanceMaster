@@ -6,6 +6,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Net varlık
+- Eklendi: Net varlık sayfası. Hesaplar, kartlar ve kalan taksitler kendiliğinden
+  gelir; ev, araç, kredi gibi kalemler elle izlenir. 6, 12 ya da 24 aylık geçmiş
+  ve değişimin nedenleri (tasarruf, değer, kur, yeni kalem) görünür
+  ([ADR 0036](docs/adr/0036-net-varlik.md)).
+- Eklendi: Günlük kur geçmişi. Geçmiş aylar o günün kuruyla çevrilir; eksik ay
+  sonları Merkez Bankası arşivinden tamamlanır.
+- Düzeltildi: Merkez Bankası'nın bağlantısı yavaşken yedek kur alınamıyordu.
+
 ### Finansal senaryolar
 - Eklendi: Senaryolar sayfası. Büyük bir alışveriş, yeni bir aylık ödeme, işten
   ayrılma ya da maaş artışı gerçek kayıtlara dokunmadan denenir; sonuç mevcut

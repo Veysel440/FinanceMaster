@@ -15,7 +15,7 @@ return [
             'items' => [
                 'Account details: your name, email address, language and currency preferences. Your password is stored only as a one-way hash (bcrypt); nobody can see the password itself.',
                 'Your optional profile photo.',
-                'The financial records you enter: accounts, transactions, transfers, budgets, goals, categories, recurring payments and the scenarios you try. Bank statement files you import are never written to disk; only the transactions you confirm are saved.',
+                'The financial records you enter: accounts, transactions, transfers, budgets, goals, categories, recurring payments, assets and debts you enter by hand, and the scenarios you try. Bank statement files you import are never written to disk; only the transactions you confirm are saved.',
                 'If you turn on two-step verification: the encrypted verification key and hashes of your recovery codes.',
                 'Security records: your open sessions (with IP address and browser details) and a history of changes to your account (what, when and from which IP address).',
                 'Your in-app notifications (budget alerts, monthly summary).',
