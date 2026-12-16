@@ -7,6 +7,9 @@
 @php
     $id = $attributes->get('id', 'alan-'.str_replace(['[', ']', '.'], '-', $name));
     $error = $errors->getBag($bag)->first($name);
+    // Alan adına dizi gönderilirse (amount[]=…) eski girdi yok sayılır.
+    $shown = $form !== null && old('_form') !== $form ? $value : old($name, $value);
+    $shown = is_array($shown) ? $value : $shown;
     $describedBy = trim(($hint ? $id.'-ipucu ' : '').($error ? $id.'-hata' : ''));
 @endphp
 <div>
@@ -15,7 +18,7 @@
         id="{{ $id }}"
         name="{{ $name }}"
         type="{{ $type }}"
-        @if ($type !== 'password') value="{{ $form !== null && old('_form') !== $form ? $value : old($name, $value) }}" @endif
+        @if ($type !== 'password') value="{{ $shown }}" @endif
         @if ($error) aria-invalid="true" @endif
         @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
         {{ $attributes->except('id')->class([

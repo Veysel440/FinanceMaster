@@ -273,6 +273,46 @@ Alpine.data('scenarioForm', () => ({
     },
 }));
 
+// Mutabakat: "bankada yok" işaretlenen hareketler düşülünce kalan fark.
+Alpine.data('reconcileForm', () => ({
+    gap: 0,
+    isReady: true,
+    isUntouched: true,
+    init() {
+        this.update();
+    },
+    boxes() {
+        return [...this.$root.querySelectorAll('input[data-minor]')];
+    },
+    update() {
+        const data = this.$root.dataset;
+        this.isUntouched = Number(data.gap) !== 0 && !this.boxes().some((box) => box.checked);
+        this.gap = this.boxes().reduce((left, box) => (box.checked ? left - Number(box.dataset.minor) : left), Number(data.gap));
+        const fmt = new Intl.NumberFormat(data.locale === 'tr' ? 'tr-TR' : 'en-US', { style: 'currency', currency: data.currency });
+        this.$refs.gap.textContent = (this.gap > 0 ? '+' : '') + fmt.format(this.gap / 100);
+    },
+    isMatched() {
+        return this.gap === 0;
+    },
+    isOpen() {
+        return this.gap !== 0;
+    },
+    // Öneri tek başına uygulanır: önceki işaretler kalkar, fark tam kapanır.
+    apply() {
+        const keys = this.$el.dataset.keys.split(' ');
+        this.boxes().forEach((box) => {
+            box.checked = keys.includes(box.value);
+        });
+        this.update();
+        this.$refs.gap.scrollIntoView({ block: 'center' });
+    },
+    confirmFix(event) {
+        if (!window.confirm(event.currentTarget.dataset.confirm)) {
+            event.preventDefault();
+        }
+    },
+}));
+
 Alpine.data('accountForm', () => ({
     type: '',
     init() {

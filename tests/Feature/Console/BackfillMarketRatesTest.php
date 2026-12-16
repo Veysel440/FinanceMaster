@@ -8,6 +8,7 @@ use App\Services\Market\MarketRates;
 use App\Services\Market\RateHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -21,6 +22,9 @@ class BackfillMarketRatesTest extends TestCase
     /** @var list<string> Bülteni olmayan günler (dmY). */
     private array $holidays = [];
 
+    /** @var list<string> Bülteni okunamayan günler (dmY). */
+    private array $broken = [];
+
     private int $status = 200;
 
     protected function setUp(): void
@@ -33,6 +37,10 @@ class BackfillMarketRatesTest extends TestCase
             preg_match('#kurlar/(\d{6})/(\d\d)(\d\d)(\d{4})\.xml$#', $request->url(), $m);
             if ($m === [] || $m[1] !== $m[4].$m[3]) {
                 return Http::response('', 400);
+            }
+
+            if (in_array($m[2].$m[3].$m[4], $this->broken, true)) {
+                return Http::response('<html>bakım</html>');
             }
 
             return in_array($m[2].$m[3].$m[4], $this->holidays, true)
@@ -89,6 +97,22 @@ class BackfillMarketRatesTest extends TestCase
             $this->artisan('finance:backfill-rates')->assertSuccessful();
             $this->assertCount($months, $this->days('usd'));
         }
+    }
+
+    public function test_archive_that_is_always_missing_respects_the_time_limit(): void
+    {
+        config(['market.history_seconds' => 0]);
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::response('', 404)]);
+        $this->artisan('finance:backfill-rates')->assertSuccessful();
+        Http::assertSentCount(1);
+    }
+
+    public function test_one_unreadable_bulletin_does_not_block_older_months(): void
+    {
+        $this->broken = ['30112026'];
+        $this->artisan('finance:backfill-rates')->expectsOutputToContain('2026-11-30')->assertSuccessful();
+        $this->assertSame(['2026-09-30', '2026-10-31', '2026-11-29'], array_keys($this->days('usd')));
     }
 
     public function test_disabled_tracking_sends_nothing(): void

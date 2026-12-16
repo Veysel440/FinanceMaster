@@ -7,6 +7,7 @@ use App\Domain\Market\MarketSymbol;
 use App\Domain\Market\Quote;
 use Carbon\CarbonImmutable;
 use RuntimeException;
+use UnexpectedValueException;
 
 /**
  * TCMB'nin günlük gösterge kuru: yedek kaynak, yalnızca dövizler.
@@ -56,7 +57,7 @@ final class TcmbClient
             ? CarbonImmutable::createFromFormat('!d.m.Y H:i', $m[1].' 15:30', 'Europe/Istanbul')
             : null;
         if (! $at instanceof CarbonImmutable) {
-            throw new RuntimeException('TCMB yanıtı beklenen biçimde değil.');
+            throw new UnexpectedValueException('TCMB yanıtı beklenen biçimde değil.');
         }
 
         $quotes = [];

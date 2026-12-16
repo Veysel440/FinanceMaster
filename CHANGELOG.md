@@ -6,6 +6,23 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Banka hesap mutabakatı
+- Eklendi: Hesaplar sayfasından mutabakat. Bankadaki bakiye yazılır; kayıtlarla
+  tutmuyorsa farkı kuruşu kuruşuna açıklayan olasılıklar (yansımamış, iki kez
+  yazılmış, yanlış yazılmış) gösterilir
+  ([ADR 0037](docs/adr/0037-banka-mutabakati.md)).
+- Onaylanan bir kayıt sonradan değişirse ya da silinirse hangisi olduğu görünür.
+
+### Hız ve sağlamlık
+- Hızlandı: Genel Bakış, İşlemler ve Düzenli sayfaları çok kayıtlı hesapta
+  3–7 kat daha hızlı. Düzenli ödeme araması başka kullanıcıların kayıtlarını
+  taramıyor.
+- Hızlandı: Senaryolar, ileri tarihli çok sayıda işlemde bellek sınırını
+  aşmıyor.
+- Düzeltildi: Merkez Bankası arşivi yanıt vermezse geçmiş kur görevi süre
+  sınırını aşıyordu; tek bozuk bülten eski ayları durduruyordu.
+- Düzeltildi: Adresteki çok büyük numara 500 yerine 404 verir.
+
 ### Net varlık
 - Eklendi: Net varlık sayfası. Hesaplar, kartlar ve kalan taksitler kendiliğinden
   gelir; ev, araç, kredi gibi kalemler elle izlenir. 6, 12 ya da 24 aylık geçmiş

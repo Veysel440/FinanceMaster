@@ -417,6 +417,12 @@ kur farkı ve yeni/kapanan kalemlere tam olarak bölünür. Geçmiş, o günün 
 çevrilir; eksik ay sonlarını `finance:backfill-rates` TCMB arşivinden tamamlar
 (ADR 0036).
 
+**Banka hesap mutabakatı.** Harekete "bankada göründü" işareti yazılmaz;
+tamamlanan mutabakat, gün ve kayıt numaralarıyla neyi kapsadığını bilir. Onaylı
+bir kayıt değişirse sapma görünür. Fark çıkınca `DiscrepancyFinder` onu kuruşu
+kuruşuna açıklayan hareketleri sınırlı bir aramayla bulur
+([ADR 0037](docs/adr/0037-banka-mutabakati.md)).
+
 **Denetim kaydı.** İşlem, transfer, hesap, bütçe, hedef ve hedef katkısı üzerindeki her
 oluşturma/değişiklik/silme `audit_logs` tablosuna önceki ve sonraki değerlerle
 (yalnızca değişen alanlar) yazılır. Kayıt değişiklikle aynı DB işlemindedir ve
@@ -693,6 +699,8 @@ npm run dev
   sayfasında değişiklikler eklenir ve 6, 12 ya da 24 aylık sonuç görülür.
 - **Net varlık:** `/net-worth` varlıkları, borçları, aylık geçmişi ve neyin
   değiştiğini gösterir; ev, araç, kredi gibi kalemler buradan eklenir.
+- **Mutabakat:** Hesaplar'daki liste simgesi hesabın bakiyesini bankadakiyle
+  karşılaştırır ve farkın nedenini arar.
 - **İçe aktarma:** `/import` sayfasında banka CSV'si ya da kart PDF'i
   seçilir; sütun eşlemesi düzeltilebilir ve bir sonraki dosya için
   hatırlanır, hatalı ve zaten var olan satırlar (taksit planındakiler dâhil)

@@ -20,6 +20,7 @@ use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ProfilePhotoFileController;
 use App\Http\Controllers\Web\RateController;
+use App\Http\Controllers\Web\ReconciliationController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
@@ -104,6 +105,12 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('accounts/{account}/restore', [AccountController::class, 'restore'])->whereNumber('account')->name('accounts.restore');
 
     // Para hareketi oluşturan formlar bir kez işlenir (SubmitOnce).
+    Route::prefix('accounts/{account}/mutabakat')->whereNumber(['account', 'reconciliation'])->group(function () {
+        Route::get('/', [ReconciliationController::class, 'show'])->middleware('throttle:60,1,web-reconcile')->name('accounts.reconcile');
+        Route::post('/', [ReconciliationController::class, 'start'])->middleware('throttle:30,1,web-reconcile-start')->name('accounts.reconcile.start');
+        Route::post('tamamla', [ReconciliationController::class, 'complete'])->middleware('throttle:30,1,web-reconcile-complete')->name('accounts.reconcile.complete');
+        Route::delete('{reconciliation}', [ReconciliationController::class, 'destroy'])->middleware('throttle:30,1,web-reconcile-delete')->name('accounts.reconcile.destroy');
+    });
     Route::post('transfers', [TransferController::class, 'store'])->middleware(SubmitOnce::class)->name('transfers.store');
     Route::delete('transfers/{transfer}', [TransferController::class, 'destroy'])->whereNumber('transfer')->name('transfers.destroy');
 
@@ -238,3 +245,12 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
 // dilinde ve güvenlik başlıklarıyla döner. api/ altı JSON zarfında kalır.
 Route::fallback(fn () => abort(404))->where('fallbackPlaceholder', '^(?!api(/|$)).*');
+
+// whereNumber yalnızca "rakam mı" diye bakar; 64 bite sığmayan numara PHP'de 500 verirdi. Artık 404.
+foreach (Route::getRoutes()->getRoutes() as $route) {
+    foreach ($route->wheres as $name => $pattern) {
+        if ($pattern === '[0-9]+') {
+            $route->where($name, '[0-9]{1,18}');
+        }
+    }
+}

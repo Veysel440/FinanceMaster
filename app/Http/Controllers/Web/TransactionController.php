@@ -71,10 +71,11 @@ class TransactionController extends Controller
             return redirect()->route('transactions.create', array_filter([
                 'hesap' => $request->integer('account_id') ?: null,
                 'tur' => $request->string('type')->value(),
+                'mutabakat' => $request->integer('mutabakat') ?: null,
             ]))->with('status', __('transactions.toast.added'));
         }
 
-        return redirect()->route('transactions.index')->with('status', __('transactions.toast.added'));
+        return $this->done($request)->with('status', __('transactions.toast.added'));
     }
 
     public function edit(Request $request, int $transaction): View
@@ -96,7 +97,7 @@ class TransactionController extends Controller
             return back()->withInput()->withErrors(['form' => $e->getMessage()]);
         }
 
-        return redirect()->route('transactions.index')->with('status', __('transactions.toast.updated'));
+        return $this->done($request)->with('status', __('transactions.toast.updated'));
     }
 
     public function destroy(int $transaction, DeleteTransaction $delete): RedirectResponse
@@ -157,6 +158,14 @@ class TransactionController extends Controller
                 'date' => $transaction !== null ? $transaction->date->toDateString() : BusinessDate::todayString(),
             ],
         ];
+    }
+
+    /** Mutabakattan gelindiyse oraya, yoksa deftere dönülür. Hesabın sahipliğini o sayfa denetler. */
+    private function done(Request $request): RedirectResponse
+    {
+        $account = $request->integer('mutabakat');
+
+        return $account > 0 ? redirect()->route('accounts.reconcile', $account) : redirect()->route('transactions.index');
     }
 
     private function find(int $id): Transaction

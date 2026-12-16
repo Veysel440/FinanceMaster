@@ -51,5 +51,6 @@ yeni kayda bağlantı verilir.
 | [0034](0034-altin-ve-doviz-kurlari.md) | Altın ve döviz kurları: ücretsiz kaynak, sunucuda çekme, hatalı fiyat denetimi, oturumsuz yenileme | Kabul edildi |
 | [0035](0035-finansal-senaryolar.md) | Finansal senaryolar: plana eklenen değişiklikler, en çok ne kadar ve en erken ne zaman hesabı | Kabul edildi |
 | [0036](0036-net-varlik.md) | Net varlık: hareketlerden çıkan geçmiş, değişimin nedenleri, günlük kur geçmişi | Kabul edildi |
+| [0037](0037-banka-mutabakati.md) | Banka hesap mutabakatı: harekete işaret yazmadan kapsam, sapma uyarısı, farkın nedenini arama | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

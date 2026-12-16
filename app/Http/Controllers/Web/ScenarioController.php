@@ -174,7 +174,7 @@ class ScenarioController extends Controller
     {
         $days = (int) $today->diffInDays($today->addMonthsNoOverflow($months));
 
-        return array_column($this->forecast->forecast($userId, $days, $today), null, 'currency');
+        return array_column($this->forecast->forecast($userId, $days, $today, onlyRules: true), null, 'currency');
     }
 
     /** Başkasının senaryosu da "yok" görünür. */

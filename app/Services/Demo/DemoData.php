@@ -20,7 +20,9 @@ use App\Services\NetWorth\ItemKind;
 use App\Services\NetWorth\NetWorthItems;
 use App\Services\Planning\Scenarios\ChangeKind;
 use App\Services\Planning\Scenarios\Scenarios;
+use App\Services\Reconciliation\Reconciliations;
 use App\Services\Users\AccountEraser;
+use App\Support\BusinessDate;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Random\Engine\Mt19937;
@@ -198,6 +200,12 @@ class DemoData
         $rules->create($user->id, ['name' => 'Market zincirleri', 'match_type' => 'contains', 'pattern' => 'migros', 'type' => 'expense', 'category_id' => $c['market']->id, 'rename_to' => 'Migros', 'priority' => 10]);
         $rules->create($user->id, ['name' => 'Elektrik faturası', 'match_type' => 'contains', 'pattern' => 'elektrik', 'type' => 'expense', 'category_id' => $c['fatura']->id, 'priority' => 20]);
         $rules->create($user->id, ['name' => 'Küçük kahve harcamaları', 'match_type' => 'starts_with', 'pattern' => 'kahve', 'type' => 'expense', 'amount_max' => '500', 'category_id' => $c['kafe']->id, 'priority' => 30]);
+
+        // Mutabakat: maaş hesabı bugün bankayla tutuyor, cüzdanda sayılan para 45 TL eksik.
+        $reconciliations = app(Reconciliations::class);
+        $day = BusinessDate::todayString();
+        $reconciliations->start($a['banka'], $day, $reconciliations->bookBalance($a['banka'], $day));
+        $reconciliations->start($a['nakit'], $day, $reconciliations->bookBalance($a['nakit'], $day) - 4500);
 
         // Hedefler katkılarla dolar: açılış birikimi + son ayların düzenli katkıları.
         $contribute = app(RecordGoalContribution::class);

@@ -2,11 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Market\Quote;
 use App\Services\Market\RateHistory;
 use App\Services\Market\TcmbClient;
 use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use RuntimeException;
+use UnexpectedValueException;
 
 /**
  * Eksik ay sonu kurlarını TCMB arşivinden tamamlar (ADR 0036). Saatte bir
@@ -29,18 +32,21 @@ class BackfillMarketRates extends Command
 
         $month = BusinessDate::today()->startOfMonth();
         $filled = 0;
+        $asked = false;
         $stopAt = hrtime(true) + (int) config('market.history_seconds') * 1_000_000_000;
         for ($i = 0; $i < (int) config('market.history_months'); $i++) {
             $end = $month->subMonthsNoOverflow($i)->subDay();
             if ($history->covers($end)) {
                 continue;
             }
-            if ($filled > 0 && hrtime(true) >= $stopAt) {
-                break;
-            }
             try {
                 for ($back = 0; $back <= RateHistory::MAX_GAP_DAYS; $back++) {
-                    $quotes = $tcmb->archive($end->subDays($back));
+                    // Süre her istekten önce denetlenir: arşiv hep "yok" dese de tur uzamaz.
+                    if ($asked && hrtime(true) >= $stopAt) {
+                        break 2;
+                    }
+                    $asked = true;
+                    $quotes = $this->bulletin($tcmb, $end->subDays($back));
                     if ($quotes !== null) {
                         $history->record($quotes);
                         $filled++;
@@ -57,5 +63,21 @@ class BackfillMarketRates extends Command
         $this->info("{$filled} ay sonu kuru tamamlandı.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Okunamayan bülten tatil gibi geçilir: tek bozuk gün, daha eski ayları durdurmaz.
+     *
+     * @return list<Quote>|null
+     */
+    private function bulletin(TcmbClient $tcmb, CarbonImmutable $day): ?array
+    {
+        try {
+            return $tcmb->archive($day);
+        } catch (UnexpectedValueException $e) {
+            $this->warn($day->toDateString().': '.$e->getMessage());
+
+            return null;
+        }
     }
 }
