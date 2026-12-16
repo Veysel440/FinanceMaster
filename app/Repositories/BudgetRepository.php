@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\Transaction;
+use App\Services\Splits\SplitMoves;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -51,7 +52,15 @@ class BudgetRepository implements BudgetRepositoryInterface
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->sum('amount_minor');
 
-        return (int) $sum;
+        // Bölünmüş işlemler: ayrılan pay eklenir, bu kategoriden ayrılan çıkar.
+        $moved = SplitMoves::rows($userId, fn ($q) => $q
+            ->where(fn ($w) => $w->where('transactions.category_id', $categoryId)->orWhere('transaction_splits.category_id', $categoryId))
+            ->where('transactions.type', 'expense')
+            ->where('transactions.currency', $currency)
+            ->whereBetween('transactions.date', [$start->toDateString(), $end->toDateString()]))
+            ->where('category_id', $categoryId)->sum('total');
+
+        return (int) $sum + (int) $moved;
     }
 
     public function getSpentMinorForBudgets(int $userId, iterable $budgets): array
@@ -80,7 +89,12 @@ class BudgetRepository implements BudgetRepositoryInterface
             ->groupBy('category_id', 'currency', 'date')
             ->selectRaw('category_id, currency, date, SUM(amount_minor) as total')
             ->toBase()
-            ->get();
+            ->get()
+            ->concat(SplitMoves::rows($userId, fn ($q) => $q
+                ->where('transactions.type', 'expense')
+                ->whereBetween('transactions.date', [$from->toDateString(), $to->toDateString()])
+                ->groupBy('transactions.currency', 'transactions.date')
+                ->addSelect('transactions.currency', 'transactions.date')));
 
         $sums = [];
         foreach ($rows as $row) {

@@ -2289,6 +2289,10 @@ export interface components {
             /** Format: date-time */
             date: string;
             description?: string | null;
+            splits?: {
+                category_id: number;
+                amount: number;
+            }[] | null;
         };
         /** StoreTransactionRuleRequest */
         StoreTransactionRuleRequest: {
@@ -2345,6 +2349,12 @@ export interface components {
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
             date: string;
+            /** @description Başka kategorilere ayrılan paylar; kalan tutar `category_id` kategorisinindir. Bölünmemişse boş. */
+            splits: {
+                category_id: number;
+                category: string | null;
+                amount: string;
+            }[];
             description: string | null;
             /** @description Kredi kartı taksitiyse taksit planı; değilse null. */
             installment_plan_id: number | null;
@@ -2514,6 +2524,10 @@ export interface components {
             /** Format: date-time */
             date: string;
             description?: string | null;
+            splits?: {
+                category_id: number;
+                amount: number;
+            }[] | null;
         };
         /** UpdateTransactionRuleRequest */
         UpdateTransactionRuleRequest: {

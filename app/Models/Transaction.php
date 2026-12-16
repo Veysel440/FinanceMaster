@@ -10,6 +10,7 @@ use App\Services\AccountService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Gelir ya da gider. Para birimi her zaman bağlı olduğu hesabınkidir;
@@ -94,6 +95,16 @@ class Transaction extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
+    }
+
+    /**
+     * Ana kategoriden başka kategorilere ayrılan paylar (ADR 0038); kalan ana kategorinindir.
+     *
+     * @return HasMany<TransactionSplit, $this>
+     */
+    public function splits(): HasMany
+    {
+        return $this->hasMany(TransactionSplit::class)->orderByDesc('amount_minor')->orderBy('id');
     }
 
     /** @return BelongsTo<Category, $this> */

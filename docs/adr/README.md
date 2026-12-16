@@ -52,5 +52,6 @@ yeni kayda bağlantı verilir.
 | [0035](0035-finansal-senaryolar.md) | Finansal senaryolar: plana eklenen değişiklikler, en çok ne kadar ve en erken ne zaman hesabı | Kabul edildi |
 | [0036](0036-net-varlik.md) | Net varlık: hareketlerden çıkan geçmiş, değişimin nedenleri, günlük kur geçmişi | Kabul edildi |
 | [0037](0037-banka-mutabakati.md) | Banka hesap mutabakatı: harekete işaret yazmadan kapsam, sapma uyarısı, farkın nedenini arama | Kabul edildi |
+| [0038](0038-islem-bolme.md) | İşlem bölme: banka hareketi tek kayıt kalır, yalnızca ayrılan paylar saklanır | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

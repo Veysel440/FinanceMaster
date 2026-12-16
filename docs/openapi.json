@@ -10867,6 +10867,31 @@
                             "null"
                         ],
                         "maxLength": 255
+                    },
+                    "splits": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "amount": {
+                                    "type": "number",
+                                    "minimum": 0.01,
+                                    "maximum": 999999999.99
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "amount"
+                            ]
+                        },
+                        "maxItems": 10
                     }
                 },
                 "required": [
@@ -11053,6 +11078,32 @@
                     "date": {
                         "type": "string"
                     },
+                    "splits": {
+                        "type": "array",
+                        "description": "Başka kategorilere ayrılan paylar; kalan tutar `category_id` kategorisinindir. Bölünmemişse boş.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": "integer"
+                                },
+                                "category": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "category",
+                                "amount"
+                            ]
+                        }
+                    },
                     "description": {
                         "type": [
                             "string",
@@ -11084,6 +11135,7 @@
                     "amount",
                     "currency",
                     "date",
+                    "splits",
                     "description",
                     "installment_plan_id",
                     "installment_number"
@@ -11602,6 +11654,31 @@
                             "null"
                         ],
                         "maxLength": 255
+                    },
+                    "splits": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "amount": {
+                                    "type": "number",
+                                    "minimum": 0.01,
+                                    "maximum": 999999999.99
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "amount"
+                            ]
+                        },
+                        "maxItems": 10
                     }
                 },
                 "required": [

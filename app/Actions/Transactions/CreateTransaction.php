@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Services\AuditLogger;
 use App\Services\BudgetService;
 use App\Services\FinancialLogger;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,16 +21,20 @@ class CreateTransaction
         private BudgetService $budgets,
         private AuditLogger $audit,
         private FinancialLogger $log,
+        private SyncTransactionSplits $splits,
     ) {}
 
-    /** @param  array{account_id?: int|null, category_id: int, type: string, amount: string|int|float, date: string, description?: string|null, source?: string, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}  $data */
+    /** @param  array{account_id?: int|null, category_id: int, type: string, amount: string|int|float, date: string, description?: string|null, source?: string, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null, splits?: list<array{category_id: int|string, amount: string|int|float}>|null}  $data */
     public function handle(int $userId, array $data): Transaction
     {
         $transaction = DB::transaction(function () use ($userId, $data) {
-            $transaction = Transaction::create([...$data, 'user_id' => $userId]);
+            $transaction = Transaction::create([...Arr::except($data, 'splits'), 'user_id' => $userId]);
 
             $this->audit->created('transaction', $transaction);
-            $this->deliverAlertsAfterCommit($this->budgets->recordCrossedThresholds($transaction));
+            if (! empty($data['splits'])) {
+                $this->splits->handle($transaction, $data['splits']);
+            }
+            $this->deliverAlertsAfterCommit($this->budgets->recordCrossedThresholds($transaction, array_map(intval(...), array_column($data['splits'] ?? [], 'category_id'))));
 
             return $transaction;
         });

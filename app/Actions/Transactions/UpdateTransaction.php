@@ -9,6 +9,7 @@ use App\Services\AuditLogger;
 use App\Services\BudgetService;
 use App\Services\FinancialLogger;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class UpdateTransaction
@@ -19,6 +20,7 @@ class UpdateTransaction
         private BudgetService $budgets,
         private AuditLogger $audit,
         private FinancialLogger $log,
+        private SyncTransactionSplits $splits,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -39,10 +41,13 @@ class UpdateTransaction
             }
 
             $before = $this->audit->snapshot($transaction);
-            $transaction->update($data);
+            $transaction->update(Arr::except($data, 'splits'));
             $this->audit->updated('transaction', $transaction, $before);
 
-            $this->deliverAlertsAfterCommit($this->budgets->recordCrossedThresholds($transaction));
+            // "splits" hiç gönderilmediyse paylar korunur; null ya da boş liste bölmeyi kaldırır.
+            $this->splits->handle($transaction, array_key_exists('splits', $data) ? $data['splits'] ?? [] : null);
+
+            $this->deliverAlertsAfterCommit($this->budgets->recordCrossedThresholds($transaction, array_keys($this->splits->stored($transaction))));
         });
 
         $this->log->transactionUpdated($transaction->user_id, $transaction->id, $data);

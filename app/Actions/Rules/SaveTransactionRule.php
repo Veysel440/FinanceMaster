@@ -131,6 +131,8 @@ class SaveTransactionRule
         $set = new RuleSet([$rule]);
         $matched = 0;
         $ids = [];
+        // Elle bölünmüş işlemin kategorisine kural dokunmaz (ADR 0038); adı değişebilir.
+        $split = DB::table('transaction_splits')->where('user_id', $rule->user_id)->distinct()->pluck('transaction_id')->flip();
 
         $rows = Transaction::where('user_id', $rule->user_id)
             ->whereNotNull('description')
@@ -152,7 +154,7 @@ class SaveTransactionRule
                 continue;
             }
             $matched++;
-            if ($this->changes($rule, (int) $row->category_id, $row->description) !== []) {
+            if ($this->changes($rule, (int) $row->category_id, $row->description, $split->has($row->id)) !== []) {
                 $ids[] = (int) $row->id;
             }
         }
@@ -175,14 +177,15 @@ class SaveTransactionRule
         $recategorized = [];
         $renamed = [];
         // Kilit altında yeniden denetlenir: tarama ile kilit arasında değişen kayıt atlanır.
-        foreach (Transaction::whereIn('id', $ids)->where('user_id', $rule->user_id)->orderBy('id')->lockForUpdate()->get() as $t) {
+        foreach (Transaction::whereIn('id', $ids)->where('user_id', $rule->user_id)->orderBy('id')->lockForUpdate()->withExists('splits')->get() as $t) {
             if ($set->match($t->description, $t->type, $t->account_id, $t->amount) === null) {
                 continue;
             }
-            $diff = $this->changes($rule, (int) $t->category_id, $t->description);
+            $diff = $this->changes($rule, (int) $t->category_id, $t->description, (bool) $t->getAttribute('splits_exists'));
             if ($diff === []) {
                 continue;
             }
+            $t->offsetUnset('splits_exists');
             $before = $this->audit->snapshot($t);
             $t->forceFill($diff);
             $changes[] = [$t, $before];
@@ -232,16 +235,16 @@ class SaveTransactionRule
             'changed' => count($ids),
             'applied' => $applied,
             'truncated' => count($ids) > self::APPLY_LIMIT,
-            'sample' => $sampleIds === [] ? [] : Transaction::whereIn('id', $sampleIds)
+            'sample' => $sampleIds === [] ? [] : Transaction::with('category', 'account', 'splits.category')->whereIn('id', $sampleIds)
                 ->orderByDesc('date')->orderByDesc('id')->get()->all(),
         ];
     }
 
     /** @return array<string, mixed> */
-    private function changes(TransactionRule $rule, int $categoryId, ?string $description): array
+    private function changes(TransactionRule $rule, int $categoryId, ?string $description, bool $split): array
     {
         $changes = [];
-        if ($categoryId !== $rule->category_id) {
+        if (! $split && $categoryId !== $rule->category_id) {
             $changes['category_id'] = $rule->category_id;
         }
         if ($rule->rename_to !== null && $description !== $rule->rename_to) {

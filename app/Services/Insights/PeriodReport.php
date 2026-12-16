@@ -3,6 +3,7 @@
 namespace App\Services\Insights;
 
 use App\Models\Transaction;
+use App\Services\Splits\SplitMoves;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -66,7 +67,13 @@ final class PeriodReport
             ->groupBy('transactions.type', 'transactions.category_id', 'categories.name', 'is_current')
             ->selectRaw('transactions.type, transactions.category_id, categories.name as category_name, CASE WHEN transactions.date >= ? THEN 1 ELSE 0 END as is_current, SUM(transactions.amount_minor) as total', [$cur])
             ->toBase()
-            ->get();
+            ->get()
+            ->concat(SplitMoves::rows($userId, fn ($q) => $q
+                ->where('transactions.currency', $currency)
+                ->whereBetween('transactions.date', [$w['prevStart']->toDateString(), $w['end']->toDateString()])
+                ->where(fn ($d) => $d->where('transactions.date', '<=', $w['prevEnd']->toDateString())->orWhere('transactions.date', '>=', $cur))
+                ->groupBy('transactions.type', 'is_current')
+                ->selectRaw('transactions.type, CASE WHEN transactions.date >= ? THEN 1 ELSE 0 END as is_current', [$cur])));
 
         $t = ['income' => 0, 'expense' => 0, 'prevIncome' => 0, 'prevExpense' => 0];
         $cats = [];

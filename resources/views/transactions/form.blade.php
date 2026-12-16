@@ -25,7 +25,7 @@
             <a href="{{ route('accounts.index') }}#hesap-baslik" class="font-medium underline">{{ __('accounts.accountForm.createTitle') }}</a>
         </x-ui.alert>
     @else
-        <form method="POST" action="{{ $tx ? route('transactions.update', $tx->id) : route('transactions.store') }}" class="max-w-xl space-y-5" x-data="transactionForm" data-hint="{{ __('web.transactions.currencyHint') }}">
+        <form method="POST" action="{{ $tx ? route('transactions.update', $tx->id) : route('transactions.store') }}" class="max-w-xl space-y-5" x-data="transactionForm" x-on:input="left" x-on:change="left" x-on:click="splitClick" data-hint="{{ __('web.transactions.currencyHint') }}">
             @csrf
             @if ($tx)
                 @method('PUT')
@@ -85,6 +85,8 @@
                 </x-ui.select>
                 <x-ui.field name="date" type="date" :label="__('transactions.form.date')" :value="$defaults['date']" required :disabled="$locked" />
             </div>
+
+            @include('transactions._splits')
 
             <x-ui.field name="description" :label="__('transactions.form.description').' '.__('transactions.form.optional')" :value="$tx?->description" maxlength="255" :placeholder="__('transactions.form.descriptionPlaceholder')" />
 

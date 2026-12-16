@@ -22,6 +22,7 @@ use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
+use App\Models\TransactionSplit;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\AccountService;
@@ -111,7 +112,7 @@ class DataExporter
                 Category::where('user_id', $id),
                 fn (Category $c) => ['id' => $c->id, 'name' => $c->name, 'created_at' => $this->time($c->created_at)],
             ),
-            'transactions' => $this->map(Transaction::where('user_id', $id), fn (Transaction $t) => [
+            'transactions' => $this->map(Transaction::with('splits')->where('user_id', $id), fn (Transaction $t) => [
                 'id' => $t->id,
                 'date' => $this->date($t->date),
                 'type' => $t->type,
@@ -120,6 +121,11 @@ class DataExporter
                 'account' => $this->accountNames[$t->account_id] ?? null,
                 'category_id' => $t->category_id,
                 'category' => $this->categoryNames[$t->category_id] ?? null,
+                'splits' => $t->splits->map(fn (TransactionSplit $s) => [
+                    'category_id' => $s->category_id,
+                    'category' => $this->categoryNames[$s->category_id] ?? null,
+                    ...$this->money('amount', Money::ofMinor($s->amount_minor, $t->amount->currency)),
+                ])->all(),
                 'description' => $t->description,
                 'source' => $t->source,
                 'recurring_rule_id' => $t->recurring_rule_id,

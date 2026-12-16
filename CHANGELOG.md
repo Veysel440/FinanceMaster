@@ -6,6 +6,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### İşlem bölme
+- Eklendi: Bir işlem kategorilere bölünebilir. Market fişindeki temizlik ya da
+  ilaç kendi kategorisine ayrılır; kalan ana kategoride durur
+  ([ADR 0038](docs/adr/0038-islem-bolme.md)).
+- Genel Bakış, Raporlar, Bütçeler ve Enflasyon payları kendi kategorisinde sayar.
+- API: işlemlere isteğe bağlı `splits` alanı.
+- Hızlandı: İşlemlerde kategori süzgeci ve arama.
+
 ### Banka hesap mutabakatı
 - Eklendi: Hesaplar sayfasından mutabakat. Bankadaki bakiye yazılır; kayıtlarla
   tutmuyorsa farkı kuruşu kuruşuna açıklayan olasılıklar (yansımamış, iki kez

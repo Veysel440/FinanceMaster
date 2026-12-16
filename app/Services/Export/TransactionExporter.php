@@ -7,6 +7,8 @@ use App\Queries\TransactionFilters;
 use Generator;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use PDO;
 
 /**
@@ -23,7 +25,9 @@ final class TransactionExporter
     /** @param  array<string, mixed>  $filters */
     public function count(int $userId, array $filters): int
     {
-        return $this->query($userId, $filters)->count();
+        // Bölünmüş işlem, her payı için ayrı satır yazar (ADR 0038).
+        return $this->query($userId, $filters)->count()
+            + DB::table('transaction_splits')->whereIn('transaction_id', $this->query($userId, $filters)->select('transactions.id'))->count();
     }
 
     /**
@@ -39,10 +43,17 @@ final class TransactionExporter
             ->orderBy('transactions.id')
             ->limit($limit)
             ->select([
-                'transactions.date', 'transactions.type', 'transactions.description',
+                'transactions.id', 'transactions.date', 'transactions.type', 'transactions.description',
                 'transactions.amount_minor', 'transactions.currency', 'transactions.source',
                 'categories.name as category', 'accounts.name as account',
             ]);
+
+        // Akış sürerken ikinci sorgu çalışamaz: paylar önceden okunur.
+        $splits = DB::table('transaction_splits')->join('categories', 'categories.id', '=', 'transaction_splits.category_id')
+            ->whereIn('transaction_splits.transaction_id', $this->query($userId, $filters)->select('transactions.id'))
+            ->orderByDesc('transaction_splits.amount_minor')->orderBy('transaction_splits.id')
+            ->get(['transaction_splits.transaction_id', 'transaction_splits.amount_minor', 'categories.name'])
+            ->groupBy('transaction_id')->all();
 
         // MySQL'de satırlar sunucudan akıtılır (tamponsuz): bellek satır sayısıyla
         // büyümez, 50 bin satırda okuma ~%25 kısalır. Okuma sürerken bu
@@ -59,7 +70,7 @@ final class TransactionExporter
         }
 
         try {
-            yield from $this->map($query->cursor());
+            yield from $this->map($query->cursor(), $splits, $limit);
         } finally {
             if ($mysql) {
                 $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
@@ -69,22 +80,38 @@ final class TransactionExporter
 
     /**
      * @param  iterable<object>  $cursor
+     * @param  array<int, Collection<int, \stdClass>>  $splits  İşlem → payları.
      * @return Generator<int, ExportRow>
      */
-    private function map(iterable $cursor): Generator
+    private function map(iterable $cursor, array $splits, int $limit): Generator
     {
+        $written = 0;
         foreach ($cursor as $row) {
-            yield new ExportRow(
-                date: (string) $row->date,
-                type: (string) $row->type,
-                description: $row->description === null ? null : (string) $row->description,
-                category: $row->category === null ? null : (string) $row->category,
-                account: $row->account === null ? null : (string) $row->account,
-                amountMinor: (int) $row->amount_minor * ($row->type === 'expense' ? -1 : 1),
-                currency: (string) $row->currency,
-                source: (string) $row->source,
-            );
+            $shares = $splits[$row->id] ?? null;
+            // Yarım işlem yazılmaz: payların hepsi sığmıyorsa dosya burada biter.
+            $written += 1 + ($shares?->count() ?? 0);
+            if ($written > $limit) {
+                return;
+            }
+            yield $this->row($row, $row->category, (int) $row->amount_minor - (int) ($shares?->sum('amount_minor') ?? 0));
+            foreach ($shares ?? [] as $share) {
+                yield $this->row($row, $share->name, (int) $share->amount_minor);
+            }
         }
+    }
+
+    private function row(object $row, ?string $category, int $minor): ExportRow
+    {
+        return new ExportRow(
+            date: (string) $row->date,
+            type: (string) $row->type,
+            description: $row->description === null ? null : (string) $row->description,
+            category: $category,
+            account: $row->account === null ? null : (string) $row->account,
+            amountMinor: $minor * ($row->type === 'expense' ? -1 : 1),
+            currency: (string) $row->currency,
+            source: (string) $row->source,
+        );
     }
 
     /** @param  array<string, mixed>  $filters */
@@ -92,6 +119,7 @@ final class TransactionExporter
     {
         return TransactionFilters::apply(
             Transaction::query()->where('transactions.user_id', $userId),
+            $userId,
             $filters,
         )->toBase();
     }

@@ -168,7 +168,7 @@
                             <time datetime="{{ $tx->date->toDateString() }}" class="figures w-14 shrink-0 text-xs text-ink-3">{{ $tx->date->locale($locale)->translatedFormat('j M') }}</time>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-sm text-ink">{{ $tx->description ?: $tx->category?->name }}</span>
-                                <span class="block truncate text-xs text-ink-3">{{ $tx->category?->name }}</span>
+                                <span class="block truncate text-xs text-ink-3">{{ $tx->category?->name }}@if ($tx->splits_count) {{ trans_choice('transactions.split.more', $tx->splits_count) }}@endif</span>
                             </span>
                             <x-ui.amount :minor="$tx->amount->minor" :currency="$tx->amount->currency->value" :kind="$tx->type" class="text-sm" />
                         </li>
