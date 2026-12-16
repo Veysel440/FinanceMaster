@@ -7,7 +7,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ## [Yayımlanmadı]
 
 ### Altın ve döviz kurları
-- Eklendi: Kurlar sayfası; 6 altın türü, gümüş ve 13 dövizin alış, satış ve
+- Düzeltildi: Hesaplar, Raporlar, Enflasyon, Nakit akışı ve Genel Bakış dar
+  telefonlarda yana taşıyordu; yan menüde gereksiz yatay kaydırma çubuğu vardı.
+- Güvenlik: Symfony 7.4.27 (16 Aralık 2026 duyurularındaki 25 açık).
+- Eklendi: Kurlar sayfası; 6 altın türü, gümüş ve 9 dövizin alış, satış ve
   günlük değişimi. Genel bakışta ve giriş sayfasında kısa şerit. Açık sayfa
   dakikada bir kendiliğinden yenilenir
   ([ADR 0034](docs/adr/0034-altin-ve-doviz-kurlari.md)).

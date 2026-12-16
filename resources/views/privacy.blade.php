@@ -27,7 +27,7 @@
 
                 <nav aria-labelledby="gizlilik-icindekiler" class="mt-8 rounded-[3px] border border-rule p-4">
                     <h2 id="gizlilik-icindekiler" class="text-xs font-semibold tracking-wide text-ink-3 uppercase">{{ __('privacy.toc') }}</h2>
-                    <ol class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                    <ol class="mt-2 grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
                         @foreach ($sections as $i => $key)
                             <li><a href="#{{ $key }}" class="text-accent underline-offset-2 hover:underline"><span class="tabular-nums">{{ $i + 1 }}.</span> {{ __('privacy.sections.'.$key.'.title') }}</a></li>
                         @endforeach

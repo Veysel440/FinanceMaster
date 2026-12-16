@@ -27,7 +27,7 @@
             @endif
         </form>
 
-        <div class="grid gap-8 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-8 sm:grid-cols-2">
             <section aria-labelledby="kendi">
                 <h2 id="kendi" class="mb-1 border-b border-ink pb-1.5 font-serif text-lg font-semibold">{{ __('categories.list.ownTitle') }}</h2>
                 @if ($own->isEmpty())

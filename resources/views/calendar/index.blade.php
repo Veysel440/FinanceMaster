@@ -36,7 +36,7 @@
         @endif
     </nav>
 
-    <div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
             <table class="w-full table-fixed border-collapse text-sm" aria-label="{{ __('calendar.grid.label', ['month' => $monthName]) }}">
                 <thead>

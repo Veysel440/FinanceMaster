@@ -51,7 +51,7 @@
                 @error('type')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
             </fieldset>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 @if ($locked)
                     <div>
                         <p class="text-sm font-medium text-ink-2">{{ __('transactions.form.account') }}</p>
@@ -70,7 +70,7 @@
                     :disabled="$locked" :autofocus="! $tx" />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-ui.select name="category_id" :label="__('transactions.form.category')" required>
                     <option value="">{{ __('transactions.form.categoryPlaceholder') }}</option>
                     @foreach ($categories as $category)

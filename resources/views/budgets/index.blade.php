@@ -21,7 +21,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
             <nav aria-label="{{ __('budgets.form.month') }}" class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <a href="{{ route('budgets.index', ['ay' => $previous->format('Y-m')]) }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">

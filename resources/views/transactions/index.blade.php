@@ -28,7 +28,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <form method="GET" action="{{ route('transactions.index') }}" role="search" class="mb-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_9.5rem_9.5rem_auto] sm:items-end">
+    <form method="GET" action="{{ route('transactions.index') }}" role="search" class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_9.5rem_9.5rem_auto] sm:items-end">
         @isset($filters['account_id'])
             <input type="hidden" name="hesap" value="{{ $filters['account_id'] }}">
         @endisset

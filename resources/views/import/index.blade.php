@@ -37,7 +37,7 @@
     <x-ui.sheet :title="__('import.upload.title')">
         <form method="POST" action="{{ route('import.preview') }}" enctype="multipart/form-data" class="space-y-4 p-4">
             @csrf
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-ui.select name="account_id" bag="upload" :label="__('import.upload.account')" required>
                     @foreach ($accounts as $a)
                         <option value="{{ $a->id }}" @selected((int) $selected === $a->id)>{{ $a->name }} ({{ $a->currency }})</option>
@@ -57,7 +57,7 @@
                 <fieldset class="rounded-[4px] border border-rule p-3">
                     <legend class="px-1 text-sm font-medium text-ink">{{ __('import.mapping.title') }}</legend>
                     <input type="hidden" name="eslesme" value="1">
-                    <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                         @foreach ($columns as $key => $label)
                             <x-ui.select :name="$key" bag="upload" :label="__($label)">
                                 <option value="">{{ __('import.mapping.none') }}</option>

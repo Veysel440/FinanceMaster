@@ -73,7 +73,7 @@
         <span class="text-ink-3"> · {{ __('web.reports.compare', ['from' => $d($window['prevStart']), 'to' => $d($window['prevEnd'])]) }}</span>
     </p>
 
-    <dl class="figures mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <dl class="figures mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ([['income', $t['income'], $t['prevIncome'], 'text-income'], ['expense', $t['expense'], $t['prevExpense'], 'text-ink'], ['net', $t['net'], $t['prevNet'], $t['net'] < 0 ? 'text-danger' : 'text-ink']] as [$key, $now, $before, $tone])
             <div class="rounded-[4px] border border-rule bg-sheet p-4">
                 <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('web.reports.'.$key) }}</dt>
@@ -97,7 +97,7 @@
         <p class="mt-3 text-xs text-ink-3">{{ trans_choice('web.reports.otherCurrency', $report['otherCurrency'], ['count' => $report['otherCurrency']]) }}</p>
     @endif
 
-    <div class="mt-8 grid gap-8 xl:grid-cols-2">
+    <div class="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-2">
         <x-ui.sheet :title="__('reports.byCategory')">
             @if ($report['categories'] === [])
                 <p class="p-4 text-sm text-ink-3">{{ __('web.reports.empty', ['currency' => $currency]) }}</p>
@@ -108,33 +108,33 @@
                         @if ($report['falling'])<li>{{ __('web.reports.falling', ['name' => $report['falling']['name'], 'amount' => $money(-$report['falling']['delta'])]) }}</li>@endif
                     </ul>
                 @endif
-                <table class="figures w-full text-sm">
+                <div class="@container"><table class="figures w-full text-sm">
                     <thead>
                         <tr class="text-left text-xs text-ink-3">
-                            <th scope="col" class="px-4 py-2 font-medium">{{ __('web.reports.category') }}</th>
-                            <th scope="col" class="px-2 py-2 text-right font-medium">{{ __('web.reports.amount') }}</th>
-                            <th scope="col" class="w-28 px-2 py-2 font-medium">{{ __('web.reports.share') }}</th>
-                            <th scope="col" class="px-4 py-2 text-right font-medium">{{ __('web.reports.change') }}</th>
+                            <th scope="col" class="w-full py-2 pr-1 pl-4 font-medium @md:w-auto">{{ __('web.reports.category') }}</th>
+                            <th scope="col" class="py-2 pl-2 text-right font-medium @xs:pr-2">{{ __('web.reports.amount') }}</th>
+                            <th scope="col" class="hidden w-28 px-2 py-2 font-medium @md:table-cell">{{ __('web.reports.share') }}</th>
+                            <th scope="col" class="py-2 pr-4 pl-2 text-right font-medium">{{ __('web.reports.change') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-rule">
                         @foreach ($report['categories'] as $c)
                             <tr>
-                                <th scope="row" class="max-w-0 truncate px-4 py-2 text-left font-normal text-ink">{{ $c['name'] }}</th>
-                                <td class="px-2 py-2 text-right text-ink">{{ $money($c['minor']) }}</td>
-                                <td class="px-2 py-2">
+                                <th scope="row" class="max-w-0 py-2 pr-1 pl-4 text-left font-normal text-ink"><span class="block truncate">{{ $c['name'] }}</span><span class="block text-xs text-ink-3 @md:hidden"><span class="sr-only">{{ __('web.reports.share') }}: </span>%{{ $c['share'] }}</span></th>
+                                <td class="py-2 pl-2 text-right whitespace-nowrap text-ink @xs:pr-2">{{ $money($c['minor']) }}</td>
+                                <td class="hidden px-2 py-2 @md:table-cell">
                                     <span class="flex items-center gap-2">
                                         <span class="h-1.5 flex-1 rounded-full bg-paper-2" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width: {{ $c['share'] }}%"></span></span>
                                         <span class="w-9 text-right text-xs text-ink-2">%{{ $c['share'] }}</span>
                                     </span>
                                 </td>
-                                <td @class(['px-4 py-2 text-right text-xs', 'text-danger' => ($c['change'] ?? 0) > 0, 'text-income' => ($c['change'] ?? 0) < 0, 'text-ink-3' => ($c['change'] ?? 0) === 0])>
+                                <td @class(['py-2 pr-4 pl-2 text-right text-xs', 'text-danger' => ($c['change'] ?? 0) > 0, 'text-income' => ($c['change'] ?? 0) < 0, 'text-ink-3' => ($c['change'] ?? 0) === 0])>
                                     @if ($masked) •• @elseif ($c['change'] === null) {{ __('web.reports.new') }} @else {{ ($c['change'] > 0 ? '+' : '').$c['change'] }}% @endif
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
-                </table>
+                </table></div>
             @endif
         </x-ui.sheet>
 
@@ -143,12 +143,12 @@
                 @unless ($masked)
                     <div class="flex h-44 items-end gap-1.5" aria-hidden="true">
                         @foreach ($report['trend'] as $m)
-                            <div class="flex h-full flex-1 flex-col justify-end">
+                            <div class="flex h-full min-w-0 flex-1 flex-col justify-end">
                                 <div class="flex flex-1 items-end gap-px">
                                     <span class="flex-1 rounded-t-[2px] bg-income/70" style="height: {{ $m['income'] > 0 ? max(2, intdiv($m['income'] * 100, $trendMax)) : 0 }}%"></span>
                                     <span class="flex-1 rounded-t-[2px] bg-ink-2/70" style="height: {{ $m['expense'] > 0 ? max(2, intdiv($m['expense'] * 100, $trendMax)) : 0 }}%"></span>
                                 </div>
-                                <span class="mt-1 text-center text-[0.65rem] text-ink-3">{{ $d($m['month'], 'M') }}</span>
+                                <span class="mt-1 text-center text-[0.6rem] text-ink-3 sm:text-[0.65rem]">{{ $d($m['month'], 'M') }}</span>
                             </div>
                         @endforeach
                     </div>

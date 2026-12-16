@@ -34,7 +34,7 @@
             <x-ui.alert tone="info" class="mb-6">{{ __('inflation.insufficient.title') }}. {{ trans_choice('inflation.insufficient.hint', $p['expense_months'], ['min' => \App\Services\Inflation\InflationCalculator::MIN_EXPENSE_MONTHS, 'months' => $p['expense_months']]) }}</x-ui.alert>
         @endif
 
-        <dl class="figures grid gap-4 sm:grid-cols-2">
+        <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-2">
             @if ($lead)
                 <div class="rounded-[4px] border border-accent bg-accent/5 p-5">
                     <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('inflation.headline.personal') }}</dt>
@@ -62,19 +62,19 @@
         @endif
 
         @if ($status === 'ok')
-            <div class="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div class="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <div class="space-y-8">
                     @php $max = max(0.1, ...array_map(fn ($s) => max(abs($s['personal']), abs($s['official'])), $p['series'])); @endphp
                     <x-ui.sheet :title="__('inflation.chart.title')">
                         <div class="p-4">
-                            <div class="flex h-40 items-end gap-2" aria-hidden="true">
+                            <div class="flex h-40 items-end gap-1 sm:gap-2" aria-hidden="true">
                                 @foreach ($p['series'] as $s)
-                                    <div class="flex h-full flex-1 flex-col justify-end">
+                                    <div class="flex h-full min-w-0 flex-1 flex-col justify-end">
                                         <div class="flex flex-1 items-end gap-px">
                                             <span class="flex-1 rounded-t-[2px] bg-accent" style="height: {{ max(0, (int) round($s['personal'] / $max * 100)) }}%"></span>
                                             <span class="flex-1 rounded-t-[2px] bg-ink-3/60" style="height: {{ max(0, (int) round($s['official'] / $max * 100)) }}%"></span>
                                         </div>
-                                        <span class="mt-1 text-center text-[0.65rem] text-ink-3">{{ $month($s['period'], 'M') }}</span>
+                                        <span class="mt-1 text-center text-[0.6rem] text-ink-3 sm:text-[0.65rem]">{{ $month($s['period'], 'M') }}</span>
                                     </div>
                                 @endforeach
                             </div>
@@ -172,7 +172,7 @@
         @endif
 
         @isset($p['plans'])
-            <div class="mt-10 grid gap-8 xl:grid-cols-2">
+            <div class="mt-10 grid grid-cols-1 gap-8 xl:grid-cols-2">
                 <x-ui.sheet :title="__('inflation.goals.title')">
                     <p class="px-4 pt-3 text-xs text-ink-3">{{ __('inflation.goals.note', ['rate' => number_format($p['plans']['expected_annual'], 1, ',', '.')]) }}</p>
                     @if ($p['plans']['goals'] === [])

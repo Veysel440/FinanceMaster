@@ -24,7 +24,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             <section aria-labelledby="dene-baslik" class="rounded-[4px] border border-rule bg-sheet p-4">
                 <h2 id="dene-baslik" class="font-serif text-lg font-semibold text-ink">{{ __('rules.probe.title') }}</h2>
