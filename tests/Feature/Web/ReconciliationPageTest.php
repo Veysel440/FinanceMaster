@@ -64,6 +64,11 @@ class ReconciliationPageTest extends TestCase
 
     private function send(string $method, string $tail = '', array $data = [], ?Account $account = null): TestResponse
     {
+        if (in_array($data['action'] ?? null, ['record', 'opening'], true) && ! array_key_exists('gap', $data)) {
+            $open = $this->service()->open($account ?? $this->account);
+            $data['gap'] = $open === null ? 0 : $this->service()->bookBalance(($account ?? $this->account)->fresh(), $open->statement_on->toDateString()) - $open->bank_balance_minor;
+        }
+
         return $this->actingAs($this->user)->from($this->url('', $account))->call($method, $this->url($tail, $account), $data);
     }
 
@@ -330,7 +335,7 @@ class ReconciliationPageTest extends TestCase
         foreach (['x1', 't0', 't1 OR 1=1', 't', ['t1']] as $bad) {
             $this->send('POST', '/tamamla', ['action' => 'record', 'pending' => [$bad]])->assertSessionHasErrors();
         }
-        $tooMany = array_map(fn (int $i) => 't'.$i, range(1, Reconciliations::MAX_MOVEMENTS + 1));
+        $tooMany = array_map(fn (int $i) => 't'.$i, range(1, Reconciliations::MAX_PENDING + 1));
         $this->send('POST', '/tamamla', ['action' => 'record', 'pending' => $tooMany])->assertSessionHasErrors('pending');
         $this->assertSame(0, Transaction::count());
         $this->assertNull(Reconciliation::sole()->completed_at);
@@ -426,12 +431,59 @@ class ReconciliationPageTest extends TestCase
         $this->assertSame($few, $count());
     }
 
+    /** @return list<array<string, mixed>> */
+    private function bulk(int $count, string $day): array
+    {
+        return array_fill(0, $count, ['user_id' => $this->user->id, 'account_id' => $this->account->id, 'category_id' => $this->category->id, 'type' => 'expense', 'amount_minor' => 100, 'currency' => 'TRY', 'date' => $day, 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_item_left_pending_survives_the_list_limit(): void
+    {
+        $cheque = $this->tx('50', '2026-11-01', note: 'Çek');
+        $this->start('1000', '2026-11-30');
+        $this->send('POST', '/tamamla', ['action' => 'match', 'pending' => ['t'.$cheque->id]]);
+        DB::table('transactions')->insert($this->bulk(Reconciliations::MAX_MOVEMENTS + 5, '2026-12-05'));
+
+        $this->start('695');
+        $this->page()->assertSee('hâlâ bankaya yansımamış')->assertSee('value="t'.$cheque->id.'"', false);
+        $this->send('POST', '/tamamla', ['action' => 'match', 'pending' => ['t'.$cheque->id]])->assertSessionHasNoErrors();
+        $this->assertSame(0, $this->drift());
+    }
+
+    public function test_adjustment_is_refused_when_records_changed_meanwhile(): void
+    {
+        $this->start('950');
+        $this->page()->assertSee('name="gap" value="5000"', false);
+        $this->tx('700', note: 'SMS');
+        foreach (['record', 'opening'] as $fix) {
+            $this->send('POST', '/tamamla', ['action' => $fix, 'gap' => 5000])->assertSessionHasErrors('form');
+        }
+        $this->send('POST', '/tamamla', ['action' => 'record', 'gap' => null])->assertSessionHasErrors('gap');
+        $this->assertSame(1, Transaction::count());
+        $this->assertSame(100000, $this->account->fresh()->opening_balance->minor);
+        $this->assertNull(Reconciliation::sole()->completed_at);
+    }
+
+    public function test_adjustment_above_the_amount_limit_is_refused(): void
+    {
+        $this->account->update(['opening_balance' => '999999999.99']);
+        $this->start('999999999,99', more: ['opposite' => '1']);
+        $this->send('POST', '/tamamla', ['action' => 'record'])->assertSessionHasErrors('form');
+        $this->assertSame(0, Transaction::count());
+    }
+
+    public function test_array_input_and_huge_numbers_do_not_break_the_page(): void
+    {
+        $this->send('POST', '', ['amount' => ['x'], 'statement_on' => '2026-12-16'])->assertSessionHasErrors('amount');
+        $this->page();
+        foreach (['/accounts/99999999999999999999/mutabakat', '/transactions/99999999999999999999/duzenle', '/net-worth/99999999999999999999'] as $url) {
+            $this->actingAs($this->user)->get($url)->assertNotFound();
+        }
+    }
+
     public function test_list_is_limited_but_the_balance_is_not(): void
     {
-        $rows = [];
-        for ($i = 0; $i < Reconciliations::MAX_MOVEMENTS + 20; $i++) {
-            $rows[] = ['user_id' => $this->user->id, 'account_id' => $this->account->id, 'category_id' => $this->category->id, 'type' => 'expense', 'amount_minor' => 100, 'currency' => 'TRY', 'date' => '2026-12-01', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()];
-        }
+        $rows = $this->bulk(Reconciliations::MAX_MOVEMENTS + 20, '2026-12-01');
         DB::table('transactions')->insert($rows);
         $this->assertCount(Reconciliations::MAX_MOVEMENTS, $this->service()->movements($this->account, '2026-12-16'));
         $this->assertSame(100000 - 100 * count($rows), $this->service()->bookBalance($this->account, '2026-12-16'));

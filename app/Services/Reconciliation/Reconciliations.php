@@ -27,6 +27,12 @@ final class Reconciliations
     /** Ekranda listelenen ve açıklama aranan hareket sayısı. */
     public const MAX_MOVEMENTS = 300;
 
+    /** Beklemede bırakılabilen hareket: listedekiler ve öncekinden kalanlar. */
+    public const MAX_PENDING = 2 * self::MAX_MOVEMENTS;
+
+    /** Elle girilebilen en büyük tutar (MoneyRules::MAX_AMOUNT), kuruş. */
+    private const MAX_MINOR = 99_999_999_999;
+
     private const SIGNED = "CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END";
 
     public function __construct(
@@ -71,20 +77,28 @@ final class Reconciliations
     /**
      * Süren mutabakatı tamamlar. $pending bankada henüz görünmeyen hareketlerdir.
      * Fark kalmışsa reddedilir; $fix verilirse kalan fark için düzeltme yazılır:
-     * "record" mutabakat gününe gelir/gider, "opening" açılış bakiyesi.
+     * "record" mutabakat gününe gelir/gider, "opening" açılış bakiyesi. $seenGap
+     * kullanıcının gördüğü farktır; kayıtlar o sırada değiştiyse düzeltme yazılmaz.
      *
      * @param  list<string>  $pending  Hareket anahtarları.
      */
-    public function complete(Account $account, array $pending, ?string $fix = null): Reconciliation
+    public function complete(Account $account, array $pending, ?string $fix = null, ?int $seenGap = null): Reconciliation
     {
-        return DB::transaction(function () use ($account, $pending, $fix) {
+        return DB::transaction(function () use ($account, $pending, $fix, $seenGap) {
             $locked = $this->lock($account);
             $open = $this->open($locked) ?? throw ValidationException::withMessages(['form' => __('reconcile.error.notOpen')]);
             $day = $open->statement_on->toDateString();
 
             $waiting = $this->movementsByKey($locked, $day, $pending);
-            $gap = $this->bookBalance($locked, $day) - array_sum(array_column($waiting, 'minor')) - $open->bank_balance_minor;
+            $total = $this->bookBalance($locked, $day) - $open->bank_balance_minor;
+            if ($fix !== null && $total !== $seenGap) {
+                throw ValidationException::withMessages(['form' => __('reconcile.error.changed')]);
+            }
+            $gap = $total - array_sum(array_column($waiting, 'minor'));
             if ($gap !== 0) {
+                if ($fix !== null && abs($gap) > self::MAX_MINOR) {
+                    throw ValidationException::withMessages(['form' => __('reconcile.error.tooBig')]);
+                }
                 match ($fix) {
                     'record' => $this->writeAdjustment($locked, $day, -$gap),
                     'opening' => $this->fixOpening($locked, -$gap),
@@ -133,23 +147,28 @@ final class Reconciliations
     }
 
     /**
-     * Henüz onaylanmamış hareketler, yeniden eskiye. $since verilirse onun
-     * kapsadığı hareketler listelenmez.
+     * Henüz onaylanmamış hareketler, yeniden eskiye. $all ile onaylılar da gelir.
+     * Son mutabakatta beklemede bırakılanlar en eski kayıtlar olsa da sınıra takılmaz.
      *
      * @return list<Movement>
      */
-    public function movements(Account $account, string $day, ?Reconciliation $since = null): array
+    public function movements(Account $account, string $day, ?Reconciliation $last = null, bool $all = false): array
     {
-        $waiting = $since === null ? [] : $this->pendingKeys($since);
-        $ids = fn (string $prefix) => array_map(fn (string $k) => (int) substr($k, 1), array_values(array_filter($waiting, fn (string $k) => $k[0] === $prefix)));
-        $fresh = fn (Builder $q, string $table, int $last, array $ids) => $since === null ? $q : $q->where(fn (Builder $w) => $w
-            ->where("{$table}.date", '>', $since->statement_on->toDateString())->orWhere("{$table}.id", '>', $last)->orWhereIn("{$table}.id", $ids));
-
-        return $this->read(
+        $fresh = fn (Builder $q, string $table, int $lastId) => $last === null || $all ? $q : $q->where(fn (Builder $w) => $w
+            ->where("{$table}.date", '>', $last->statement_on->toDateString())->orWhere("{$table}.id", '>', $lastId));
+        $rows = $this->read(
             $account, $day,
-            fn (Builder $q) => $fresh($q, 'transactions', $since->last_transaction_id ?? 0, $ids('t')),
-            fn (Builder $q) => $fresh($q, 'transfers', $since->last_transfer_id ?? 0, $ids('r')),
+            fn (Builder $q) => $fresh($q, 'transactions', $last->last_transaction_id ?? 0),
+            fn (Builder $q) => $fresh($q, 'transfers', $last->last_transfer_id ?? 0),
+            self::MAX_MOVEMENTS,
         );
+        if ($last === null) {
+            return $rows;
+        }
+
+        $listed = array_flip(array_column($rows, 'key'));
+
+        return $this->sorted([...$rows, ...array_filter($this->pendingOf($account, $last), fn (Movement $m) => ! isset($listed[$m->key]))]);
     }
 
     /** @return list<string> Mutabakatta beklemede bırakılan hareketlerin anahtarları. */
@@ -240,8 +259,12 @@ final class Reconciliations
         if ($this->last($account) !== null) {
             throw ValidationException::withMessages(['form' => __('reconcile.error.openingLocked')]);
         }
+        $opening = $account->opening_balance->minor + $minor;
+        if (abs($opening) > self::MAX_MINOR) {
+            throw ValidationException::withMessages(['form' => __('reconcile.error.tooBig')]);
+        }
         $this->accounts->update($account, [
-            'opening_balance' => Money::ofMinor($account->opening_balance->minor + $minor, $account->opening_balance->currency)->toDecimal(),
+            'opening_balance' => Money::ofMinor($opening, $account->opening_balance->currency)->toDecimal(),
         ]);
     }
 
@@ -270,6 +293,7 @@ final class Reconciliations
             $account, $day,
             fn (Builder $q) => $q->whereIn('transactions.id', $ids['t']),
             fn (Builder $q) => $q->whereIn('transfers.id', $ids['r']),
+            count($keys),
         );
     }
 
@@ -278,12 +302,12 @@ final class Reconciliations
      * @param  callable(Builder): Builder  $transfers
      * @return list<Movement>
      */
-    private function read(Account $account, string $day, callable $transactions, callable $transfers): array
+    private function read(Account $account, string $day, callable $transactions, callable $transfers, int $limit): array
     {
         $rows = [];
         // Önce kimlikler: (account_id, date, …) indeksi yeter, satırlar yalnızca listelenecekler için okunur.
         $ids = $transactions(DB::table('transactions')->where('transactions.account_id', $account->id)->where('transactions.date', '<=', $day))
-            ->orderByDesc('transactions.date')->orderByDesc('transactions.id')->limit(self::MAX_MOVEMENTS)->pluck('transactions.id');
+            ->orderByDesc('transactions.date')->orderByDesc('transactions.id')->limit($limit)->pluck('transactions.id');
         $tx = DB::table('transactions')->leftJoin('categories', 'categories.id', '=', 'transactions.category_id')->whereIn('transactions.id', $ids)
             ->get(['transactions.id', 'transactions.date', 'transactions.type', 'transactions.amount_minor', 'transactions.description', 'categories.name']);
         foreach ($tx as $t) {
@@ -292,14 +316,24 @@ final class Reconciliations
         foreach (['to_account_id' => ['from_account_id', 1, '← '], 'from_account_id' => ['to_account_id', -1, '→ ']] as $mine => [$other, $sign, $arrow]) {
             $moves = $transfers(DB::table('transfers')->join('accounts', 'accounts.id', '=', "transfers.{$other}")
                 ->where("transfers.{$mine}", $account->id)->where('transfers.date', '<=', $day))
-                ->orderByDesc('transfers.date')->orderByDesc('transfers.id')->limit(self::MAX_MOVEMENTS)
+                ->orderByDesc('transfers.date')->orderByDesc('transfers.id')->limit($limit)
                 ->get(['transfers.id', 'transfers.date', 'transfers.amount_minor', 'accounts.name']);
             foreach ($moves as $r) {
                 $rows[] = new Movement('r'.$r->id, $sign * (int) $r->amount_minor, substr((string) $r->date, 0, 10), $arrow.$r->name);
             }
         }
+
+        return array_slice($this->sorted($rows), 0, $limit);
+    }
+
+    /**
+     * @param  array<Movement>  $rows
+     * @return list<Movement> Yeniden eskiye.
+     */
+    private function sorted(array $rows): array
+    {
         usort($rows, fn (Movement $a, Movement $b) => [$b->date, $b->id()] <=> [$a->date, $a->id()]);
 
-        return array_slice($rows, 0, self::MAX_MOVEMENTS);
+        return $rows;
     }
 }

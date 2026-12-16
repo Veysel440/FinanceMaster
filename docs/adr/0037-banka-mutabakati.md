@@ -50,7 +50,8 @@ kayıt sapma değil, onaylanmamış harekettir.
 | Rakam ya da basamak hatası | Komşu iki rakam ya da 10 ve 100 kat |
 
 Arama sınırlıdır: tekliler 300, ikililer en yeni 100, üçlüler en yeni 30
-harekette. En çok dört öneri çıkar. Hiçbir öneri kendiliğinden uygulanmaz.
+harekette. Beklemede bırakılanlar bu sınıra takılmaz, hep listelenir. En çok
+dört öneri çıkar. Hiçbir öneri kendiliğinden uygulanmaz.
 Nakit hesapta "yansımamış" önerisi ve işareti yoktur.
 
 ### 5. Bulunamayan fark açıkça kapatılır
@@ -58,6 +59,10 @@ Nakit hesapta "yansımamış" önerisi ve işareti yoktur.
 Kalan fark için gelir ya da gider kaydı yazılır. Hesabın ilk mutabakatında
 bunun yerine açılış bakiyesi düzeltilebilir; sonrakilerde bu yol kapalıdır,
 çünkü önceki onayı bozar. İki yol da denetim kaydına girer.
+
+Düzeltme, sayfada görünen farkla birlikte gönderilir. Kayıtlar o sırada (SMS,
+düzenli işlem, ikinci sekme) değiştiyse düzeltme yazılmaz; yoksa yeni kayıt
+sahte bir gelirle sessizce silinirdi.
 
 ## Sonuçlar
 

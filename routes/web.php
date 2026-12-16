@@ -245,3 +245,12 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 // Eşleşmeyen web adresleri de web grubundan geçer: 404 sayfası kullanıcının
 // dilinde ve güvenlik başlıklarıyla döner. api/ altı JSON zarfında kalır.
 Route::fallback(fn () => abort(404))->where('fallbackPlaceholder', '^(?!api(/|$)).*');
+
+// whereNumber yalnızca "rakam mı" diye bakar; 64 bite sığmayan numara PHP'de 500 verirdi. Artık 404.
+foreach (Route::getRoutes()->getRoutes() as $route) {
+    foreach ($route->wheres as $name => $pattern) {
+        if ($pattern === '[0-9]+') {
+            $route->where($name, '[0-9]{1,18}');
+        }
+    }
+}

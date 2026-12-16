@@ -96,7 +96,7 @@ return [
         'title' => 'Past reconciliations',
         'adjusted' => 'adjustment :amount',
         'undo' => 'Undo the last reconciliation',
-        'confirmUndo' => 'Undo the last reconciliation? Your records do not change; an adjustment stays in Transactions.',
+        'confirmUndo' => 'Undo the last reconciliation? Your records do not change; an adjustment stays in Transactions. An earlier reconciliation on the same day does not come back.',
     ],
     'badge' => 'Last reconciled: :date',
     'running' => 'Reconciliation in progress',
@@ -111,6 +111,8 @@ return [
         'beforeLast' => 'You cannot pick a day before the last reconciliation.',
         'notOpen' => 'There is no reconciliation in progress. Enter the bank balance first.',
         'gap' => 'There is still a difference. Tick the items that are not at the bank, correct a record or add an adjustment.',
+        'changed' => 'Your records changed while you were looking. No adjustment was added; check the current difference.',
+        'tooBig' => 'The difference is too large for one record. Check the bank balance and your records first.',
         'openingLocked' => 'The opening balance can only be corrected in the first reconciliation.',
     ],
     'method' => [

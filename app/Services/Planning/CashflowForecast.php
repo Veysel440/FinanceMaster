@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AccountService;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * "Önümüzdeki N günde bakiyem ne olur?" tahmini, her para birimi için ayrı:
@@ -32,9 +33,12 @@ class CashflowForecast
     ) {}
 
     /**
+     * $onlyRules: `items` yalnızca düzenli kuralların kalemleridir (senaryolar yalnızca onları
+     * değiştirir); ileri tarihli işlemler gün gün toplanmış okunur. Bakiye çizgisi aynıdır.
+     *
      * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int}>}>
      */
-    public function forecast(int $userId, int $days, ?CarbonImmutable $today = null): array
+    public function forecast(int $userId, int $days, ?CarbonImmutable $today = null, bool $onlyRules = false): array
     {
         $today = ($today ?? BusinessDate::today())->startOfDay();
         $horizon = $today->addDays($days);
@@ -49,9 +53,10 @@ class CashflowForecast
 
         // İleri tarihli girilmiş işlemler bakiyeye girmez (ADR 0022); tahminde
         // kendi günlerinde planlanmış kalem olarak yer alır.
-        $planned = [...$this->planned->until($userId, $horizon), ...$this->futureTransactions($accounts->modelKeys(), $today, $horizon)];
+        $planned = [...$this->planned->until($userId, $horizon), ...$this->futureTransactions($accounts->modelKeys(), $today, $horizon, $onlyRules)];
 
         $result = [];
+        $offsets = [];
         foreach ($balances as $currency => $start) {
             $items = array_values(array_filter($planned, fn ($i) => $i['currency'] === $currency));
             $rates = $this->dailyVariableRates($userId, $currency, $today);
@@ -61,7 +66,7 @@ class CashflowForecast
             $plannedIncome = 0;
             $plannedExpense = 0;
             foreach ($items as $item) {
-                $offset = max(0, (int) $today->diffInDays($item['date'], false));
+                $offset = $offsets[$item['date']->getTimestamp()] ??= max(0, (int) $today->diffInDays($item['date'], false));
                 $signed = $item['type'] === 'income' ? $item['amount_minor'] : -$item['amount_minor'];
                 $byDay[$offset] += $signed;
                 if ($item['type'] === 'income') {
@@ -108,7 +113,7 @@ class CashflowForecast
                     'title' => $i['title'],
                     'type' => $i['type'],
                     'amount_minor' => $i['amount_minor'],
-                ], $items),
+                ], $onlyRules ? array_values(array_filter($items, fn ($i) => $i['rule_id'] !== null)) : $items),
             ];
         }
 
@@ -123,30 +128,40 @@ class CashflowForecast
      * @param  list<int>  $accountIds
      * @return list<array{date: CarbonImmutable, source: 'transaction', ref_id: int, rule_id: null, title: string, type: string, amount_minor: int, currency: string, account_id: int}>
      */
-    private function futureTransactions(array $accountIds, CarbonImmutable $today, CarbonImmutable $horizon): array
+    private function futureTransactions(array $accountIds, CarbonImmutable $today, CarbonImmutable $horizon, bool $daily): array
     {
         if ($accountIds === []) {
             return [];
         }
 
-        return Transaction::with('category:id,name')
-            ->whereIn('account_id', $accountIds)
-            ->where('date', '>', $today->toDateString())
-            ->where('date', '<=', $horizon->toDateString())
-            ->orderBy('date')->orderBy('id')
-            ->get()
-            ->map(fn (Transaction $t) => [
-                'date' => CarbonImmutable::parse($t->date->toDateString()),
+        // Model kurulmaz, aynı günün tarihi paylaşılır: ileri tarihli kayıt sayısı sınırsızdır.
+        $dates = [];
+        $items = [];
+        $rows = DB::table('transactions')->leftJoin('categories', 'categories.id', '=', 'transactions.category_id')
+            ->whereIn('transactions.account_id', $accountIds)
+            ->where('transactions.date', '>', $today->toDateString())
+            ->where('transactions.date', '<=', $horizon->toDateString())
+            ->when($daily, fn ($q) => $q->groupBy('transactions.account_id', 'transactions.date', 'transactions.type', 'transactions.currency')
+                ->selectRaw("0 AS id, transactions.date, transactions.type, SUM(transactions.amount_minor) AS amount_minor, transactions.currency, transactions.account_id, '' AS description, '' AS name"), fn ($q) => $q
+                ->orderBy('transactions.date')->orderBy('transactions.id')
+                ->select(['transactions.id', 'transactions.date', 'transactions.type', 'transactions.amount_minor', 'transactions.currency', 'transactions.account_id', 'transactions.description', 'categories.name']))
+            ->cursor();
+        foreach ($rows as $t) {
+            $day = substr((string) $t->date, 0, 10);
+            $items[] = [
+                'date' => $dates[$day] ??= CarbonImmutable::parse($day),
                 'source' => 'transaction',
-                'ref_id' => $t->id,
+                'ref_id' => (int) $t->id,
                 'rule_id' => null,
-                'title' => $t->description ?: (string) $t->category?->name,
-                'type' => $t->type,
-                'amount_minor' => $t->amount->minor,
-                'currency' => $t->currency,
-                'account_id' => $t->account_id,
-            ])
-            ->all();
+                'title' => (string) ($t->description ?: $t->name),
+                'type' => (string) $t->type,
+                'amount_minor' => (int) $t->amount_minor,
+                'currency' => (string) $t->currency,
+                'account_id' => (int) $t->account_id,
+            ];
+        }
+
+        return $items;
     }
 
     /**
@@ -162,11 +177,10 @@ class CashflowForecast
             $sum = (int) Transaction::where('user_id', $userId)
                 ->where('currency', $currency)
                 ->where('type', 'expense')
-                ->whereNull('recurring_rule_id')
-                // Taksitler planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
-                ->whereNull('installment_plan_id')
                 ->whereBetween('date', [$month->toDateString(), $month->endOfMonth()->toDateString()])
-                ->sum('amount_minor');
+                // Düzenli işlem ve taksit planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
+                // Koşul toplamın içinde: WHERE'de olunca MySQL yanlış dizini seçebiliyor (bkz. RecurringDetector).
+                ->sum(DB::raw('CASE WHEN recurring_rule_id IS NULL AND installment_plan_id IS NULL THEN amount_minor ELSE 0 END'));
             $rates[] = intdiv($sum, $month->daysInMonth);
         }
         sort($rates);

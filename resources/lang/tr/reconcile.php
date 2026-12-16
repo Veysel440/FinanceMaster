@@ -96,7 +96,7 @@ return [
         'title' => 'Geçmiş mutabakatlar',
         'adjusted' => 'düzeltme :amount',
         'undo' => 'Son mutabakatı geri al',
-        'confirmUndo' => 'Son mutabakat geri alınsın mı? Kayıtların değişmez; düzeltme kaydı varsa İşlemler\'de kalır.',
+        'confirmUndo' => 'Son mutabakat geri alınsın mı? Kayıtların değişmez; düzeltme kaydı varsa İşlemler\'de kalır. Aynı gün daha önce yaptığın mutabakat geri gelmez.',
     ],
     'badge' => 'Son mutabakat: :date',
     'running' => 'Mutabakat sürüyor',
@@ -111,6 +111,8 @@ return [
         'beforeLast' => 'Son mutabakattan önceki bir gün seçilemez.',
         'notOpen' => 'Süren bir mutabakat yok. Önce bankadaki bakiyeyi yaz.',
         'gap' => 'Fark henüz kapanmadı. Bankada olmayan hareketleri işaretle, kaydı düzelt ya da düzeltme ekle.',
+        'changed' => 'Kayıtlar sen bakarken değişti. Düzeltme yazılmadı; güncel farka yeniden bak.',
+        'tooBig' => 'Fark bir kayda yazılamayacak kadar büyük. Önce bankadaki bakiyeyi ve kayıtları denetle.',
         'openingLocked' => 'Açılış bakiyesi yalnızca ilk mutabakatta düzeltilebilir.',
     ],
     'method' => [

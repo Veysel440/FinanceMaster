@@ -17,9 +17,11 @@ class CompleteReconciliationForm extends FormRequest
     public function rules(): array
     {
         return [
-            'pending' => ['nullable', 'array', 'max:'.Reconciliations::MAX_MOVEMENTS],
+            'pending' => ['nullable', 'array', 'max:'.Reconciliations::MAX_PENDING],
             'pending.*' => ['required', 'string', 'regex:/^[tr][1-9]\d{0,17}$/D'],
             'action' => ['required', 'in:match,record,opening'],
+            // Sayfada görünen fark (kuruş): düzeltme yalnızca hâlâ aynıysa yazılır.
+            'gap' => ['required_unless:action,match', 'integer'],
         ];
     }
 

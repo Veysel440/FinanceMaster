@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Bir hesabın bankadaki bakiyeyle karşılaştırılması (ADR 0037).
@@ -37,5 +38,11 @@ class Reconciliation extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
+    }
+
+    /** @return HasMany<ReconciliationPending, $this> Bankada henüz görünmeyen hareketler. */
+    public function pending(): HasMany
+    {
+        return $this->hasMany(ReconciliationPending::class)->orderBy('id');
     }
 }

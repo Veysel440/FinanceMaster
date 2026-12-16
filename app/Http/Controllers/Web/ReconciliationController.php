@@ -41,7 +41,7 @@ class ReconciliationController extends Controller
             $day = $open->statement_on->toDateString();
             $book = $this->reconciliations->bookBalance($model, $day);
             // Onaylı kayıtlar değişmişse şüpheli onlardır: bütün son hareketler listelenir.
-            $movements = $this->reconciliations->movements($model, $day, $drift === 0 ? $last : null);
+            $movements = $this->reconciliations->movements($model, $day, $last, all: $drift !== 0);
             $suggestions = DiscrepancyFinder::find(
                 $book - $open->bank_balance_minor, $movements, $last === null ? [] : $this->reconciliations->pendingKeys($last),
             );
@@ -80,7 +80,7 @@ class ReconciliationController extends Controller
     {
         $model = $this->find($account);
         Gate::authorize('update', $model);
-        $this->reconciliations->complete($model, $request->pending(), $request->fix());
+        $this->reconciliations->complete($model, $request->pending(), $request->fix(), $request->integer('gap'));
 
         return $this->back($model, __('reconcile.toast.completed'));
     }

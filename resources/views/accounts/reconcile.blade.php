@@ -32,7 +32,7 @@
     <p class="mb-2 text-sm"><a href="{{ route('accounts.index') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('reconcile.back') }}</a></p>
     <x-ui.page-header :title="__('reconcile.heading', ['name' => $account->name])" :note="__('reconcile.note'.($cash ? 'Cash' : ''))" />
 
-    @foreach (['form', 'action', 'pending'] as $field)
+    @foreach (['form', 'action', 'pending', 'gap'] as $field)
         @error($field)
             <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
         @enderror
@@ -84,6 +84,7 @@
                 <form method="POST" action="{{ route('accounts.reconcile.complete', $account->id) }}" class="space-y-8"
                     x-data="reconcileForm" x-on:change="update" data-gap="{{ $gap }}" data-currency="{{ $cur }}" data-locale="{{ $locale }}">
                     @csrf
+                    <input type="hidden" name="gap" value="{{ $gap }}">
                     <section aria-labelledby="karsilastirma-baslik" class="rounded-[4px] border border-rule bg-sheet p-4">
                         <h2 id="karsilastirma-baslik" class="font-serif text-lg font-semibold text-ink">{{ __('reconcile.compare.title', ['date' => $date($open->statement_on)]) }}</h2>
                         <dl class="figures mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-4">
@@ -160,7 +161,7 @@
                         @if ($movements === [])
                             <p class="p-4 text-sm text-ink-2">{{ __('reconcile.list.empty') }}</p>
                         @else
-                            <p class="px-4 pt-3 text-xs text-ink-3 empty:hidden">{{ $cash ? '' : __('reconcile.list.note') }}@if (count($movements) === Reconciliations::MAX_MOVEMENTS) {{ __('reconcile.list.limited', ['count' => Reconciliations::MAX_MOVEMENTS]) }}@endif</p>
+                            <p class="px-4 pt-3 text-xs text-ink-3 empty:hidden">{{ $cash ? '' : __('reconcile.list.note') }}@if (count($movements) >= Reconciliations::MAX_MOVEMENTS) {{ __('reconcile.list.limited', ['count' => Reconciliations::MAX_MOVEMENTS]) }}@endif</p>
                             @foreach (array_filter([array_slice($movements, 0, $shownFirst), array_slice($movements, $shownFirst)]) as $part)
                                 @if (! $loop->first)
                                     <details class="border-t border-rule">

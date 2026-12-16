@@ -263,7 +263,7 @@ class DataExporter
                 ])->all(),
                 'created_at' => $this->time($i->created_at),
             ]),
-            'reconciliations' => $this->map(Reconciliation::with('account:id,currency')->where('user_id', $id), fn (Reconciliation $r) => [
+            'reconciliations' => $this->map(Reconciliation::with('account:id,currency', 'pending')->where('user_id', $id), fn (Reconciliation $r) => [
                 'id' => $r->id,
                 'account_id' => $r->account_id,
                 'account' => $this->accountNames[$r->account_id] ?? null,
@@ -271,6 +271,7 @@ class DataExporter
                 'bank_balance' => Money::ofMinor($r->bank_balance_minor, Currency::from($r->account->currency))->toDecimal(),
                 'adjustment' => Money::ofMinor($r->adjustment_minor, Currency::from($r->account->currency))->toDecimal(),
                 'currency' => $r->account->currency,
+                'pending' => $r->pending->map(fn ($p) => ['transaction_id' => $p->transaction_id, 'transfer_id' => $p->transfer_id])->all(),
                 'completed_at' => $this->time($r->completed_at),
             ]),
             // Kategori → TÜFE grubu seçimleri (ADR 0028).
