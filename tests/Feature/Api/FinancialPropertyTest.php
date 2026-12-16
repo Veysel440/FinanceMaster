@@ -434,11 +434,11 @@ class FinancialPropertyTest extends TestCase
                 return parent::updated($type, $model, $before, $action, $userId);
             }
 
-            public function deleted(string $type, Model $model, array $before): AuditLog
+            public function deleted(string $type, Model $model, array $before, ?int $userId = null): AuditLog
             {
                 $this->maybeFail($type);
 
-                return parent::deleted($type, $model, $before);
+                return parent::deleted($type, $model, $before, $userId);
             }
 
             private function maybeFail(string $type): void

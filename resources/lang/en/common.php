@@ -13,6 +13,7 @@ return [
         'scenarios' => 'Scenarios',
         'recurring' => 'Recurring',
         'accounts' => 'Accounts',
+        'netWorth' => 'Net worth',
         'budgets' => 'Budgets',
         'goals' => 'Goals',
         'reports' => 'Reports',

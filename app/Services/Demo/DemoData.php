@@ -16,6 +16,8 @@ use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\NetWorth\ItemKind;
+use App\Services\NetWorth\NetWorthItems;
 use App\Services\Planning\Scenarios\ChangeKind;
 use App\Services\Planning\Scenarios\Scenarios;
 use App\Services\Users\AccountEraser;
@@ -166,6 +168,16 @@ class DemoData
         $scenarios->addChange($scenarios->create($user->id, 'Araba alırsam', 'TRY', 'blank'), [
             'kind' => ChangeKind::OnceOut, 'label' => 'Peşinat', 'amount_minor' => 25000000, 'starts_on' => $today->copy()->addMonthsNoOverflow(3)->toDateString(),
         ]);
+
+        // Hesaplar altı aydır var; net varlık geçmişi bugün başlamış görünmesin.
+        Account::where('user_id', $user->id)->update(['created_at' => $today->copy()->subMonthsNoOverflow(6)]);
+        $netWorth = app(NetWorthItems::class);
+        $car = $netWorth->create($user->id, ['name' => 'Araba', 'kind' => ItemKind::Vehicle, 'currency' => 'TRY'], $today->copy()->subMonthsNoOverflow(5)->toDateString(), 78000000);
+        $netWorth->setValue($car, $today->copy()->subMonthsNoOverflow(2)->toDateString(), 81000000);
+        $loan = $netWorth->create($user->id, ['name' => 'Taşıt kredisi', 'kind' => ItemKind::Loan, 'currency' => 'TRY'], $today->copy()->subMonthsNoOverflow(5)->toDateString(), 24000000);
+        foreach ([4, 3, 2, 1] as $ago) {
+            $netWorth->setValue($loan, $today->copy()->subMonthsNoOverflow($ago)->toDateString(), 24000000 - (5 - $ago) * 1500000);
+        }
 
         // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.
         // Geçmiş taksitler plan açılırken yazılır; kalanlar zamanlayıcıyla düşer.

@@ -12,6 +12,8 @@ use App\Models\Goal;
 use App\Models\GoalContribution;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
+use App\Models\NetWorthItem;
+use App\Models\NetWorthValue;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
@@ -247,6 +249,18 @@ class DataExporter
                     'months' => $c->months,
                 ])->all(),
                 'created_at' => $this->time($s->created_at),
+            ]),
+            'net_worth_items' => $this->map(NetWorthItem::with('values')->where('user_id', $id), fn (NetWorthItem $i) => [
+                'id' => $i->id,
+                'name' => $i->name,
+                'kind' => $i->kind->value,
+                'currency' => $i->currency,
+                'closed_on' => $this->date($i->closed_on),
+                'values' => $i->values->map(fn (NetWorthValue $v) => [
+                    'date' => $this->date($v->valued_on),
+                    'amount' => Money::ofMinor($v->amount_minor, Currency::from($i->currency))->toDecimal(),
+                ])->all(),
+                'created_at' => $this->time($i->created_at),
             ]),
             // Kategori → TÜFE grubu seçimleri (ADR 0028).
             'category_cpi_groups' => $this->rows(

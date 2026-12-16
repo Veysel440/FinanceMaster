@@ -7628,7 +7628,9 @@
                             "goal_contribution",
                             "recurring_rule",
                             "installment_plan",
-                            "transaction_rule"
+                            "transaction_rule",
+                            "net_worth_item",
+                            "net_worth_value"
                         ]
                     },
                     "subject_id": {

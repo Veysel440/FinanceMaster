@@ -50,5 +50,6 @@ yeni kayda bağlantı verilir.
 | [0033](0033-paylasimli-barindirma.md) | Paylaşımlı barındırma: alt süreçsiz zamanlayıcı, kuyruğu cron'la boşaltma, alt dizin, denetimli paket | Kabul edildi |
 | [0034](0034-altin-ve-doviz-kurlari.md) | Altın ve döviz kurları: ücretsiz kaynak, sunucuda çekme, hatalı fiyat denetimi, oturumsuz yenileme | Kabul edildi |
 | [0035](0035-finansal-senaryolar.md) | Finansal senaryolar: plana eklenen değişiklikler, en çok ne kadar ve en erken ne zaman hesabı | Kabul edildi |
+| [0036](0036-net-varlik.md) | Net varlık: hareketlerden çıkan geçmiş, değişimin nedenleri, günlük kur geçmişi | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

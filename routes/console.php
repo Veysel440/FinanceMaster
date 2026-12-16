@@ -122,6 +122,12 @@ Schedule::command('finance:fetch-rates', ['--wait=5'])
     ->withoutOverlapping(5)
     ->onOneServer();
 
+// Geçmiş ay sonlarının kuru (ADR 0036): eksik yoksa istek gitmez.
+Schedule::command('finance:backfill-rates')
+    ->hourlyAt(40)
+    ->withoutOverlapping(30)
+    ->onOneServer();
+
 // Hedefe otomatik birikim: vadesi gelen planlar, ayda bir kez (ADR 0025).
 Schedule::command('finance:run-goal-autosaves')
     ->dailyAt('06:00')

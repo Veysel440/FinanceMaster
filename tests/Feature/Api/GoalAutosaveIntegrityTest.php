@@ -255,13 +255,13 @@ class GoalAutosaveIntegrityTest extends TestCase
         // Son adımda (transferin denetim kaydı) yapay hata.
         $this->app->instance(AuditLogger::class, new class extends AuditLogger
         {
-            public function deleted(string $type, Model $model, array $before): AuditLog
+            public function deleted(string $type, Model $model, array $before, ?int $userId = null): AuditLog
             {
                 if ($type === 'transfer') {
                     throw new RuntimeException('yapay hata');
                 }
 
-                return parent::deleted($type, $model, $before);
+                return parent::deleted($type, $model, $before, $userId);
             }
         });
 

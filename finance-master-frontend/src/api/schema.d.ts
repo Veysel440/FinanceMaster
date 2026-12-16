@@ -1401,7 +1401,7 @@ export interface components {
             /** @description Örn. transaction.created, transfer.deleted, account.archived. */
             action: string;
             /** @enum {string} */
-            subject_type: "transaction" | "transfer" | "account" | "budget" | "goal" | "goal_contribution" | "recurring_rule" | "installment_plan" | "transaction_rule";
+            subject_type: "transaction" | "transfer" | "account" | "budget" | "goal" | "goal_contribution" | "recurring_rule" | "installment_plan" | "transaction_rule" | "net_worth_item" | "net_worth_value";
             subject_id: number;
             /** @description Değişen alanların önceki değerleri. Tutarlar alt birim (`*_minor`, kuruş) cinsindendir. */
             before: {

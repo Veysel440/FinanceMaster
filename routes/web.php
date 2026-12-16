@@ -14,6 +14,7 @@ use App\Http\Controllers\Web\EmailChangeController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InflationController;
+use App\Http\Controllers\Web\NetWorthController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
@@ -147,6 +148,15 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::get('cashflow', CashflowController::class)->middleware('throttle:60,1,web-cashflow')->name('cashflow.index');
 
     // Senaryolar (ADR 0035): her görüntüleme yeni tahmin hesaplar, sınır nakit akışınınkiyle aynı.
+    Route::get('net-worth', [NetWorthController::class, 'index'])->middleware('throttle:60,1,web-net-worth')->name('net-worth.index');
+    Route::post('net-worth', [NetWorthController::class, 'store'])->middleware(['throttle:30,1,web-net-worth-create', SubmitOnce::class])->name('net-worth.store');
+    Route::prefix('net-worth/{item}')->whereNumber(['item', 'value'])->group(function () {
+        Route::get('/', [NetWorthController::class, 'show'])->middleware('throttle:60,1,web-net-worth-item')->name('net-worth.show');
+        Route::put('/', [NetWorthController::class, 'update'])->middleware('throttle:30,1,web-net-worth-item-edit')->name('net-worth.update');
+        Route::delete('/', [NetWorthController::class, 'destroy'])->middleware('throttle:30,1,web-net-worth-item-edit')->name('net-worth.destroy');
+        Route::post('deger', [NetWorthController::class, 'storeValue'])->middleware('throttle:60,1,web-net-worth-value')->name('net-worth.values.store');
+        Route::delete('deger/{value}', [NetWorthController::class, 'destroyValue'])->middleware('throttle:30,1,web-net-worth-value-delete')->name('net-worth.values.destroy');
+    });
     Route::get('scenarios', [ScenarioController::class, 'index'])->middleware('throttle:60,1,web-scenarios')->name('scenarios.index');
     Route::post('scenarios', [ScenarioController::class, 'store'])->middleware(['throttle:30,1,web-scenarios-create', SubmitOnce::class])->name('scenarios.store');
     Route::prefix('scenarios/{scenario}')->whereNumber(['scenario', 'change'])->group(function () {
