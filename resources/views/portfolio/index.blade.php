@@ -1,0 +1,218 @@
+{{--
+    Altın ve döviz portföyü (ADR 0040): bugünkü değer ve kâr, eldekiler, değer
+    ve maliyet grafiği, alış/satış kayıtları ve kayıt formu. Gizlilik modunda
+    tutar ve miktar gizlenir, grafik çizilmez; piyasa fiyatı görünür.
+--}}
+@use('App\Domain\Market\MarketSymbol')
+@use('App\Domain\Money\IntegerMath')
+@use('App\Domain\Portfolio\Trade')
+@use('App\View\AssetText')
+@use('App\View\MarketRateText')
+@use('App\View\MoneyFormatter')
+@use('App\View\PortfolioView')
+@use('App\View\Privacy')
+@php
+    $locale = app()->getLocale();
+    $masked = Privacy::enabled();
+    $money = fn (int $m) => MoneyFormatter::format($m, 'TRY', $locale, $masked);
+    $date = fn ($d, string $fmt = 'j M Y') => \Carbon\CarbonImmutable::parse($d)->locale($locale)->translatedFormat($fmt);
+    $tone = fn (int $m) => $m < 0 ? 'text-danger' : ($m > 0 ? 'text-income' : 'text-ink-2');
+    $empty = $records->total() === 0 && $filter === null;
+@endphp
+<x-layouts.app :title="__('portfolio.title')">
+    <x-ui.page-header :title="__('portfolio.title')" :note="__('portfolio.note')" />
+
+    @if ($errors->any())
+        {{-- Geniş ekranda alan hatası formun yanında görünür; dar ekranda form aşağıda kalır. --}}
+        <x-ui.alert tone="danger" :class="$errors->has('form') ? 'mb-6' : 'mb-6 lg:hidden'">{{ $errors->first() }}</x-ui.alert>
+    @endif
+    <p class="mb-6 text-sm lg:hidden"><a href="#ekle" class="font-medium text-accent underline underline-offset-2">{{ __('portfolio.form.title') }}</a></p>
+
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="min-w-0 space-y-8">
+            @if ($empty)
+                <section class="rounded-[4px] border border-rule bg-sheet p-6">
+                    <h2 class="font-serif text-lg font-semibold text-ink">{{ __('portfolio.empty.title') }}</h2>
+                    <p class="mt-2 max-w-prose text-sm text-ink-2">{{ __('portfolio.empty.text') }}</p>
+                </section>
+            @else
+                <section aria-labelledby="deger-baslik">
+                    <h2 id="deger-baslik" class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('portfolio.result.value') }}</h2>
+                    <p class="figures mt-1 font-serif text-4xl font-semibold tracking-[-0.01em] break-words text-ink sm:text-5xl">{{ $money($p['value']) }}</p>
+                    <p class="mt-1 text-sm text-ink-2">{{ __('portfolio.result.note') }}</p>
+                    <dl class="figures mt-4 grid grid-cols-1 gap-x-8 gap-y-2 border-t border-rule pt-3 sm:max-w-lg">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <dt class="text-sm text-ink-2">{{ __('portfolio.result.cost') }}</dt>
+                            <dd class="font-semibold text-ink">{{ $money($p['cost']) }}</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-3">
+                            <dt class="text-sm text-ink-2">{{ __('portfolio.result.'.($p['gain'] < 0 ? 'loss' : 'gain')) }}</dt>
+                            <dd class="text-right font-semibold {{ $tone($p['gain']) }}">{{ $money(abs($p['gain'])) }}@if ($p['points'] !== null) <span class="ml-1 text-sm font-normal">{{ AssetText::percent($p['points'], $locale) }}</span>@endif</dd>
+                        </div>
+                        @if ($p['realised'] !== 0)
+                            <div class="flex items-baseline justify-between gap-3">
+                                <dt class="text-sm text-ink-2">{{ __('portfolio.result.'.($p['realised'] < 0 ? 'realisedLoss' : 'realised')) }}</dt>
+                                <dd class="font-semibold {{ $tone($p['realised']) }}">{{ $money(abs($p['realised'])) }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+                </section>
+
+                <x-ui.sheet :title="__('portfolio.held.title')" id="eldekiler">
+                    @if ($p['held'] === [])
+                        <p class="p-4 text-sm text-ink-2">{{ __('portfolio.held.none') }}</p>
+                    @else
+                        <ul class="divide-y divide-rule">
+                            @foreach ($p['held'] as ['asset' => $asset, 'share' => $share, 'gain' => $gain, 'points' => $points])
+                                @php
+                                    $symbol = MarketSymbol::from($asset->symbol);
+                                    $average = IntegerMath::mulDiv($asset->cost(), Trade::UNIT * 100, $asset->quantity());
+                                    $old = $asset->price['day'] < $today->toDateString();
+                                @endphp
+                                <li class="px-4 py-3">
+                                    <div class="flex items-baseline justify-between gap-3">
+                                        <p class="min-w-0 font-medium text-ink">{{ __('rates.symbols.'.$asset->symbol) }} <span class="figures font-normal whitespace-nowrap text-ink-2">{{ AssetText::quantity($asset->quantity(), $symbol, $locale, $masked) }}</span></p>
+                                        <p class="figures shrink-0 font-semibold text-ink">{{ $money($asset->value()) }}</p>
+                                    </div>
+                                    <div class="figures mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-ink-3">
+                                        <p>
+                                            @unless ($masked){{ __('portfolio.held.average', ['price' => MarketRateText::price($average, $locale)]) }} · @endunless
+                                            {{ __('portfolio.held.now', ['price' => MarketRateText::price($asset->price['price'], $locale)]) }}@if ($old) ({{ __('portfolio.held.priceOf', ['date' => $date($asset->price['day'], 'j M')]) }})@endif
+                                        </p>
+                                        <p class="{{ $tone($gain) }}">{{ $money(abs($gain)) }} {{ __('portfolio.held.'.($gain < 0 ? 'loss' : 'gain')) }}@if ($points !== null), {{ AssetText::percent($points, $locale) }}@endif</p>
+                                    </div>
+                                    <div class="mt-2 flex items-center gap-2">
+                                        <svg viewBox="0 0 1000 1" preserveAspectRatio="none" class="h-1.5 flex-1 bg-paper-2" aria-hidden="true" focusable="false"><rect width="{{ $share }}" height="1" class="fill-accent" /></svg>
+                                        <span class="figures w-12 shrink-0 text-right text-xs text-ink-2"><span aria-hidden="true">{{ AssetText::percent($share, $locale, signed: false) }}</span><span class="sr-only">{{ __('portfolio.held.share', ['share' => AssetText::percent($share, $locale, signed: false)]) }}</span></span>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </x-ui.sheet>
+
+                @if (count($p['days']) > 1)
+                    <section aria-labelledby="zaman-baslik">
+                        <h2 id="zaman-baslik" class="font-serif text-lg font-semibold text-ink">{{ __('portfolio.chart.title') }}</h2>
+                        <div class="mt-3 rounded-[4px] border border-rule bg-sheet p-4">
+                            @unless ($masked)
+                                <svg viewBox="0 0 {{ PortfolioView::WIDTH }} {{ PortfolioView::HEIGHT }}" preserveAspectRatio="none" class="h-48 w-full" aria-hidden="true" focusable="false">
+                                    <line x1="0" x2="{{ PortfolioView::WIDTH }}" y1="{{ PortfolioView::HEIGHT - 8 }}" y2="{{ PortfolioView::HEIGHT - 8 }}" class="stroke-rule-strong" stroke-width="1" vector-effect="non-scaling-stroke" />
+                                    <polyline points="{{ $p['chart']['cost'] }}" fill="none" class="stroke-ink-3" stroke-width="2" stroke-dasharray="5 5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                                    <polyline points="{{ $p['chart']['value'] }}" fill="none" class="stroke-accent" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                                </svg>
+                                <div class="mt-1 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-ink-3">
+                                    <span>{{ $date($p['days'][0], 'j M y') }}</span>
+                                    <span class="flex items-center gap-3 text-ink-2">
+                                        <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 bg-accent" aria-hidden="true"></span>{{ __('portfolio.chart.value') }}</span>
+                                        <span class="flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-ink-3" aria-hidden="true"></span>{{ __('portfolio.chart.cost') }}</span>
+                                    </span>
+                                    <span>{{ $date($today, 'j M y') }}</span>
+                                </div>
+                            @endunless
+                            <details @class(['mt-3' => ! $masked])>
+                                <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('portfolio.chart.table') }}</summary>
+                                <table class="figures mt-2 w-full text-xs sm:text-sm">
+                                    <caption class="sr-only">{{ __('portfolio.chart.caption') }}</caption>
+                                    <thead>
+                                        <tr class="text-left text-xs text-ink-3">
+                                            <th scope="col" class="py-1 font-medium">{{ __('portfolio.chart.date') }}</th>
+                                            <th scope="col" class="py-1 pl-2 text-right font-medium">{{ __('portfolio.chart.cost') }}</th>
+                                            <th scope="col" class="py-1 pl-2 text-right font-medium">{{ __('portfolio.chart.value') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-rule">
+                                        @foreach (array_reverse($p['days'], true) as $k => $day)
+                                            <tr>
+                                                <th scope="row" class="py-1 text-left font-normal whitespace-nowrap text-ink-2">{{ $date($day, 'j M y') }}</th>
+                                                <td class="py-1 pl-2 text-right text-ink-2">{{ $money($p['costs'][$k]) }}</td>
+                                                <td class="py-1 pl-2 text-right font-medium text-ink">{{ $money($p['values'][$k]) }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </details>
+                        </div>
+                        @unless ($p['exact'])
+                            <p class="mt-2 text-xs text-ink-3">{{ __('portfolio.chart.approx') }}</p>
+                        @endunless
+                    </section>
+                @endif
+
+                <x-ui.sheet :title="__('portfolio.records.title')" id="kayitlar" class="scroll-mt-20">
+                    @if (count($symbols) > 1)
+                        <nav aria-label="{{ __('portfolio.records.filter') }}" class="flex flex-wrap gap-1 border-b border-rule px-4 py-2">
+                            @foreach ([null, ...$symbols] as $s)
+                                <a href="{{ route('portfolio.index', $s ? ['varlik' => $s->value] : []) }}#kayitlar" @if ($s === $filter) aria-current="true" @endif
+                                    @class(['rounded-[3px] px-2.5 py-1 text-sm', 'bg-ink text-paper' => $s === $filter, 'text-ink-2 hover:text-ink' => $s !== $filter])>{{ $s ? __('rates.symbols.'.$s->value) : __('portfolio.records.all') }}</a>
+                            @endforeach
+                        </nav>
+                    @endif
+                    @if ($records->isEmpty())
+                        <p class="p-4 text-sm text-ink-2">{{ __('portfolio.records.none') }}</p>
+                    @else
+                        <ul class="divide-y divide-rule">
+                            @foreach ($records as $r)
+                                @php
+                                    $trade = $r->toTrade();
+                                    $gain = $gains[$r->id] ?? null;
+                                    $details = array_filter([
+                                        $masked ? null : AssetText::quantity($r->quantity, $r->symbol, $locale).' × '.MarketRateText::price($r->price, $locale),
+                                        $r->fee_minor > 0 ? __('portfolio.records.fee', ['amount' => $money($r->fee_minor)]) : null,
+                                        $r->transfer_id !== null ? __('portfolio.records.linked') : null,
+                                        $r->note,
+                                    ]);
+                                @endphp
+                                <li class="flex items-start gap-3 px-4 py-2.5">
+                                    <div class="min-w-0 flex-1 sm:flex sm:gap-3">
+                                        <time datetime="{{ $trade->day }}" class="figures block w-20 shrink-0 pt-0.5 text-xs text-ink-3">{{ $date($trade->day) }}</time>
+                                        <div class="min-w-0">
+                                            <p class="text-sm text-ink">{{ __('portfolio.records.'.$r->side, ['asset' => __('rates.symbols.'.$r->symbol->value)]) }}</p>
+                                            <p class="figures text-xs break-words text-ink-3">{{ implode(' · ', $details) }}</p>
+                                        </div>
+                                    </div>
+                                    <p class="figures shrink-0 text-right text-sm text-ink">
+                                        {{ $money(abs($trade->cash())) }}
+                                        @if ($gain !== null)
+                                            <span class="block text-xs {{ $tone($gain) }}">{{ __('portfolio.records.'.($gain < 0 ? 'loss' : 'gain'), ['amount' => $money(abs($gain))]) }}</span>
+                                        @endif
+                                    </p>
+                                    <a href="{{ route('portfolio.edit', $r->id) }}" class="-mr-1.5 rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                        <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('portfolio.records.edit', ['date' => $date($trade->day)]) }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if ($records->hasPages())
+                        <nav aria-label="{{ __('transactions.pagination.label') }}" class="flex items-center justify-between border-t border-rule px-4 py-2.5 text-sm">
+                            @if ($records->previousPageUrl())<a href="{{ $records->previousPageUrl() }}#kayitlar" rel="prev" class="text-ink-2 hover:text-ink">{{ __('transactions.pagination.previous') }}</a>@else <span></span> @endif
+                            <span class="figures text-ink-3">{{ __('transactions.pagination.pageOf', ['current' => $records->currentPage(), 'last' => $records->lastPage()]) }}</span>
+                            @if ($records->nextPageUrl())<a href="{{ $records->nextPageUrl() }}#kayitlar" rel="next" class="text-ink-2 hover:text-ink">{{ __('transactions.pagination.next') }}</a>@else <span></span> @endif
+                        </nav>
+                    @endif
+                </x-ui.sheet>
+            @endif
+        </div>
+
+        <aside class="space-y-8">
+            <form id="ekle" method="POST" action="{{ route('portfolio.store') }}" class="scroll-mt-20 space-y-4" aria-labelledby="ekle-baslik" x-data="tradeForm">
+                @csrf
+                <x-form-once />
+                <h2 id="ekle-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('portfolio.form.title') }}</h2>
+                @include('portfolio.partials.fields', ['trade' => null])
+                @if ($foreign !== [])
+                    <p class="text-xs text-ink-2">{{ __('portfolio.foreign', ['currencies' => implode(', ', $foreign)]) }}</p>
+                @endif
+                <x-ui.button>{{ __('portfolio.form.submit') }}</x-ui.button>
+            </form>
+
+            <section aria-labelledby="yontem-baslik" class="text-sm">
+                <h2 id="yontem-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('portfolio.method.title') }}</h2>
+                @foreach (['average', 'value', 'networth', 'advice'] as $note)
+                    <p class="mt-2 text-ink-2">{{ __('portfolio.method.'.$note) }}</p>
+                @endforeach
+            </section>
+        </aside>
+    </div>
+</x-layouts.app>

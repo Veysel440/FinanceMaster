@@ -50,7 +50,7 @@ class NetWorthTimelineTest extends TestCase
 
         $this->assertSame(['assets' => 1100000, 'debts' => 300000, 'net' => 800000, 'empty' => false], $r['points'][0]);
         $this->assertSame(['assets' => 1265000, 'debts' => 60000, 'net' => 1205000, 'empty' => false], $r['points'][1]);
-        $this->assertSame(['savings' => 15000, 'installments' => -60000, 'valuation' => 100000, 'fx' => 0, 'scope' => 50000 + 300000], $r['changes'][1]);
+        $this->assertSame(['savings' => 15000, 'installments' => -60000, 'valuation' => 100000, 'market' => 0, 'fx' => 0, 'scope' => 50000 + 300000], $r['changes'][1]);
     }
 
     public function test_exchange_difference_is_the_old_balance_times_the_rate_change(): void

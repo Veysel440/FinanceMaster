@@ -14,6 +14,7 @@ return [
         'recurring' => 'Düzenli',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',
+        'portfolio' => 'Portföy',
         'budgets' => 'Bütçeler',
         'goals' => 'Hedefler',
         'reports' => 'Raporlar',

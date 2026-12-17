@@ -423,6 +423,11 @@ bir kayıt değişirse sapma görünür. Fark çıkınca `DiscrepancyFinder` onu
 kuruşuna açıklayan hareketleri sınırlı bir aramayla bulur
 ([ADR 0037](docs/adr/0037-banka-mutabakati.md)).
 
+**Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
+ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
+alış gider değil, karşı ucu boş bir transferdir
+([ADR 0040](docs/adr/0040-altin-doviz-portfoyu.md)).
+
 **Maaş gününe göre bütçe.** Dönemler saklanmaz, kullanıcının kuralından
 (`BudgetPeriods`) hesaplanır; bütçe satırları ve takvim ayına göre raporlar
 değişmez ([ADR 0039](docs/adr/0039-maas-gunune-gore-butce.md)).
@@ -707,6 +712,9 @@ npm run dev
   sayfasında değişiklikler eklenir ve 6, 12 ya da 24 aylık sonuç görülür.
 - **Net varlık:** `/net-worth` varlıkları, borçları, aylık geçmişi ve neyin
   değiştiğini gösterir; ev, araç, kredi gibi kalemler buradan eklenir.
+- **Portföy:** `/portfolio` altın, gümüş ve dövizin miktarını, maliyetini, bugünkü
+  değerini ve kârını gösterir; alış ve satışlar buradan yazılır, istenirse bir
+  hesaptan düşer.
 - **Maaş gününe göre bütçe:** Bütçeler sayfasındaki "Bütçe dönemi" ile dönem
   maaş gününden başlar; hafta sonuna gelen maaş önceki ya da sonraki iş gününe
   kayar, erken yatan maaş için tek dönem elle değiştirilebilir.

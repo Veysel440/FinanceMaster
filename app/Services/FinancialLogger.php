@@ -67,7 +67,7 @@ class FinancialLogger
         ]));
     }
 
-    public function transferCreated(int $userId, int $transferId, int $fromAccountId, int $toAccountId, string $amount, string $currency): void
+    public function transferCreated(int $userId, int $transferId, ?int $fromAccountId, ?int $toAccountId, string $amount, string $currency): void
     {
         Log::channel('financial')->info('TRANSFER_CREATED', $this->context([
             'user_id' => $userId,

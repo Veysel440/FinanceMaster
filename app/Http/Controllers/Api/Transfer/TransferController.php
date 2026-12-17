@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Transfer\StoreTransferRequest;
 use App\Http\Resources\Transfer\TransferResource;
 use App\Models\GoalAutosaveRun;
+use App\Models\PortfolioTrade;
 use App\Models\Transfer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,9 @@ class TransferController extends Controller
             ->paginate(20);
         // Otomatik birikimden gelen transferler (tek sorgu): silinmez, geri alınır.
         $runs = GoalAutosaveRun::whereIn('transfer_id', $transfers->pluck('id'))->pluck('goal_id', 'transfer_id');
-        $transfers->each(fn (Transfer $t) => $t->setAttribute('autosave_goal_id', $runs[$t->id] ?? null));
+        // Altın ve döviz alış/satışının transferi de tek başına silinmez.
+        $trades = PortfolioTrade::whereIn('transfer_id', $transfers->pluck('id'))->pluck('id', 'transfer_id');
+        $transfers->each(fn (Transfer $t) => $t->setAttribute('autosave_goal_id', $runs[$t->id] ?? null)->setAttribute('portfolio_trade_id', $trades[$t->id] ?? null));
 
         return response()->json([
             'data' => TransferResource::collection($transfers),
@@ -51,7 +54,7 @@ class TransferController extends Controller
         ], 201);
     }
 
-    /** Otomatik birikimin transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032). */
+    /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040). */
     public function destroy(Request $request, int $id, DeleteTransfer $delete): JsonResponse
     {
         $transfer = Transfer::where('user_id', $request->user()->id)->find($id);

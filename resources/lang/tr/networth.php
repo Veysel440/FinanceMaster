@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Net varlık',
-    'note' => 'Sahip oldukların eksi borçların. Hesapların ve kartların kendiliğinden gelir; ev, araç, kredi gibi kalemleri sen eklersin.',
+    'note' => 'Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, kredi gibi kalemleri sen eklersin.',
     'back' => 'Net varlık',
     'range' => ['label' => 'Geçmiş', 'months' => ':count ay'],
     'result' => [
@@ -33,6 +33,7 @@ return [
             'savings' => 'Gelir − gider',
             'installments' => 'Kalan taksitler',
             'valuation' => 'Değer güncellemeleri',
+            'market' => 'Altın ve döviz fiyatı',
             'fx' => 'Kur farkı',
             'scope' => 'Eklenen ve kapanan kalemler',
         ],
@@ -50,7 +51,7 @@ return [
         'installmentsUnnamed' => 'taksitli alışveriş',
     ],
     'types' => [
-        'bank' => 'Banka', 'cash' => 'Nakit', 'credit_card' => 'Kredi kartı', 'savings' => 'Birikim', 'installments' => 'Taksit',
+        'bank' => 'Banka', 'cash' => 'Nakit', 'credit_card' => 'Kredi kartı', 'savings' => 'Birikim', 'installments' => 'Taksit', 'portfolio' => 'Portföy',
         'home' => 'Ev, arsa', 'vehicle' => 'Araç', 'investment' => 'Yatırım', 'other_asset' => 'Diğer varlık',
         'loan' => 'Kredi', 'other_debt' => 'Diğer borç',
     ],

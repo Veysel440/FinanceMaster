@@ -314,12 +314,12 @@ final class Reconciliations
             $rows[] = new Movement('t'.$t->id, $t->type === 'income' ? (int) $t->amount_minor : -(int) $t->amount_minor, substr((string) $t->date, 0, 10), (string) ($t->description ?: $t->name));
         }
         foreach (['to_account_id' => ['from_account_id', 1, '← '], 'from_account_id' => ['to_account_id', -1, '→ ']] as $mine => [$other, $sign, $arrow]) {
-            $moves = $transfers(DB::table('transfers')->join('accounts', 'accounts.id', '=', "transfers.{$other}")
+            $moves = $transfers(DB::table('transfers')->leftJoin('accounts', 'accounts.id', '=', "transfers.{$other}")
                 ->where("transfers.{$mine}", $account->id)->where('transfers.date', '<=', $day))
                 ->orderByDesc('transfers.date')->orderByDesc('transfers.id')->limit($limit)
-                ->get(['transfers.id', 'transfers.date', 'transfers.amount_minor', 'accounts.name']);
+                ->get(['transfers.id', 'transfers.date', 'transfers.amount_minor', 'transfers.description', 'accounts.name']);
             foreach ($moves as $r) {
-                $rows[] = new Movement('r'.$r->id, $sign * (int) $r->amount_minor, substr((string) $r->date, 0, 10), $arrow.$r->name);
+                $rows[] = new Movement('r'.$r->id, $sign * (int) $r->amount_minor, substr((string) $r->date, 0, 10), $arrow.($r->name ?? $r->description));
             }
         }
 

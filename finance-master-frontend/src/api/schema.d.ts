@@ -1185,7 +1185,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Otomatik birikimin transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032) */
+        /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040) */
         delete: operations["transfers.destroy"];
         options?: never;
         head?: never;
@@ -2396,10 +2396,12 @@ export interface components {
         /** TransferResource */
         TransferResource: {
             id: number;
-            from_account_id: number;
-            from_account: string;
-            to_account_id: number;
-            to_account: string;
+            /** @description Altın/döviz satışında boştur: para portföyden gelir (ADR 0040). */
+            from_account_id: number | null;
+            from_account: string | null;
+            /** @description Altın/döviz alışında boştur: para portföye gider (ADR 0040). */
+            to_account_id: number | null;
+            to_account: string | null;
             /** @description Ondalık metin ("250.00"). */
             amount: string;
             /** @enum {string} */
@@ -2411,6 +2413,11 @@ export interface components {
              *     hedefin otomatik birikimi geri alınır (ADR 0032).
              */
             autosave_goal_id: number | null;
+            /**
+             * @description Altın/döviz alış ya da satışından geldiyse kaydın kimliği: transfer
+             *     silinmez, portföydeki kayıt düzeltilir ya da silinir (ADR 0040).
+             */
+            portfolio_trade_id: number | null;
         };
         /**
          * UpdateAccountRequest

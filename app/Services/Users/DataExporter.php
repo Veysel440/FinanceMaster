@@ -15,6 +15,7 @@ use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
 use App\Models\NetWorthItem;
 use App\Models\NetWorthValue;
+use App\Models\PortfolioTrade;
 use App\Models\Reconciliation;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
@@ -27,6 +28,7 @@ use App\Models\TransactionSplit;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\AccountService;
+use App\View\AssetText;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
@@ -273,6 +275,19 @@ class DataExporter
                     'amount' => Money::ofMinor($v->amount_minor, Currency::from($i->currency))->toDecimal(),
                 ])->all(),
                 'created_at' => $this->time($i->created_at),
+            ]),
+            'portfolio_trades' => $this->map(PortfolioTrade::where('user_id', $id), fn (PortfolioTrade $t) => [
+                'id' => $t->id,
+                'date' => $this->date($t->traded_on),
+                'asset' => $t->symbol->value,
+                'side' => $t->side,
+                'quantity' => AssetText::decimal($t->quantity, 'en', grouped: false),
+                'unit_price' => AssetText::decimal($t->price, 'en', grouped: false),
+                'fee' => Money::ofMinor($t->fee_minor, Currency::TRY)->toDecimal(),
+                'currency' => Currency::TRY->value,
+                'note' => $t->note,
+                'transfer_id' => $t->transfer_id,
+                'created_at' => $this->time($t->created_at),
             ]),
             'reconciliations' => $this->map(Reconciliation::with('account:id,currency', 'pending')->where('user_id', $id), fn (Reconciliation $r) => [
                 'id' => $r->id,

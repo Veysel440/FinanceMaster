@@ -6571,7 +6571,7 @@
         "/transfers/{id}": {
             "delete": {
                 "operationId": "transfers.destroy",
-                "summary": "Otomatik birikimin transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032)",
+                "summary": "Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040)",
                 "tags": [
                     "Transfer"
                 ],
@@ -11303,16 +11303,30 @@
                         "type": "integer"
                     },
                     "from_account_id": {
-                        "type": "integer"
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Altın/döviz satışında boştur: para portföyden gelir (ADR 0040)."
                     },
                     "from_account": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "to_account_id": {
-                        "type": "integer"
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Altın/döviz alışında boştur: para portföye gider (ADR 0040)."
                     },
                     "to_account": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "amount": {
                         "type": "string",
@@ -11341,6 +11355,13 @@
                             "null"
                         ],
                         "description": "Otomatik birikimden geldiyse hedefin kimliği: transfer silinmez,\nhedefin otomatik birikimi geri alınır (ADR 0032)."
+                    },
+                    "portfolio_trade_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Altın/döviz alış ya da satışından geldiyse kaydın kimliği: transfer\nsilinmez, portföydeki kayıt düzeltilir ya da silinir (ADR 0040)."
                     }
                 },
                 "required": [
@@ -11353,7 +11374,8 @@
                     "currency",
                     "date",
                     "description",
-                    "autosave_goal_id"
+                    "autosave_goal_id",
+                    "portfolio_trade_id"
                 ],
                 "title": "TransferResource"
             },

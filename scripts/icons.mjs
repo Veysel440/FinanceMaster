@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const ICONS = [
     'alert-triangle', 'archive', 'archive-restore', 'arrow-right', 'bell', 'book-open', 'calendar-days', 'copy', 'pause', 'play',
     'chart-column', 'chart-spline', 'check', 'check-check', 'chevron-left', 'chevron-right', 'coins', 'credit-card',
-    'download', 'eye', 'eye-off', 'file-spreadsheet', 'file-text', 'file-up', 'flask-conical', 'history',
+    'download', 'eye', 'eye-off', 'file-spreadsheet', 'file-text', 'file-up', 'flask-conical', 'gem', 'history',
     'landmark', 'lock', 'log-out', 'menu', 'message-square-text', 'monitor', 'moon', 'pause', 'pencil',
     'piggy-bank', 'play', 'plus', 'receipt-text', 'repeat', 'rotate-cw', 'scale', 'search', 'settings', 'sparkles',
     'sun', 'tags', 'trash-2', 'trending-up', 'triangle-alert', 'undo-2', 'user-round', 'wallet', 'wand-sparkles', 'x',

@@ -8,7 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * İki hesap arasında para hareketi. Altın ve döviz alış/satışında karşı uç
+ * hesap değil portföydür ve boştur (ADR 0040).
+ *
  * @property Money $amount
+ * @property int|null $from_account_id
+ * @property int|null $to_account_id
  */
 class Transfer extends Model
 {

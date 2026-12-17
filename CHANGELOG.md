@@ -6,6 +6,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Altın ve döviz portföyü
+- Eklendi: Portföy sayfası. Altın, gümüş ve döviz alış/satışları yazılır; eldeki
+  miktar, ortalama maliyet, bugünkü değer, kâr ve zaman içindeki grafik görünür
+  ([ADR 0040](docs/adr/0040-altin-doviz-portfoyu.md)).
+- Tutar istenirse bir hesaptan düşer ya da hesaba girer; gider ve gelir sayılmaz.
+- Portföy net varlığa kendiliğinden eklenir; değişim nedenlerinde "Altın ve döviz
+  fiyatı" satırı var.
+- API: transferlerde `portfolio_trade_id`; portföye bağlı transferin bir ucu boştur.
+
 ### Maaş gününe göre bütçe
 - Eklendi: Bütçeler takvim ayı yerine maaş gününden maaş gününe sayılabilir.
   Hafta sonu ve resmî tatilde önceki ya da sonraki iş günü seçilebilir; maaşın

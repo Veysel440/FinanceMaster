@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Net worth',
-    'note' => 'What you own minus what you owe. Your accounts and cards are included automatically; add things like a home, a car or a loan yourself.',
+    'note' => 'What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or a loan yourself.',
     'back' => 'Net worth',
     'range' => ['label' => 'History', 'months' => ':count months'],
     'result' => [
@@ -33,6 +33,7 @@ return [
             'savings' => 'Income − expenses',
             'installments' => 'Remaining instalments',
             'valuation' => 'Value updates',
+            'market' => 'Gold and currency prices',
             'fx' => 'Exchange rates',
             'scope' => 'Items added or closed',
         ],
@@ -50,7 +51,7 @@ return [
         'installmentsUnnamed' => 'instalment purchase',
     ],
     'types' => [
-        'bank' => 'Bank', 'cash' => 'Cash', 'credit_card' => 'Credit card', 'savings' => 'Savings', 'installments' => 'Instalments',
+        'bank' => 'Bank', 'cash' => 'Cash', 'credit_card' => 'Credit card', 'savings' => 'Savings', 'installments' => 'Instalments', 'portfolio' => 'Portfolio',
         'home' => 'Home, land', 'vehicle' => 'Vehicle', 'investment' => 'Investment', 'other_asset' => 'Other asset',
         'loan' => 'Loan', 'other_debt' => 'Other debt',
     ],

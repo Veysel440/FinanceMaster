@@ -4,6 +4,7 @@ namespace App\Actions\Transfers;
 
 use App\Exceptions\DomainConflict;
 use App\Models\GoalAutosaveRun;
+use App\Models\PortfolioTrade;
 use App\Models\Transfer;
 use App\Services\AuditLogger;
 use App\Services\FinancialLogger;
@@ -31,6 +32,10 @@ class DeleteTransfer
             // indeks sırasıyla çaprazlanıp kilitlenmeye (deadlock) yol açıyordu.
             if (GoalAutosaveRun::where('transfer_id', $transfer->id)->exists()) {
                 throw new DomainConflict('autosave_linked', 'Bu transfer otomatik birikimle bir hedefe bağlı. Hedefin katkılarından otomatik birikimi geri al.');
+            }
+            // Portföy kaydının transferi kayıtla birlikte değişir ya da silinir (ADR 0040).
+            if (PortfolioTrade::where('transfer_id', $transfer->id)->exists()) {
+                throw new DomainConflict('portfolio_linked', 'Bu transfer bir altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.');
             }
             // Aynı anda silinmiş (ya da geri alınmış) transfer için ikinci silme ve denetim kaydı yazılmaz.
             $locked = Transfer::whereKey($transfer->id)->lockForUpdate()->first()
