@@ -21,10 +21,11 @@ class BudgetCalendar
             $user = User::query()->toBase()->where('id', $userId)->first(['budget_start_day', 'budget_start_shift']);
         }
 
-        return $this->build($userId, (int) ($user->budget_start_day ?? 1), (string) ($user->budget_start_shift ?? 'none'));
+        return $this->of($userId, (int) ($user->budget_start_day ?? 1), (string) ($user->budget_start_shift ?? 'none'));
     }
 
-    private function build(int $userId, int $day, string $shift): BudgetPeriods
+    /** Kuralı çağıran okuduysa (ör. kilitli satırdan): yalnızca elle kaydırmalar eklenir. */
+    public function of(int $userId, int $day, string $shift): BudgetPeriods
     {
         // Takvim ayında kaydırma yapılamaz (ChangeBudgetPeriod siler), sorgu gerekmez.
         if ($day === 1 && $shift === 'none') {

@@ -76,7 +76,8 @@ class ChangeBudgetPeriod
                 throw ValidationException::withMessages(['starts_on' => __('budgets.period.error.range', ['days' => BudgetPeriods::MAX_MOVE])]);
             }
 
-            $before = $this->calendar->for($userId)->startOf($month);
+            // Oturumdaki kopya eski olabilir; kural kilitli satırdan okunur.
+            $before = $this->calendar->of($userId, $day, $shift)->startOf($month);
             $after = $startsOn ?? $rule->startOf($month);
             if ($before === $after) {
                 return;

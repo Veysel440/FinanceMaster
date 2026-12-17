@@ -216,6 +216,8 @@ class SaveTransactionRule
                 $spending[$t->currency][$date] = [$rule->category_id, $date];
             }
         }
+        // Bütçe kilitleri her istekte aynı para birimi sırasıyla alınır (kilitlenme olmaz).
+        ksort($spending);
         $alerts = [];
         foreach ($spending as $currency => $rows) {
             array_push($alerts, ...$this->budgets->recordCrossedThresholdsFor($rule->user_id, Currency::from($currency), array_values($rows)));

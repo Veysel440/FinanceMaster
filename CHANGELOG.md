@@ -14,6 +14,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Gelir kayıtlarından maaş günü bulunup önerilir; kendiliğinden değişmez.
 - API: bütçelerde `period`, ayarlarda `budget_start_day` ve `budget_start_shift`.
 - Düzeltildi: Seçim alanına bozuk veri gönderilince form sayfası 500 veriyordu.
+- Hızlandı: Bütçe toplamları para birimine göre süzülür; uyarı denetimi dönem kuralını
+  bir kez okur.
 
 ### İşlem bölme
 - Eklendi: Bir işlem kategorilere bölünebilir. Market fişindeki temizlik ya da

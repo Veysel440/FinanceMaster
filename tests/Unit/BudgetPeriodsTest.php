@@ -130,6 +130,10 @@ class BudgetPeriodsTest extends TestCase
             'ayın son iş günü' => [['2026-08-31', '2026-09-30', '2026-10-30', '2026-11-30'], [31, 'before']],
             // Tek sapma kabul edilir (bayramda erken yatan maaş).
             'bir ay sapma' => [['2026-07-25', '2026-08-25', '2026-09-20', '2026-10-25', '2026-11-25'], [25, 'none']],
+            // Eşik dörtte üçtür: 3/4 yeter, 3/5 yetmez.
+            'dörtte üç uyum yeter' => [['2026-09-15', '2026-10-07', '2026-11-15', '2026-12-15'], [15, 'none']],
+            'beşte üç uyum yetmez' => [['2026-08-15', '2026-09-07', '2026-10-21', '2026-11-15', '2026-12-15'], null],
+            'yalnız şubat sonu ayın son gününü ele verir' => [['2026-12-31', '2027-01-31', '2027-02-28'], [31, 'none']],
             'iki kayıt yetmez' => [['2026-11-15', '2026-12-15'], null],
             'düzensiz gelir' => [['2026-08-03', '2026-09-21', '2026-10-09', '2026-11-27'], null],
             'iş değişti, son ödeme uymuyor' => [['2026-08-05', '2026-09-05', '2026-10-05', '2026-11-05', '2026-12-18'], null],

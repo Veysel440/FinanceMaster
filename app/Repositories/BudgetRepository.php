@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Domain\Budget\BudgetPeriods;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\Transaction;
@@ -41,9 +42,9 @@ class BudgetRepository implements BudgetRepositoryInterface
         return (bool) $budget->delete();
     }
 
-    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency): int
+    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency, ?BudgetPeriods $periods = null): int
     {
-        $period = $this->calendar->for($userId)->of(Carbon::parse($month)->format('Y-m'));
+        $period = ($periods ?? $this->calendar->for($userId))->of(Carbon::parse($month)->format('Y-m'));
         $range = [$period->start->toDateString(), $period->end->toDateString()];
 
         // Varsayılan kategoriler tüm kullanıcılarda ortaktır; user_id filtresi
@@ -69,11 +70,12 @@ class BudgetRepository implements BudgetRepositoryInterface
     public function getSpentMinorForBudgets(int $userId, iterable $budgets): array
     {
         $result = [];
-        $categories = [];
+        $categories = $currencies = [];
         $from = $to = null;
         foreach ($budgets as $budget) {
             $result[$budget->id] = 0;
             $categories[$budget->category_id] = true;
+            $currencies[$budget->amount->currency->value] = true;
             $month = $budget->month->format('Y-m');
             $from = $from === null || $month < $from ? $month : $from;
             $to = $to === null || $month > $to ? $month : $to;
@@ -85,8 +87,10 @@ class BudgetRepository implements BudgetRepositoryInterface
         $range = [$periods->of($from)->start->toDateString(), $periods->of($to)->end->toDateString()];
 
         // Kategori, para birimi ve dönem başına toplam; dönem sınırı PHP'de çizilir ki
-        // sorgu veritabanına özgü tarih işlevlerine bağlı kalmasın.
+        // sorgu veritabanına özgü tarih işlevlerine bağlı kalmasın. Para birimi süzgeci
+        // dizinin (user_id, currency, date …) tarih aralığına inmesini sağlar.
         $rows = Transaction::where('user_id', $userId)
+            ->whereIn('currency', array_keys($currencies))
             ->whereIn('category_id', array_keys($categories))
             ->where('type', 'expense')
             ->whereBetween('date', $range)
@@ -96,6 +100,7 @@ class BudgetRepository implements BudgetRepositoryInterface
             ->get()
             ->concat(SplitMoves::rows($userId, fn ($q) => $q
                 ->where('transactions.type', 'expense')
+                ->whereIn('transactions.currency', array_keys($currencies))
                 ->whereBetween('transactions.date', $range)
                 ->groupBy('transactions.currency', 'transactions.date')
                 ->addSelect('transactions.currency', 'transactions.date')));

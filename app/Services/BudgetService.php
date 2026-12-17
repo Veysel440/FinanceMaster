@@ -118,8 +118,9 @@ class BudgetService
      */
     public function statusFor(Budget $budget): array
     {
-        [$spent, $limit] = $this->spentAndLimit($budget);
-        $budget->period = $this->range($this->calendar->for((int) $budget->user_id), $budget);
+        $periods = $this->calendar->for((int) $budget->user_id);
+        [$spent, $limit] = $this->spentAndLimit($budget, $periods);
+        $budget->period = $this->range($periods, $budget);
 
         return $this->status($spent, $limit);
     }
@@ -238,7 +239,7 @@ class BudgetService
 
         $pending = [];
         foreach ($budgets as $budget) {
-            if ($id = $this->recordFor($budget)) {
+            if ($id = $this->recordFor($budget, $periods)) {
                 $pending[] = $id;
             }
         }
@@ -246,13 +247,13 @@ class BudgetService
         return $pending;
     }
 
-    private function recordFor(Budget $budget): ?int
+    private function recordFor(Budget $budget, BudgetPeriods $periods): ?int
     {
         // Aynı bütçeye eşzamanlı iki gider: satır kilidi ikinciyi bekletir,
         // ikinci istek birincinin kaydettiği eşikleri görür.
         Budget::whereKey($budget->id)->lockForUpdate()->first();
 
-        [$spent, $limit] = $this->spentAndLimit($budget);
+        [$spent, $limit] = $this->spentAndLimit($budget, $periods);
         $percent = $spent->percentOf($limit);
 
         $crossed = array_values(array_filter(
@@ -291,11 +292,11 @@ class BudgetService
     }
 
     /** @return array{0: Money, 1: Money} [harcanan, limit] */
-    private function spentAndLimit(Budget $budget): array
+    private function spentAndLimit(Budget $budget, BudgetPeriods $periods): array
     {
         $limit = $budget->amount;
         $spent = Money::ofMinor(
-            $this->budgetRepository->getSpentMinor($budget->user_id, $budget->category_id, $budget->month, $limit->currency->value),
+            $this->budgetRepository->getSpentMinor($budget->user_id, $budget->category_id, $budget->month, $limit->currency->value, $periods),
             $limit->currency,
         );
 

@@ -4,6 +4,9 @@ namespace Tests\Feature\Web;
 
 use App\Actions\Budget\ChangeBudgetPeriod;
 use App\Actions\Import\ImportTransactions;
+use App\Actions\Rules\SaveTransactionRule;
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Account;
 use App\Models\AuditLog;
@@ -12,6 +15,8 @@ use App\Models\BudgetAlert;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Budget\BudgetCalendar;
+use App\Services\Budget\PeriodTotals;
 use App\Services\BudgetService;
 use App\Services\Insights\MonthOverview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -368,5 +373,359 @@ class BudgetPeriodTest extends TestCase
         $this->user->forceFill(['locale' => 'en'])->save();
         $this->rule(15);
         $this->page()->assertSee('Budget period')->assertSee('26 days until the next period');
+    }
+
+    /** Elle bozulmuş form gönderildikten sonra sayfa yeniden açılabilmeli. */
+    public function test_page_opens_after_a_broken_move_request(): void
+    {
+        $this->rule(15);
+        foreach (['x', ['2026-12-12'], '<script>alert(1)</script>'] as $bad) {
+            $this->actingAs($this->user)->from('/budgets')->put('/budgets/donem/2026-12', ['starts_on' => $bad])->assertRedirect('/budgets');
+            $this->page()->assertDontSee('<script>alert(1)</script>', false)->assertSee('15 Ara – 14 Oca');
+        }
+    }
+
+    /** İstekteki yabancı alanlar yok sayılır; başka kullanıcı etkilenmez. */
+    public function test_request_cannot_name_another_user(): void
+    {
+        $other = User::factory()->create();
+        $this->actingAs($this->user)->put('/budgets/donem', [
+            'budget_start_day' => '15', 'budget_start_shift' => 'none', 'user_id' => $other->id, 'id' => $other->id, 'is_demo' => 1,
+        ])->assertSessionHasNoErrors();
+        $this->put('/budgets/donem/2026-12', ['starts_on' => '2026-12-11', 'user_id' => $other->id])->assertSessionHasNoErrors();
+
+        $this->assertSame([1, false], [$other->fresh()->budget_start_day, (bool) $this->user->fresh()->is_demo]);
+        $this->assertSame([$this->user->id], DB::table('budget_period_starts')->pluck('user_id')->all());
+    }
+
+    /** Kural yalnızca kendi ekranından değişir: toplu atama ve Ayarlar formu ona dokunamaz. */
+    public function test_rule_is_not_mass_assignable(): void
+    {
+        $this->user->update(['budget_start_day' => 9]);
+        $this->assertSame(1, $this->user->fresh()->budget_start_day);
+
+        $this->actingAs($this->user)->put('/settings', [
+            'currency' => 'TRY', 'locale' => 'tr', 'payment_reminder_days' => 0,
+            'spending_alerts' => '1', 'recurring_suggestions' => '1', 'inflation_notifications' => '1', 'budget_start_day' => 9, 'budget_start_shift' => 'after',
+        ])->assertSessionHasNoErrors();
+        $fresh = $this->user->fresh();
+        $this->assertSame([1, 'none'], [$fresh->budget_start_day, $fresh->budget_start_shift]);
+    }
+
+    public function test_changes_are_rate_limited(): void
+    {
+        $this->actingAs($this->user);
+        for ($i = 0; $i < 20; $i++) {
+            $this->put('/budgets/donem', ['budget_start_day' => '15', 'budget_start_shift' => 'none'])->assertRedirect();
+        }
+        $this->put('/budgets/donem', ['budget_start_day' => '1', 'budget_start_shift' => 'none'])->assertTooManyRequests();
+        for ($i = 0; $i < 20; $i++) {
+            $this->put('/budgets/donem/2026-12', ['starts_on' => '2026-12-11'])->assertRedirect();
+        }
+        $this->put('/budgets/donem/2026-12', ['starts_on' => ''])->assertTooManyRequests();
+        $this->assertSame(15, $this->user->fresh()->budget_start_day);
+    }
+
+    /** Oturumdaki kullanıcı başka sekmeden önce okunduysa da kilitli satırın kuralı geçerlidir. */
+    public function test_move_uses_the_stored_rule_not_the_session_copy(): void
+    {
+        $this->actingAs($this->user);
+        DB::table('users')->where('id', $this->user->id)->update(['budget_start_day' => 15]);
+        $this->assertSame(1, $this->user->budget_start_day);
+
+        // Eski kopyanın kuralı (takvim ayı) 1 Aralık'ı "değişiklik yok" sayardı.
+        app(ChangeBudgetPeriod::class)->move($this->user->id, '2026-12', '2026-12-11');
+
+        $this->assertSame('2026-12-11', substr((string) DB::table('budget_period_starts')->value('starts_on'), 0, 10));
+        $this->assertSame(['2026-12' => '2026-12-15'], AuditLog::where('action', 'budget.period')->firstOrFail()->before);
+    }
+
+    public function test_same_request_sees_the_new_rule(): void
+    {
+        $this->actingAs($this->user->fresh());
+        app(ChangeBudgetPeriod::class)->rule($this->user->id, 15, 'none');
+        $this->assertSame('2026-12-15', app(BudgetCalendar::class)->for($this->user->id)->startOf('2026-12'));
+    }
+
+    /** Yeni kuralla yeniden açılan önceki ay da baştan haber verebilir. */
+    public function test_rule_that_reopens_last_month_clears_its_alerts(): void
+    {
+        $this->travelTo('2026-12-10 10:00:00');
+        $november = $this->budget('1000', '2026-11');
+        BudgetAlert::create(['budget_id' => $november->id, 'threshold' => 80, 'status' => BudgetAlert::SKIPPED, 'spent_minor' => 1, 'limit_minor' => 1, 'currency' => 'TRY']);
+
+        $this->rule(15);   // 10 Aralık artık 15 Kas – 14 Ara dönemindedir.
+
+        $this->assertSame(0, $november->alerts()->count());
+    }
+
+    /** Kaydırma yalnızca iki komşu dönemin toplamını değiştirir; öbür uyarılar kalır. */
+    public function test_moving_a_start_reopens_alerts_of_the_two_touched_periods_only(): void
+    {
+        $this->rule(15);
+        $alerts = [];
+        foreach (['2026-10', '2026-11', '2026-12', '2027-01'] as $month) {
+            $b = $this->budget('1000', $month);
+            BudgetAlert::create(['budget_id' => $b->id, 'threshold' => 80, 'status' => BudgetAlert::SKIPPED, 'spent_minor' => 1, 'limit_minor' => 1, 'currency' => 'TRY']);
+            $alerts[$month] = $b;
+        }
+        $left = fn () => array_map(fn (Budget $b) => $b->alerts()->count(), array_values($alerts));
+
+        // Aynı güne "taşımak" hiçbir şeyi değiştirmez, geçmişe de yazılmaz.
+        $logs = AuditLog::where('action', 'budget.period')->count();
+        app(ChangeBudgetPeriod::class)->move($this->user->id, '2026-12', '2026-12-15');
+        $this->assertSame([1, 1, 1, 1], $left());
+        $this->assertSame($logs, AuditLog::where('action', 'budget.period')->count());
+
+        app(ChangeBudgetPeriod::class)->move($this->user->id, '2026-12', '2026-12-11');
+        $this->assertSame([1, 0, 0, 1], $left());
+        $log = AuditLog::where('action', 'budget.period')->latest('id')->firstOrFail();
+        $this->assertSame([$this->user->id, ['2026-12' => '2026-12-15'], ['2026-12' => '2026-12-11']], [$log->user_id, $log->before, $log->after]);
+    }
+
+    public function test_rule_and_move_leave_other_users_alerts_and_moves_alone(): void
+    {
+        $other = User::factory()->create(['budget_start_day' => 15]);
+        $category = Category::factory()->create(['user_id' => $other->id]);
+        $budget = Budget::create(['user_id' => $other->id, 'category_id' => $category->id, 'amount' => '10', 'month' => '2026-12-01']);
+        BudgetAlert::create(['budget_id' => $budget->id, 'threshold' => 80, 'status' => BudgetAlert::SKIPPED, 'spent_minor' => 1, 'limit_minor' => 1, 'currency' => 'TRY']);
+        $change = app(ChangeBudgetPeriod::class);
+        $change->move($other->id, '2026-11', '2026-11-11');
+        $this->assertSame(1, $budget->alerts()->count());
+
+        $this->rule(15);
+        $change->move($this->user->id, '2026-11', '2026-11-12');
+        $change->move($this->user->id, '2026-12', '2026-12-12');
+        // Kurala dönmek yalnızca o ayın kaydırmasını siler.
+        $change->move($this->user->id, '2026-12', null);
+
+        $this->assertSame(1, $budget->alerts()->count());
+        $this->assertSame(['2026-11-11', '2026-11-12'], DB::table('budget_period_starts')->orderBy('starts_on')->pluck('starts_on')
+            ->map(fn ($d) => substr((string) $d, 0, 10))->all());
+    }
+
+    /** Dönem özeti: yalnızca bu kullanıcı, ana para birimi ve dönemin günleri (iki uç dahil). */
+    public function test_period_totals_count_the_right_rows(): void
+    {
+        $this->rule(15);
+        foreach (['2026-12-14' => '1', '2026-12-15' => '20', '2027-01-14' => '300', '2027-01-15' => '4000'] as $date => $amount) {
+            $this->tx($amount, $date, 'income');
+        }
+        $this->tx('50', '2026-12-20');
+        $usd = Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'USD']);
+        Transaction::create(['user_id' => $this->user->id, 'account_id' => $usd->id, 'category_id' => $this->market->id, 'type' => 'income', 'currency' => 'USD', 'amount' => '70000', 'date' => '2026-12-20']);
+        $other = User::factory()->create();
+        $account = Account::factory()->create(['user_id' => $other->id, 'currency' => 'TRY']);
+        Transaction::create(['user_id' => $other->id, 'account_id' => $account->id, 'category_id' => $this->market->id, 'type' => 'income', 'amount' => '800000', 'date' => '2026-12-20']);
+
+        $totals = app(PeriodTotals::class)->for($this->user->id, 'TRY', app(BudgetCalendar::class)->for($this->user->id)->of('2026-12'));
+        $this->assertSame(['income' => 32000, 'expense' => 5000, 'net' => 27000], $totals);
+    }
+
+    /** Farklı birimde iki bütçe: her biri yalnızca kendi birimini sayar, başka birim karışmaz. */
+    public function test_bulk_totals_keep_currencies_apart(): void
+    {
+        $this->rule(15);
+        $try = $this->budget();
+        $usd = new Budget(['user_id' => $this->user->id, 'category_id' => Category::factory()->create(['user_id' => $this->user->id])->id, 'month' => '2026-12-01']);
+        $usd->amount = Money::ofMinor(10000, Currency::USD);
+        $usd->save();
+        foreach (['TRY' => '10', 'USD' => '20', 'EUR' => '40'] as $currency => $amount) {
+            $account = Account::factory()->create(['user_id' => $this->user->id, 'currency' => $currency]);
+            foreach ([$try->category_id, $usd->category_id] as $category) {
+                Transaction::create(['user_id' => $this->user->id, 'account_id' => $account->id, 'category_id' => $category, 'type' => 'expense', 'currency' => $currency, 'amount' => $amount, 'date' => '2026-12-16']);
+            }
+        }
+
+        $this->assertSame([$try->id => 1000, $usd->id => 2000], app(BudgetRepositoryInterface::class)->getSpentMinorForBudgets($this->user->id, [$try, $usd]));
+    }
+
+    /** Toplu yazımda dönem kuralı bütçe başına yeniden okunmaz. */
+    public function test_alert_check_reads_the_rule_once(): void
+    {
+        $this->rule(15);
+        $spending = [];
+        foreach (range(1, 6) as $i) {
+            $c = Category::factory()->create(['user_id' => $this->user->id]);
+            Budget::create(['user_id' => $this->user->id, 'category_id' => $c->id, 'amount' => '10', 'month' => '2026-12-01']);
+            $spending[] = [$c->id, '2026-12-16'];
+        }
+        DB::enableQueryLog();
+        app(BudgetService::class)->recordCrossedThresholdsFor($this->user->id, Currency::TRY, $spending);
+        $log = DB::getQueryLog();
+        $reads = array_filter($log, fn (array $q) => str_contains($q['query'], 'budget_period_starts'));
+        DB::disableQueryLog();
+
+        $this->assertCount(1, $reads);
+        // Kilitler kimlik sırasıyla alınır; eşzamanlı iki toplu yazım birbirini kilitlemez.
+        $this->assertNotEmpty(array_filter($log, fn (array $q) => str_contains($q['query'], 'from `budgets`') && str_ends_with($q['query'], 'order by `id` asc')));
+    }
+
+    public function test_settings_api_changes_rule_and_settings_together(): void
+    {
+        $this->rule(15);
+        $this->actingAs($this->user, 'sanctum');
+        $settings = ['currency' => 'USD', 'locale' => 'en'];
+        // Yalnızca biri gönderilince öbürü korunur.
+        $this->putJson('/api/v1/settings', $settings + ['budget_start_shift' => 'before'])->assertOk();
+        $fresh = $this->user->fresh();
+        $this->assertSame([15, 'before', 'USD', 'en'], [$fresh->budget_start_day, $fresh->budget_start_shift, $fresh->currency, $fresh->locale]);
+
+        foreach ([['budget_start_day' => null], ['budget_start_day' => 0], ['budget_start_shift' => 'x'], ['budget_start_shift' => null], ['budget_start_day' => [1]]] as $bad) {
+            $this->putJson('/api/v1/settings', ['currency' => 'TRY', 'locale' => 'tr'] + $bad)->assertUnprocessable();
+        }
+        $this->assertSame('USD', $this->user->fresh()->currency);
+        $this->app['auth']->forgetGuards();
+        $this->putJson('/api/v1/settings', $settings)->assertUnauthorized();
+    }
+
+    public function test_the_furthest_page_can_also_be_moved(): void
+    {
+        $this->rule(15);
+        $this->page('?ay=2100-12');
+        $this->put('/budgets/donem/2100-12', ['starts_on' => '2100-12-12'])->assertSessionHasNoErrors();
+        $this->page('?ay=2100-12')->assertSee('12 Ara – 14 Oca');
+    }
+
+    /** @return list<string> Çalışan sorgular. */
+    private function queries(callable $work): array
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        DB::disableQueryLog();
+
+        return array_column(DB::getQueryLog(), 'query');
+    }
+
+    /** Takvim ayı kullanan (varsayılan) bu modül için hiç sorgu ödemez. */
+    public function test_calendar_rule_costs_no_query_for_the_signed_in_user(): void
+    {
+        $calendar = app(BudgetCalendar::class);
+        $this->actingAs($this->user->fresh());
+        $this->assertSame([], $this->queries(fn () => $calendar->for($this->user->id)));
+
+        $this->rule(15);
+        $this->actingAs($this->user->fresh());
+        $this->assertCount(1, $this->queries(fn () => $calendar->for($this->user->id)));
+
+        // Kural sütunu seçilmeden yüklenmiş kullanıcıda varsayılana düşülmez, veritabanına bakılır.
+        $this->actingAs(User::query()->select('id')->findOrFail($this->user->id));
+        $this->assertSame(15, $calendar->for($this->user->id)->day);
+    }
+
+    /** İki sekmeden gelen değişiklik sıraya girer: önce kullanıcı satırı kilitlenir. */
+    public function test_changes_lock_the_user_row_first(): void
+    {
+        $change = app(ChangeBudgetPeriod::class);
+        foreach ([fn () => $change->rule($this->user->id, 15, 'none'), fn () => $change->move($this->user->id, '2026-12', '2026-12-11')] as $work) {
+            $first = $this->queries($work)[0];
+            $this->assertStringContainsString('from `users`', $first);
+            $this->assertStringEndsWith('for update', $first);
+        }
+    }
+
+    /** Kaydırmasız kural da, takvim ayının tatil kaydırmalısı da önerilir. */
+    public function test_rules_that_differ_from_the_calendar_in_one_part_are_suggested(): void
+    {
+        $fixed = Category::factory()->create(['user_id' => $this->user->id]);
+        foreach (['2026-09-10', '2026-10-10', '2026-11-10', '2026-12-10'] as $date) {
+            $this->tx('60000', $date, 'income', $fixed);
+        }
+        $this->page()->assertSee('Ayın 10. günü')->assertSee('Bunu kullan');
+
+        // Ayın 1'i, hafta sonu önceki iş günü: 1 Kasım 2026 pazar → 30 Ekim.
+        $first = Category::factory()->create(['user_id' => $this->user->id]);
+        foreach (['2026-09-01', '2026-10-01', '2026-10-30', '2026-12-01'] as $date) {
+            $this->tx('90000', $date, 'income', $first);
+        }
+        $this->page()->assertSee('value="before"', false)->assertSee('Bunu kullan');
+    }
+
+    /**
+     * Tek bütçe ve toplu toplam aynı sonucu verir: gelir, başka birim, başka
+     * kategori ve başka dönem sayılmaz; bölünen paylar yalnızca kendi
+     * kategorisine, kendi birimine ve gidere işler.
+     */
+    public function test_single_and_bulk_totals_agree_on_mixed_records(): void
+    {
+        mt_srand(11);
+        $this->rule(15, 'before');
+        $categories = [$this->market, ...Category::factory()->count(2)->create(['user_id' => $this->user->id])];
+        $accounts = [$this->account, Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'USD'])];
+        $periods = app(BudgetCalendar::class)->for($this->user->id);
+        $naive = [];
+        for ($i = 0; $i < 150; $i++) {
+            $account = $accounts[$i % 4 === 0 ? 1 : 0];
+            $main = $categories[mt_rand(0, 2)];
+            $type = $i % 5 === 0 ? 'income' : 'expense';
+            $date = now()->subDays(mt_rand(0, 80))->toDateString();
+            $total = mt_rand(300, 90000);
+            $t = Transaction::create(['user_id' => $this->user->id, 'account_id' => $account->id, 'category_id' => $main->id, 'type' => $type, 'amount' => bcdiv((string) $total, '100', 2), 'date' => $date]);
+            $share = 0;
+            $to = $categories[mt_rand(0, 2)];
+            if ($i % 3 === 0 && $to->id !== $main->id) {
+                $share = mt_rand(1, intdiv($total, 2));
+                DB::table('transaction_splits')->insert(['user_id' => $this->user->id, 'transaction_id' => $t->id, 'category_id' => $to->id, 'amount_minor' => $share]);
+            }
+            if ($type === 'expense') {
+                foreach ([[$main->id, $total - $share], [$to->id, $share]] as [$id, $minor]) {
+                    $key = "{$id}|{$account->currency}|{$periods->monthOf($date)}";
+                    $naive[$key] = ($naive[$key] ?? 0) + $minor;
+                }
+            }
+        }
+
+        $repository = app(BudgetRepositoryInterface::class);
+        foreach ([Currency::TRY, Currency::USD] as $currency) {
+            $budgets = [];
+            Budget::query()->delete();
+            foreach ($categories as $c) {
+                foreach (['2026-10', '2026-11', '2026-12'] as $month) {
+                    $b = new Budget(['user_id' => $this->user->id, 'category_id' => $c->id, 'month' => $month.'-01']);
+                    $b->amount = Money::ofMinor(100, $currency);
+                    $b->save();
+                    $budgets[] = $b;
+                }
+            }
+            $bulk = $repository->getSpentMinorForBudgets($this->user->id, $budgets);
+            foreach ($budgets as $b) {
+                $expected = $naive["{$b->category_id}|{$currency->value}|{$b->month->format('Y-m')}"] ?? 0;
+                $this->assertGreaterThan(0, $expected);
+                $this->assertSame($expected, $bulk[$b->id]);
+                $this->assertSame($expected, $repository->getSpentMinor($this->user->id, $b->category_id, $b->month, $currency->value));
+            }
+        }
+    }
+
+    /** Genel Bakış yalnızca kendi bütçelerini gösterir; takvim ayında da, dönemde de. */
+    public function test_dashboard_never_shows_another_users_budget(): void
+    {
+        $other = User::factory()->create(['currency' => 'TRY']);
+        Budget::create(['user_id' => $other->id, 'category_id' => $this->market->id, 'amount' => '777', 'month' => '2026-12-01']);
+        $this->budget();
+        foreach ([1, 15] as $day) {
+            $this->rule($day);
+            $this->assertSame([100000], array_column(app(MonthOverview::class)->for($this->user->id, 'TRY')['budgets'], 'limit'));
+        }
+    }
+
+    /** İşlem kuralı kategori değiştirince de uyarı, giderin düştüğü dönemin bütçesine yazılır. */
+    public function test_transaction_rule_alerts_follow_the_period(): void
+    {
+        $this->rule(15);
+        $december = $this->budget();
+        $november = $this->budget('1000', '2026-11');
+        $from = Category::factory()->create(['user_id' => $this->user->id]);
+        foreach (['2026-12-10' => '900', '2026-12-16' => '500'] as $date => $amount) {
+            $this->tx($amount, $date, 'expense', $from)->forceFill(['description' => 'MIGROS'])->save();
+        }
+        $save = app(SaveTransactionRule::class);
+        $rule = $save->create($this->user->id, ['name' => 'Migros', 'match_type' => 'contains', 'pattern' => 'migros', 'category_id' => $this->market->id]);
+
+        $save->apply($rule, false);
+
+        // 10 Aralık kasım dönemindedir: 900/1000. Aralıkta yalnızca 500 vardır.
+        $this->assertSame([1, 0], [$november->alerts()->count(), $december->alerts()->count()]);
     }
 }
