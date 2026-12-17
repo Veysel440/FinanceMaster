@@ -5,7 +5,8 @@ namespace App\Services\Insights;
 use Carbon\CarbonImmutable;
 
 /**
- * Bir bütçenin ay içindeki gidişi. Tamamı tam sayı kuruş ve tam sayı yüzde.
+ * Bir bütçenin dönem içindeki gidişi. Dönem takvim ayı ya da maaş gününden
+ * maaş gününedir (ADR 0039). Tamamı tam sayı kuruş ve tam sayı yüzde.
  *
  * - Geçmiş ay: sonuç kesindir; tahmin yapılmaz.
  * - Bu ay: doğrusal hız tahmini. Bugüne kadarki harcama, geçen gün sayısına
@@ -20,25 +21,29 @@ final class BudgetPace
     public const NEAR_PERCENT = 80;
 
     /**
+     * @param  CarbonImmutable  $start  Dönemin ilk günü; $end verilmezse o takvim ayı.
      * @return array{
      *     phase: 'past'|'current'|'future', spent: int, limit: int, remaining: int, percent: int,
      *     state: 'exceeded'|'pace'|'near'|'ok', projected: int|null, dailyLeft: int|null, progress: int|null
      * }
      */
-    public static function of(int $spent, int $limit, CarbonImmutable $month, CarbonImmutable $today): array
+    public static function of(int $spent, int $limit, CarbonImmutable $start, CarbonImmutable $today, ?CarbonImmutable $end = null): array
     {
-        $month = $month->startOfMonth();
+        if ($end === null) {
+            $start = $start->startOfMonth();
+            $end = $start->endOfMonth()->startOfDay();
+        }
         $phase = match (true) {
-            $month->lt($today->startOfMonth()) => 'past',
-            $month->gt($today->startOfMonth()) => 'future',
+            $end->lt($today->startOfDay()) => 'past',
+            $start->gt($today) => 'future',
             default => 'current',
         };
 
         $projected = $dailyLeft = $progress = null;
         $remaining = $limit - $spent;
         if ($phase === 'current') {
-            $days = $today->daysInMonth;
-            $elapsed = $today->day;
+            $days = (int) $start->diffInDays($end) + 1;
+            $elapsed = (int) $start->diffInDays($today) + 1;
             $projected = intdiv($spent * $days, $elapsed);
             $dailyLeft = $remaining > 0 ? intdiv($remaining, $days - $elapsed + 1) : 0;
             $progress = intdiv($elapsed * 100, $days);

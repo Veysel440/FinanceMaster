@@ -22,7 +22,7 @@
         <x-ui.select name="recurring_rule_id" :label="__('scenarios.change.rule')" :hint="$rules->isEmpty() ? __('scenarios.change.ruleNone') : null">
             <option value="">{{ __('scenarios.change.rulePlaceholder') }}</option>
             @foreach ($rules as $rule)
-                <option value="{{ $rule->id }}" @selected((string) old('recurring_rule_id', $editing?->recurring_rule_id) === (string) $rule->id)>{{ $ruleName($rule) }} · {{ $money($rule->amount->minor) }}</option>
+                <option value="{{ $rule->id }}" @selected(\App\View\OldInput::text('recurring_rule_id', $editing?->recurring_rule_id) === (string) $rule->id)>{{ $ruleName($rule) }} · {{ $money($rule->amount->minor) }}</option>
             @endforeach
         </x-ui.select>
     </div>

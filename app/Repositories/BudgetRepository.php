@@ -2,9 +2,11 @@
 
 namespace App\Repositories;
 
+use App\Domain\Budget\BudgetPeriods;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\Transaction;
+use App\Services\Budget\BudgetCalendar;
 use App\Services\Splits\SplitMoves;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -12,6 +14,8 @@ use Illuminate\Support\Carbon;
 
 class BudgetRepository implements BudgetRepositoryInterface
 {
+    public function __construct(private BudgetCalendar $calendar) {}
+
     /** @return Collection<int, Budget> */
     public function getByUserId(int $userId): Collection
     {
@@ -38,10 +42,10 @@ class BudgetRepository implements BudgetRepositoryInterface
         return (bool) $budget->delete();
     }
 
-    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency): int
+    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency, ?BudgetPeriods $periods = null): int
     {
-        $start = Carbon::parse($month)->startOfMonth();
-        $end = $start->copy()->endOfMonth();
+        $period = ($periods ?? $this->calendar->for($userId))->of(Carbon::parse($month)->format('Y-m'));
+        $range = [$period->start->toDateString(), $period->end->toDateString()];
 
         // Varsayılan kategoriler tüm kullanıcılarda ortaktır; user_id filtresi
         // olmadan başka kullanıcıların harcamaları da toplanırdı.
@@ -49,7 +53,7 @@ class BudgetRepository implements BudgetRepositoryInterface
             ->where('category_id', $categoryId)
             ->where('type', 'expense')
             ->where('currency', $currency)
-            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->whereBetween('date', $range)
             ->sum('amount_minor');
 
         // Bölünmüş işlemler: ayrılan pay eklenir, bu kategoriden ayrılan çıkar.
@@ -57,7 +61,7 @@ class BudgetRepository implements BudgetRepositoryInterface
             ->where(fn ($w) => $w->where('transactions.category_id', $categoryId)->orWhere('transaction_splits.category_id', $categoryId))
             ->where('transactions.type', 'expense')
             ->where('transactions.currency', $currency)
-            ->whereBetween('transactions.date', [$start->toDateString(), $end->toDateString()]))
+            ->whereBetween('transactions.date', $range))
             ->where('category_id', $categoryId)->sum('total');
 
         return (int) $sum + (int) $moved;
@@ -66,44 +70,51 @@ class BudgetRepository implements BudgetRepositoryInterface
     public function getSpentMinorForBudgets(int $userId, iterable $budgets): array
     {
         $result = [];
-        $categories = [];
+        $categories = $currencies = [];
         $from = $to = null;
         foreach ($budgets as $budget) {
             $result[$budget->id] = 0;
             $categories[$budget->category_id] = true;
-            $start = Carbon::parse($budget->month)->startOfMonth();
-            $from = $from === null || $start->lt($from) ? $start : $from;
-            $end = $start->copy()->endOfMonth();
-            $to = $to === null || $end->gt($to) ? $end : $to;
+            $currencies[$budget->amount->currency->value] = true;
+            $month = $budget->month->format('Y-m');
+            $from = $from === null || $month < $from ? $month : $from;
+            $to = $to === null || $month > $to ? $month : $to;
         }
         if ($result === []) {
             return [];
         }
+        $periods = $this->calendar->for($userId);
+        $range = [$periods->of($from)->start->toDateString(), $periods->of($to)->end->toDateString()];
 
-        // Kategori, para birimi ve ay başına toplam; ay sınırı PHP'de çizilir ki
-        // sorgu veritabanına özgü tarih işlevlerine bağlı kalmasın.
+        // Kategori, para birimi ve dönem başına toplam; dönem sınırı PHP'de çizilir ki
+        // sorgu veritabanına özgü tarih işlevlerine bağlı kalmasın. Para birimi süzgeci
+        // dizinin (user_id, currency, date …) tarih aralığına inmesini sağlar.
         $rows = Transaction::where('user_id', $userId)
+            ->whereIn('currency', array_keys($currencies))
             ->whereIn('category_id', array_keys($categories))
             ->where('type', 'expense')
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereBetween('date', $range)
             ->groupBy('category_id', 'currency', 'date')
             ->selectRaw('category_id, currency, date, SUM(amount_minor) as total')
             ->toBase()
             ->get()
             ->concat(SplitMoves::rows($userId, fn ($q) => $q
                 ->where('transactions.type', 'expense')
-                ->whereBetween('transactions.date', [$from->toDateString(), $to->toDateString()])
+                ->whereIn('transactions.currency', array_keys($currencies))
+                ->whereBetween('transactions.date', $range)
                 ->groupBy('transactions.currency', 'transactions.date')
                 ->addSelect('transactions.currency', 'transactions.date')));
 
         $sums = [];
+        $monthOf = [];
         foreach ($rows as $row) {
-            $key = $row->category_id.'|'.$row->currency.'|'.substr((string) $row->date, 0, 7);
+            $month = $monthOf[(string) $row->date] ??= $periods->monthOf((string) $row->date);
+            $key = $row->category_id.'|'.$row->currency.'|'.$month;
             $sums[$key] = ($sums[$key] ?? 0) + (int) $row->total;
         }
 
         foreach ($budgets as $budget) {
-            $key = $budget->category_id.'|'.$budget->amount->currency->value.'|'.Carbon::parse($budget->month)->format('Y-m');
+            $key = $budget->category_id.'|'.$budget->amount->currency->value.'|'.$budget->month->format('Y-m');
             $result[$budget->id] = $sums[$key] ?? 0;
         }
 

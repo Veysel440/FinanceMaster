@@ -23,6 +23,14 @@ class UserResource extends JsonResource
             'locale' => $this->locale,
             /** Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. @var 0|1|2|3|5|7 */
             'payment_reminder_days' => (int) $this->payment_reminder_days,
+            /** Bütçe döneminin ilk günü; 1 ve 'none' takvim ayıdır, 31 ayın son günü (ADR 0039). */
+            'budget_start_day' => (int) $this->budget_start_day,
+            /**
+             * Başlangıç hafta sonu ya da sabit tatile gelirse ne olur.
+             *
+             * @var 'none'|'before'|'after'
+             */
+            'budget_start_shift' => (string) $this->budget_start_shift,
             /** Olağandışı harcama uyarısı açık mı (ADR 0026)? */
             'spending_alerts' => (bool) $this->spending_alerts,
             /** Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */

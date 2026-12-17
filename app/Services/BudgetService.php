@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Domain\Budget\BudgetPeriods;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\Transaction;
+use App\Services\Budget\BudgetCalendar;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +24,7 @@ class BudgetService
         protected BudgetRepositoryInterface $budgetRepository,
         protected FinancialLogger $financialLogger,
         protected AuditLogger $audit,
+        protected BudgetCalendar $calendar,
     ) {}
 
     /** @return Collection<int, Budget> */
@@ -108,21 +111,23 @@ class BudgetService
     }
 
     /**
-     * Bütçenin harcama durumu. Yan etkisizdir; GET istekleri bunu kullanır.
+     * Bütçenin harcama durumu; `period` alanını da doldurur. Veri değiştirmez; GET istekleri bunu kullanır.
      * Yalnızca bütçenin para birimindeki giderler sayılır.
      *
      * @return array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string}
      */
     public function statusFor(Budget $budget): array
     {
-        [$spent, $limit] = $this->spentAndLimit($budget);
+        $periods = $this->calendar->for((int) $budget->user_id);
+        [$spent, $limit] = $this->spentAndLimit($budget, $periods);
+        $budget->period = $this->range($periods, $budget);
 
         return $this->status($spent, $limit);
     }
 
     /**
      * Liste için durumlar: bütçe sayısından bağımsız olarak tek toplam sorgusu.
-     * Her bütçenin `status` alanını doldurur.
+     * Her bütçenin `status` ve `period` alanlarını doldurur.
      *
      * @param  Collection<int, Budget>  $budgets
      * @return Collection<int, Budget>
@@ -135,10 +140,21 @@ class BudgetService
 
         $spent = $this->budgetRepository->getSpentMinorForBudgets((int) $budgets->first()->user_id, $budgets);
 
-        return $budgets->each(function (Budget $budget) use ($spent) {
+        $periods = $this->calendar->for((int) $budgets->first()->user_id);
+
+        return $budgets->each(function (Budget $budget) use ($spent, $periods) {
+            $budget->period = $this->range($periods, $budget);
             $limit = $budget->amount;
             $budget->status = $this->status(Money::ofMinor($spent[$budget->id] ?? 0, $limit->currency), $limit);
         });
+    }
+
+    /** @return array{start: string, end: string} */
+    private function range(BudgetPeriods $periods, Budget $budget): array
+    {
+        $period = $periods->of($budget->month->format('Y-m'));
+
+        return ['start' => $period->start->toDateString(), 'end' => $period->end->toDateString()];
     }
 
     /** @return array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string} */
@@ -167,7 +183,7 @@ class BudgetService
     }
 
     /**
-     * Bir gider kaydedildikten sonra aynı kategori ve aydaki bütçede yeni geçilen
+     * Bir gider kaydedildikten sonra aynı kategori ve dönemdeki bütçede yeni geçilen
      * eşikleri outbox'a (budget_alerts) "pending" olarak yazar. Bildirim burada
      * gönderilmez: çağıranın veritabanı işlemi commit edilince BudgetAlertRelay
      * gönderir. Böylece geri alınan bir gider için uyarı gitmez.
@@ -181,55 +197,49 @@ class BudgetService
             return [];
         }
 
-        $month = $transaction->date->format('Y-m');
+        $date = $transaction->date->toDateString();
 
-        $budgets = Budget::where('user_id', $transaction->user_id)
-            ->whereIn('category_id', [$transaction->category_id, ...$splitCategories])
-            ->where('currency', $transaction->currency)
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (Budget $b) => $b->month->format('Y-m') === $month);
-
-        $pending = [];
-        foreach ($budgets as $budget) {
-            if ($id = $this->recordFor($budget)) {
-                $pending[] = $id;
-            }
-        }
-
-        return $pending;
+        return $this->recordCrossedThresholdsFor(
+            (int) $transaction->user_id,
+            Currency::from($transaction->currency),
+            array_map(fn (int $categoryId) => [$categoryId, $date], [(int) $transaction->category_id, ...$splitCategories]),
+        );
     }
 
     /**
-     * Toplu yazımdan (içe aktarma) sonra: etkilenen her (kategori, ay)
+     * Toplu yazımdan (içe aktarma, kural) sonra: etkilenen her (kategori, dönem)
      * bütçesi bir kez eşik kararından geçer. Kilitler bütçe kimliği sırasıyla
      * alınır; eşzamanlı iki toplu yazım aynı bütçeleri aynı sırada kilitler
      * ve birbirini kilitlemez (deadlock olmaz).
      *
-     * @param  list<array{0: int, 1: string}>  $categoryMonths  [kategori, "Y-m-01"]
+     * @param  list<array{0: int, 1: string}>  $spending  [kategori, giderin tarihi "Y-m-d"]
      * @return list<int> Oluşturulan pending uyarıların kimlikleri.
      */
-    public function recordCrossedThresholdsFor(int $userId, Currency $currency, array $categoryMonths): array
+    public function recordCrossedThresholdsFor(int $userId, Currency $currency, array $spending): array
     {
-        if ($categoryMonths === []) {
+        if ($spending === []) {
             return [];
         }
-        $wanted = [];
-        foreach ($categoryMonths as [$categoryId, $month]) {
-            $wanted[$categoryId.'|'.substr($month, 0, 7)] = true;
+        $periods = $this->calendar->for($userId);
+        $wanted = $categories = $months = [];
+        foreach ($spending as [$categoryId, $date]) {
+            $month = $periods->monthOf($date);
+            $wanted[$categoryId.'|'.$month] = true;
+            $categories[$categoryId] = $categoryId;
+            $months[$month] = $month.'-01';
         }
 
         $budgets = Budget::where('user_id', $userId)
             ->where('currency', $currency->value)
-            ->whereIn('category_id', array_values(array_unique(array_column($categoryMonths, 0))))
-            ->whereIn('month', array_values(array_unique(array_column($categoryMonths, 1))))
+            ->whereIn('category_id', array_values($categories))
+            ->whereIn('month', array_values($months))
             ->orderBy('id')
             ->get()
             ->filter(fn (Budget $b) => isset($wanted[$b->category_id.'|'.$b->month->format('Y-m')]));
 
         $pending = [];
         foreach ($budgets as $budget) {
-            if ($id = $this->recordFor($budget)) {
+            if ($id = $this->recordFor($budget, $periods)) {
                 $pending[] = $id;
             }
         }
@@ -237,13 +247,13 @@ class BudgetService
         return $pending;
     }
 
-    private function recordFor(Budget $budget): ?int
+    private function recordFor(Budget $budget, BudgetPeriods $periods): ?int
     {
         // Aynı bütçeye eşzamanlı iki gider: satır kilidi ikinciyi bekletir,
         // ikinci istek birincinin kaydettiği eşikleri görür.
         Budget::whereKey($budget->id)->lockForUpdate()->first();
 
-        [$spent, $limit] = $this->spentAndLimit($budget);
+        [$spent, $limit] = $this->spentAndLimit($budget, $periods);
         $percent = $spent->percentOf($limit);
 
         $crossed = array_values(array_filter(
@@ -282,11 +292,11 @@ class BudgetService
     }
 
     /** @return array{0: Money, 1: Money} [harcanan, limit] */
-    private function spentAndLimit(Budget $budget): array
+    private function spentAndLimit(Budget $budget, BudgetPeriods $periods): array
     {
         $limit = $budget->amount;
         $spent = Money::ofMinor(
-            $this->budgetRepository->getSpentMinor($budget->user_id, $budget->category_id, $budget->month, $limit->currency->value),
+            $this->budgetRepository->getSpentMinor($budget->user_id, $budget->category_id, $budget->month, $limit->currency->value, $periods),
             $limit->currency,
         );
 

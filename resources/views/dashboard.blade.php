@@ -15,7 +15,11 @@
     $top = $o['categories'][0] ?? null;
     $exceeded = array_column(array_filter($o['budgets'], fn ($b) => $b['exceeded']), 'name');
     $dayOfMonth = $o['today']->day;
-    $monthProgress = intdiv($dayOfMonth * 100, $o['today']->daysInMonth);
+    // Bütçe dönemi maaş gününden başlıyorsa kesik çizgi o dönemi gösterir (ADR 0039).
+    $bp = $o['budgetPeriod'];
+    $monthProgress = $bp === null
+        ? intdiv($dayOfMonth * 100, $o['today']->daysInMonth)
+        : intdiv(((int) $bp->start->diffInDays($o['today']) + 1) * 100, (int) $bp->start->diffInDays($bp->end) + 1);
     $levels = ['bg-paper-2', 'bg-accent/20', 'bg-accent/45', 'bg-accent/70', 'bg-accent'];
     $trendMax = max(1, ...array_map(fn ($m) => max($m['income'], $m['expense']), $o['trend']));
     $weekdays = collect(range(1, 7))->map(fn ($d) => \Carbon\CarbonImmutable::create(2024, 1, $d)->locale($locale)->translatedFormat('D'));
@@ -133,7 +137,7 @@
 
         {{-- Bütçeler: dolu çubuk harcama, kesik çizgi ayın geçen kısmı --}}
         <x-ui.sheet :title="__('dashboard.budgets.title')" id="butceler">
-            <x-slot:aside><a href="{{ url('/budgets') }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">{{ __('dashboard.budgets.all') }}<x-icon name="arrow-right" :size="14" /></a></x-slot:aside>
+            <x-slot:aside>@if ($bp !== null)<span class="figures mr-auto text-xs text-ink-3">{{ $bp->start->locale($locale)->translatedFormat('j M') }} – {{ $bp->end->locale($locale)->translatedFormat('j M') }}</span>@endif<a href="{{ url('/budgets') }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">{{ __('dashboard.budgets.all') }}<x-icon name="arrow-right" :size="14" /></a></x-slot:aside>
             @if ($o['budgets'] === [])
                 <p class="p-4 text-sm text-ink-2">{{ RichText::render(__('dashboard.budgets.empty'), ['link' => fn ($inner) => '<a href="'.e(url('/budgets')).'" class="font-medium text-ink underline">'.$inner.'</a>']) }}</p>
             @else

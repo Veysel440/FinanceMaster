@@ -80,7 +80,7 @@
                 <x-ui.select name="category_id" :label="__('transactions.form.category')" required>
                     <option value="">{{ __('transactions.form.categoryPlaceholder') }}</option>
                     @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) old('category_id', $tx?->category_id) === (string) $category->id)>{{ $category->name }}</option>
+                        <option value="{{ $category->id }}" @selected(\App\View\OldInput::text('category_id', $tx?->category_id) === (string) $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </x-ui.select>
                 <x-ui.field name="date" type="date" :label="__('transactions.form.date')" :value="$defaults['date']" required :disabled="$locked" />

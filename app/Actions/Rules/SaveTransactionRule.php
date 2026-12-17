@@ -206,17 +206,21 @@ class SaveTransactionRule
         }
         $this->audit->updatedMany('transaction', $changes);
 
-        // Bütçe eşiği (kategori, ay, birim) başına bir kez: her ayın bir temsilcisi yeter.
+        // Bütçe eşiği (kategori, dönem, birim) başına bir kez denetlenir.
         // Eski kategorinin harcaması yalnızca azalır; uyarı gerekmez.
-        $alerts = [];
-        $seen = [];
+        $spending = [];
         $moved = array_flip($recategorized);
         foreach ($changes as [$t]) {
-            $key = $t->date->format('Y-m').'|'.$t->currency;
-            if ($t->type === 'expense' && isset($moved[$t->id]) && ! isset($seen[$key])) {
-                $seen[$key] = true;
-                array_push($alerts, ...$this->budgets->recordCrossedThresholds($t));
+            if ($t->type === 'expense' && isset($moved[$t->id])) {
+                $date = $t->date->toDateString();
+                $spending[$t->currency][$date] = [$rule->category_id, $date];
             }
+        }
+        // Bütçe kilitleri her istekte aynı para birimi sırasıyla alınır (kilitlenme olmaz).
+        ksort($spending);
+        $alerts = [];
+        foreach ($spending as $currency => $rows) {
+            array_push($alerts, ...$this->budgets->recordCrossedThresholdsFor($rule->user_id, Currency::from($currency), array_values($rows)));
         }
 
         return [count($changes), $alerts];

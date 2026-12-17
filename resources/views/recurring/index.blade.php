@@ -213,7 +213,7 @@
                     <x-ui.select name="category_id" :label="__('recurring.form.category')" required>
                         <option value="">{{ __('recurring.form.categoryPlaceholder') }}</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) old('category_id', $defaults['category_id']) === (string) $category->id)>{{ $category->name }}</option>
+                            <option value="{{ $category->id }}" @selected(\App\View\OldInput::text('category_id', $defaults['category_id']) === (string) $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </x-ui.select>
                     <x-ui.field name="description" :label="__('recurring.form.description').' '.__('recurring.form.optional')" :value="$defaults['description']" maxlength="255" :placeholder="__('recurring.form.descriptionPlaceholder')" />

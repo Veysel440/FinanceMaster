@@ -2,6 +2,7 @@
 
 namespace App\Interface;
 
+use App\Domain\Budget\BudgetPeriods;
 use App\Models\Budget;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -20,8 +21,12 @@ interface BudgetRepositoryInterface
 
     public function delete(Budget $budget): bool;
 
-    /** Kullanıcının o kategori, ay ve para birimindeki toplam gideri, alt birim (kuruş) cinsinden. */
-    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency): int;
+    /**
+     * Kullanıcının o kategori, dönem ve para birimindeki toplam gideri, alt birim (kuruş) cinsinden.
+     *
+     * @param  BudgetPeriods|null  $periods  Çağıran dönemleri zaten okuduysa verir; art arda çağrıda yeniden okunmaz.
+     */
+    public function getSpentMinor(int $userId, int $categoryId, DateTimeInterface|string $month, string $currency, ?BudgetPeriods $periods = null): int;
 
     /**
      * Bütçelerin her biri için getSpentMinor ile aynı toplam, tek sorguda.

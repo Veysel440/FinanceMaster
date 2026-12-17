@@ -28,7 +28,7 @@ return [
         'empty' => 'Bu ay için bütçe yok. <link>Bir kategori için sınır koy</link>; yaklaşınca haber veririz.',
         'fallbackName' => 'Bütçe',
         'usageLabel' => ':category kullanımı',
-        'legend' => 'Kesik çizgi: ayın geçen kısmı. Mürekkep çizgiyi geçtiyse harcama hızlı gidiyor.',
+        'legend' => 'Kesik çizgi: geçen süre. Mürekkep çizgiyi geçtiyse harcama hızlı gidiyor.',
     ],
     'recent' => [
         'title' => 'Son kayıtlar',

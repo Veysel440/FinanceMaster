@@ -27,6 +27,13 @@ class Budget extends Model
      */
     public ?array $status = null;
 
+    /**
+     * Harcamanın sayıldığı ilk ve son gün; `status` ile birlikte doldurulur.
+     *
+     * @var array{start: string, end: string}|null
+     */
+    public ?array $period = null;
+
     protected $fillable = [
         'user_id', 'category_id', 'amount', 'month',
     ];

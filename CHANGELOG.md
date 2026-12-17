@@ -6,6 +6,17 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Maaş gününe göre bütçe
+- Eklendi: Bütçeler takvim ayı yerine maaş gününden maaş gününe sayılabilir.
+  Hafta sonu ve resmî tatilde önceki ya da sonraki iş günü seçilebilir; maaşın
+  erken yattığı tek dönem elle kaydırılabilir
+  ([ADR 0039](docs/adr/0039-maas-gunune-gore-butce.md)).
+- Gelir kayıtlarından maaş günü bulunup önerilir; kendiliğinden değişmez.
+- API: bütçelerde `period`, ayarlarda `budget_start_day` ve `budget_start_shift`.
+- Düzeltildi: Seçim alanına bozuk veri gönderilince form sayfası 500 veriyordu.
+- Hızlandı: Bütçe toplamları para birimine göre süzülür; uyarı denetimi dönem kuralını
+  bir kez okur.
+
 ### İşlem bölme
 - Eklendi: Bir işlem kategorilere bölünebilir. Market fişindeki temizlik ya da
   ilaç kendi kategorisine ayrılır; kalan ana kategoride durur

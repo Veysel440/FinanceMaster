@@ -7,6 +7,7 @@ use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Budget;
+use App\Models\BudgetPeriodStart;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalContribution;
@@ -226,6 +227,10 @@ class DataExporter
                 'category_id' => $b->category_id,
                 'category' => $this->categoryNames[$b->category_id] ?? null,
             ]),
+            'budget_period_starts' => $this->map(BudgetPeriodStart::where('user_id', $id), fn (BudgetPeriodStart $s) => [
+                'month' => $s->month->format('Y-m'),
+                'starts_on' => $this->date($s->starts_on),
+            ]),
             'goals' => $this->map(Goal::where('user_id', $id), fn (Goal $g) => [
                 'id' => $g->id,
                 'title' => $g->title,
@@ -341,6 +346,8 @@ class DataExporter
             'email_verified_at' => $this->time($user->email_verified_at),
             'currency' => $user->currency,
             'locale' => $user->locale,
+            'budget_start_day' => (int) $user->budget_start_day,
+            'budget_start_shift' => $user->budget_start_shift,
             'has_profile_photo' => $user->profile_photo !== null,
             'profile_photo' => $this->photo($user->profile_photo),
             'two_factor_enabled' => $user->hasTwoFactorEnabled(),

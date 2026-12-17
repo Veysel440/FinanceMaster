@@ -2,9 +2,12 @@
 
 namespace App\Services\Insights;
 
+use App\Domain\Budget\BudgetPeriod;
 use App\Domain\Money\Currency;
+use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\Transaction;
+use App\Services\Budget\BudgetCalendar;
 use App\Services\Splits\SplitMoves;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -30,6 +33,8 @@ final class MonthOverview
 
     public const RECENT = 6;
 
+    public function __construct(private BudgetCalendar $calendar, private BudgetRepositoryInterface $budgets) {}
+
     /**
      * @return array{
      *     month: CarbonImmutable, today: CarbonImmutable, currency: string,
@@ -38,6 +43,7 @@ final class MonthOverview
      *     categories: list<array{name: string, minor: int, share: int}>,
      *     days: list<array{date: CarbonImmutable, minor: int, level: int, future: bool}|null>,
      *     budgets: list<array{name: string, currency: string, limit: int, spent: int, percent: int, exceeded: bool}>,
+     *     budgetPeriod: BudgetPeriod|null,
      *     trend: list<array{month: CarbonImmutable, income: int, expense: int}>,
      *     recent: Collection<int, Transaction>,
      *     hasAny: bool
@@ -98,6 +104,9 @@ final class MonthOverview
         ksort($others);
 
         $net = $income - $expense;
+        // Maaş gününe göre bütçede dönem ayla örtüşmez (ADR 0039); null: takvim ayı.
+        $periods = $this->calendar->for($userId);
+        $period = $periods->isCalendar() ? null : $periods->containing($today);
 
         return [
             'month' => $month,
@@ -111,7 +120,8 @@ final class MonthOverview
             'others' => $others,
             'categories' => $this->categories($byCategory, $expense),
             'days' => $this->days($month, $monthEnd, $today, $byDay),
-            'budgets' => $this->budgets($userId, $month, $spentBy),
+            'budgets' => $this->budgets($userId, $month, $spentBy, $period),
+            'budgetPeriod' => $period,
             'trend' => $this->trend($userId, $currency, $month),
             'recent' => Transaction::with('category:id,name', 'account:id,name')->withCount('splits')
                 ->where('user_id', $userId)->latest('date')->latest('id')->limit(self::RECENT)->get(),
@@ -162,21 +172,27 @@ final class MonthOverview
     }
 
     /**
-     * Bu ayın bütçeleri; harcama ana sorgunun satırlarından gelir (ek sorgu yok).
+     * Bu dönemin bütçeleri. Takvim ayında harcama ana sorgunun satırlarından
+     * gelir (ek sorgu yok); maaş gününe göre dönemde ayrıca toplanır.
      * Yalnızca bütçenin para birimindeki giderler sayılır.
      *
      * @param  array<string, int>  $spentBy
      * @return list<array{name: string, currency: string, limit: int, spent: int, percent: int, exceeded: bool}>
      */
-    private function budgets(int $userId, CarbonImmutable $month, array $spentBy): array
+    private function budgets(int $userId, CarbonImmutable $month, array $spentBy, ?BudgetPeriod $period): array
     {
-        return Budget::with('category:id,name')
+        $budgets = Budget::with('category:id,name')
             ->where('user_id', $userId)
-            ->whereDate('month', $month->toDateString())
-            ->get()
-            ->map(function (Budget $budget) use ($spentBy) {
+            ->whereDate('month', $period === null ? $month->toDateString() : $period->month.'-01')
+            ->get();
+        $spent = $period === null ? null : $this->budgets->getSpentMinorForBudgets($userId, $budgets);
+
+        return $budgets
+            ->map(function (Budget $budget) use ($spentBy, $spent) {
                 $limit = $budget->amount->minor;
-                $spent = $spentBy[$budget->amount->currency->value.':'.$budget->category_id] ?? 0;
+                $spent = $spent === null
+                    ? $spentBy[$budget->amount->currency->value.':'.$budget->category_id] ?? 0
+                    : $spent[$budget->id] ?? 0;
 
                 return [
                     'name' => (string) ($budget->category->name ?? __('dashboard.budgets.fallbackName')),

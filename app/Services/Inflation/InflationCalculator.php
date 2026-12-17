@@ -3,6 +3,7 @@
 namespace App\Services\Inflation;
 
 use App\Domain\Inflation\CpiGroup;
+use App\Services\Budget\BudgetCalendar;
 use App\Services\Splits\SplitMoves;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -34,7 +35,7 @@ final class InflationCalculator
     /** @var array{version: int, context: array<string, mixed>|null}|null Aynı süreçte (toplu bildirim) tekrar okunmaz. */
     private ?array $memo = null;
 
-    public function __construct(private CpiRates $cpi) {}
+    public function __construct(private CpiRates $cpi, private BudgetCalendar $calendar) {}
 
     /**
      * Tam profil: özet, aylık seyir, gruplar, alım gücü ve (istenirse) plan.
@@ -414,7 +415,8 @@ final class InflationCalculator
             ];
         }
 
-        $thisMonth = $today->startOfMonth();
+        // Bütçe dönemi maaş gününden başlayabilir (ADR 0039); "bu ay" dönemin adıdır.
+        $thisMonth = CarbonImmutable::parse($this->calendar->for($userId)->containing($today)->month.'-01');
         $nextMonth = $thisMonth->addMonthNoOverflow();
         $budgets = DB::table('budgets')
             ->leftJoin('categories', 'categories.id', '=', 'budgets.category_id')

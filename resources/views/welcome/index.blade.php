@@ -100,7 +100,7 @@
                     <x-ui.select name="category_id" :label="__('onboarding.fields.category')" required>
                         <option value="">{{ __('onboarding.chooseCategory') }}</option>
                         @foreach ($categories as $c)
-                            <option value="{{ $c->id }}" @selected((string) old('category_id') === (string) $c->id)>{{ $c->name }}</option>
+                            <option value="{{ $c->id }}" @selected(\App\View\OldInput::text('category_id') === (string) $c->id)>{{ $c->name }}</option>
                         @endforeach
                     </x-ui.select>
                     <x-ui.field name="description" maxlength="255" :label="__('onboarding.fields.description').' '.__('onboarding.optional')" placeholder="{{ __('onboarding.fields.descriptionPlaceholder') }}" />
@@ -116,7 +116,7 @@
                     <x-ui.select name="category_id" :label="__('onboarding.fields.category')" required>
                         <option value="">{{ __('onboarding.chooseCategory') }}</option>
                         @foreach ($categories as $c)
-                            <option value="{{ $c->id }}" @selected((string) old('category_id') === (string) $c->id)>{{ $c->name }}</option>
+                            <option value="{{ $c->id }}" @selected(\App\View\OldInput::text('category_id') === (string) $c->id)>{{ $c->name }}</option>
                         @endforeach
                     </x-ui.select>
                     <x-ui.field name="amount" inputmode="decimal" autocomplete="off" required :label="__('onboarding.fields.monthlyLimit', ['currency' => $currency])" :hint="__('onboarding.fields.monthlyLimitHint')" />

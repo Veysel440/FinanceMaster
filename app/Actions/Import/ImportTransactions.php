@@ -64,18 +64,18 @@ class ImportTransactions
 
             $now = now();
             $snapshots = [];
-            $months = [];
+            $spending = [];
             foreach ($rows as $row) {
                 $values = $this->values($userId, $account->id, $currency, $row);
                 $id = (int) DB::table('transactions')->insertGetId([...$values, 'created_at' => $now, 'updated_at' => $now]);
                 $snapshots[] = [...$values, 'id' => $id];
                 if ($values['type'] === 'expense') {
-                    $months[$values['category_id'].'|'.substr($values['date'], 0, 7)] = [$values['category_id'], substr($values['date'], 0, 7).'-01'];
+                    $spending[$values['category_id'].'|'.$values['date']] = [$values['category_id'], $values['date']];
                 }
             }
 
             $this->audit->createdMany('transaction', $snapshots);
-            $alertIds = $this->budgets->recordCrossedThresholdsFor($userId, $currency, array_values($months));
+            $alertIds = $this->budgets->recordCrossedThresholdsFor($userId, $currency, array_values($spending));
             $this->deliverAlertsAfterCommit($alertIds);
 
             if ($template !== null) {

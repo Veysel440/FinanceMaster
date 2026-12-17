@@ -153,9 +153,9 @@ class AuditLogger
      * @param  array<string, mixed>  $before
      * @param  array<string, mixed>  $after
      */
-    public function record(string $action, string $type, Model $model, array $before, array $after): AuditLog
+    public function record(string $action, string $type, Model $model, array $before, array $after, ?int $userId = null): AuditLog
     {
-        return $this->write($action, $type, $model, $before, $after);
+        return $this->write($action, $type, $model, $before, $after, $userId);
     }
 
     /**

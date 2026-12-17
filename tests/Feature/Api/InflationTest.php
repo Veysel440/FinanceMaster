@@ -302,6 +302,7 @@ class InflationTest extends TestCase
     {
         $this->rates(['general' => 2.0, 'food' => 3.0]);
         $this->basket();
+        $this->actingAs($this->user);   // sayfadaki gibi: dönem kuralı oturumdaki kullanıcıdan okunur (ADR 0039)
         app(InflationCalculator::class)->profile($this->user->id, 'TRY', CarbonImmutable::parse('2026-12-09'));   // önbelleği ısıt
 
         DB::enableQueryLog();

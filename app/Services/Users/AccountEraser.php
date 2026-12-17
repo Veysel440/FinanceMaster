@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
+use App\Models\BudgetPeriodStart;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
@@ -63,6 +64,7 @@ class AccountEraser
             DB::table('category_cpi_groups')->where('user_id', $user->id)->delete();
             BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->select('id'))->delete();
             Budget::where('user_id', $user->id)->delete();
+            BudgetPeriodStart::where('user_id', $user->id)->delete();
             // Otomatik birikim çalışmaları transfere ve katkıya RESTRICT ile bağlıdır (ADR 0032): önce onlar.
             GoalAutosaveRun::query()->whereIn('goal_id', Goal::where('user_id', $user->id)->select('id'))->delete();
             Transfer::where('user_id', $user->id)->delete();

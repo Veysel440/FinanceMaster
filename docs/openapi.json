@@ -7395,6 +7395,19 @@
                                                     "type": "integer",
                                                     "description": "Son ödemeden kaç gün önce hatırlatılır; 0 kapalı."
                                                 },
+                                                "budget_start_day": {
+                                                    "type": "integer",
+                                                    "description": "Bütçe döneminin ilk günü; 31 ayın son günüdür (ADR 0039)."
+                                                },
+                                                "budget_start_shift": {
+                                                    "type": "string",
+                                                    "description": "Başlangıç hafta sonu ya da sabit tatile gelirse ne olur.",
+                                                    "enum": [
+                                                        "none",
+                                                        "before",
+                                                        "after"
+                                                    ]
+                                                },
                                                 "spending_alerts": {
                                                     "type": "boolean",
                                                     "description": "Olağandışı harcama uyarısı açık mı?"
@@ -7412,6 +7425,8 @@
                                                 "currency",
                                                 "locale",
                                                 "payment_reminder_days",
+                                                "budget_start_day",
+                                                "budget_start_shift",
                                                 "spending_alerts",
                                                 "recurring_suggestions",
                                                 "inflation_notifications"
@@ -7701,14 +7716,34 @@
                         ]
                     },
                     "month": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Dönemin adı olan ay (\"2026-12\")."
+                    },
+                    "period": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Harcamanın sayıldığı ilk ve son gün; varsayılan takvim ayıdır (ADR 0039).",
+                        "properties": {
+                            "start": {
+                                "type": "string"
+                            },
+                            "end": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "start",
+                            "end"
+                        ]
                     },
                     "status": {
                         "type": [
                             "object",
                             "null"
                         ],
-                        "description": "Bu ayın harcama durumu; tutarlar ondalık metin (\"450.00\").",
+                        "description": "Dönemin harcama durumu; tutarlar ondalık metin (\"450.00\").",
                         "properties": {
                             "status": {
                                 "type": "string",
@@ -7746,6 +7781,7 @@
                     "amount",
                     "currency",
                     "month",
+                    "period",
                     "status"
                 ],
                 "title": "BudgetResource"
@@ -11606,6 +11642,20 @@
                             "7"
                         ]
                     },
+                    "budget_start_day": {
+                        "type": "integer",
+                        "description": "Bütçe döneminin ilk günü (31: ayın son günü) ve tatile denk gelirse kayması (ADR 0039).",
+                        "minimum": 1,
+                        "maximum": 31
+                    },
+                    "budget_start_shift": {
+                        "type": "string",
+                        "enum": [
+                            "none",
+                            "before",
+                            "after"
+                        ]
+                    },
                     "spending_alerts": {
                         "type": "boolean",
                         "description": "Olağandışı harcama uyarısı (ADR 0026)."
@@ -11825,6 +11875,19 @@
                         "type": "integer",
                         "description": "Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. @var 0|1|2|3|5|7"
                     },
+                    "budget_start_day": {
+                        "type": "integer",
+                        "description": "Bütçe döneminin ilk günü; 1 ve 'none' takvim ayıdır, 31 ayın son günü (ADR 0039)."
+                    },
+                    "budget_start_shift": {
+                        "type": "string",
+                        "description": "Başlangıç hafta sonu ya da sabit tatile gelirse ne olur.",
+                        "enum": [
+                            "none",
+                            "before",
+                            "after"
+                        ]
+                    },
                     "spending_alerts": {
                         "type": "boolean",
                         "description": "Olağandışı harcama uyarısı açık mı (ADR 0026)?"
@@ -11869,6 +11932,8 @@
                     "currency",
                     "locale",
                     "payment_reminder_days",
+                    "budget_start_day",
+                    "budget_start_shift",
                     "spending_alerts",
                     "recurring_suggestions",
                     "inflation_notifications",

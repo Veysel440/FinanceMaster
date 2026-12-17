@@ -82,6 +82,22 @@ class BudgetPagesTest extends TestCase
 
     // --- Sayfa ---
 
+    /** Sınıra tam eşit olmak aşmak değildir; sıfır sınır bölme hatası vermez. */
+    public function test_pace_boundaries(): void
+    {
+        $last = CarbonImmutable::parse('2026-12-31');
+        $equal = BudgetPace::of(100000, 100000, $last, $last);
+        $this->assertSame(['near', 100, 0], [$equal['state'], $equal['percent'], $equal['remaining']]);
+
+        // 10 günde 200 TL → 31 günde tam 620 TL: sınır 620 ise hız uygundur, 619,99 ise değildir.
+        $tenth = CarbonImmutable::parse('2026-12-10');
+        $this->assertSame('ok', BudgetPace::of(20000, 62000, $tenth, $tenth)['state']);
+        $this->assertSame('pace', BudgetPace::of(20000, 61999, $tenth, $tenth)['state']);
+
+        $this->assertSame([0, 'ok'], [BudgetPace::of(0, 0, $tenth, $tenth)['percent'], BudgetPace::of(0, 0, $tenth, $tenth)['state']]);
+        $this->assertSame('exceeded', BudgetPace::of(1, 0, $tenth, $tenth)['state']);
+    }
+
     public function test_month_page_lists_only_that_month_with_spending(): void
     {
         $this->budget('1000');

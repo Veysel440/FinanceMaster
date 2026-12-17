@@ -114,6 +114,14 @@ class UserController extends Controller
                 'locale' => $user->locale,
                 /** Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. */
                 'payment_reminder_days' => (int) $user->payment_reminder_days,
+                /** Bütçe döneminin ilk günü; 31 ayın son günüdür (ADR 0039). */
+                'budget_start_day' => (int) $user->budget_start_day,
+                /**
+                 * Başlangıç hafta sonu ya da sabit tatile gelirse ne olur.
+                 *
+                 * @var 'none'|'before'|'after'
+                 */
+                'budget_start_shift' => (string) $user->budget_start_shift,
                 /** Olağandışı harcama uyarısı açık mı? */
                 'spending_alerts' => (bool) $user->spending_alerts,
                 /** Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
