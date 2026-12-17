@@ -408,7 +408,23 @@ class ReconciliationPageTest extends TestCase
         $this->start('543,21');
         $this->withCookie('privacy', 'on');
         $this->page()->assertSee('Gizlilik modu açık')->assertDontSee('123,45')->assertDontSee('876,55')->assertDontSee('543,21')
-            ->assertDontSee('data-gap', false)->assertDontSee('data-minor', false);
+            ->assertDontSee('data-gap', false)->assertDontSee('data-book', false)->assertDontSee('data-minor', false);
+    }
+
+    public function test_accounts_page_links_to_reconciliation_in_words(): void
+    {
+        $link = fn (string $text) => $text.'<span class="sr-only">: Maaş</span>';
+        $this->actingAs($this->user)->get('/accounts')->assertOk()->assertSee($link('Mutabakat yap'), false)->assertDontSee('Son mutabakat');
+
+        $this->start('900');
+        $this->get('/accounts')->assertSee($link('Mutabakat sürüyor'), false)->assertDontSee('Mutabakat yap');
+    }
+
+    public function test_page_carries_the_note_for_items_marked_as_not_at_the_bank(): void
+    {
+        $this->tx('100');
+        $this->start('1000');
+        $this->page()->assertSee('data-book="90000"', false)->assertSee('Onlar çıkınca kayıtların :book.');
     }
 
     public function test_query_count_does_not_grow_with_movements(): void

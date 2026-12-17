@@ -82,7 +82,7 @@
                 <x-ui.alert tone="info">{{ __('reconcile.compare.masked') }}</x-ui.alert>
             @elseif ($open !== null)
                 <form method="POST" action="{{ route('accounts.reconcile.complete', $account->id) }}" class="space-y-8"
-                    x-data="reconcileForm" x-on:change="update" data-gap="{{ $gap }}" data-currency="{{ $cur }}" data-locale="{{ $locale }}">
+                    x-data="reconcileForm" x-on:change="update" data-gap="{{ $gap }}" data-book="{{ $book }}" data-currency="{{ $cur }}" data-locale="{{ $locale }}">
                     @csrf
                     <input type="hidden" name="gap" value="{{ $gap }}">
                     <section aria-labelledby="karsilastirma-baslik" class="rounded-[4px] border border-rule bg-sheet p-4">
@@ -99,6 +99,10 @@
                                 <dd class="font-serif text-xl font-semibold text-ink" aria-live="polite" x-ref="gap">{{ $signed($gap) }}</dd>
                             </div>
                         </dl>
+                        {{-- İşaretlenenler farkı kapatınca üç tutar birbirini tutmuyor görünmesin. --}}
+                        @if (! $cash)
+                            <p class="figures mt-3 text-sm text-ink-2" aria-live="polite" x-ref="excluded" data-text="{{ __('reconcile.compare.excluded') }}"></p>
+                        @endif
                         <p class="figures mt-3 text-sm text-ink-2" x-show="isUntouched" @if ($gap === 0) x-cloak @endif>{{ $gap === 0 ? '' : __('reconcile.compare.'.($gap > 0 ? 'over' : 'under').($cash ? 'Cash' : '')) }}</p>
                         <p class="mt-3 text-sm font-medium text-income" x-show="isMatched" @if ($gap !== 0) x-cloak @endif>{{ __('reconcile.compare.matched') }}</p>
                         <div class="mt-4 flex flex-wrap items-center gap-3">

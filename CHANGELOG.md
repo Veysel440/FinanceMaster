@@ -20,6 +20,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   yazılmış, yanlış yazılmış) gösterilir
   ([ADR 0037](docs/adr/0037-banka-mutabakati.md)).
 - Onaylanan bir kayıt sonradan değişirse ya da silinirse hangisi olduğu görünür.
+- Hesaplar sayfasında yazılı "Mutabakat yap" bağlantısı var; "bankada yok"
+  işaretlenenlerin toplamı karşılaştırmanın altında görünür.
 
 ### Hız ve sağlamlık
 - Hızlandı: Genel Bakış, İşlemler ve Düzenli sayfaları çok kayıtlı hesapta

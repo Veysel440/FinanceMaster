@@ -27,6 +27,7 @@ return [
         'bankCash' => 'Elinde',
         'book' => 'Kayıtlarında',
         'gap' => 'Fark',
+        'excluded' => 'Bankada yok dediklerin: :marked. Onlar çıkınca kayıtların :book.',
         'overCash' => 'Elindeki para kayıtlarından az: yazmadığın bir harcama olabilir.',
         'underCash' => 'Elindeki para kayıtlarından fazla: yazmadığın bir gelir ya da para çekme olabilir.',
         'matched' => 'Tutuyor. Mutabakatı tamamlayabilirsin.',
@@ -101,7 +102,6 @@ return [
     'badge' => 'Son mutabakat: :date',
     'running' => 'Mutabakat sürüyor',
     'open' => 'Mutabakat yap',
-    'openSr' => 'Mutabakat yap: :name',
     'toast' => [
         'matched' => 'Tutuyor. Mutabakat tamamlandı.',
         'completed' => 'Mutabakat tamamlandı.',

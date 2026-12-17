@@ -705,7 +705,7 @@ npm run dev
   değiştiğini gösterir; ev, araç, kredi gibi kalemler buradan eklenir.
 - **İşlem bölme:** Kayıt fişindeki "Kategorilere böl" ile tek fişin tutarı birden
   çok kategoriye ayrılır; bütçe ve raporlar payları kendi kategorisinde sayar.
-- **Mutabakat:** Hesaplar'daki liste simgesi hesabın bakiyesini bankadakiyle
+- **Mutabakat:** Hesaplar'daki "Mutabakat yap" bağlantısı hesabın bakiyesini bankadakiyle
   karşılaştırır ve farkın nedenini arar.
 - **İçe aktarma:** `/import` sayfasında banka CSV'si ya da kart PDF'i
   seçilir; sütun eşlemesi düzeltilebilir ve bir sonraki dosya için

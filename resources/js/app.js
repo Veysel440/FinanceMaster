@@ -371,6 +371,15 @@ Alpine.data('reconcileForm', () => ({
         this.gap = this.boxes().reduce((left, box) => (box.checked ? left - Number(box.dataset.minor) : left), Number(data.gap));
         const fmt = new Intl.NumberFormat(data.locale === 'tr' ? 'tr-TR' : 'en-US', { style: 'currency', currency: data.currency });
         this.$refs.gap.textContent = (this.gap > 0 ? '+' : '') + fmt.format(this.gap / 100);
+        const note = this.$refs.excluded;
+        if (!note) return;
+        const marked = this.boxes().filter((box) => box.checked).reduce((sum, box) => sum + Number(box.dataset.minor), 0);
+        note.hidden = !this.boxes().some((box) => box.checked);
+        note.textContent = note.hidden
+            ? ''
+            : note.dataset.text
+                  .replace(':marked', (marked > 0 ? '+' : '') + fmt.format(marked / 100))
+                  .replace(':book', fmt.format((Number(data.book) - marked) / 100));
     },
     isMatched() {
         return this.gap === 0;

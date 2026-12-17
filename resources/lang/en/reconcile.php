@@ -22,6 +22,7 @@ return [
         'update' => 'Compare again',
     ],
     'compare' => [
+        'excluded' => 'Marked as not at the bank: :marked. Without them your records show :book.',
         'title' => 'End of :date',
         'bank' => 'At the bank',
         'bankCash' => 'In hand',
@@ -101,7 +102,6 @@ return [
     'badge' => 'Last reconciled: :date',
     'running' => 'Reconciliation in progress',
     'open' => 'Reconcile',
-    'openSr' => 'Reconcile :name',
     'toast' => [
         'matched' => 'It matches. Reconciliation finished.',
         'completed' => 'Reconciliation finished.',
