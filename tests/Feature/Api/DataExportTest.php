@@ -87,6 +87,7 @@ class DataExportTest extends TestCase
             'sms_patterns' => DB::table('sms_patterns')->where('user_id', $id)->count(),
             'sms_receipts' => DB::table('sms_receipts')->where('user_id', $id)->count(),
             'budgets' => DB::table('budgets')->where('user_id', $id)->count(),
+            'budget_rollovers' => 1,
             'budget_period_starts' => 1,
             'goals' => DB::table('goals')->where('user_id', $id)->count(),
             'scenarios' => DB::table('scenarios')->where('user_id', $id)->count(),
@@ -102,6 +103,7 @@ class DataExportTest extends TestCase
         }
         $this->assertSame(15, $doc['profile']['budget_start_day']);
         $this->assertSame(['month' => '2026-12', 'starts_on' => '2026-12-11'], $doc['budget_period_starts'][0]);
+        $this->assertSame(['Sağlık', 'both', null, 'TRY'], array_map(fn (string $k) => $doc['budget_rollovers'][0][$k], ['category', 'mode', 'cap', 'currency']));
         $this->assertGreaterThan(50, $expected['transactions']);
         $this->assertGreaterThan(0, $expected['transfers']);
         $this->assertSame(2, $expected['scenarios']);

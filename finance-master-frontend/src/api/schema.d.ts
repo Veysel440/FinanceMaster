@@ -1429,7 +1429,18 @@ export interface components {
                 start: string;
                 end: string;
             } | null;
-            /** @description Dönemin harcama durumu; tutarlar ondalık metin ("450.00"). */
+            /**
+             * @description Önceki dönemlerden devreden (ADR 0041); kategori devretmiyorsa null. `carried` eksi
+             *     olabilir. `provisional`: önceki dönem henüz kapanmadı, tutar değişebilir.
+             */
+            rollover: {
+                /** @enum {string} */
+                mode: "surplus" | "both";
+                carried: string;
+                available: string;
+                provisional: boolean;
+            } | null;
+            /** @description Dönemin harcama durumu, devir dahil sınıra göre; tutarlar ondalık metin ("450.00"). */
             status: {
                 /** @enum {string} */
                 status: "ok" | "exceeded";

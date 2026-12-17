@@ -88,6 +88,7 @@
                             $b = $row['budget'];
                             $p = $row['pace'];
                             $code = $row['currency'];
+                            $carry = $row['carry'];
                         @endphp
                         <li @if ($editing?->id === $b->id) aria-current="true" @endif @class(['px-4 py-4', 'bg-paper-2' => $editing?->id === $b->id])>
                             <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -135,6 +136,51 @@
                                     @endif
                                 </p>
                             @endif
+                            @if ($carry !== null)
+                                @php
+                                    $signed = fn (int $minor) => ($minor < 0 ? '−' : '').$money($minor, $code);
+                                    $shownSteps = array_slice($carry->steps, -12, null, true);
+                                @endphp
+                                <p class="mt-1 text-xs text-ink-3">
+                                    @if ($carry->minor === 0)
+                                        {{ __('budgets.rollover.zero') }}
+                                    @else
+                                        {{ RichText::render(__($carry->minor > 0 ? 'budgets.rollover.plus' : 'budgets.rollover.minus', ['amount' => $money($b->amount->minor, $code), 'carried' => $money($carry->minor, $code)]), ['ink' => fn ($inner) => '<span class="figures font-medium text-ink">'.$inner.'</span>']) }}
+                                    @endif
+                                    @if ($carry->provisional)({{ __('budgets.rollover.provisional') }})@endif
+                                    @if ($p['limit'] <= 0)<span class="text-danger">{{ __('budgets.rollover.spentUp') }}</span>@endif
+                                </p>
+                                @if ($shownSteps !== [])
+                                    <details class="mt-1 text-xs text-ink-2">
+                                        <summary class="cursor-pointer text-ink-3 hover:text-ink">{{ __('budgets.rollover.trail') }}</summary>
+                                        <div class="mt-2 overflow-x-auto" tabindex="0" role="region" aria-label="{{ __('budgets.rollover.trail') }} {{ $row['name'] }}">
+                                            <table class="w-full text-right sm:min-w-[26rem]">
+                                                <thead class="text-ink-3">
+                                                    <tr class="border-b border-rule">
+                                                        <th scope="col" class="py-1 pr-2 text-left font-normal">{{ __('budgets.rollover.month') }}</th>
+                                                        @foreach (['limit', 'carried', 'spent', 'next'] as $column)
+                                                            <th scope="col" @class(['py-1 pl-2 font-normal sm:pl-3', 'max-sm:hidden' => in_array($column, ['limit', 'carried'], true)])>{{ __('budgets.rollover.'.$column) }}</th>
+                                                        @endforeach
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($shownSteps as $stepMonth => $step)
+                                                        <tr class="border-b border-rule last:border-0">
+                                                            <th scope="row" class="py-1 pr-2 text-left font-normal whitespace-nowrap">{{ \Carbon\CarbonImmutable::parse($stepMonth.'-01')->locale($locale)->translatedFormat('M Y') }}</th>
+                                                            @foreach (['limit', 'carried', 'spent', 'next'] as $column)
+                                                                <td @class(['figures py-1 pl-2 whitespace-nowrap sm:pl-3', 'max-sm:hidden' => in_array($column, ['limit', 'carried'], true), 'text-danger' => $step[$column] < 0, 'font-medium text-ink' => $column === 'next' && $step[$column] >= 0])>{{ $signed($step[$column]) }}</td>
+                                                            @endforeach
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        @if (count($carry->steps) > count($shownSteps))
+                                            <p class="mt-1 text-ink-3">{{ __('budgets.rollover.older', ['count' => count($carry->steps) - count($shownSteps)]) }}</p>
+                                        @endif
+                                    </details>
+                                @endif
+                            @endif
                         </li>
                     @endforeach
                 </ul>
@@ -169,6 +215,29 @@
                     </div>
                 @endif
             </form>
+
+            @if ($form)
+                @php
+                    $formCode = $form->amount->currency->value;
+                    $mode = \App\View\OldInput::text('mode', $rollover?->mode->value ?? 'none');
+                @endphp
+                <form id="devir" method="POST" action="{{ route('budgets.rollover', $form->id) }}" class="scroll-mt-20 space-y-4" aria-labelledby="devir-baslik">
+                    @csrf
+                    @method('PUT')
+                    <h2 id="devir-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('budgets.rollover.title', ['name' => $form->category?->name ?? __('budgets.list.budgetFallback')]) }}</h2>
+                    <p class="text-sm text-ink-2">{{ __('budgets.rollover.note') }}</p>
+                    <x-ui.select name="mode" bag="rollover" :label="__('budgets.rollover.mode')" required>
+                        @foreach (['none', 'surplus', 'both'] as $option)
+                            <option value="{{ $option }}" @selected($mode === $option)>{{ __('budgets.rollover.modes.'.$option) }}</option>
+                        @endforeach
+                    </x-ui.select>
+                    <x-ui.field name="starts" bag="rollover" type="month" :label="__('budgets.rollover.starts')" :value="$rollover?->starts_month->format('Y-m') ?? $key" :hint="__('budgets.rollover.startsHint')" />
+                    <x-ui.field name="cap" bag="rollover" :label="__('budgets.rollover.cap', ['currency' => $formCode])" :value="$rollover?->cap_minor !== null ? MoneyInput::value($rollover->cap_minor) : null" :hint="__('budgets.rollover.capHint')" inputmode="decimal" autocomplete="off" />
+                    <x-ui.button variant="quiet">{{ __('budgets.rollover.save') }}</x-ui.button>
+                </form>
+            @elseif ($rows->isNotEmpty() && $rows->every(fn ($r) => $r['carry'] === null))
+                <p class="text-sm text-ink-2">{{ __('budgets.rollover.hint') }}</p>
+            @endif
 
             <section id="donem" aria-labelledby="donem-baslik" class="scroll-mt-20 space-y-4">
                 <h2 id="donem-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('budgets.period.title') }}</h2>

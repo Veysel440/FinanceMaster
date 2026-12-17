@@ -6,6 +6,7 @@ use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Installments\SaveInstallmentPlan;
 use App\Actions\Rules\SaveTransactionRule;
 use App\Actions\Transactions\SyncTransactionSplits;
+use App\Domain\Budget\RolloverMode;
 use App\Domain\Market\MarketSymbol;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
@@ -13,6 +14,7 @@ use App\Domain\Portfolio\Trade;
 use App\Models\Account;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
+use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\RecurringRule;
@@ -156,6 +158,18 @@ class DemoData
             'user_id' => $user->id, 'category_id' => $c['market']->id, 'amount' => 9000,
             'month' => $today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
         ]);
+
+        // Devreden bütçe örneği (ADR 0041): diş tedavisinin aşımı sonraki aylardan düşülür.
+        foreach ([4, 3, 2, 1, 0] as $back) {
+            Budget::create([
+                'user_id' => $user->id, 'category_id' => $c['saglik']->id, 'amount' => 1100,
+                'month' => $today->copy()->subMonthsNoOverflow($back)->startOfMonth()->toDateString(),
+            ]);
+        }
+        (new BudgetRollover)->forceFill([
+            'user_id' => $user->id, 'category_id' => $c['saglik']->id, 'currency' => 'TRY', 'mode' => RolloverMode::Both,
+            'starts_month' => $today->copy()->subMonthsNoOverflow(4)->startOfMonth()->toDateString(),
+        ])->save();
 
         // Düzenli ödemeler: takvim, nakit akışı tahmini ve "Düzenli" sayfası boş kalmasın.
         // Kurallar ileri tarihten başlar; geçmiş tekrarlar yukarıda zaten işlem olarak var.

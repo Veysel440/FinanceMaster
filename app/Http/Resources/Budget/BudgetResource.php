@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Budget;
 
+use App\Domain\Money\Money;
 use App\Models\Budget;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,7 +28,19 @@ class BudgetResource extends JsonResource
              */
             'period' => $this->period ?? null,
             /**
-             * Dönemin harcama durumu; tutarlar ondalık metin ("450.00").
+             * Önceki dönemlerden devreden (ADR 0041); kategori devretmiyorsa null. `carried` eksi
+             * olabilir. `provisional`: önceki dönem henüz kapanmadı, tutar değişebilir.
+             *
+             * @var array{mode: 'surplus'|'both', carried: string, available: string, provisional: bool}|null
+             */
+            'rollover' => $this->carry === null ? null : [
+                'mode' => $this->carry->rule->mode->value,
+                'carried' => Money::ofMinor($this->carry->minor, $this->amount->currency)->toDecimal(),
+                'available' => Money::ofMinor($this->amount->minor + $this->carry->minor, $this->amount->currency)->toDecimal(),
+                'provisional' => $this->carry->provisional,
+            ],
+            /**
+             * Dönemin harcama durumu, devir dahil sınıra göre; tutarlar ondalık metin ("450.00").
              *
              * @var array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string}|null
              */

@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Web;
 
 use App\Actions\Budget\ChangeBudgetPeriod;
+use App\Actions\Budget\ChangeBudgetRollover;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\StoreBudgetForm;
 use App\Http\Requests\Web\UpdateBudgetForm;
 use App\Http\Requests\Web\UpdateBudgetPeriodForm;
+use App\Http\Requests\Web\UpdateBudgetRolloverForm;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Services\Budget\BudgetCalendar;
 use App\Services\Budget\PaydayDetector;
 use App\Services\Budget\PeriodTotals;
+use App\Services\Budget\Rollovers;
 use App\Services\BudgetService;
 use App\Services\CategoryService;
 use App\Services\Insights\BudgetPace;
@@ -37,6 +40,7 @@ class BudgetController extends Controller
         private BudgetRepositoryInterface $repository,
         private CategoryService $categories,
         private BudgetCalendar $calendar,
+        private Rollovers $rollovers,
     ) {}
 
     public function index(Request $request, PaydayDetector $detector, PeriodTotals $totals): View
@@ -54,13 +58,16 @@ class BudgetController extends Controller
             ->whereDate('month', $month->toDateString())
             ->get();
         $spent = $this->repository->getSpentMinorForBudgets($userId, $items);
+        $carries = $this->rollovers->carries($userId, $items, $periods, $spent);
         $collator = new Collator(app()->getLocale());
         $rows = $items
             ->map(fn (Budget $b) => [
                 'budget' => $b,
                 'name' => (string) ($b->category->name ?? __('budgets.list.budgetFallback')),
                 'currency' => $b->amount->currency->value,
-                'pace' => BudgetPace::of($spent[$b->id] ?? 0, $b->amount->minor, $period->start, $today, $period->end),
+                'carry' => $carries[$b->id] ?? null,
+                // Sınıra önceki dönemlerden devreden eklenir (ADR 0041).
+                'pace' => BudgetPace::of($spent[$b->id] ?? 0, $b->amount->minor + ($carries[$b->id]->minor ?? 0), $period->start, $today, $period->end),
             ])
             ->sort(fn ($a, $b) => $b['pace']['percent'] <=> $a['pace']['percent'] ?: $collator->compare($a['name'], $b['name']))
             ->values();
@@ -88,6 +95,7 @@ class BudgetController extends Controller
             'next' => $month->addMonth(),
             'copyable' => $copyable,
             'editing' => $editing,
+            'rollover' => $editing === null ? null : $this->rollovers->rules($userId, [(int) $editing->category_id])->first(),
             'categories' => $categories,
             'currency' => $currency,
             'periods' => $periods,
@@ -164,6 +172,17 @@ class BudgetController extends Controller
         $change->move((int) $request->user()->id, $month, $data['starts_on']);
 
         return redirect()->route('budgets.index', ['ay' => $month])->with('status', __('budgets.period.moved'));
+    }
+
+    /** Kategorinin kalanı sonraki döneme geçsin mi (ADR 0041). */
+    public function rollover(UpdateBudgetRolloverForm $request, int $budget, ChangeBudgetRollover $change): RedirectResponse
+    {
+        $model = $this->find($budget);
+        Gate::authorize('update', $model);
+        $changed = $change->set($model, $request->rollover());
+
+        return redirect()->route('budgets.index', ['ay' => $model->month->format('Y-m')])
+            ->with('status', __($changed ? 'budgets.rollover.saved' : 'web.settings.unchanged'));
     }
 
     /**
