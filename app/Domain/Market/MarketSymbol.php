@@ -49,4 +49,10 @@ enum MarketSymbol: string
     {
         return $this->sourceKey() === strtoupper($this->value);
     }
+
+    /** Adetle alınıp satılan darp altını; diğer madenler gramla. */
+    public function isCoin(): bool
+    {
+        return in_array($this, [self::Quarter, self::Half, self::Full, self::Republic], true);
+    }
 }

@@ -2,11 +2,14 @@
 
 namespace App\Services\NetWorth;
 
+use App\Domain\Money\Currency;
 use App\Domain\Money\CurrencyConverter;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
 use App\Models\NetWorthItem;
 use App\Services\Market\RateHistory;
+use App\Services\Portfolio\Asset;
+use App\Services\Portfolio\Portfolio;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -14,8 +17,8 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Net varlık ve geçmişi (ADR 0036): hesaplar, kalan taksitler ve elle izlenen
- * kalemler. Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
+ * Net varlık ve geçmişi (ADR 0036): hesaplar, kalan taksitler, elle izlenen
+ * kalemler ve altın/döviz portföyü (ADR 0040). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
  * hareketlerden çıkar, sonradan düzeltilen kayıt geçmişi de düzeltir.
  */
 final class NetWorth
@@ -25,7 +28,7 @@ final class NetWorth
 
     private int $last;
 
-    public function __construct(private RateHistory $rates) {}
+    public function __construct(private RateHistory $rates, private Portfolio $portfolio) {}
 
     /**
      * @return array{dates: list<string>, points: list<array{assets: int, debts: int, net: int, empty: bool}>, changes: array<int, array<string, int>>, missing: list<string>, exact: bool, positions: list<Position>, converter: CurrencyConverter}
@@ -42,7 +45,8 @@ final class NetWorth
         $this->firstMonth = $this->month($today) - $months;
 
         $accounts = Account::where('user_id', $userId)->orderBy('id')->get();
-        $positions = [...$this->accounts($accounts, $today), ...$this->items($userId, $dates)];
+        $assets = $this->portfolio->for($userId, $dates)['assets'];
+        $positions = [...$this->accounts($accounts, $today), ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
 
         $converters = $this->rates->converters($dates, array_values(array_unique([$currency, ...array_map(fn (Position $p) => $p->currency, $positions)])));
         $timeline = NetWorthTimeline::build($positions, array_column($converters, 'converter'), $currency);
@@ -58,7 +62,7 @@ final class NetWorth
             'points' => array_slice($timeline['points'], $start),
             'changes' => array_slice($timeline['changes'], $start),
             'missing' => $timeline['missing'],
-            'exact' => ! in_array(false, array_column(array_slice($converters, $start), 'exact'), true),
+            'exact' => ! in_array(false, [...array_column(array_slice($converters, $start), 'exact'), ...array_column($assets, 'exact')], true),
             'positions' => array_values(array_filter($positions, fn (Position $p) => ($p->current() ?? 0) !== 0 || ($p->source === Position::ITEM && $p->current() !== null))),
             'converter' => end($converters)['converter'],
         ];
@@ -210,6 +214,24 @@ final class NetWorth
         }
 
         return $positions;
+    }
+
+    /** Portföydeki varlık: değeri, ve iki ölçüm arasında ona konan net para. */
+    private function asset(Asset $asset): Position
+    {
+        $flows = [];
+        $before = 0;
+        foreach ($asset->costs as $k => $cost) {
+            $invested = $cost - $asset->realised[$k];
+            $flows[$k] = $invested - $before;
+            $before = $invested;
+        }
+
+        return new Position(
+            Position::PORTFOLIO, Currency::TRY->value,
+            array_map(fn (int $quantity, int $value) => $quantity === 0 ? null : $value, $asset->quantities, $asset->values),
+            $flows, $asset->symbol, 'portfolio',
+        );
     }
 
     /**

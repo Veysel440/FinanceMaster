@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Eşzamanlılık testlerinin ayrı PHP süreci (GoalAutosaveConcurrencyTest).
+ * Eşzamanlılık testlerinin ayrı PHP süreci (RacesProcesses).
  * Laravel'i test ortamıyla (çağıranın ortam değişkenleri) başlatır, tek bir
  * finansal işlemi yürütür ve sonucu JSON olarak yazar. Her süreç kendi
  * veritabanı bağlantısını açar; böylece kilitler gerçekten ayrı
@@ -13,19 +13,23 @@
 use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Goals\ReverseGoalAutosave;
 use App\Actions\Transfers\DeleteTransfer;
+use App\Domain\Market\MarketSymbol;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Goal;
+use App\Models\PortfolioTrade;
 use App\Models\Transfer;
 use App\Services\AccountService;
 use App\Services\Goals\GoalAutosaver;
 use App\Services\GoalService;
+use App\Services\Portfolio\PortfolioTrades;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
@@ -71,10 +75,21 @@ try {
 
             return 'deleted';
         })(),
+        'portfolio-sell' => app(PortfolioTrades::class)->create($args['user'], [
+            'symbol' => MarketSymbol::Gold, 'side' => 'sell', 'traded_on' => $args['day'],
+            'quantity' => $args['quantity'], 'price' => $args['price'], 'fee_minor' => 0, 'note' => null,
+        ], $args['account'])->id,
+        'portfolio-delete' => (function () use ($args) {
+            app(PortfolioTrades::class)->delete(PortfolioTrade::findOrFail($args['trade']));
+
+            return 'deleted';
+        })(),
         default => throw new InvalidArgumentException("Bilinmeyen işlem: {$op}"),
     };
 } catch (DomainConflict $e) {
     $out = ['ok' => false, 'code' => $e->errorCode];
+} catch (ValidationException $e) {
+    $out = ['ok' => false, 'code' => array_key_first($e->errors())];
 } catch (ModelNotFoundException) {
     $out = ['ok' => false, 'code' => 'not_found'];
 }

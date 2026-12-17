@@ -118,13 +118,17 @@
                             <li class="flex items-center gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
                                 <time datetime="{{ $transfer->date->toDateString() }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $transfer->date->translatedFormat('j M') }}</time>
                                 <span class="min-w-0 flex-1">
-                                    <span class="block truncate text-sm text-ink">{{ $transfer->fromAccount?->name }} → {{ $transfer->toAccount?->name }}</span>
+                                    <span class="block truncate text-sm text-ink">{{ $transfer->fromAccount->name ?? __('portfolio.title') }} → {{ $transfer->toAccount->name ?? __('portfolio.title') }}</span>
                                     @if ($transfer->description)
                                         <span class="block truncate text-xs text-ink-3">{{ $transfer->description }}</span>
                                     @endif
                                 </span>
                                 <x-ui.amount :minor="$transfer->amount->minor" :currency="$transfer->amount->currency->value" class="text-sm" />
-                                @if (isset($autosave[$transfer->id]))
+                                @if (isset($portfolio[$transfer->id]))
+                                    <a href="{{ route('portfolio.edit', $portfolio[$transfer->id]) }}" title="{{ __('accounts.transfers.portfolioHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                        <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.portfolioHint') }}</span>
+                                    </a>
+                                @elseif (isset($autosave[$transfer->id]))
                                     <a href="{{ url('/goals') }}" title="{{ __('accounts.transfers.autosaveHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="repeat" :size="15" /><span class="sr-only">{{ __('accounts.transfers.autosave') }}: {{ __('accounts.transfers.autosaveHint') }}</span>
                                     </a>

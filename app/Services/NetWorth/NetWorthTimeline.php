@@ -13,6 +13,7 @@ use App\Domain\Money\CurrencyConverter;
  *   savings       gelir − gider
  *   installments  taksitle alınan ve ödenen borç
  *   valuation     elle izlenen kalemin değer değişimi
+ *   market        portföydeki altın ve dövizin fiyat değişimi (alışta ödenen makas ve masraf dâhil)
  *   scope         eklenen ya da kapanan hesap/kalem
  *
  * Nedenler dönem sonu kuruyla çevrilir; kalan, dönem başındaki yabancı paranın
@@ -21,7 +22,7 @@ use App\Domain\Money\CurrencyConverter;
  */
 final class NetWorthTimeline
 {
-    public const REASONS = ['savings', 'installments', 'valuation', 'fx', 'scope'];
+    public const REASONS = ['savings', 'installments', 'valuation', 'market', 'fx', 'scope'];
 
     /**
      * @param  list<Position>  $positions
@@ -57,19 +58,22 @@ final class NetWorthTimeline
                 }
 
                 $before = $k === 0 ? null : $p->balances[$k - 1];
-                if ($k === 0 || ($now === null && $before === null)) {
+                $flow = $p->flows[$k] ?? 0;
+                if ($k === 0 || ($now === null && $before === null && $flow === 0)) {
                     continue;
                 }
                 $delta = ($now ?? 0) - ($before ?? 0);
-                $flow = $p->flows[$k] ?? 0;
+                // Portföye konan para, hesaptan çıkan transferle aynı nedendedir: hesaptan alışta ikisi birbirini götürür.
+                $flowReason = $p->source === Position::PORTFOLIO ? 'scope' : 'savings';
                 $rest = match (true) {
                     $p->source === Position::INSTALLMENTS && $now !== null => 'installments',
+                    $p->source === Position::PORTFOLIO => 'market',
                     $p->source === Position::ITEM && $now !== null && $before !== null => 'valuation',
                     // Hesapta kalan: açılış tutarı, kapanan bakiye ve transferler
                     // (iki ucu da sayılan transferlerin toplamı sıfırdır).
                     default => 'scope',
                 };
-                $reasons['savings'][$p->currency] = ($reasons['savings'][$p->currency] ?? 0) + $flow;
+                $reasons[$flowReason][$p->currency] = ($reasons[$flowReason][$p->currency] ?? 0) + $flow;
                 $reasons[$rest][$p->currency] = ($reasons[$rest][$p->currency] ?? 0) + $delta - $flow;
             }
 

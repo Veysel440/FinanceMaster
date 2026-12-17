@@ -162,9 +162,14 @@
                         <ul class="divide-y divide-rule">
                             @foreach ($rows as ['position' => $p, 'value' => $value])
                                 @php
-                                    $name = $p->source === 'installments' ? __('networth.list.installments', ['name' => $p->name ?: __('networth.list.installmentsUnnamed')]) : $p->name;
+                                    $name = match ($p->source) {
+                                        'installments' => __('networth.list.installments', ['name' => $p->name ?: __('networth.list.installmentsUnnamed')]),
+                                        'portfolio' => __('rates.symbols.'.$p->name),
+                                        default => $p->name,
+                                    };
                                     $href = match (true) {
                                         $p->source === 'item' => route('net-worth.show', $p->id),
+                                        $p->source === 'portfolio' => route('portfolio.index'),
                                         $p->source === 'installments' || $p->type === 'credit_card' => url('/cards'),
                                         default => url('/accounts'),
                                     };

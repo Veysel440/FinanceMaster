@@ -6,8 +6,10 @@ use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Installments\SaveInstallmentPlan;
 use App\Actions\Rules\SaveTransactionRule;
 use App\Actions\Transactions\SyncTransactionSplits;
+use App\Domain\Market\MarketSymbol;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Domain\Portfolio\Trade;
 use App\Models\Account;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
@@ -17,10 +19,12 @@ use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Market\RateHistory;
 use App\Services\NetWorth\ItemKind;
 use App\Services\NetWorth\NetWorthItems;
 use App\Services\Planning\Scenarios\ChangeKind;
 use App\Services\Planning\Scenarios\Scenarios;
+use App\Services\Portfolio\PortfolioTrades;
 use App\Services\Reconciliation\Reconciliations;
 use App\Services\Users\AccountEraser;
 use App\Support\BusinessDate;
@@ -186,6 +190,21 @@ class DemoData
         foreach ([4, 3, 2, 1] as $ago) {
             $netWorth->setValue($loan, $today->copy()->subMonthsNoOverflow($ago)->toDateString(), 24000000 - (5 - $ago) * 1500000);
         }
+
+        // Portföy: fiyatlar bugünkünden geriye doğru; hiç kur yoksa sabit değerler (TL'nin on binde biri).
+        $portfolio = app(PortfolioTrades::class);
+        $history = app(RateHistory::class);
+        $trade = function (MarketSymbol $symbol, string $side, int $units, int $fallback, int $percent, int $ago, ?string $account = null, int $fee = 0, ?string $note = null) use ($portfolio, $history, $today, $user, $a) {
+            $now = $history->on($symbol->value, $today->toDateString()) ?? $fallback;
+            $portfolio->create($user->id, [
+                'symbol' => $symbol, 'side' => $side, 'traded_on' => $today->copy()->subMonthsNoOverflow($ago)->toDateString(),
+                'quantity' => $units * Trade::UNIT, 'price' => intdiv($now * $percent, 100), 'fee_minor' => $fee, 'note' => $note,
+            ], $account === null ? null : $a[$account]->id);
+        };
+        $trade(MarketSymbol::Quarter, 'buy', 4, 98870000, 84, 5, note: 'Düğün hediyesi');
+        $trade(MarketSymbol::Usd, 'buy', 300, 513032, 92, 4);
+        $trade(MarketSymbol::Gold, 'buy', 1, 60645100, 95, 2, 'banka', 5000);
+        $trade(MarketSymbol::Quarter, 'sell', 1, 98870000, 97, 1, 'banka');
 
         // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.
         // Geçmiş taksitler plan açılırken yazılır; kalanlar zamanlayıcıyla düşer.

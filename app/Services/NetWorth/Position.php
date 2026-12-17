@@ -3,7 +3,8 @@
 namespace App\Services\NetWorth;
 
 /**
- * Net varlığın bir kalemi: hesap, taksit borcu ya da elle izlenen kalem.
+ * Net varlığın bir kalemi: hesap, taksit borcu, elle izlenen kalem ya da
+ * portföydeki altın/döviz.
  * Bakiyeler ölçüm günlerine göredir; null o gün kalem yok demektir.
  */
 final readonly class Position
@@ -14,10 +15,12 @@ final readonly class Position
 
     public const ITEM = 'item';
 
+    public const PORTFOLIO = 'portfolio';
+
     /**
      * @param  self::*  $source
      * @param  non-empty-list<int|null>  $balances  İşaretli: borç eksi.
-     * @param  array<int, int>  $flows  Ölçüm sırası → bir öncekinden beri gelir − gider (yalnızca hesapta).
+     * @param  array<int, int>  $flows  Ölçüm sırası → bir öncekinden beri gelir − gider (hesapta) ya da yatırılan net para (portföyde).
      */
     public function __construct(
         public string $source,

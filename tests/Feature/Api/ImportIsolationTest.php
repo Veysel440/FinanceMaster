@@ -257,6 +257,8 @@ class ImportIsolationTest extends TestCase
 
     public function test_worker_gets_no_secrets_no_shell_and_no_files_outside_its_paths(): void
     {
+        // Eski değerler geri yüklenir: silinirse sonraki testlerin alt süreçleri veritabanına bağlanamaz.
+        [$env, $server] = [$_ENV, $_SERVER];
         putenv('FM_TEST_SECRET=gizli');
         $_ENV['DB_PASSWORD'] = $_SERVER['DB_PASSWORD'] = 'gizli-parola';
         $_SERVER['APP_KEY'] = 'base64:gizli';
@@ -264,7 +266,7 @@ class ImportIsolationTest extends TestCase
             $output = (new IsolatedPhp)->run(base_path('tests/Support/workers/probe.php'), '', '64M', 10, 1024 * 1024, [base_path('tests/Support/workers'), base_path('vendor'), app_path()]);
         } finally {
             putenv('FM_TEST_SECRET');
-            unset($_ENV['DB_PASSWORD'], $_SERVER['DB_PASSWORD'], $_SERVER['APP_KEY']);
+            [$_ENV, $_SERVER] = [$env, $server];
         }
         $probe = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
 

@@ -14,6 +14,7 @@ return [
         'recurring' => 'Recurring',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',
+        'portfolio' => 'Portfolio',
         'budgets' => 'Budgets',
         'goals' => 'Goals',
         'reports' => 'Reports',

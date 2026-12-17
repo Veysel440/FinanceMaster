@@ -99,6 +99,22 @@ Alpine.data('transferForm', () => ({
     },
 }));
 
+// Portföy formu: miktar alanında birim, boş fiyat alanında bugünün fiyatı görünür.
+// Fiyat metni sunucuda biçimlenir; burada hesap yapılmaz.
+Alpine.data('tradeForm', () => ({
+    init() {
+        this.sync();
+    },
+    sync() {
+        const { symbol, quantity, price, date } = this.$refs;
+        const chosen = symbol && symbol.selectedOptions[0];
+        if (!chosen || !quantity || !price || !date) return;
+        const side = this.$root.querySelector('input[name="side"]:checked');
+        quantity.placeholder = chosen.dataset.unit || '';
+        price.placeholder = (date.value === date.dataset.today && side && chosen.dataset[side.value]) || '';
+    },
+}));
+
 // Hesap formu: kart alanları yalnızca kredi kartında görünür.
 // Kayıt fişi: hesap değişince tutar alanının para birimi ipucu güncellenir.
 Alpine.data('transactionForm', () => ({

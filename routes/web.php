@@ -16,6 +16,7 @@ use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InflationController;
 use App\Http\Controllers\Web\NetWorthController;
 use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\PortfolioController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ProfilePhotoFileController;
@@ -185,6 +186,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
     Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
         ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
+    Route::get('portfolio', [PortfolioController::class, 'index'])->middleware('throttle:60,1,web-portfolio')->name('portfolio.index');
+    Route::post('portfolio', [PortfolioController::class, 'store'])->middleware(['throttle:30,1,web-portfolio-create', SubmitOnce::class])->name('portfolio.store');
+    Route::prefix('portfolio/{trade}')->whereNumber('trade')->group(function () {
+        Route::get('/', [PortfolioController::class, 'edit'])->middleware('throttle:60,1,web-portfolio-trade')->name('portfolio.edit');
+        Route::put('/', [PortfolioController::class, 'update'])->middleware('throttle:30,1,web-portfolio-trade-edit')->name('portfolio.update');
+        Route::delete('/', [PortfolioController::class, 'destroy'])->middleware('throttle:30,1,web-portfolio-trade-edit')->name('portfolio.destroy');
+    });
+
     Route::get('rates', [RateController::class, 'index'])->name('rates.index');
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [SettingsController::class, 'update'])->middleware('throttle:20,1,web-settings')->name('settings.update');

@@ -14,6 +14,7 @@
         ['/accounts', 'accounts', 'landmark'],
         ['/cards', 'cards', 'credit-card'],
         ['/net-worth', 'netWorth', 'scale'],
+        ['/portfolio', 'portfolio', 'gem'],
         ['/budgets', 'budgets', 'wallet'],
         ['/goals', 'goals', 'piggy-bank'],
         ['/reports', 'reports', 'chart-column'],

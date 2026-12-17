@@ -54,5 +54,6 @@ yeni kayda bağlantı verilir.
 | [0037](0037-banka-mutabakati.md) | Banka hesap mutabakatı: harekete işaret yazmadan kapsam, sapma uyarısı, farkın nedenini arama | Kabul edildi |
 | [0038](0038-islem-bolme.md) | İşlem bölme: banka hareketi tek kayıt kalır, yalnızca ayrılan paylar saklanır | Kabul edildi |
 | [0039](0039-maas-gunune-gore-butce.md) | Maaş gününe göre bütçe: dönem saklanmaz, kuraldan hesaplanır; bütçe satırları değişmez | Kabul edildi |
+| [0040](0040-altin-doviz-portfoyu.md) | Altın ve döviz portföyü: yalnızca alış/satış saklanır, hesaba bağlı alış karşı ucu boş transferdir | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).
