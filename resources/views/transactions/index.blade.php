@@ -83,8 +83,19 @@
                             <li class="flex items-center gap-3 px-4 py-3">
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-ink">{{ $tx->description ?: $tx->category?->name }}</span>
+                                    @if ($tx->splits->isNotEmpty())
+                                        {{-- Bölünmüş kayıt: ana kategorinin payı ve ayrılanlar. --}}
+                                        @php($code = $tx->amount->currency->value)
+                                        <span class="flex flex-wrap gap-x-2 text-xs text-ink-2">
+                                            <span class="sr-only">{{ __('transactions.split.shares') }}</span>
+                                            <span>{{ $tx->category?->name }} <x-ui.amount :minor="$tx->amount->minor - $tx->splits->sum('amount_minor')" :currency="$code" /></span>
+                                            @foreach ($tx->splits as $share)
+                                                <span>{{ $share->category?->name }} <x-ui.amount :minor="$share->amount_minor" :currency="$code" /></span>
+                                            @endforeach
+                                        </span>
+                                    @endif
                                     <span class="block truncate text-xs text-ink-3">
-                                        {{ $tx->category?->name }}@if ($tx->account) · {{ $tx->account->name }}@endif
+                                        {{ $tx->splits->isEmpty() ? $tx->category?->name : __('transactions.split.badge') }}@if ($tx->account) · {{ $tx->account->name }}@endif
                                         @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@endif
                                     </span>
                                 </span>

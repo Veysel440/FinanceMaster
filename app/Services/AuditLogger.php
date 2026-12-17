@@ -148,6 +148,17 @@ class AuditLogger
     }
 
     /**
+     * Modelin kendi sütunlarında olmayan değişiklik (işlem bölme payları gibi).
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    public function record(string $action, string $type, Model $model, array $before, array $after): AuditLog
+    {
+        return $this->write($action, $type, $model, $before, $after);
+    }
+
+    /**
      * Hesabın güvenliğiyle ilgili olaylar (parola, iki adımlı doğrulama).
      * Gizli değerler (parola, anahtar, kod) asla kayda yazılmaz.
      *

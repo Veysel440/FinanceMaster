@@ -5,6 +5,7 @@ namespace App\Services\Insights;
 use App\Domain\Money\Currency;
 use App\Models\Budget;
 use App\Models\Transaction;
+use App\Services\Splits\SplitMoves;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -59,7 +60,11 @@ final class MonthOverview
             ->groupBy('transactions.type', 'transactions.currency', 'transactions.category_id', 'categories.name', 'day')
             ->selectRaw('transactions.type, transactions.currency, transactions.category_id, categories.name as category_name, DATE(transactions.date) as day, SUM(transactions.amount_minor) as total')
             ->toBase()
-            ->get();
+            ->get()
+            ->concat(SplitMoves::rows($userId, fn ($q) => $q
+                ->whereBetween('transactions.date', [$month->toDateString(), $monthEnd->toDateString()])
+                ->groupBy('transactions.type', 'transactions.currency', 'day')
+                ->selectRaw('transactions.type, transactions.currency, DATE(transactions.date) as day')));
 
         $income = $expense = 0;
         $others = [];
@@ -108,7 +113,7 @@ final class MonthOverview
             'days' => $this->days($month, $monthEnd, $today, $byDay),
             'budgets' => $this->budgets($userId, $month, $spentBy),
             'trend' => $this->trend($userId, $currency, $month),
-            'recent' => Transaction::with('category:id,name', 'account:id,name')
+            'recent' => Transaction::with('category:id,name', 'account:id,name')->withCount('splits')
                 ->where('user_id', $userId)->latest('date')->latest('id')->limit(self::RECENT)->get(),
             'hasAny' => $rows->isNotEmpty() || Transaction::where('user_id', $userId)->exists(),
         ];

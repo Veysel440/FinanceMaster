@@ -307,7 +307,8 @@ class InflationTest extends TestCase
         DB::enableQueryLog();
         app(InflationCalculator::class)->profile($this->user->id, 'TRY', CarbonImmutable::parse('2026-12-09'));
 
-        $this->assertLessThanOrEqual(5, count(DB::getQueryLog()));
+        // Beşi hesap için, biri bölünmüş işlemlerin payları için (ADR 0038).
+        $this->assertLessThanOrEqual(6, count(DB::getQueryLog()));
     }
 
     public function test_account_erasure_removes_inflation_data(): void

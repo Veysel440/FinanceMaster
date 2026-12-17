@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\DB;
  * Hangi kategorilerin kayıtlarca kullanıldığını tek sorguda bulur.
  *
  * Silmeyi engelleyen her tablo (veritabanında ON DELETE RESTRICT) burada
- * listelenir. Satır satır beş "exists" sorgusu yerine kategori kimlikleri
+ * listelenir. Satır satır altı "exists" sorgusu yerine kategori kimlikleri
  * UNION ile tek seferde toplanır; liste sayfası kategori sayısından bağımsız
  * olarak tek sorgu yapar.
  */
 final class CategoryUsage
 {
     /** category_id sütunu RESTRICT ile kategoriye bağlı tablolar. */
-    public const TABLES = ['transactions', 'budgets', 'recurring_rules', 'installment_plans', 'transaction_rules'];
+    public const TABLES = ['transactions', 'budgets', 'recurring_rules', 'installment_plans', 'transaction_rules', 'transaction_splits'];
 
     /**
      * @param  list<int>  $categoryIds

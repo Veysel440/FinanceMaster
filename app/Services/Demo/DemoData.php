@@ -5,6 +5,7 @@ namespace App\Services\Demo;
 use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Installments\SaveInstallmentPlan;
 use App\Actions\Rules\SaveTransactionRule;
+use App\Actions\Transactions\SyncTransactionSplits;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -35,7 +36,7 @@ use Random\Randomizer;
  */
 class DemoData
 {
-    public function __construct(private AccountEraser $eraser) {}
+    public function __construct(private AccountEraser $eraser, private SyncTransactionSplits $splits) {}
 
     /** Kullanıcının tüm finansal verisini yazar. Aynı tohum aynı veriyi üretir. */
     public function populate(User $user, int $seed = 2026): void
@@ -111,6 +112,11 @@ class DemoData
             foreach ([3, 7, 11, 15, 19, 23, 27] as $d) {
                 if ($d <= $lastDay) {
                     $add('market', 'expense', 900 + $rng->getInt(0, 1400) + $rng->getInt(0, 99) / 100, $d, 'Haftalık alışveriş');
+                    // Ayda bir market fişinde ilaç da var: bölünmüş kayıt örneği (ADR 0038).
+                    if ($d === 7) {
+                        $receipt = Transaction::where('user_id', $user->id)->latest('id')->firstOrFail();
+                        $this->splits->handle($receipt, [['category_id' => $c['saglik']->id, 'amount' => '240.00']]);
+                    }
                 }
             }
             foreach ([5, 12, 18, 26] as $d) {

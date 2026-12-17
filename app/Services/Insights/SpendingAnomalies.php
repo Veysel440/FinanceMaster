@@ -272,11 +272,15 @@ final class SpendingAnomalies
             return 0;
         }
 
+        $candidates = $this->portions($candidates);
         $history = $this->history($candidates);
         $minDifference = [];
         $flagged = [];
         $flaggedIds = [];
         foreach ($candidates as $c) {
+            if (isset($flaggedIds[$c->id])) {
+                continue; // Bölünmüş işlemin başka payı uyarıldı; işlem başına tek uyarı.
+            }
             $since = self::daysBefore($c->date, self::WINDOW_DAYS);
             $amounts = [];
             $past = [];
@@ -446,6 +450,80 @@ final class SpendingAnomalies
                 $h->alerted = (bool) $h->alerted;
                 $groups[$h->user_id.'|'.$h->category_id.'|'.$h->currency][] = $h;
             });
+
+        return $this->splitHistory($candidates, $earliest, $groups);
+    }
+
+    /**
+     * Bölünmüş adayların her payı kendi kategorisinde ayrı değerlendirilir (ADR 0038).
+     *
+     * @param  Collection<int, \stdClass>  $candidates
+     * @return Collection<int, \stdClass>
+     */
+    private function portions(Collection $candidates): Collection
+    {
+        $splits = DB::table('transaction_splits')->whereIn('transaction_id', $candidates->pluck('id'))
+            ->orderBy('id')->get(['transaction_id', 'category_id', 'amount_minor'])->groupBy('transaction_id');
+        if ($splits->isEmpty()) {
+            return $candidates;
+        }
+
+        $out = [];
+        foreach ($candidates as $c) {
+            $shares = $splits->get($c->id);
+            if ($shares === null) {
+                $out[] = $c;
+
+                continue;
+            }
+            $main = clone $c;
+            $main->amount_minor = (int) $c->amount_minor - (int) $shares->sum('amount_minor');
+            $out[] = $main;
+            foreach ($shares as $share) {
+                $part = clone $c;
+                $part->category_id = $share->category_id;
+                $part->amount_minor = (int) $share->amount_minor;
+                $out[] = $part;
+            }
+        }
+
+        return new Collection($out);
+    }
+
+    /**
+     * Geçmişteki bölünmüş giderler: ana kategoriden ayrılan düşer, pay kendi kategorisine eklenir.
+     *
+     * @param  Collection<int, \stdClass>  $candidates
+     * @param  array<string, list<\stdClass>>  $groups
+     * @return array<string, list<\stdClass>>
+     */
+    private function splitHistory(Collection $candidates, string $earliest, array $groups): array
+    {
+        $shares = DB::table('transaction_splits as s')
+            ->join('transactions as t', 't.id', '=', 's.transaction_id')
+            ->leftJoin('spending_alerts as a', 'a.transaction_id', '=', 't.id')
+            ->whereIn('s.user_id', $candidates->pluck('user_id')->unique()->values())
+            ->whereBetween('t.date', [$earliest, $candidates->max('date')])
+            ->where('t.type', 'expense')
+            ->whereIn('t.source', self::SOURCES)
+            ->get(['t.id', 't.user_id', 's.category_id', 't.currency', 's.amount_minor', 't.date', DB::raw('a.id IS NOT NULL AS alerted')]);
+        if ($shares->isEmpty()) {
+            return $groups;
+        }
+
+        $moved = [];
+        foreach ($shares as $share) {
+            $moved[$share->id] = ($moved[$share->id] ?? 0) + (int) $share->amount_minor;
+        }
+        foreach ($groups as $rows) {
+            foreach ($rows as $h) {
+                $h->amount_minor = (int) $h->amount_minor - ($moved[$h->id] ?? 0);
+            }
+        }
+        foreach ($shares as $share) {
+            $share->alerted = (bool) $share->alerted;
+            $groups[$share->user_id.'|'.$share->category_id.'|'.$share->currency][] = $share;
+        }
 
         return $groups;
     }

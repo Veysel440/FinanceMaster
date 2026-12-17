@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources\Transaction;
 
+use App\Domain\Money\Money;
 use App\Models\Transaction;
+use App\Models\TransactionSplit;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** @mixin Transaction */
@@ -23,6 +25,16 @@ class TransactionResource extends JsonResource
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $this->currency,
             'date' => $this->date->format('Y-m-d'),
+            /**
+             * Başka kategorilere ayrılan paylar; kalan tutar `category_id` kategorisinindir. Bölünmemişse boş.
+             *
+             * @var list<array{category_id: int, category: string|null, amount: string}>
+             */
+            'splits' => $this->splits->map(fn (TransactionSplit $s) => [
+                'category_id' => $s->category_id,
+                'category' => $s->category?->name,
+                'amount' => Money::ofMinor($s->amount_minor, $this->amount->currency)->toDecimal(),
+            ])->all(),
             'description' => $this->description,
             /**
              * Kredi kartı taksitiyse taksit planı; değilse null.

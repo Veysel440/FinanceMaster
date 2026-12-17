@@ -3,12 +3,13 @@
 namespace App\Http\Requests\Transaction;
 
 use App\Http\Requests\Concerns\MoneyRules;
+use App\Http\Requests\Concerns\SplitRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateTransactionRequest extends FormRequest
 {
-    use MoneyRules;
+    use MoneyRules, SplitRules;
 
     public function authorize()
     {
@@ -30,6 +31,7 @@ class UpdateTransactionRequest extends FormRequest
             'amount' => $this->positiveAmount(),
             'date' => 'required|date',
             'description' => 'nullable|string|max:255',
+            ...$this->splitRules(),
         ];
     }
 }

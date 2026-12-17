@@ -48,7 +48,7 @@ class TransactionController extends Controller
 
         return response()->json([
             'message' => 'İşlem başarıyla eklendi.',
-            'data' => new TransactionResource($transaction->load('category', 'account')),
+            'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category')),
         ], 201);
     }
 
@@ -75,7 +75,7 @@ class TransactionController extends Controller
 
         return response()->json([
             'message' => 'İşlem güncellendi.',
-            'data' => new TransactionResource($transaction->load('category', 'account')),
+            'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category')),
         ]);
     }
 

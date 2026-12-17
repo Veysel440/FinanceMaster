@@ -3,6 +3,7 @@
 namespace App\Services\Inflation;
 
 use App\Domain\Inflation\CpiGroup;
+use App\Services\Splits\SplitMoves;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -181,7 +182,13 @@ final class InflationCalculator
         }
         $months = [];
         $ids = [];
-        foreach ($query->get() as $row) {
+        $moves = SplitMoves::rows($userIds, fn ($q) => $q
+            ->whereIn('transactions.type', $expenseOnly ? ['expense'] : ['income', 'expense'])
+            ->whereBetween('transactions.date', [$first, $last])
+            ->when($currency !== null, fn ($c) => $c->where('transactions.currency', $currency))
+            ->groupBy('transactions.user_id', 'transactions.currency', 'transactions.date', 'transactions.type')
+            ->addSelect('transactions.user_id', 'transactions.currency', 'transactions.date', 'transactions.type'));
+        foreach ($query->get()->concat($moves) as $row) {
             $key = $row->user_id.'|'.$row->currency.'|'.$row->type.'|'.$row->category_id.'|'.substr((string) $row->date, 0, 7);
             if (isset($months[$key])) {
                 $months[$key]->total += (int) $row->total;

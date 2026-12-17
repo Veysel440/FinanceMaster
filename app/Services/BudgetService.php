@@ -172,9 +172,10 @@ class BudgetService
      * gönderilmez: çağıranın veritabanı işlemi commit edilince BudgetAlertRelay
      * gönderir. Böylece geri alınan bir gider için uyarı gitmez.
      *
+     * @param  list<int>  $splitCategories  İşlemden pay ayrılan kategoriler; bütçeleri de denetlenir.
      * @return list<int> Oluşturulan pending uyarıların kimlikleri.
      */
-    public function recordCrossedThresholds(Transaction $transaction): array
+    public function recordCrossedThresholds(Transaction $transaction, array $splitCategories = []): array
     {
         if ($transaction->type !== 'expense') {
             return [];
@@ -183,8 +184,9 @@ class BudgetService
         $month = $transaction->date->format('Y-m');
 
         $budgets = Budget::where('user_id', $transaction->user_id)
-            ->where('category_id', $transaction->category_id)
+            ->whereIn('category_id', [$transaction->category_id, ...$splitCategories])
             ->where('currency', $transaction->currency)
+            ->orderBy('id')
             ->get()
             ->filter(fn (Budget $b) => $b->month->format('Y-m') === $month);
 

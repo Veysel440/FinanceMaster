@@ -110,6 +110,87 @@ Alpine.data('transactionForm', () => ({
         const chosen = select.options[select.selectedIndex];
         hint.textContent = template.replace(':currency', chosen ? chosen.dataset.currency || '' : '');
     },
+    // Kategorilere bölme: boş satırlar gizlenir, satır eklenip silinir, kalan yazılır.
+    init() {
+        const list = this.$refs.splitRows;
+        if (!list) return;
+        const rows = [...list.children];
+        rows.forEach((row, i) => {
+            row.querySelector('[data-split-remove]').hidden = false;
+            // Boş satırlar JavaScript'siz kullanım içindir; burada "Pay ekle" ile gelir.
+            if (i > 0 && this.emptyRow(row)) row.remove();
+        });
+        this.left();
+    },
+    emptyRow(row) {
+        return !row.querySelector('select').value && !row.querySelector('input').value.trim();
+    },
+    splitClick(event) {
+        const list = this.$refs.splitRows;
+        const remove = event.target.closest('[data-split-remove]');
+        if (remove) {
+            const row = remove.closest('[data-split-row]');
+            const next = row.nextElementSibling || row.previousElementSibling;
+            if (next) {
+                row.remove();
+                next.querySelector('select').focus();
+            } else {
+                row.querySelector('select').value = '';
+                row.querySelector('input').value = '';
+                row.querySelector('select').focus();
+            }
+            this.left();
+        } else if (event.target.closest('[data-split-add]')) {
+            const row = list.lastElementChild.cloneNode(true);
+            this.splitNo = (this.splitNo || 100) + 1;
+            for (const field of row.querySelectorAll('select, input')) {
+                field.name = field.name.replace(/\[\d+\]/, `[${this.splitNo}]`);
+                field.value = '';
+                field.removeAttribute('aria-invalid');
+                field.removeAttribute('aria-describedby');
+                field.classList.remove('border-danger');
+                field.classList.add('border-rule-strong');
+            }
+            row.querySelector('p')?.remove();
+            list.append(row);
+            this.left();
+            row.querySelector('select').focus();
+        }
+    },
+    left() {
+        const list = this.$refs.splitRows;
+        if (!list) return;
+        const box = list.closest('[data-splits]');
+        const main = this.$root.querySelector('select[name="category_id"]');
+        const names = box.dataset;
+        const rows = [...list.children];
+        rows.forEach((row, i) => {
+            for (const field of row.querySelectorAll('select, input')) {
+                field.setAttribute('aria-label', field.getAttribute('aria-label').replace(/\d+/, i + 1));
+            }
+        });
+        box.querySelector('[data-split-add]').hidden = rows.length >= Number(names.max);
+        // Ana kategori ve başka satırda seçilen kategori ikinci kez seçilemez.
+        const used = [main.value, ...rows.map((row) => row.querySelector('select').value)];
+        for (const row of rows) {
+            const select = row.querySelector('select');
+            for (const option of select.options) {
+                option.disabled = option.value !== '' && option.value !== select.value && used.includes(option.value);
+            }
+        }
+        const out = this.$refs.splitLeft;
+        const total = toMinor(this.$root.querySelector('input[name="amount"]').value);
+        const parts = rows.map((row) => row.querySelector('input').value).filter((v) => v.trim() !== '').map(toMinor);
+        if (total === null || parts.length === 0 || parts.includes(null) || !main.value) {
+            out.textContent = '';
+            return;
+        }
+        const rest = total - parts.reduce((sum, v) => sum + v, 0);
+        const amount = new Intl.NumberFormat(names.locale === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: 2 }).format(Math.abs(rest) / 100);
+        out.textContent = (rest > 0 ? names.left : names.over).replace(':category', main.selectedOptions[0].textContent.trim()).replace(':amount', amount);
+        out.classList.toggle('text-danger', rest <= 0);
+        out.classList.toggle('text-ink-2', rest > 0);
+    },
 }));
 
 // Yerel tutar → kuruş (sunucudaki AmountInput ile aynı kural: son ayraçtan
@@ -290,6 +371,15 @@ Alpine.data('reconcileForm', () => ({
         this.gap = this.boxes().reduce((left, box) => (box.checked ? left - Number(box.dataset.minor) : left), Number(data.gap));
         const fmt = new Intl.NumberFormat(data.locale === 'tr' ? 'tr-TR' : 'en-US', { style: 'currency', currency: data.currency });
         this.$refs.gap.textContent = (this.gap > 0 ? '+' : '') + fmt.format(this.gap / 100);
+        const note = this.$refs.excluded;
+        if (!note) return;
+        const marked = this.boxes().filter((box) => box.checked).reduce((sum, box) => sum + Number(box.dataset.minor), 0);
+        note.hidden = !this.boxes().some((box) => box.checked);
+        note.textContent = note.hidden
+            ? ''
+            : note.dataset.text
+                  .replace(':marked', (marked > 0 ? '+' : '') + fmt.format(marked / 100))
+                  .replace(':book', fmt.format((Number(data.book) - marked) / 100));
     },
     isMatched() {
         return this.gap === 0;

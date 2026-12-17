@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\InstallmentPlan;
 use App\Models\RecurringRule;
 use App\Models\TransactionRule;
+use App\Models\TransactionSplit;
 use Illuminate\Database\Eloquent\Collection;
 
 class CategoryRepository implements CategoryRepositoryInterface
@@ -57,6 +58,7 @@ class CategoryRepository implements CategoryRepositoryInterface
             || Budget::where('category_id', $category->id)->exists()
             || RecurringRule::where('category_id', $category->id)->exists()
             || InstallmentPlan::where('category_id', $category->id)->exists()
+            || TransactionSplit::where('category_id', $category->id)->exists()
             || TransactionRule::where('category_id', $category->id)->exists();
     }
 }

@@ -22,6 +22,7 @@ use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
+use App\Models\TransactionSplit;
 use App\Models\Transfer;
 use App\Models\User;
 use Closure;
@@ -73,6 +74,8 @@ class AccountEraser
             Reconciliation::where('user_id', $user->id)->delete();
             // İşlemler kurala nullOnDelete ile bağlıdır; ikisi de aşağıda silinir.
             RecurringRule::where('user_id', $user->id)->delete();
+            // Bölme payları kategoriye (restrict) bağlıdır; işlemle birlikte gider (ADR 0038).
+            TransactionSplit::where('user_id', $user->id)->delete();
             Transaction::where('user_id', $user->id)->delete();
             // Taksit planı karta (restrict) bağlıdır: hesaplardan önce silinir.
             InstallmentPlan::where('user_id', $user->id)->delete();

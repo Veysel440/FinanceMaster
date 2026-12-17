@@ -6,6 +6,7 @@ use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Interface\ReportRepositoryInterface;
 use App\Models\Transaction;
+use App\Services\Splits\SplitMoves;
 use App\Support\BusinessDate;
 use Illuminate\Support\Facades\DB;
 
@@ -35,18 +36,25 @@ class ReportRepository implements ReportRepositoryInterface
             ->where('transactions.currency', $currency)
             ->where('transactions.type', 'expense')
             ->join('categories', 'transactions.category_id', '=', 'categories.id')
-            ->select('categories.id', 'categories.name', DB::raw('SUM(transactions.amount_minor) as total'));
+            ->select('categories.id as category_id', 'categories.name as category_name', DB::raw('SUM(transactions.amount_minor) as total'));
 
         $this->applyDateFilter($query, $period, $startDate, $endDate, 'transactions.date');
 
         // Ada göre gruplamak, varsayılan "Market" ile kullanıcının kendi "Market"
         // kategorisini birleştirirdi; kimliğe göre gruplanır.
-        return $query->groupBy('categories.id', 'categories.name')->orderByDesc('total')->toBase()->get()->map(function (object $item) {
-            return [
-                'category' => $item->name,
-                'total' => self::units($item->total),
-            ];
-        })->toArray();
+        $totals = [];
+        $moves = SplitMoves::rows($userId, function ($q) use ($currency, $period, $startDate, $endDate) {
+            $q->where('transactions.currency', $currency)->where('transactions.type', 'expense');
+            $this->applyDateFilter($q, $period, $startDate, $endDate, 'transactions.date');
+        });
+        foreach ($query->groupBy('categories.id', 'categories.name')->toBase()->get()->concat($moves) as $item) {
+            $id = (int) $item->category_id;
+            $totals[$id] ??= ['category' => (string) $item->category_name, 'total' => 0];
+            $totals[$id]['total'] += (int) $item->total;
+        }
+        usort($totals, fn ($a, $b) => $b['total'] <=> $a['total']);
+
+        return array_map(fn (array $c) => ['category' => $c['category'], 'total' => self::units($c['total'])], $totals);
     }
 
     public function getTrendData(int $userId, string $currency, string $period, ?string $startDate = null, ?string $endDate = null): array
