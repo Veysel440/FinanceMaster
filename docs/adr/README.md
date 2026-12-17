@@ -56,5 +56,6 @@ yeni kayda bağlantı verilir.
 | [0039](0039-maas-gunune-gore-butce.md) | Maaş gününe göre bütçe: dönem saklanmaz, kuraldan hesaplanır; bütçe satırları değişmez | Kabul edildi |
 | [0040](0040-altin-doviz-portfoyu.md) | Altın ve döviz portföyü: yalnızca alış/satış saklanır, hesaba bağlı alış karşı ucu boş transferdir | Kabul edildi |
 | [0041](0041-devreden-butceler.md) | Devreden bütçeler: yalnızca kural saklanır, devir her seferinde hesaplanır; boş dönem zinciri keser | Kabul edildi |
+| [0042](0042-taksit-denemesi.md) | Taksit denemesi: kayıt oluşmaz, para son ödeme gününde çıkar, vade farkı aylık orana çevrilir | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

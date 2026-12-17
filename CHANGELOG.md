@@ -6,6 +6,13 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Almadan önce dene
+- Eklendi: Taksitli alışveriş yapılmadan denenebilir. Aylara göre yük, kart limiti,
+  en düşük bakiye ve tek çekim/3/6/9/12 taksit karşılaştırması görünür; hiçbir
+  kayıt oluşmaz ([ADR 0042](docs/adr/0042-taksit-denemesi.md)).
+- Peşin fiyat yazılırsa vade farkı ve aylık faiz karşılığı gösterilir.
+- "Aldım, kaydet" taksit formunu dolu açar.
+
 ### Devreden bütçeler
 - Eklendi: Bir kategorinin bütçesinden kalan sonraki döneme geçebilir. Yalnızca
   artan ya da artan ve aşım seçilir; biriken tutara üst sınır konabilir

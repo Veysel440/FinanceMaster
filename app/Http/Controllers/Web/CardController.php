@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Actions\Installments\SaveInstallmentPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\StoreInstallmentForm;
+use App\Http\Requests\Web\TryInstallmentForm;
 use App\Models\InstallmentPlan;
 use App\Services\Cards\CardOverview;
 use App\Services\CategoryService;
@@ -54,12 +55,15 @@ class CardController extends Controller
                 ->sort(fn ($a, $b) => ((bool) $a->is_default <=> (bool) $b->is_default) ?: $collator->compare($a->name, $b->name))
                 ->values(),
             'today' => $today,
+            // "Almadan önce dene" sayfasından gelindiyse form dolu açılır; tutar adreste taşınmaz.
+            'trial' => $request->boolean('deneme') ? TryInstallmentForm::stored($request) : null,
         ]);
     }
 
     public function store(StoreInstallmentForm $request): RedirectResponse
     {
         $this->save->create((int) $request->user()->id, $request->validated());
+        TryInstallmentForm::forget($request);
 
         return redirect()->route('cards.index')->with('status', __('cards.form.created'));
     }

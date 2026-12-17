@@ -36,7 +36,7 @@ class CashflowForecast
      * $onlyRules: `items` yalnızca düzenli kuralların kalemleridir (senaryolar yalnızca onları
      * değiştirir); ileri tarihli işlemler gün gün toplanmış okunur. Bakiye çizgisi aynıdır.
      *
-     * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int}>}>
+     * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int}>}>
      */
     public function forecast(int $userId, int $days, ?CarbonImmutable $today = null, bool $onlyRules = false): array
     {
@@ -113,6 +113,7 @@ class CashflowForecast
                     'title' => $i['title'],
                     'type' => $i['type'],
                     'amount_minor' => $i['amount_minor'],
+                    'account_id' => $i['account_id'],
                 ], $onlyRules ? array_values(array_filter($items, fn ($i) => $i['rule_id'] !== null)) : $items),
             ];
         }
