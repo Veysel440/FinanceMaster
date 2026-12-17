@@ -428,6 +428,11 @@ dönemlerden gelen tutar bütçelerden ve harcamalardan hesaplanır. Geçmiş bi
 düzeltilince sonraki dönemler de düzelir
 ([ADR 0041](docs/adr/0041-devreden-butceler.md)).
 
+**Almadan önce dene.** Taksitli alışverişin aylara göre yükü, kart limiti ve
+bakiye üzerindeki etkisi kayıt oluşturmadan hesaplanır. Kart ödemeleri ekstrenin
+son ödeme gününde düşülür; vade farkı aylık faiz oranına çevrilir
+([ADR 0042](docs/adr/0042-taksit-denemesi.md)).
+
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
 alış gider değil, karşı ucu boş bir transferdir
@@ -720,6 +725,8 @@ npm run dev
 - **Portföy:** `/portfolio` altın, gümüş ve dövizin miktarını, maliyetini, bugünkü
   değerini ve kârını gösterir; alış ve satışlar buradan yazılır, istenirse bir
   hesaptan düşer.
+- **Almadan önce dene:** Kartlar sayfasındaki düğmeden tutarı ve taksit sayısını
+  yaz; aylık yükü, limiti, bakiyeyi ve diğer taksit seçeneklerini gör.
 - **Devreden bütçeler:** Bütçeyi düzenlerken "Devir" bölümünden, kalanın sonraki
   döneme geçip geçmeyeceği seçilir.
 - **Maaş gününe göre bütçe:** Bütçeler sayfasındaki "Bütçe dönemi" ile dönem

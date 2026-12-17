@@ -14,6 +14,7 @@ use App\Http\Controllers\Web\EmailChangeController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InflationController;
+use App\Http\Controllers\Web\InstallmentTrialController;
 use App\Http\Controllers\Web\NetWorthController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PortfolioController;
@@ -238,6 +239,8 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::delete('import/sablon/{template}', [ImportController::class, 'destroyTemplate'])
         ->whereNumber('template')->middleware('throttle:30,1,web-import-template-delete')->name('import.templates.destroy');
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
+    Route::get('cards/dene', [InstallmentTrialController::class, 'show'])->middleware('throttle:60,1,web-installment-trial')->name('cards.trial');
+    Route::post('cards/dene', [InstallmentTrialController::class, 'store'])->middleware('throttle:60,1,web-installment-trial-run')->name('cards.trial.run');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
         Route::post('kapat', [CardController::class, 'close'])->name('cards.plans.close');

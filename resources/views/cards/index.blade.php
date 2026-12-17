@@ -8,6 +8,7 @@
 @use('App\Models\InstallmentPlan')
 @use('App\Services\Insights\CardUrgency')
 @use('App\View\MoneyFormatter')
+@use('App\View\MoneyInput')
 @use('App\View\Privacy')
 @php
     $locale = app()->getLocale();
@@ -15,10 +16,16 @@
     $money = fn (int $m, string $c) => MoneyFormatter::format($m, $c, $locale, $masked);
     $date = fn ($d, string $f = 'j F') => \Carbon\CarbonImmutable::parse($d)->locale($locale)->translatedFormat($f);
     $cardAccounts = collect($cards)->mapWithKeys(fn ($c) => [$c['account_id'] => $c]);
-    $chosenCard = (int) old('account_id', $cards[0]['account_id'] ?? 0);
+    $chosenCard = (int) old('account_id', $trial['account_id'] ?? $cards[0]['account_id'] ?? 0);
 @endphp
 <x-layouts.app :title="__('cards.title')">
-    <x-ui.page-header :title="__('cards.title')" :note="__('cards.note')" />
+    <x-ui.page-header :title="__('cards.title')" :note="__('cards.note')">
+        @if ($cards !== [])
+            <x-slot:action>
+                <x-ui.button variant="quiet" :href="route('cards.trial')">{{ __('cards.trial.title') }}</x-ui.button>
+            </x-slot:action>
+        @endif
+    </x-ui.page-header>
 
     @error('form')
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
@@ -178,10 +185,10 @@
                         @endforeach
                     </x-ui.select>
                     <x-ui.field name="amount" :label="__('cards.form.amount', ['currency' => $cardAccounts[$chosenCard]['currency'] ?? ''])" inputmode="decimal" autocomplete="off" required
-                        :placeholder="__('transactions.form.amountPlaceholder')" x-ref="amount" x-on:input="update" />
+                        :value="$trial && ! $masked ? MoneyInput::value($trial['total']) : null" :placeholder="__('transactions.form.amountPlaceholder')" x-ref="amount" x-on:input="update" />
                     <x-ui.select name="installment_count" :label="__('cards.form.count')" x-ref="count" x-on:change="update">
                         @for ($n = InstallmentSchedule::MIN_COUNT; $n <= InstallmentSchedule::MAX_COUNT; $n++)
-                            <option value="{{ $n }}" @selected((int) old('installment_count', 6) === $n)>{{ $n }}</option>
+                            <option value="{{ $n }}" @selected((int) old('installment_count', $trial['count'] ?? 6) === $n)>{{ $n }}</option>
                         @endfor
                     </x-ui.select>
                     <p class="figures -mt-2 text-sm text-ink-2" aria-live="polite" x-text="preview">{{ __('cards.form.previewEmpty') }}</p>

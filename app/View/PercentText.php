@@ -13,6 +13,14 @@ final class PercentText
 
     private const TENS = ['', 'u', 'si', 'u', 'ı', 'si', 'ı', 'i', 'i', 'ı'];
 
+    /** On binde bir birimindeki oran: 425 → "%4,25" / "4.25%". */
+    public static function basisPoints(int $points, ?string $locale = null): string
+    {
+        $value = MoneyInput::value($points, $locale);
+
+        return ($locale ?? app()->getLocale()) === 'tr' ? '%'.$value : $value.'%';
+    }
+
     public static function possessive(int $percent, ?string $locale = null): string
     {
         $v = abs($percent);
