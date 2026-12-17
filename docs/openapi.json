@@ -7738,12 +7738,43 @@
                             "end"
                         ]
                     },
+                    "rollover": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Önceki dönemlerden devreden (ADR 0041); kategori devretmiyorsa null. `carried` eksi\nolabilir. `provisional`: önceki dönem henüz kapanmadı, tutar değişebilir.",
+                        "properties": {
+                            "mode": {
+                                "type": "string",
+                                "enum": [
+                                    "surplus",
+                                    "both"
+                                ]
+                            },
+                            "carried": {
+                                "type": "string"
+                            },
+                            "available": {
+                                "type": "string"
+                            },
+                            "provisional": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "mode",
+                            "carried",
+                            "available",
+                            "provisional"
+                        ]
+                    },
                     "status": {
                         "type": [
                             "object",
                             "null"
                         ],
-                        "description": "Dönemin harcama durumu; tutarlar ondalık metin (\"450.00\").",
+                        "description": "Dönemin harcama durumu, devir dahil sınıra göre; tutarlar ondalık metin (\"450.00\").",
                         "properties": {
                             "status": {
                                 "type": "string",
@@ -7782,6 +7813,7 @@
                     "currency",
                     "month",
                     "period",
+                    "rollover",
                     "status"
                 ],
                 "title": "BudgetResource"

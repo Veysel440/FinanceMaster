@@ -6,6 +6,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Devreden bütçeler
+- Eklendi: Bir kategorinin bütçesinden kalan sonraki döneme geçebilir. Yalnızca
+  artan ya da artan ve aşım seçilir; biriken tutara üst sınır konabilir
+  ([ADR 0041](docs/adr/0041-devreden-butceler.md)).
+- Bütçe satırında devrin hangi aydan ne kadar geldiği görünür.
+- %80 ve %100 uyarıları devir dahil sınıra göre gelir.
+- API: bütçelerde `rollover`.
+
 ### Altın ve döviz portföyü
 - Eklendi: Portföy sayfası. Altın, gümüş ve döviz alış/satışları yazılır; eldeki
   miktar, ortalama maliyet, bugünkü değer, kâr ve zaman içindeki grafik görünür

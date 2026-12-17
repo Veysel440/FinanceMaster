@@ -128,6 +128,8 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::put('budgets/donem', [BudgetController::class, 'period'])->middleware('throttle:20,1,web-budget-period')->name('budgets.period');
     Route::put('budgets/donem/{month}', [BudgetController::class, 'movePeriod'])->where('month', '(20\d{2}|2100)-(0[1-9]|1[0-2])')
         ->middleware('throttle:20,1,web-budget-move')->name('budgets.period.move');
+    Route::put('budgets/{budget}/devir', [BudgetController::class, 'rollover'])->whereNumber('budget')
+        ->middleware('throttle:20,1,web-budget-rollover')->name('budgets.rollover');
     Route::put('budgets/{budget}', [BudgetController::class, 'update'])->whereNumber('budget')->name('budgets.update');
     Route::delete('budgets/{budget}', [BudgetController::class, 'destroy'])->whereNumber('budget')->name('budgets.destroy');
 

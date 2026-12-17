@@ -3,11 +3,13 @@
 namespace App\Services\Insights;
 
 use App\Domain\Budget\BudgetPeriod;
+use App\Domain\Budget\BudgetPeriods;
 use App\Domain\Money\Currency;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\Transaction;
 use App\Services\Budget\BudgetCalendar;
+use App\Services\Budget\Rollovers;
 use App\Services\Splits\SplitMoves;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -33,7 +35,7 @@ final class MonthOverview
 
     public const RECENT = 6;
 
-    public function __construct(private BudgetCalendar $calendar, private BudgetRepositoryInterface $budgets) {}
+    public function __construct(private BudgetCalendar $calendar, private BudgetRepositoryInterface $budgets, private Rollovers $rollovers) {}
 
     /**
      * @return array{
@@ -120,7 +122,7 @@ final class MonthOverview
             'others' => $others,
             'categories' => $this->categories($byCategory, $expense),
             'days' => $this->days($month, $monthEnd, $today, $byDay),
-            'budgets' => $this->budgets($userId, $month, $spentBy, $period),
+            'budgets' => $this->budgets($userId, $month, $spentBy, $period, $periods),
             'budgetPeriod' => $period,
             'trend' => $this->trend($userId, $currency, $month),
             'recent' => Transaction::with('category:id,name', 'account:id,name')->withCount('splits')
@@ -179,17 +181,19 @@ final class MonthOverview
      * @param  array<string, int>  $spentBy
      * @return list<array{name: string, currency: string, limit: int, spent: int, percent: int, exceeded: bool}>
      */
-    private function budgets(int $userId, CarbonImmutable $month, array $spentBy, ?BudgetPeriod $period): array
+    private function budgets(int $userId, CarbonImmutable $month, array $spentBy, ?BudgetPeriod $period, BudgetPeriods $periods): array
     {
         $budgets = Budget::with('category:id,name')
             ->where('user_id', $userId)
             ->whereDate('month', $period === null ? $month->toDateString() : $period->month.'-01')
             ->get();
         $spent = $period === null ? null : $this->budgets->getSpentMinorForBudgets($userId, $budgets);
+        $carries = $budgets->isEmpty() ? [] : $this->rollovers->carries($userId, $budgets, $periods);
 
         return $budgets
-            ->map(function (Budget $budget) use ($spentBy, $spent) {
-                $limit = $budget->amount->minor;
+            ->map(function (Budget $budget) use ($spentBy, $spent, $carries) {
+                // Önceki dönemlerden devreden dahil (ADR 0041).
+                $limit = $budget->amount->minor + ($carries[$budget->id]->minor ?? 0);
                 $spent = $spent === null
                     ? $spentBy[$budget->amount->currency->value.':'.$budget->category_id] ?? 0
                     : $spent[$budget->id] ?? 0;
@@ -199,7 +203,7 @@ final class MonthOverview
                     'currency' => $budget->amount->currency->value,
                     'limit' => $limit,
                     'spent' => $spent,
-                    'percent' => $limit > 0 ? intdiv($spent * 100, $limit) : 0,
+                    'percent' => BudgetPace::percent($spent, $limit),
                     'exceeded' => $spent > $limit,
                 ];
             })

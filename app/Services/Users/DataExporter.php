@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\BudgetPeriodStart;
+use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalContribution;
@@ -228,6 +229,14 @@ class DataExporter
                 ...$this->money('amount', $b->amount),
                 'category_id' => $b->category_id,
                 'category' => $this->categoryNames[$b->category_id] ?? null,
+            ]),
+            'budget_rollovers' => $this->map(BudgetRollover::where('user_id', $id), fn (BudgetRollover $r) => [
+                'category_id' => $r->category_id,
+                'category' => $this->categoryNames[$r->category_id] ?? null,
+                'mode' => $r->mode->value,
+                'cap' => $r->cap_minor === null ? null : Money::ofMinor($r->cap_minor, Currency::from($r->currency))->toDecimal(),
+                'currency' => $r->currency,
+                'starts' => $r->starts_month->format('Y-m'),
             ]),
             'budget_period_starts' => $this->map(BudgetPeriodStart::where('user_id', $id), fn (BudgetPeriodStart $s) => [
                 'month' => $s->month->format('Y-m'),

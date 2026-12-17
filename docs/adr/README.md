@@ -55,5 +55,6 @@ yeni kayda bağlantı verilir.
 | [0038](0038-islem-bolme.md) | İşlem bölme: banka hareketi tek kayıt kalır, yalnızca ayrılan paylar saklanır | Kabul edildi |
 | [0039](0039-maas-gunune-gore-butce.md) | Maaş gününe göre bütçe: dönem saklanmaz, kuraldan hesaplanır; bütçe satırları değişmez | Kabul edildi |
 | [0040](0040-altin-doviz-portfoyu.md) | Altın ve döviz portföyü: yalnızca alış/satış saklanır, hesaba bağlı alış karşı ucu boş transferdir | Kabul edildi |
+| [0041](0041-devreden-butceler.md) | Devreden bütçeler: yalnızca kural saklanır, devir her seferinde hesaplanır; boş dönem zinciri keser | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

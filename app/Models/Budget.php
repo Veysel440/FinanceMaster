@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\AsMoney;
+use App\Domain\Budget\Carry;
 use App\Domain\Money\Money;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,9 @@ class Budget extends Model
      * @var array{start: string, end: string}|null
      */
     public ?array $period = null;
+
+    /** Önceki dönemlerden devreden tutar (ADR 0041); `status` ile birlikte doldurulur, kural yoksa null. */
+    public ?Carry $carry = null;
 
     protected $fillable = [
         'user_id', 'category_id', 'amount', 'month',

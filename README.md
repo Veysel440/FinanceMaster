@@ -423,6 +423,11 @@ bir kayıt değişirse sapma görünür. Fark çıkınca `DiscrepancyFinder` onu
 kuruşuna açıklayan hareketleri sınırlı bir aramayla bulur
 ([ADR 0037](docs/adr/0037-banka-mutabakati.md)).
 
+**Devreden bütçeler.** Kategori başına yalnızca devir kuralı saklanır; önceki
+dönemlerden gelen tutar bütçelerden ve harcamalardan hesaplanır. Geçmiş bir gider
+düzeltilince sonraki dönemler de düzelir
+([ADR 0041](docs/adr/0041-devreden-butceler.md)).
+
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
 alış gider değil, karşı ucu boş bir transferdir
@@ -715,6 +720,8 @@ npm run dev
 - **Portföy:** `/portfolio` altın, gümüş ve dövizin miktarını, maliyetini, bugünkü
   değerini ve kârını gösterir; alış ve satışlar buradan yazılır, istenirse bir
   hesaptan düşer.
+- **Devreden bütçeler:** Bütçeyi düzenlerken "Devir" bölümünden, kalanın sonraki
+  döneme geçip geçmeyeceği seçilir.
 - **Maaş gününe göre bütçe:** Bütçeler sayfasındaki "Bütçe dönemi" ile dönem
   maaş gününden başlar; hafta sonuna gelen maaş önceki ya da sonraki iş gününe
   kayar, erken yatan maaş için tek dönem elle değiştirilebilir.

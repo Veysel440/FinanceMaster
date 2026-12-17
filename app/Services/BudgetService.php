@@ -8,10 +8,14 @@ use App\Domain\Money\Money;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
+use App\Models\BudgetRollover;
 use App\Models\Transaction;
 use App\Services\Budget\BudgetCalendar;
+use App\Services\Budget\Rollovers;
+use App\Support\BusinessDate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection as Rules;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +29,7 @@ class BudgetService
         protected FinancialLogger $financialLogger,
         protected AuditLogger $audit,
         protected BudgetCalendar $calendar,
+        protected Rollovers $rollovers,
     ) {}
 
     /** @return Collection<int, Budget> */
@@ -40,6 +45,7 @@ class BudgetService
         return DB::transaction(function () use ($data) {
             $budget = $this->budgetRepository->create($data);
             $this->audit->created('budget', $budget);
+            $this->carriedChanged((int) $budget->user_id, [(int) $budget->category_id], $budget->month->format('Y-m'));
 
             return $budget;
         });
@@ -60,6 +66,7 @@ class BudgetService
             ->whereNotIn('category_id', $taken)->orderBy('id')->get();
 
         $created = 0;
+        $copied = [];
         foreach ($sources as $source) {
             try {
                 DB::transaction(function () use ($source, $userId, $toMonth) {
@@ -70,10 +77,13 @@ class BudgetService
                     $this->audit->created('budget', $budget);
                 });
                 $created++;
+                $copied[] = (int) $source->category_id;
             } catch (UniqueConstraintViolationException) {
                 continue;
             }
         }
+
+        $this->carriedChanged($userId, $copied, substr($toMonth, 0, 7));
 
         return $created;
     }
@@ -87,11 +97,13 @@ class BudgetService
     {
         return DB::transaction(function () use ($budget, $data) {
             $before = $this->audit->snapshot($budget);
+            [$category, $month] = [(int) $budget->category_id, $budget->month->format('Y-m')];
             $updated = $this->budgetRepository->update($budget, $data);
 
             // Limit veya ay değiştiyse eşikler yeni duruma göre yeniden bildirilebilir.
             if ($updated && $budget->wasChanged(['amount_minor', 'month', 'category_id'])) {
                 $budget->alerts()->delete();
+                $this->carriedChanged((int) $budget->user_id, [$category, (int) $budget->category_id], min($month, $budget->month->format('Y-m')));
             }
             $this->audit->updated('budget', $budget, $before);
 
@@ -105,6 +117,7 @@ class BudgetService
             $before = $this->audit->snapshot($budget);
             $deleted = $this->budgetRepository->delete($budget);
             $this->audit->deleted('budget', $budget, $before);
+            $this->carriedChanged((int) $budget->user_id, [(int) $budget->category_id], $budget->month->format('Y-m'));
 
             return $deleted;
         });
@@ -112,7 +125,7 @@ class BudgetService
 
     /**
      * Bütçenin harcama durumu; `period` alanını da doldurur. Veri değiştirmez; GET istekleri bunu kullanır.
-     * Yalnızca bütçenin para birimindeki giderler sayılır.
+     * Yalnızca bütçenin para birimindeki giderler sayılır; sınıra önceki dönemlerden devreden eklenir (ADR 0041).
      *
      * @return array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string}
      */
@@ -127,7 +140,7 @@ class BudgetService
 
     /**
      * Liste için durumlar: bütçe sayısından bağımsız olarak tek toplam sorgusu.
-     * Her bütçenin `status` ve `period` alanlarını doldurur.
+     * Her bütçenin `status`, `period` ve `carry` alanlarını doldurur.
      *
      * @param  Collection<int, Budget>  $budgets
      * @return Collection<int, Budget>
@@ -141,10 +154,12 @@ class BudgetService
         $spent = $this->budgetRepository->getSpentMinorForBudgets((int) $budgets->first()->user_id, $budgets);
 
         $periods = $this->calendar->for((int) $budgets->first()->user_id);
+        $carries = $this->rollovers->carries((int) $budgets->first()->user_id, $budgets, $periods, $spent);
 
-        return $budgets->each(function (Budget $budget) use ($spent, $periods) {
+        return $budgets->each(function (Budget $budget) use ($spent, $periods, $carries) {
+            $budget->carry = $carries[$budget->id] ?? null;
             $budget->period = $this->range($periods, $budget);
-            $limit = $budget->amount;
+            $limit = self::available($budget);
             $budget->status = $this->status(Money::ofMinor($spent[$budget->id] ?? 0, $limit->currency), $limit);
         });
     }
@@ -167,7 +182,7 @@ class BudgetService
             'status' => $exceeded ? 'exceeded' : 'ok',
             'spent' => $spent->toDecimal(),
             'remaining' => $remaining->toDecimal(),
-            'percent' => $spent->percentOf($limit),
+            'percent' => self::percent($spent, $limit),
             'message' => $exceeded ? 'Bütçe limitiniz aşıldı!' : 'Bütçe limitinizde.',
         ];
     }
@@ -221,12 +236,19 @@ class BudgetService
             return [];
         }
         $periods = $this->calendar->for($userId);
+        $rules = $this->rollovers->rules($userId, array_column($spending, 0));
+        $current = $periods->containing(BusinessDate::today())->month;
         $wanted = $categories = $months = [];
         foreach ($spending as [$categoryId, $date]) {
             $month = $periods->monthOf($date);
             $wanted[$categoryId.'|'.$month] = true;
             $categories[$categoryId] = $categoryId;
             $months[$month] = $month.'-01';
+            // Geçmişe yazılan gider, devreden kategoride bugünkü sınırı da daraltır.
+            if ($month < $current && $rules->has($categoryId)) {
+                $wanted[$categoryId.'|'.$current] = true;
+                $months[$current] = $current.'-01';
+            }
         }
 
         $budgets = Budget::where('user_id', $userId)
@@ -239,7 +261,7 @@ class BudgetService
 
         $pending = [];
         foreach ($budgets as $budget) {
-            if ($id = $this->recordFor($budget, $periods)) {
+            if ($id = $this->recordFor($budget, $periods, $rules)) {
                 $pending[] = $id;
             }
         }
@@ -247,14 +269,15 @@ class BudgetService
         return $pending;
     }
 
-    private function recordFor(Budget $budget, BudgetPeriods $periods): ?int
+    /** @param  Rules<int, BudgetRollover>  $rules */
+    private function recordFor(Budget $budget, BudgetPeriods $periods, Rules $rules): ?int
     {
         // Aynı bütçeye eşzamanlı iki gider: satır kilidi ikinciyi bekletir,
         // ikinci istek birincinin kaydettiği eşikleri görür.
         Budget::whereKey($budget->id)->lockForUpdate()->first();
 
-        [$spent, $limit] = $this->spentAndLimit($budget, $periods);
-        $percent = $spent->percentOf($limit);
+        [$spent, $limit] = $this->spentAndLimit($budget, $periods, $rules);
+        $percent = self::percent($spent, $limit);
 
         $crossed = array_values(array_filter(
             self::THRESHOLDS,
@@ -291,15 +314,43 @@ class BudgetService
         return $notifyId;
     }
 
-    /** @return array{0: Money, 1: Money} [harcanan, limit] */
-    private function spentAndLimit(Budget $budget, BudgetPeriods $periods): array
+    /**
+     * `carry` alanını da doldurur.
+     *
+     * @param  Rules<int, BudgetRollover>|null  $rules
+     * @return array{0: Money, 1: Money} [harcanan, devir dahil sınır]
+     */
+    private function spentAndLimit(Budget $budget, BudgetPeriods $periods, ?Rules $rules = null): array
     {
-        $limit = $budget->amount;
+        $budget->carry = $this->rollovers->carries((int) $budget->user_id, [$budget], $periods, rules: $rules)[$budget->id] ?? null;
+        $limit = self::available($budget);
         $spent = Money::ofMinor(
             $this->budgetRepository->getSpentMinor($budget->user_id, $budget->category_id, $budget->month, $limit->currency->value, $periods),
             $limit->currency,
         );
 
         return [$spent, $limit];
+    }
+
+    /** Devir dahil sınır. Büyük bir aşım devrettiyse eksi olabilir. */
+    private static function available(Budget $budget): Money
+    {
+        return Money::ofMinor($budget->amount->minor + ($budget->carry->minor ?? 0), $budget->amount->currency);
+    }
+
+    /** Devir sınırı tüketmişse oran tanımsızdır; aşılmış bütçe %100 sayılır. */
+    private static function percent(Money $spent, Money $limit): string
+    {
+        return $limit->minor <= 0 && $spent->compare($limit) > 0 ? '100.00' : $spent->percentOf($limit);
+    }
+
+    /**
+     * Kapanmış dönemin bütçesi değişti: açık dönemlerin devri de değişti.
+     *
+     * @param  list<int>  $categoryIds
+     */
+    private function carriedChanged(int $userId, array $categoryIds, string $month): void
+    {
+        $this->rollovers->forgetAlerts($userId, $categoryIds, $this->calendar->for($userId), $month);
     }
 }

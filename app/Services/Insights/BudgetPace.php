@@ -49,7 +49,7 @@ final class BudgetPace
             $progress = intdiv($elapsed * 100, $days);
         }
 
-        $percent = $limit > 0 ? intdiv($spent * 100, $limit) : 0;
+        $percent = self::percent($spent, $limit);
 
         return [
             'phase' => $phase,
@@ -67,5 +67,11 @@ final class BudgetPace
             'dailyLeft' => $dailyLeft,
             'progress' => $progress,
         ];
+    }
+
+    /** Aşağı yuvarlanır. Devreden aşım sınırı tüketmişse (ADR 0041) aşılmış bütçe %100'dür. */
+    public static function percent(int $spent, int $limit): int
+    {
+        return $limit > 0 ? intdiv($spent * 100, $limit) : ($spent > $limit ? 100 : 0);
     }
 }

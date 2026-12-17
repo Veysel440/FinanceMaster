@@ -46,15 +46,18 @@ class BudgetLimitExceededNotification extends Notification implements ShouldQueu
         $spent = $this->alert->spent();
         $limit = $this->alert->limit();
         $remaining = $limit->minus($spent);
+        // Sınır devirle değişmişse (ADR 0041) kullanıcının yazdığı tutardan farklıdır.
+        $shown = $this->money($limit->isNegative() ? Money::zero($limit->currency) : $limit)
+            .($limit->minor === $this->alert->budget->amount->minor ? '' : ', devir dahil');
 
         $body = $this->exceeded()
             ? sprintf(
                 '%s bütçen %s aşıldı (harcanan %s / limit %s).',
-                $category, $this->money($remaining), $this->money($spent), $this->money($limit),
+                $category, $this->money($remaining), $this->money($spent), $shown,
             )
             : sprintf(
                 '%s bütçenin %%%d\'ini kullandın; %s kaldı (harcanan %s / limit %s).',
-                $category, $this->threshold, $this->money($remaining), $this->money($spent), $this->money($limit),
+                $category, $this->threshold, $this->money($remaining), $this->money($spent), $shown,
             );
 
         return [

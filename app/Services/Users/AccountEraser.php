@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\BudgetPeriodStart;
+use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
@@ -66,6 +67,7 @@ class AccountEraser
             BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->select('id'))->delete();
             Budget::where('user_id', $user->id)->delete();
             BudgetPeriodStart::where('user_id', $user->id)->delete();
+            BudgetRollover::where('user_id', $user->id)->delete();
             // Otomatik birikim çalışmaları transfere ve katkıya RESTRICT ile bağlıdır (ADR 0032): önce onlar.
             GoalAutosaveRun::query()->whereIn('goal_id', Goal::where('user_id', $user->id)->select('id'))->delete();
             // Altın ve döviz kayıtları da transfere RESTRICT ile bağlıdır (ADR 0040).
