@@ -1422,8 +1422,14 @@ export interface components {
             amount: string;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
+            /** @description Dönemin adı olan ay ("2026-12"). */
             month: string;
-            /** @description Bu ayın harcama durumu; tutarlar ondalık metin ("450.00"). */
+            /** @description Harcamanın sayıldığı ilk ve son gün; varsayılan takvim ayıdır (ADR 0039). */
+            period: {
+                start: string;
+                end: string;
+            } | null;
+            /** @description Dönemin harcama durumu; tutarlar ondalık metin ("450.00"). */
             status: {
                 /** @enum {string} */
                 status: "ok" | "exceeded";
@@ -2509,6 +2515,10 @@ export interface components {
              * @enum {integer}
              */
             payment_reminder_days?: "0" | "1" | "2" | "3" | "5" | "7";
+            /** @description Bütçe döneminin ilk günü (31: ayın son günü) ve tatile denk gelirse kayması (ADR 0039). */
+            budget_start_day?: number;
+            /** @enum {string} */
+            budget_start_shift?: "none" | "before" | "after";
             /** @description Olağandışı harcama uyarısı (ADR 0026). */
             spending_alerts?: boolean;
             recurring_suggestions?: boolean;
@@ -2574,6 +2584,13 @@ export interface components {
             locale: "tr" | "en";
             /** @description Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. @var 0|1|2|3|5|7 */
             payment_reminder_days: number;
+            /** @description Bütçe döneminin ilk günü; 1 ve 'none' takvim ayıdır, 31 ayın son günü (ADR 0039). */
+            budget_start_day: number;
+            /**
+             * @description Başlangıç hafta sonu ya da sabit tatile gelirse ne olur.
+             * @enum {string}
+             */
+            budget_start_shift: "none" | "before" | "after";
             /** @description Olağandışı harcama uyarısı açık mı (ADR 0026)? */
             spending_alerts: boolean;
             /** @description Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */
@@ -6961,6 +6978,13 @@ export interface operations {
                             locale: string;
                             /** @description Son ödemeden kaç gün önce hatırlatılır; 0 kapalı. */
                             payment_reminder_days: number;
+                            /** @description Bütçe döneminin ilk günü; 31 ayın son günüdür (ADR 0039). */
+                            budget_start_day: number;
+                            /**
+                             * @description Başlangıç hafta sonu ya da sabit tatile gelirse ne olur.
+                             * @enum {string}
+                             */
+                            budget_start_shift: "none" | "before" | "after";
                             /** @description Olağandışı harcama uyarısı açık mı? */
                             spending_alerts: boolean;
                             /** @description Düzenli ödeme bulununca kural önerisi bildirilsin mi (ADR 0027)? */

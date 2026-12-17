@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\Budget\ChangeBudgetPeriod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\StoreBudgetForm;
 use App\Http\Requests\Web\UpdateBudgetForm;
+use App\Http\Requests\Web\UpdateBudgetPeriodForm;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
+use App\Services\Budget\BudgetCalendar;
+use App\Services\Budget\PaydayDetector;
+use App\Services\Budget\PeriodTotals;
 use App\Services\BudgetService;
 use App\Services\CategoryService;
 use App\Services\Insights\BudgetPace;
@@ -20,7 +25,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
- * Bütçeler, ay ay. Ay adreste (?ay=YYYY-MM); geçersiz ay bu aya düşer.
+ * Bütçeler, dönem dönem. Dönemin adı olan ay adreste (?ay=YYYY-MM); geçersiz
+ * ay içinde bulunulan döneme düşer. Dönem varsayılan olarak takvim ayıdır;
+ * kullanıcı maaş gününden başlatabilir (ADR 0039).
  * Harcamalar ay için tek toplam sorgusundan gelir, bütçe sayısından bağımsız.
  */
 class BudgetController extends Controller
@@ -29,13 +36,18 @@ class BudgetController extends Controller
         private BudgetService $budgets,
         private BudgetRepositoryInterface $repository,
         private CategoryService $categories,
+        private BudgetCalendar $calendar,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, PaydayDetector $detector, PeriodTotals $totals): View
     {
         $userId = (int) $request->user()->id;
+        $currency = (string) $request->user()->currency;
         $today = BusinessDate::today();
-        $month = $this->month($request->query('ay')) ?? $today->startOfMonth();
+        $periods = $this->calendar->for($userId);
+        $current = $periods->containing($today);
+        $month = $this->month($request->query('ay')) ?? $this->month($current->month) ?? $today->startOfMonth();
+        $period = $periods->of($month->format('Y-m'));
 
         $items = Budget::with('category:id,name')
             ->where('user_id', $userId)
@@ -48,7 +60,7 @@ class BudgetController extends Controller
                 'budget' => $b,
                 'name' => (string) ($b->category->name ?? __('budgets.list.budgetFallback')),
                 'currency' => $b->amount->currency->value,
-                'pace' => BudgetPace::of($spent[$b->id] ?? 0, $b->amount->minor, $month, $today),
+                'pace' => BudgetPace::of($spent[$b->id] ?? 0, $b->amount->minor, $period->start, $today, $period->end),
             ])
             ->sort(fn ($a, $b) => $b['pace']['percent'] <=> $a['pace']['percent'] ?: $collator->compare($a['name'], $b['name']))
             ->values();
@@ -77,7 +89,13 @@ class BudgetController extends Controller
             'copyable' => $copyable,
             'editing' => $editing,
             'categories' => $categories,
-            'currency' => (string) $request->user()->currency,
+            'currency' => $currency,
+            'periods' => $periods,
+            'period' => $period,
+            'isCurrent' => $period->month === $current->month,
+            // Takvim ayında aynı toplamlar zaten Genel Bakış'tadır.
+            'totals' => $periods->isCalendar() ? null : $totals->for($userId, $currency, $period),
+            'suggested' => $periods->isCalendar() ? $this->suggestion($detector->detect($userId, $currency, $today)) : null,
         ]);
     }
 
@@ -129,6 +147,34 @@ class BudgetController extends Controller
 
         return redirect()->route('budgets.index', ['ay' => $month->format('Y-m')])
             ->with('status', trans_choice('web.budgets.copied', $count, ['count' => $count]));
+    }
+
+    /** Dönem kuralı: maaş günü ve tatile gelirse ne olacağı. */
+    public function period(UpdateBudgetPeriodForm $request, ChangeBudgetPeriod $change): RedirectResponse
+    {
+        $changed = $change->rule((int) $request->user()->id, $request->integer('budget_start_day'), (string) $request->validated('budget_start_shift'));
+
+        return redirect()->route('budgets.index')->with('status', __($changed ? 'budgets.period.saved' : 'web.settings.unchanged'));
+    }
+
+    /** Tek bir dönemin başlangıcı: maaş o ay erken ya da geç yattı. Boş tarih kurala döner. */
+    public function movePeriod(Request $request, string $month, ChangeBudgetPeriod $change): RedirectResponse
+    {
+        $data = $request->validate(['starts_on' => ['present', 'nullable', 'date_format:Y-m-d']], attributes: ['starts_on' => __('budgets.period.startsOn')]);
+        $change->move((int) $request->user()->id, $month, $data['starts_on']);
+
+        return redirect()->route('budgets.index', ['ay' => $month])->with('status', __('budgets.period.moved'));
+    }
+
+    /**
+     * Takvim ayıyla aynı öneri gösterilmez.
+     *
+     * @param  array{day: int, shift: string, payments: int}|null  $rule
+     * @return array{day: int, shift: string, payments: int}|null
+     */
+    private function suggestion(?array $rule): ?array
+    {
+        return $rule !== null && ($rule['day'] !== 1 || $rule['shift'] !== 'none') ? $rule : null;
     }
 
     /** Kesin "YYYY-MM"; 2000–2100 dışı ya da biçimsiz değer null. */

@@ -138,7 +138,7 @@
                 <x-ui.select name="category_id" :label="__('rules.form.category')" required>
                     <option value="">{{ __('rules.form.categoryPlaceholder') }}</option>
                     @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) $old('category_id', $form?->category_id) === (string) $category->id)>{{ $category->name }}</option>
+                        <option value="{{ $category->id }}" @selected(\App\View\OldInput::text('category_id', $form?->category_id) === (string) $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </x-ui.select>
                 <x-ui.field name="rename_to" :label="__('rules.form.renameTo').' '.__('rules.form.optional')" :value="$form?->rename_to" maxlength="200" :placeholder="__('rules.form.renamePlaceholder')" />
@@ -155,7 +155,7 @@
                         <x-ui.select name="account_id" :label="__('rules.form.account')">
                             <option value="">{{ __('rules.form.anyAccount') }}</option>
                             @foreach ($accounts as $a)
-                                <option value="{{ $a->id }}" @selected((string) $old('account_id', $form?->account_id) === (string) $a->id)>{{ $a->name }} · {{ $a->currency }}</option>
+                                <option value="{{ $a->id }}" @selected(\App\View\OldInput::text('account_id', $form?->account_id) === (string) $a->id)>{{ $a->name }} · {{ $a->currency }}</option>
                             @endforeach
                         </x-ui.select>
                         <div class="grid grid-cols-2 gap-3">

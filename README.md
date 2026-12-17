@@ -423,6 +423,10 @@ bir kayıt değişirse sapma görünür. Fark çıkınca `DiscrepancyFinder` onu
 kuruşuna açıklayan hareketleri sınırlı bir aramayla bulur
 ([ADR 0037](docs/adr/0037-banka-mutabakati.md)).
 
+**Maaş gününe göre bütçe.** Dönemler saklanmaz, kullanıcının kuralından
+(`BudgetPeriods`) hesaplanır; bütçe satırları ve takvim ayına göre raporlar
+değişmez ([ADR 0039](docs/adr/0039-maas-gunune-gore-butce.md)).
+
 **İşlem bölme.** Bankadaki tek hareket tek kayıt kalır; yalnızca başka kategoriye
 ayrılan paylar saklanır, kalan ana kategorinindir. Paylar ile tutar arasında
 kuruş farkı oluşamaz ([ADR 0038](docs/adr/0038-islem-bolme.md)).
@@ -703,6 +707,9 @@ npm run dev
   sayfasında değişiklikler eklenir ve 6, 12 ya da 24 aylık sonuç görülür.
 - **Net varlık:** `/net-worth` varlıkları, borçları, aylık geçmişi ve neyin
   değiştiğini gösterir; ev, araç, kredi gibi kalemler buradan eklenir.
+- **Maaş gününe göre bütçe:** Bütçeler sayfasındaki "Bütçe dönemi" ile dönem
+  maaş gününden başlar; hafta sonuna gelen maaş önceki ya da sonraki iş gününe
+  kayar, erken yatan maaş için tek dönem elle değiştirilebilir.
 - **İşlem bölme:** Kayıt fişindeki "Kategorilere böl" ile tek fişin tutarı birden
   çok kategoriye ayrılır; bütçe ve raporlar payları kendi kategorisinde sayar.
 - **Mutabakat:** Hesaplar'daki "Mutabakat yap" bağlantısı hesabın bakiyesini bankadakiyle

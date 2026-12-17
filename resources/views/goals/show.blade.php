@@ -234,13 +234,13 @@
                                 <x-ui.select name="from_account_id" id="otomatik-from" bag="autosave" :label="__('goals.autosave.from').' '.__('goals.contribution.optional')">
                                     <option value="">{{ __('goals.autosave.choose') }}</option>
                                     @foreach ($accounts as $a)
-                                        <option value="{{ $a->id }}" @selected((string) ($autoOld ? old('from_account_id') : $plan?->from_account_id) === (string) $a->id)>{{ $a->name }}</option>
+                                        <option value="{{ $a->id }}" @selected(($autoOld ? \App\View\OldInput::text('from_account_id') : (string) $plan?->from_account_id) === (string) $a->id)>{{ $a->name }}</option>
                                     @endforeach
                                 </x-ui.select>
                                 <x-ui.select name="to_account_id" id="otomatik-to" bag="autosave" :label="__('goals.autosave.to').' '.__('goals.contribution.optional')">
                                     <option value="">{{ __('goals.autosave.choose') }}</option>
                                     @foreach ($accounts as $a)
-                                        <option value="{{ $a->id }}" @selected((string) ($autoOld ? old('to_account_id') : $plan?->to_account_id) === (string) $a->id)>{{ $a->name }}</option>
+                                        <option value="{{ $a->id }}" @selected(($autoOld ? \App\View\OldInput::text('to_account_id') : (string) $plan?->to_account_id) === (string) $a->id)>{{ $a->name }}</option>
                                     @endforeach
                                 </x-ui.select>
                                 <p class="text-xs text-ink-3">{{ __('goals.autosave.moveHint') }}</p>

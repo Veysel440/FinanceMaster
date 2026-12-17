@@ -12,8 +12,10 @@ use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Services\AccountService;
+use App\Services\Budget\BudgetCalendar;
 use App\Services\BudgetService;
 use App\Services\Contracts\UserServiceInterface;
+use App\Support\BusinessDate;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,10 +36,11 @@ class WelcomeController extends Controller
 {
     public const STEPS = ['currency', 'account', 'entry', 'budget'];
 
-    public function show(Request $request): View
+    public function show(Request $request, BudgetCalendar $calendar): View
     {
         $user = $request->user();
-        $progress = self::progress((int) $user->id, $request->session()->get('welcome.currency') === true);
+        $month = $calendar->for((int) $user->id)->containing(BusinessDate::today())->month;
+        $progress = self::progress((int) $user->id, $request->session()->get('welcome.currency') === true, $month);
         $asked = $request->query('adim');
         $step = is_string($asked) && in_array($asked, self::STEPS, true)
             ? $asked
@@ -52,7 +55,7 @@ class WelcomeController extends Controller
                 ? Category::where(fn ($q) => $q->where('user_id', $user->id)->orWhere('is_default', true))->orderBy('name')->get(['id', 'name'])
                 : collect(),
             'today' => now()->toDateString(),
-            'month' => now()->format('Y-m'),
+            'month' => $month,
         ]);
     }
 
@@ -97,12 +100,12 @@ class WelcomeController extends Controller
      *
      * @return array{accounts: int, done: array<string, bool>}
      */
-    public static function progress(int $userId, bool $currencyChosen): array
+    public static function progress(int $userId, bool $currencyChosen, ?string $month = null): array
     {
         $row = DB::query()
             ->selectSub(Account::query()->where('user_id', $userId)->whereNull('archived_at')->selectRaw('count(*)'), 'accounts')
             ->selectSub(Transaction::query()->where('user_id', $userId)->select('id')->limit(1), 'entry')
-            ->selectSub(Budget::query()->where('user_id', $userId)->where('month', now()->startOfMonth()->toDateString())->select('id')->limit(1), 'budget')
+            ->selectSub(Budget::query()->where('user_id', $userId)->where('month', ($month ?? BusinessDate::today()->format('Y-m')).'-01')->select('id')->limit(1), 'budget')
             ->first();
 
         $accounts = (int) ($row->accounts ?? 0);

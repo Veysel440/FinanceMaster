@@ -1,7 +1,7 @@
 {{--
-    Bütçeler, ay ay. Her satır: harcama / sınır, durum etiketi, ay ilerlemesi
-    kesik çizgili çubuk, bu ay için hız tahmini ve günlük pay. Formlar
-    JavaScript olmadan çalışır.
+    Bütçeler, dönem dönem (takvim ayı ya da maaş gününden maaş gününe, ADR 0039).
+    Her satır: harcama / sınır, durum etiketi, geçen süreyi gösteren kesik çizgili
+    çubuk, hız tahmini ve günlük pay. Formlar JavaScript olmadan çalışır.
 --}}
 @use('App\View\MoneyFormatter')
 @use('App\View\MoneyInput')
@@ -11,7 +11,17 @@
     $locale = app()->getLocale();
     $masked = Privacy::enabled();
     $money = fn (int $minor, string $code) => MoneyFormatter::format(abs($minor), $code, $locale, $masked);
-    $isCurrent = $month->equalTo($today->startOfMonth());
+    $salary = ! $periods->isCalendar();
+    $key = $month->format('Y-m');
+    $monthName = $month->locale($locale)->translatedFormat('F');
+    $short = fn ($date) => $date->locale($locale)->translatedFormat('j M');
+    $range = $short($period->start).' – '.$short($period->end);
+    $dayName = fn (int $day) => match ($day) {
+        1 => __('budgets.period.first'),
+        31 => __('budgets.period.last'),
+        default => __('budgets.period.nth', ['day' => $day]),
+    };
+    $link = 'text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink';
     $form = $editing;
 @endphp
 <x-layouts.app :title="__('budgets.header.title')">
@@ -23,26 +33,44 @@
 
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
-            <nav aria-label="{{ __('budgets.form.month') }}" class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <a href="{{ route('budgets.index', ['ay' => $previous->format('Y-m')]) }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">
-                    <x-icon name="chevron-left" :size="16" />{{ __('web.budgets.previous') }}
+            <nav aria-label="{{ __('budgets.form.month') }}" class="flex items-center justify-between gap-3">
+                <a href="{{ route('budgets.index', ['ay' => $previous->format('Y-m')]) }}" class="-m-2 inline-flex items-center gap-1 p-2 text-sm text-ink-2 hover:text-ink">
+                    <x-icon name="chevron-left" :size="16" /><span class="sr-only sm:not-sr-only">{{ __($salary ? 'budgets.period.previous' : 'web.budgets.previous') }}</span>
                 </a>
                 <h2 class="font-serif text-xl font-semibold text-ink" aria-live="polite">{{ $month->locale($locale)->translatedFormat('F Y') }}</h2>
-                <span class="flex items-center gap-3">
-                    @unless ($isCurrent)
-                        <a href="{{ route('budgets.index') }}" class="text-sm text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('web.budgets.thisMonth') }}</a>
-                    @endunless
-                    <a href="{{ route('budgets.index', ['ay' => $next->format('Y-m')]) }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">
-                        {{ __('web.budgets.next') }}<x-icon name="chevron-right" :size="16" />
-                    </a>
-                </span>
+                <a href="{{ route('budgets.index', ['ay' => $next->format('Y-m')]) }}" class="-m-2 inline-flex items-center gap-1 p-2 text-sm text-ink-2 hover:text-ink">
+                    <span class="sr-only sm:not-sr-only">{{ __($salary ? 'budgets.period.next' : 'web.budgets.next') }}</span><x-icon name="chevron-right" :size="16" />
+                </a>
             </nav>
+            <p class="mt-1 mb-4 flex flex-wrap items-baseline justify-center gap-x-3 text-center text-sm text-ink-3">
+                <span class="figures">{{ $range }}@if ($periods->isMoved($key)) ({{ __('budgets.period.movedTag') }})@endif</span>
+                @unless ($isCurrent)
+                    <a href="{{ route('budgets.index') }}" class="{{ $link }}">{{ __($salary ? 'budgets.period.current' : 'web.budgets.thisMonth') }}</a>
+                @endunless
+                <a href="#donem" class="{{ $link }}">{{ __('budgets.period.change') }}</a>
+            </p>
+
+            @if ($totals !== null)
+                <section aria-label="{{ __('budgets.period.totals') }}" class="mb-4 rounded-[4px] border border-rule bg-sheet px-4 py-3">
+                    <dl class="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-4">
+                        @foreach (['income', 'expense', 'net'] as $side)
+                            <div class="flex items-baseline justify-between gap-3 sm:block">
+                                <dt class="text-sm text-ink-2">{{ __('budgets.period.'.$side) }}</dt>
+                                <dd @class(['figures font-serif text-xl font-semibold', 'text-danger' => $totals[$side] < 0, 'text-ink' => $totals[$side] >= 0])>@if ($totals[$side] < 0)−@endif{{ $money($totals[$side], $currency) }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    @if ($isCurrent)
+                        <p class="mt-2 text-sm text-ink-2">{{ trans_choice('budgets.period.untilNext', $period->daysUntilNext($today), ['count' => $period->daysUntilNext($today)]) }}</p>
+                    @endif
+                </section>
+            @endif
 
             @if ($copyable > 0)
                 <form method="POST" action="{{ route('budgets.copy') }}" class="mb-4">
                     @csrf
                     <input type="hidden" name="ay" value="{{ $month->format('Y-m') }}">
-                    <x-ui.button variant="quiet"><x-icon name="copy" :size="15" />{{ __('web.budgets.copy', ['count' => $copyable]) }}</x-ui.button>
+                    <x-ui.button variant="quiet"><x-icon name="copy" :size="15" />{{ __($salary ? 'budgets.period.copy' : 'web.budgets.copy', ['count' => $copyable]) }}</x-ui.button>
                 </form>
             @endif
 
@@ -69,7 +97,7 @@
                                     @case('pace')<x-ui.tag tone="accent">{{ __('web.budgets.paceTag') }}</x-ui.tag>@break
                                     @case('near')<x-ui.tag tone="accent">{{ __('budgets.list.nearTag') }}</x-ui.tag>@break
                                 @endswitch
-                                @if ($p['phase'] === 'past')<x-ui.tag>{{ __('web.budgets.final') }}</x-ui.tag>@endif
+                                @if ($p['phase'] === 'past')<x-ui.tag>{{ __($salary ? 'budgets.period.final' : 'web.budgets.final') }}</x-ui.tag>@endif
                                 @if ($p['phase'] === 'future')<x-ui.tag>{{ __('web.budgets.planned') }}</x-ui.tag>@endif
                                 <span class="flex gap-0.5">
                                     <a href="{{ route('budgets.index', ['ay' => $month->format('Y-m'), 'duzenle' => $b->id]) }}#butce-baslik" title="{{ __('budgets.list.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
@@ -101,7 +129,7 @@
                             </p>
                             @if ($p['phase'] === 'current' && $p['spent'] > 0)
                                 <p class="mt-1 flex flex-wrap justify-between gap-x-4 text-xs text-ink-3">
-                                    <span @class(['text-accent' => $p['state'] === 'pace'])>{{ __('web.budgets.pace', ['amount' => $money($p['projected'], $code)]) }}</span>
+                                    <span @class(['text-accent' => $p['state'] === 'pace'])>{{ __($salary ? 'budgets.period.pace' : 'web.budgets.pace', ['amount' => $money($p['projected'], $code)]) }}</span>
                                     @if ($p['dailyLeft'] > 0)
                                         <span>{{ __('web.budgets.dailyLeft', ['amount' => $money($p['dailyLeft'], $code)]) }}</span>
                                     @endif
@@ -113,7 +141,7 @@
             @endif
         </div>
 
-        <aside>
+        <aside class="space-y-8">
             <form method="POST" action="{{ $form ? route('budgets.update', $form->id) : route('budgets.store') }}" class="space-y-4" aria-labelledby="butce-baslik">
                 @csrf
                 @if ($form)
@@ -126,13 +154,13 @@
                     <x-ui.select name="category_id" :label="__('budgets.form.category')" required>
                         <option value="">{{ __('budgets.form.categoryPlaceholder') }}</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) old('category_id', $form?->category_id) === (string) $category->id)>{{ $category->name }}</option>
+                            <option value="{{ $category->id }}" @selected(\App\View\OldInput::text('category_id', $form?->category_id) === (string) $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </x-ui.select>
                     <x-ui.field name="amount" :label="__('budgets.form.amount', ['currency' => $form?->amount->currency->value ?? $currency])"
                         :value="$form ? MoneyInput::value($form->amount->minor) : null" inputmode="decimal" autocomplete="off" required
                         :placeholder="__('budgets.form.amountPlaceholder')" :autofocus="(bool) $form" />
-                    <x-ui.field name="month" type="month" :label="__('budgets.form.month')" :value="$form?->month->format('Y-m') ?? $month->format('Y-m')" required />
+                    <x-ui.field name="month" type="month" :label="__('budgets.form.month')" :value="$form?->month->format('Y-m') ?? $key" :hint="$salary ? __('budgets.period.month', ['month' => $monthName, 'range' => $range]) : null" required />
                     <div class="flex items-center gap-3">
                         <x-ui.button>{{ $form ? __('budgets.form.update') : __('budgets.form.create') }}</x-ui.button>
                         @if ($form)
@@ -141,6 +169,59 @@
                     </div>
                 @endif
             </form>
+
+            <section id="donem" aria-labelledby="donem-baslik" class="scroll-mt-20 space-y-4">
+                <h2 id="donem-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('budgets.period.title') }}</h2>
+                @if ($suggested !== null)
+                    <form method="POST" action="{{ route('budgets.period') }}" class="rounded-[4px] border border-accent/50 bg-accent-wash px-4 py-3">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="budget_start_day" value="{{ $suggested['day'] }}">
+                        <input type="hidden" name="budget_start_shift" value="{{ $suggested['shift'] }}">
+                        <p class="text-sm text-ink">{{ __('budgets.period.suggest', [
+                            'payments' => $suggested['payments'],
+                            'rule' => $dayName($suggested['day']).($suggested['shift'] === 'none' ? '' : ', '.__('budgets.period.shift').': '.__('budgets.period.shifts.'.$suggested['shift'])),
+                        ]) }}</p>
+                        <x-ui.button variant="quiet" class="mt-2">{{ __('budgets.period.apply') }}</x-ui.button>
+                    </form>
+                @endif
+                <form method="POST" action="{{ route('budgets.period') }}" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <p class="text-sm text-ink-2">{{ __('budgets.period.note') }}</p>
+                    <x-ui.select name="budget_start_day" :label="__('budgets.period.day')" required>
+                        @for ($d = 1; $d <= 31; $d++)
+                            <option value="{{ $d }}" @selected(\App\View\OldInput::text('budget_start_day', $periods->day) === (string) $d)>{{ $dayName($d) }}</option>
+                        @endfor
+                    </x-ui.select>
+                    <x-ui.select name="budget_start_shift" :label="__('budgets.period.shift')" :hint="__('budgets.period.shiftHint')" required>
+                        @foreach (\App\Domain\Budget\BudgetPeriods::SHIFTS as $s)
+                            <option value="{{ $s }}" @selected(old('budget_start_shift', $periods->shift) === $s)>{{ __('budgets.period.shifts.'.$s) }}</option>
+                        @endforeach
+                    </x-ui.select>
+                    <x-ui.button variant="quiet">{{ __('budgets.period.save') }}</x-ui.button>
+                </form>
+                @if ($salary)
+                    @php([$first, $last] = $periods->moveRange($key))
+                    <details class="text-sm" @if ($periods->isMoved($key) || $errors->has('starts_on')) open @endif>
+                        <summary class="cursor-pointer font-medium text-ink-2 hover:text-ink">{{ __('budgets.period.moveTitle', ['month' => $monthName]) }}</summary>
+                        <form method="POST" action="{{ route('budgets.period.move', $key) }}" class="mt-3 space-y-3">
+                            @csrf
+                            @method('PUT')
+                            <x-ui.field name="starts_on" type="date" :label="__('budgets.period.startsOn')" :value="$period->start->toDateString()" :min="$first" :max="$last" :hint="__('budgets.period.moveHint')" required />
+                            <x-ui.button variant="quiet">{{ __('budgets.period.move') }}</x-ui.button>
+                        </form>
+                        @if ($periods->isMoved($key))
+                            <form method="POST" action="{{ route('budgets.period.move', $key) }}" class="mt-2">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="starts_on" value="">
+                                <x-ui.button variant="link">{{ __('budgets.period.reset', ['date' => $short(\Carbon\CarbonImmutable::parse($periods->ruleStartOf($key)))]) }}</x-ui.button>
+                            </form>
+                        @endif
+                    </details>
+                @endif
+            </section>
         </aside>
     </div>
 </x-layouts.app>

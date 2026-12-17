@@ -28,7 +28,7 @@ return [
         'empty' => 'No budgets for this month. <link>Set a limit for a category</link> and we\'ll let you know when you get close.',
         'fallbackName' => 'Budget',
         'usageLabel' => ':category usage',
-        'legend' => 'Dashed line: how far into the month you are. If the ink passes it, spending is running fast.',
+        'legend' => 'Dashed line: how much time has passed. If the ink passes it, spending is running fast.',
     ],
     'recent' => [
         'title' => 'Recent entries',

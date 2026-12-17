@@ -18,9 +18,16 @@ class BudgetResource extends JsonResource
             'amount' => $this->amount->toDecimal(),
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $this->currency,
+            /** Dönemin adı olan ay ("2026-12"). */
             'month' => $this->month->format('Y-m'),
             /**
-             * Bu ayın harcama durumu; tutarlar ondalık metin ("450.00").
+             * Harcamanın sayıldığı ilk ve son gün; varsayılan takvim ayıdır (ADR 0039).
+             *
+             * @var array{start: string, end: string}|null
+             */
+            'period' => $this->period ?? null,
+            /**
+             * Dönemin harcama durumu; tutarlar ondalık metin ("450.00").
              *
              * @var array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string}|null
              */

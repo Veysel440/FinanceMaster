@@ -155,13 +155,13 @@
                     <x-ui.select name="from_account_id" :label="__('accounts.transferForm.from')" required x-ref="from" x-on:change="sync">
                         <option value="">{{ __('accounts.transferForm.chooseAccount') }}</option>
                         @foreach ($active as $account)
-                            <option value="{{ $account->id }}" data-currency="{{ $account->currency }}" @selected((string) old('from_account_id') === (string) $account->id)>{{ $account->name }} · {{ $account->currency }}</option>
+                            <option value="{{ $account->id }}" data-currency="{{ $account->currency }}" @selected(\App\View\OldInput::text('from_account_id') === (string) $account->id)>{{ $account->name }} · {{ $account->currency }}</option>
                         @endforeach
                     </x-ui.select>
                     <x-ui.select name="to_account_id" :label="__('accounts.transferForm.to')" required x-ref="to">
                         <option value="">{{ __('accounts.transferForm.chooseAccount') }}</option>
                         @foreach ($active as $account)
-                            <option value="{{ $account->id }}" data-currency="{{ $account->currency }}" @selected((string) old('to_account_id') === (string) $account->id)>{{ $account->name }} · {{ $account->currency }}</option>
+                            <option value="{{ $account->id }}" data-currency="{{ $account->currency }}" @selected(\App\View\OldInput::text('to_account_id') === (string) $account->id)>{{ $account->name }} · {{ $account->currency }}</option>
                         @endforeach
                     </x-ui.select>
                     <p class="text-xs text-ink-3" x-show="noTargets" x-cloak role="status">{!! str_replace(':currency', '<span x-text="currency"></span>', e(__('accounts.transferForm.noTargets'))) !!}</p>

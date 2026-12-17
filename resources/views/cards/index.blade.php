@@ -188,7 +188,7 @@
                     <x-ui.select name="category_id" :label="__('cards.form.category')" required>
                         <option value="">{{ __('cards.form.chooseCategory') }}</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) old('category_id') === (string) $category->id)>{{ $category->name }}</option>
+                            <option value="{{ $category->id }}" @selected(\App\View\OldInput::text('category_id') === (string) $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </x-ui.select>
                     <x-ui.field name="description" :label="__('cards.form.description').' '.__('cards.form.optional')" maxlength="200" :placeholder="__('cards.form.descriptionPlaceholder')" />

@@ -17,6 +17,8 @@ class UpdateSettingsForm extends UpdateSettingsRequest
     public function rules()
     {
         $rules = parent::rules();
+        // Bütçe dönemi Bütçeler sayfasından değişir.
+        unset($rules['budget_start_day'], $rules['budget_start_shift']);
         $rules['payment_reminder_days'] = array_values(array_diff($rules['payment_reminder_days'], ['sometimes']));
         array_unshift($rules['payment_reminder_days'], 'required');
         foreach (self::TOGGLES as $field) {

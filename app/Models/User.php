@@ -17,6 +17,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $profile_photo
  * @property string $currency
  * @property string $locale
+ * @property int $budget_start_day
+ * @property string $budget_start_shift
  * @property string|null $two_factor_secret
  * @property list<string>|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -32,6 +34,9 @@ class User extends Authenticatable
         'name', 'email', 'password', 'profile_photo', 'currency', 'locale', 'payment_reminder_days', 'spending_alerts', 'recurring_suggestions', 'inflation_notifications',
     ];
 
+    /** Bellekteki yeni model de veritabanı varsayılanını taşır: takvim ayı (ADR 0039). */
+    protected $attributes = ['budget_start_day' => 1, 'budget_start_shift' => 'none'];
+
     protected $hidden = [
         'password', 'remember_token', 'email_change_token',
         'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_last_step',
@@ -44,6 +49,7 @@ class User extends Authenticatable
         'password' => 'hashed',
         'is_demo' => 'boolean',
         'payment_reminder_days' => 'integer',
+        'budget_start_day' => 'integer',
         'spending_alerts' => 'boolean',
         'recurring_suggestions' => 'boolean',
         'inflation_notifications' => 'boolean',
