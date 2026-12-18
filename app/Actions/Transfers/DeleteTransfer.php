@@ -7,6 +7,7 @@ use App\Models\GoalAutosaveRun;
 use App\Models\PortfolioTrade;
 use App\Models\Transfer;
 use App\Services\AuditLogger;
+use App\Services\Debts\DebtLinks;
 use App\Services\FinancialLogger;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class DeleteTransfer
     public function __construct(
         private AuditLogger $audit,
         private FinancialLogger $log,
+        private DebtLinks $debts,
     ) {}
 
     public function handle(Transfer $transfer): void
@@ -36,6 +38,10 @@ class DeleteTransfer
             // Portföy kaydının transferi kayıtla birlikte değişir ya da silinir (ADR 0040).
             if (PortfolioTrade::where('transfer_id', $transfer->id)->exists()) {
                 throw new DomainConflict('portfolio_linked', 'Bu transfer bir altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.');
+            }
+            // Borç ve kredi ödemesinin transferi de kaydıyla birlikte yönetilir (ADR 0043).
+            if ($this->debts->for([$transfer->id]) !== []) {
+                throw new DomainConflict('debt_linked', 'Bu transfer bir borca ya da krediye bağlı. Borçlar sayfasındaki kaydı düzelt ya da sil.');
             }
             // Aynı anda silinmiş (ya da geri alınmış) transfer için ikinci silme ve denetim kaydı yazılmaz.
             $locked = Transfer::whereKey($transfer->id)->lockForUpdate()->first()

@@ -13,6 +13,7 @@
         ['/recurring', 'recurring', 'repeat'],
         ['/accounts', 'accounts', 'landmark'],
         ['/cards', 'cards', 'credit-card'],
+        ['/debts', 'debts', 'hand-coins'],
         ['/net-worth', 'netWorth', 'scale'],
         ['/portfolio', 'portfolio', 'gem'],
         ['/budgets', 'budgets', 'wallet'],

@@ -6,6 +6,7 @@
 --}}
 @use('App\Http\Controllers\Web\CashflowController')
 @use('App\View\ForecastChart')
+@use('App\View\DebtText')
 @use('App\View\MoneyFormatter')
 @use('App\View\Privacy')
 @php
@@ -137,7 +138,7 @@
                             @foreach ($f['items'] as $item)
                                 <li class="flex items-baseline gap-3 px-4 py-2.5 text-sm">
                                     <time datetime="{{ $item['date'] }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $date($item['date'], 'j M') }}</time>
-                                    <span class="min-w-0 flex-1 truncate text-ink">{{ $item['title'] }}</span>
+                                    <span class="min-w-0 flex-1 truncate text-ink">{{ DebtText::planned($item['source'], $item['title']) }}</span>
                                     <x-ui.amount :minor="$item['amount_minor']" :currency="$cur" :kind="$item['type']" />
                                 </li>
                             @endforeach

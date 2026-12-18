@@ -36,7 +36,7 @@ class CashflowForecast
      * $onlyRules: `items` yalnızca düzenli kuralların kalemleridir (senaryolar yalnızca onları
      * değiştirir); ileri tarihli işlemler gün gün toplanmış okunur. Bakiye çizgisi aynıdır.
      *
-     * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int}>}>
+     * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int|null}>}>
      */
     public function forecast(int $userId, int $days, ?CarbonImmutable $today = null, bool $onlyRules = false): array
     {
@@ -179,9 +179,9 @@ class CashflowForecast
                 ->where('currency', $currency)
                 ->where('type', 'expense')
                 ->whereBetween('date', [$month->toDateString(), $month->endOfMonth()->toDateString()])
-                // Düzenli işlem ve taksit planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
+                // Düzenli işlem, taksit ve kredi faizi planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
                 // Koşul toplamın içinde: WHERE'de olunca MySQL yanlış dizini seçebiliyor (bkz. RecurringDetector).
-                ->sum(DB::raw('CASE WHEN recurring_rule_id IS NULL AND installment_plan_id IS NULL THEN amount_minor ELSE 0 END'));
+                ->sum(DB::raw('CASE WHEN recurring_rule_id IS NULL AND installment_plan_id IS NULL AND loan_id IS NULL THEN amount_minor ELSE 0 END'));
             $rates[] = intdiv($sum, $month->daysInMonth);
         }
         sort($rates);

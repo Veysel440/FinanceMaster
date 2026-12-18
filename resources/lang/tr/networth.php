@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Net varlık',
-    'note' => 'Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, kredi gibi kalemleri sen eklersin.',
+    'note' => 'Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından gelir.',
     'back' => 'Net varlık',
     'range' => ['label' => 'Geçmiş', 'months' => ':count ay'],
     'result' => [
@@ -49,11 +49,13 @@ return [
         'staleHint' => 'Değer üç aydan eski.',
         'installments' => 'Kalan taksitler: :name',
         'installmentsUnnamed' => 'taksitli alışveriş',
+        'people' => ['lent' => 'Kişilerden alacaklar', 'borrowed' => 'Kişilere borçlar'],
     ],
     'types' => [
         'bank' => 'Banka', 'cash' => 'Nakit', 'credit_card' => 'Kredi kartı', 'savings' => 'Birikim', 'installments' => 'Taksit', 'portfolio' => 'Portföy',
         'home' => 'Ev, arsa', 'vehicle' => 'Araç', 'investment' => 'Yatırım', 'other_asset' => 'Diğer varlık',
         'loan' => 'Kredi', 'other_debt' => 'Diğer borç',
+        'lent' => 'Alacak', 'borrowed' => 'Borç',
     ],
     'form' => [
         'title' => 'Varlık ya da borç ekle',
@@ -102,7 +104,7 @@ return [
         'title' => 'Nasıl hesaplanıyor?',
         'history' => 'Hesapların geçmişi kayıtlarından çıkar: eski bir kaydı düzeltirsen geçmiş de düzelir. Elle eklediğin kalemde her gün, o güne kadar yazdığın son değer geçerlidir.',
         'installments' => 'Taksitli alışverişin henüz düşmemiş taksitleri borç sayılır. Hedefler ayrıca eklenmez; o para zaten hesaplarındadır.',
-        'loans' => 'Kredi ödemesi gider olarak düşer. Kalan borcu burada güncelleyince anapara kısmı net varlığa geri gelir.',
+        'loans' => 'Borçlar sayfasına eklediğin kredinin kalan borcu kendiliğinden güncellenir; net varlığı yalnızca faiz azaltır. Elle eklediğin borcu ise kendin güncellersin.',
         'rates' => 'Yabancı para, o günün alış kuruyla çevrilir.',
     ],
 ];

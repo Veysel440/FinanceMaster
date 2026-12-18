@@ -17,10 +17,13 @@ use App\Models\BudgetAlert;
 use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\Goal;
+use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Debts\Loans;
+use App\Services\Debts\PersonalDebts;
 use App\Services\Market\RateHistory;
 use App\Services\NetWorth\ItemKind;
 use App\Services\NetWorth\NetWorthItems;
@@ -232,6 +235,21 @@ class DemoData
         $plan('kart', 'elektronik', 54000, 12, 95, 'Telefon');
         $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
         $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
+
+        // Kredi ve elden borçlar: geçmiş taksitler ödenmiş sayılır, hesap bakiyesi değişmez.
+        $first = $today->copy()->startOfDay()->subMonthsNoOverflow(7)->addDays(6);
+        app(Loans::class)->create($user->id, [
+            'account_id' => $a['banka']->id, 'category_id' => $own('Kredi faizi')->id, 'name' => 'İhtiyaç kredisi', 'currency' => 'TRY',
+            'principal_minor' => 15000000, 'installment_minor' => 859000, 'installment_count' => 24, 'paid_count' => 7,
+            'opened_on' => $first->copy()->subMonthNoOverflow()->toDateString(), 'first_due_on' => $first->toDateString(),
+        ], null, null);
+        $people = app(PersonalDebts::class);
+        $person = fn (string $direction, string $name, int $minor, int $ago, int $dueIn, ?string $note = null) => $people->create($user->id, [
+            'person' => $name, 'direction' => $direction, 'amount_minor' => $minor, 'currency' => 'TRY',
+            'opened_on' => $today->copy()->subDays($ago)->toDateString(), 'due_on' => $today->copy()->addDays($dueIn)->toDateString(), 'note' => $note,
+        ], null);
+        $people->pay($person(PersonalDebt::LENT, 'Elif', 800000, 40, 12, 'Taşınma masrafı'), 300000, $today->copy()->subDays(9)->toDateString(), null);
+        $person(PersonalDebt::BORROWED, 'Mert', 250000, 15, 20);
 
         // Kategori kuralları: ekstre içe aktarılırken banka metinleri kendiliğinden
         // kategorilenir ve temizlenir ("MIGROS SANAL 1234" → "Migros").

@@ -228,6 +228,8 @@ return [
         'apply' => 'Filter',
         'dayNet' => 'Net for the day',
         'installment' => 'instalment',
+        'loan' => 'loan',
+        'loanLocked' => 'This entry is the interest on a loan: amount, date, type and account are managed by the loan. You can change the category and description.',
         'installmentLocked' => 'This entry belongs to an instalment plan: amount, date, type and account are managed by the plan. You can change the category and description.',
         'needAccount' => 'Open an account before recording entries.',
         'amount' => 'Amount',

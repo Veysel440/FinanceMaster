@@ -6,6 +6,7 @@ use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
+use App\Models\LoanPayment;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Services\Categorization\CategorySuggester;
@@ -194,6 +195,18 @@ class ImportPreview
             ->each(function (Transfer $t) use (&$transfers, $account) {
                 $type = $t->from_account_id === $account->id ? 'expense' : 'income';
                 $key = $this->key($t->date->format('Y-m-d'), $type, $t->amount->toDecimal());
+                $transfers[$key] = ($transfers[$key] ?? 0) + 1;
+            });
+
+        // Banka, kredi taksitini tek satır yazar; uygulamada anapara ve faiz ayrı kayıttır (ADR 0043).
+        LoanPayment::query()->join('transfers', 'transfers.id', '=', 'loan_payments.transfer_id')
+            ->where('transfers.from_account_id', $account->id)
+            ->where('loan_payments.interest_minor', '>', 0)
+            ->whereBetween('loan_payments.paid_on', $range)
+            ->toBase()->get(['loan_payments.paid_on', 'loan_payments.principal_minor', 'loan_payments.interest_minor'])
+            ->each(function ($p) use (&$transfers, $account) {
+                $total = Money::ofMinor((int) $p->principal_minor + (int) $p->interest_minor, Currency::from($account->currency));
+                $key = $this->key(substr((string) $p->paid_on, 0, 10), 'expense', $total->toDecimal());
                 $transfers[$key] = ($transfers[$key] ?? 0) + 1;
             });
 

@@ -10,6 +10,7 @@ use App\Http\Resources\Transfer\TransferResource;
 use App\Models\GoalAutosaveRun;
 use App\Models\PortfolioTrade;
 use App\Models\Transfer;
+use App\Services\Debts\DebtLinks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class TransferController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, DebtLinks $debts): JsonResponse
     {
         $transfers = Transfer::with('fromAccount', 'toAccount')
             ->where('user_id', $request->user()->id)
@@ -30,7 +31,11 @@ class TransferController extends Controller
         $runs = GoalAutosaveRun::whereIn('transfer_id', $transfers->pluck('id'))->pluck('goal_id', 'transfer_id');
         // Altın ve döviz alış/satışının transferi de tek başına silinmez.
         $trades = PortfolioTrade::whereIn('transfer_id', $transfers->pluck('id'))->pluck('id', 'transfer_id');
-        $transfers->each(fn (Transfer $t) => $t->setAttribute('autosave_goal_id', $runs[$t->id] ?? null)->setAttribute('portfolio_trade_id', $trades[$t->id] ?? null));
+        // Borç ve kredi ödemelerinin transferi de (ADR 0043).
+        $links = $debts->for($transfers->pluck('id')->all());
+        $transfers->each(fn (Transfer $t) => $t->setAttribute('autosave_goal_id', $runs[$t->id] ?? null)->setAttribute('portfolio_trade_id', $trades[$t->id] ?? null)
+            ->setAttribute('loan_id', ($links[$t->id]['loan'] ?? false) ? $links[$t->id]['id'] : null)
+            ->setAttribute('personal_debt_id', ($links[$t->id]['loan'] ?? true) ? null : $links[$t->id]['id']));
 
         return response()->json([
             'data' => TransferResource::collection($transfers),

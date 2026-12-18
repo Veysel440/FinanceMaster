@@ -3,6 +3,8 @@
 namespace App\Services\Planning;
 
 use App\Models\Account;
+use App\Models\Loan;
+use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
 use App\Services\Cards\CardOverview;
 use Carbon\CarbonImmutable;
@@ -11,10 +13,12 @@ use Illuminate\Support\Str;
 /**
  * Önümüzdeki günlerde ödenmesi gerekenler (ADR 0024).
  *
- * İki kaynak vardır ve ikisi çakışmaz:
+ * Kaynaklar çakışmaz:
  *  - Kredi kartı ekstresi: son ödeme günü penceredeyse. Taksitler ve kartla
  *    ödenen tekrarlayan giderler ekstrenin içindedir; ayrıca sayılmaz.
  *  - Tekrarlayan gider: kart dışındaki hesaplardan (kira, abonelik).
+ *  - Kredi taksiti, elden borç ve alacağın günü (ADR 0043). Yalnızca kullanıcıya
+ *    yazılır; borçlu ya da alacaklı kişiye hiçbir şey gönderilmez.
  *
  * Kesilmiş ekstrede kesimden sonra karta yapılan ödemeler düşülür: tamamı
  * ödenmiş ekstre hatırlatılmaz, kısmen ödenmişte kalan tutar bildirilir.
@@ -26,6 +30,12 @@ final class PaymentReminders
 
     public const KIND_RECURRING = 'recurring';
 
+    public const KIND_LOAN = 'loan';
+
+    public const KIND_DEBT = 'debt';
+
+    public const KIND_RECEIVABLE = 'receivable';
+
     /** Kullanıcının seçebileceği gün sayıları; 0 kapalı. */
     public const DAY_CHOICES = [0, 1, 2, 3, 5, 7];
 
@@ -33,11 +43,11 @@ final class PaymentReminders
 
     /**
      * $today dahil, $days gün sonrasına kadar (dahil) ödenecekler; tarihe göre sıralı.
-     * $cards / $recurring false ise o kaynak hiç sorgulanmaz (kullanıcıda yoktur).
+     * $cards / $recurring / $debts false ise o kaynak hiç sorgulanmaz (kullanıcıda yoktur).
      *
      * @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}>
      */
-    public function upcoming(int $userId, int $days, CarbonImmutable $today, bool $cards = true, bool $recurring = true): array
+    public function upcoming(int $userId, int $days, CarbonImmutable $today, bool $cards = true, bool $recurring = true, bool $debts = true): array
     {
         if ($days <= 0) {
             return [];
@@ -51,6 +61,7 @@ final class PaymentReminders
         $items = [
             ...($cards ? $this->cardStatements($userId, $today, $until) : []),
             ...($recurring ? $this->recurringExpenses($userId, $today, $until) : []),
+            ...($debts ? $this->debts($userId, $today, $until) : []),
         ];
         usort($items, fn ($a, $b) => [$a['due_on'], $a['kind'], $a['ref_id']] <=> [$b['due_on'], $b['kind'], $b['ref_id']]);
 
@@ -86,6 +97,32 @@ final class PaymentReminders
                 'currency' => $d['currency'],
                 'estimated' => $d['estimated'],
             ];
+        }
+
+        return $items;
+    }
+
+    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}> */
+    private function debts(int $userId, CarbonImmutable $today, CarbonImmutable $until): array
+    {
+        $items = [];
+        $add = function (string $kind, int $id, CarbonImmutable $date, string $title, int $minor, string $currency) use (&$items, $today) {
+            if ($date->greaterThanOrEqualTo($today)) {
+                $items[] = ['kind' => $kind, 'ref_id' => $id, 'due_on' => $date->toDateString(), 'title' => self::title($title), 'amount_minor' => $minor, 'currency' => $currency, 'estimated' => false];
+            }
+        };
+
+        $loans = Loan::where('user_id', $userId)->whereNotNull('next_due_on')->where('next_due_on', '<=', $until->toDateString())
+            ->whereIn('account_id', Account::where('user_id', $userId)->active()->select('id'))->get();
+        foreach ($loans as $loan) {
+            foreach ($loan->pending($until) as $i) {
+                $add(self::KIND_LOAN, $loan->id, $i['date'], $loan->label($i['number']), $i['amount_minor'], (string) $loan->currency);
+            }
+        }
+        foreach ([self::KIND_DEBT => PersonalDebt::BORROWED, self::KIND_RECEIVABLE => PersonalDebt::LENT] as $kind => $direction) {
+            foreach (PersonalDebt::unpaid($userId, $until, $direction) as $d) {
+                $add($kind, $d['id'], $d['due_on'], $d['person'], $d['remaining'], $d['currency']);
+            }
         }
 
         return $items;

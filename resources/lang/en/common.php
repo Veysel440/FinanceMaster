@@ -36,6 +36,7 @@ return [
         'close' => 'Close',
         'logout' => 'Log out',
         'loggedOut' => 'Logged out.',
+        'debts' => 'Debts',
         'cards' => 'Cards',
         'rules' => 'Rules',
     ],

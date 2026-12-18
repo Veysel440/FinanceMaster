@@ -17,13 +17,14 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * Yalnızca hatırlatılacak bir şeyi olabilecek kullanıcılar seçilir:
  * hatırlatmayı açmış, gerçek (demo olmayan, silinmeyi beklemeyen) ve kesim
  * günü tanımlı bir kartı ya da en uzun pencerede (7 gün) tekrarı gelen,
- * kart dışı bir hesaptan tekrarlayan gideri olanlar.
+ * kart dışı bir hesaptan tekrarlayan gideri, kredi taksiti, elden borcu ya da
+ * alacağı olanlar.
  */
 class SendPaymentReminders extends Command
 {
     protected $signature = 'finance:send-payment-reminders';
 
-    protected $description = 'Yaklaşan kart ödemeleri ve tekrarlayan giderler için hatırlatma işlerini kuyruğa ekler';
+    protected $description = 'Yaklaşan kart ödemeleri, tekrarlayan giderler, kredi taksitleri ve borçlar için hatırlatma işlerini kuyruğa ekler';
 
     public function handle(): int
     {
@@ -42,24 +43,33 @@ class SendPaymentReminders extends Command
             ->whereNotNull('recurring_rules.next_run_on')
             ->whereDate('recurring_rules.next_run_on', '<=', $horizon);
 
+        $loans = fn (QueryBuilder $q) => $q->selectRaw('1')->from('loans')
+            ->whereColumn('loans.user_id', 'users.id')
+            ->where('loans.next_due_on', '<=', $horizon);
+        $people = fn (QueryBuilder $q) => $q->selectRaw('1')->from('personal_debts')
+            ->whereColumn('personal_debts.user_id', 'users.id')
+            ->whereBetween('personal_debts.due_on', [$today->toDateString(), $horizon]);
+
         $count = 0;
         User::query()
             ->where('is_demo', false)
             ->whereNull('deletion_scheduled_at')
             ->where('payment_reminder_days', '>', 0)
-            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules))
+            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules)->orWhereExists($loans)->orWhereExists($people))
             // İş, kaynağı olmayan tarafın sorgusunu hiç çalıştırmaz.
             // Alt sorgu kayıt varsa 1, yoksa NULL döner.
             ->select('id')
             ->addSelect([
                 'has_cards' => fn (QueryBuilder $q) => $cards($q)->limit(1),
                 'has_rules' => fn (QueryBuilder $q) => $rules($q)->limit(1),
+                'has_loans' => fn (QueryBuilder $q) => $loans($q)->limit(1),
+                'has_people' => fn (QueryBuilder $q) => $people($q)->limit(1),
             ])
             // Model değil düz satır: has_* alanları User'a ait değildir.
             ->toBase()
             ->chunkById(500, function ($rows) use ($today, &$count) {
                 foreach ($rows as $row) {
-                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules);
+                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules, $row->has_loans || $row->has_people);
                     $count++;
                 }
             });

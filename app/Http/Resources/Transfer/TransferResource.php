@@ -12,11 +12,11 @@ class TransferResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            /** Altın/döviz satışında boştur: para portföyden gelir (ADR 0040). */
+            /** Para başka bir hesaptan gelmediyse boştur: altın/döviz satışı (ADR 0040), borç ya da alacak (ADR 0043). */
             'from_account_id' => $this->from_account_id,
             /** @var string|null */
             'from_account' => $this->fromAccount?->name,
-            /** Altın/döviz alışında boştur: para portföye gider (ADR 0040). */
+            /** Para başka bir hesaba gitmediyse boştur: altın/döviz alışı (ADR 0040), borç ya da alacak (ADR 0043). */
             'to_account_id' => $this->to_account_id,
             /** @var string|null */
             'to_account' => $this->toAccount?->name,
@@ -40,6 +40,19 @@ class TransferResource extends JsonResource
              * @var int|null
              */
             'portfolio_trade_id' => $this->getAttribute('portfolio_trade_id'),
+            /**
+             * Kredinin anapara ödemesi ya da kullanılan kredi parasıysa kredi:
+             * transfer silinmez, krediden yönetilir (ADR 0043).
+             *
+             * @var int|null
+             */
+            'loan_id' => $this->getAttribute('loan_id'),
+            /**
+             * Kişiyle borç ya da geri ödemesiyse kayıt: transfer silinmez, borçtan yönetilir (ADR 0043).
+             *
+             * @var int|null
+             */
+            'personal_debt_id' => $this->getAttribute('personal_debt_id'),
         ];
     }
 }

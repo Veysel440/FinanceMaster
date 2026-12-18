@@ -32,7 +32,8 @@ class PaymentReminderNotification extends Notification
 
         return [
             'title' => 'Yaklaşan ödemeler',
-            'body' => $count === 1 ? $this->line($this->items[0]) : "{$count} ödemen yaklaşıyor. İlki: ".$this->line($this->items[0]),
+            // Bildirim sayfası gizlilik modunda da açıktır: kişi adı yalnızca e-postada yazılır.
+            'body' => $count === 1 ? $this->line($this->items[0], hidePerson: true) : "{$count} ödemen yaklaşıyor. İlki: ".$this->line($this->items[0], hidePerson: true),
             'url' => '/calendar',
             'items' => array_map(fn (array $i) => [
                 'kind' => $i['kind'],
@@ -50,7 +51,7 @@ class PaymentReminderNotification extends Notification
         $mail = (new MailMessage)
             ->subject(count($this->items) === 1 ? 'Yaklaşan ödeme: '.$this->items[0]['title'] : 'Yaklaşan ödemeler ('.count($this->items).')')
             ->greeting('Merhaba '.$notifiable->name.',')
-            ->line('Önümüzdeki günlerde ödenmesi gerekenler:');
+            ->line(array_diff(array_column($this->items, 'kind'), [PaymentReminders::KIND_RECEIVABLE]) === [] ? 'Önümüzdeki günlerde alacakların:' : 'Önümüzdeki günlerde ödenmesi gerekenler:');
 
         foreach ($this->items as $item) {
             $mail->line('• '.$this->line($item));
@@ -62,9 +63,14 @@ class PaymentReminderNotification extends Notification
     }
 
     /** @param  array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}  $item */
-    private function line(array $item): string
+    private function line(array $item, bool $hidePerson = false): string
     {
-        $what = $item['kind'] === PaymentReminders::KIND_CARD ? $item['title'].' ekstresi' : $item['title'];
+        $what = match ($item['kind']) {
+            PaymentReminders::KIND_CARD => $item['title'].' ekstresi',
+            PaymentReminders::KIND_DEBT => $hidePerson ? 'Elden borcun' : $item['title'].' (geri ödeyeceğin borç)',
+            PaymentReminders::KIND_RECEIVABLE => $hidePerson ? 'Elden alacağın' : $item['title'].' (senin alacağın)',
+            default => $item['title'],
+        };
         $amount = number_format($item['amount_minor'] / 100, 2, ',', '.').' '.$item['currency'];
 
         return sprintf('%s: %s%s, %s', $what, $amount, $item['estimated'] ? ' (tahmini)' : '', $this->when($item['due_on']));

@@ -3,6 +3,7 @@
 namespace App\Services\Planning;
 
 use App\Models\Goal;
+use App\Models\PersonalDebt;
 use App\Models\Transaction;
 use App\Services\Cards\CardOverview;
 use App\Support\BusinessDate;
@@ -14,6 +15,7 @@ use Carbon\CarbonImmutable;
  * - Planlanan: tekrarlayan kuralların bugünden itibaren yazılacak tekrarları.
  *   Bugünden önce olup henüz yazılmamış tekrarlar bugüne düşer.
  * - Kredi kartı taksitleri ve ekstrelerin son ödeme günleri.
+ * - Kredi taksitleri, günü belli elden borçlar ve alacaklar (ADR 0043).
  * - Hedeflerin son tarihleri.
  */
 class FinancialCalendar
@@ -65,6 +67,23 @@ class FinancialCalendar
                     'amount_minor' => $item['amount_minor'],
                     'currency' => $item['currency'],
                     'ref_id' => $item['ref_id'],
+                    'planned' => true,
+                ];
+            }
+        }
+
+        // Beklenen alacak: günü geçmiş olan bugünde durur.
+        foreach ($end->greaterThanOrEqualTo($today) ? PersonalDebt::unpaid($userId, $end, PersonalDebt::LENT) : [] as $debt) {
+            $date = $debt['due_on']->lessThan($today) ? $today : $debt['due_on'];
+            if ($date->greaterThanOrEqualTo($start)) {
+                $events[] = [
+                    'date' => $date->toDateString(),
+                    'kind' => 'receivable',
+                    'title' => $debt['person'],
+                    'type' => 'income',
+                    'amount_minor' => $debt['remaining'],
+                    'currency' => $debt['currency'],
+                    'ref_id' => $debt['id'],
                     'planned' => true,
                 ];
             }

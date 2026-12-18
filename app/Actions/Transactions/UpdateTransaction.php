@@ -3,7 +3,6 @@
 namespace App\Actions\Transactions;
 
 use App\Domain\Money\Money;
-use App\Exceptions\InstallmentManaged;
 use App\Models\Transaction;
 use App\Services\AuditLogger;
 use App\Services\BudgetService;
@@ -36,8 +35,9 @@ class UpdateTransaction
             $transaction->setRawAttributes($locked->getAttributes());
             $transaction->syncOriginal();
 
-            if ($transaction->installment_plan_id !== null && $this->touchesInstallment($transaction, $data)) {
-                throw new InstallmentManaged;
+            $managed = $transaction->managedBy();
+            if ($managed !== null && $this->touchesManaged($transaction, $data)) {
+                throw $managed;
             }
 
             $before = $this->audit->snapshot($transaction);
@@ -61,7 +61,7 @@ class UpdateTransaction
      *
      * @param  array<string, mixed>  $data
      */
-    private function touchesInstallment(Transaction $transaction, array $data): bool
+    private function touchesManaged(Transaction $transaction, array $data): bool
     {
         return (array_key_exists('amount', $data) && Money::parseMinor($data['amount']) !== $transaction->amount->minor)
             || (array_key_exists('type', $data) && $data['type'] !== $transaction->type)

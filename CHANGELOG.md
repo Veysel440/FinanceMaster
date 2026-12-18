@@ -6,6 +6,17 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Borçlar
+- Eklendi: Borçlar sayfası. Kredinin kalan borcu, bitişi, taksitlerin anapara ve
+  faiz payı; kişilere verilen ve alınan borçlar, parça parça geri ödemeler
+  ([ADR 0043](docs/adr/0043-borc-ve-krediler.md)).
+- Kredi taksiti günü gelince hesaptan düşer; yalnızca faiz ve vergi gider sayılır.
+- Ara ödeme ve erken kapama yazılır, son ödeme geri alınabilir.
+- "Fazladan ödersem?" kaç ay ve ne kadar faiz kazanıldığını kayıt oluşturmadan gösterir.
+- Kalan taksitler nakit akışına, takvime, hatırlatmalara ve net varlığa girer.
+- API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
+  tahminde `loan`, `debt`, `receivable` türleri.
+
 ### Almadan önce dene
 - Eklendi: Taksitli alışveriş yapılmadan denenebilir. Aylara göre yük, kart limiti,
   en düşük bakiye ve tek çekim/3/6/9/12 taksit karşılaştırması görünür; hiçbir

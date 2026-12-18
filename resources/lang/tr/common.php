@@ -36,6 +36,7 @@ return [
         'close' => 'Kapat',
         'logout' => 'Çıkış',
         'loggedOut' => 'Çıkış yapıldı.',
+        'debts' => 'Borçlar',
         'cards' => 'Kartlar',
         'rules' => 'Kurallar',
     ],

@@ -6,6 +6,9 @@ use App\Casts\AsMoney;
 use App\Domain\Money\Currency;
 use App\Domain\Money\CurrencyMismatch;
 use App\Domain\Money\Money;
+use App\Exceptions\DomainConflict;
+use App\Exceptions\InstallmentManaged;
+use App\Exceptions\LoanManaged;
 use App\Services\AccountService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,12 +37,14 @@ class Transaction extends Model
 
     public const SOURCE_INSTALLMENT = 'installment';
 
-    public const SOURCES = [self::SOURCE_MANUAL, self::SOURCE_IMPORT, self::SOURCE_SMS, self::SOURCE_RECURRING, self::SOURCE_INSTALLMENT];
+    public const SOURCE_LOAN = 'loan';
+
+    public const SOURCES = [self::SOURCE_MANUAL, self::SOURCE_IMPORT, self::SOURCE_SMS, self::SOURCE_RECURRING, self::SOURCE_INSTALLMENT, self::SOURCE_LOAN];
 
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'type', 'amount', 'date', 'description', 'source',
         'recurring_rule_id', 'recurring_occurrence_on',
-        'installment_plan_id', 'installment_number',
+        'installment_plan_id', 'installment_number', 'loan_id',
     ];
 
     protected $casts = [
@@ -59,6 +64,7 @@ class Transaction extends Model
             $transaction->source = match (true) {
                 $transaction->getAttribute('recurring_rule_id') !== null => self::SOURCE_RECURRING,
                 $transaction->getAttribute('installment_plan_id') !== null => self::SOURCE_INSTALLMENT,
+                $transaction->getAttribute('loan_id') !== null => self::SOURCE_LOAN,
                 default => self::SOURCE_MANUAL,
             };
         });
@@ -83,6 +89,16 @@ class Transaction extends Model
                 $transaction->currency = $accountCurrency->value;
             }
         });
+    }
+
+    /** Taksit planından ya da krediden yazılan işlem oradan yönetilir; değilse null. */
+    public function managedBy(): ?DomainConflict
+    {
+        return match (true) {
+            $this->installment_plan_id !== null => new InstallmentManaged,
+            $this->loan_id !== null => new LoanManaged,
+            default => null,
+        };
     }
 
     /** @return BelongsTo<User, $this> */

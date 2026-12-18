@@ -6,7 +6,9 @@ use App\Domain\Money\Currency;
 use App\Domain\Money\CurrencyConverter;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
+use App\Models\Loan;
 use App\Models\NetWorthItem;
+use App\Models\PersonalDebt;
 use App\Services\Market\RateHistory;
 use App\Services\Portfolio\Asset;
 use App\Services\Portfolio\Portfolio;
@@ -18,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Net varlık ve geçmişi (ADR 0036): hesaplar, kalan taksitler, elle izlenen
- * kalemler ve altın/döviz portföyü (ADR 0040). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
+ * kalemler, altın/döviz portföyü (ADR 0040), krediler ve elden borçlar (ADR 0043). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
  * hareketlerden çıkar, sonradan düzeltilen kayıt geçmişi de düzeltir.
  */
 final class NetWorth
@@ -46,7 +48,7 @@ final class NetWorth
 
         $accounts = Account::where('user_id', $userId)->orderBy('id')->get();
         $assets = $this->portfolio->for($userId, $dates)['assets'];
-        $positions = [...$this->accounts($accounts, $today), ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
+        $positions = [...$this->accounts($accounts, $today), ...$this->loans($userId, $today), ...$this->people($userId, $today), ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
 
         $converters = $this->rates->converters($dates, array_values(array_unique([$currency, ...array_map(fn (Position $p) => $p->currency, $positions)])));
         $timeline = NetWorthTimeline::build($positions, array_column($converters, 'converter'), $currency);
@@ -177,6 +179,84 @@ final class NetWorth
     }
 
     /**
+     * Krediler: bugünkü kalan anaparadan geriye yürünür. Anapara payı hesaptan
+     * transferle çıktığı için ödeme net varlığı değiştirmez; yalnızca faiz azaltır.
+     *
+     * @return list<Position>
+     */
+    private function loans(int $userId, CarbonImmutable $today): array
+    {
+        $loans = Loan::where('user_id', $userId)->orderBy('id')->get();
+        if ($loans->isEmpty()) {
+            return [];
+        }
+        $paid = $this->monthly(
+            DB::table('loan_payments')->whereIn('loan_id', $loans->modelKeys())->where('paid_on', '<=', $today->toDateString()),
+            'loan_id', 'principal_minor', 'paid_on',
+        );
+
+        $positions = [];
+        foreach ($loans as $loan) {
+            $first = $this->bucket($this->month($loan->counted_from ?? $loan->opened_on));
+            $later = [];
+            foreach ($paid[$loan->id] ?? [] as $month => $minor) {
+                $k = $this->bucket($month);
+                $later[$k] = ($later[$k] ?? 0) + $minor;
+            }
+            $remaining = $loan->remaining();
+            $balances = [];
+            for ($k = $this->last; $k >= 0; $k--) {
+                $balances[$k] = $k >= $first ? -$remaining : null;
+                $remaining += $later[$k] ?? 0;
+            }
+            ksort($balances);
+            $positions[] = new Position(Position::LOAN, (string) $loan->currency, array_values($balances), [], (string) $loan->name, 'loan', $loan->id);
+        }
+
+        return $positions;
+    }
+
+    /**
+     * Elden borç ve alacaklar, yön ve para birimi başına tek kalemde.
+     *
+     * @return list<Position>
+     */
+    private function people(int $userId, CarbonImmutable $today): array
+    {
+        $until = $today->toDateString();
+        $opened = DB::table('personal_debts')->where('user_id', $userId)->where('opened_on', '<=', $until)
+            ->groupBy('direction', 'currency', 'ym')
+            ->selectRaw('direction, currency, EXTRACT(YEAR_MONTH FROM opened_on) AS ym, SUM(amount_minor) AS minor')->get();
+        $returned = DB::table('personal_debt_payments')->join('personal_debts', 'personal_debts.id', '=', 'personal_debt_payments.personal_debt_id')
+            ->where('personal_debts.user_id', $userId)->where('personal_debt_payments.paid_on', '<=', $until)
+            ->groupBy('personal_debts.direction', 'personal_debts.currency', 'ym')
+            ->selectRaw('personal_debts.direction, personal_debts.currency, EXTRACT(YEAR_MONTH FROM personal_debt_payments.paid_on) AS ym, -SUM(personal_debt_payments.amount_minor) AS minor')->get();
+
+        $moves = [];
+        foreach ([...$opened, ...$returned] as $row) {
+            $k = $this->bucket(intdiv((int) $row->ym, 100) * 12 + (int) $row->ym % 100);
+            $moves[$row->direction][$row->currency][$k] = ($moves[$row->direction][$row->currency][$k] ?? 0) + (int) $row->minor;
+        }
+
+        $positions = [];
+        foreach ($moves as $direction => $byCurrency) {
+            $sign = $direction === PersonalDebt::LENT ? 1 : -1;
+            foreach ($byCurrency as $currency => $perPoint) {
+                $first = min(array_keys($perPoint));
+                $balances = [];
+                $sum = 0;
+                for ($k = 0; $k <= $this->last; $k++) {
+                    $sum += $perPoint[$k] ?? 0;
+                    $balances[] = $k >= $first ? $sign * $sum : null;
+                }
+                $positions[] = new Position(Position::PEOPLE, (string) $currency, $balances, [], '', (string) $direction);
+            }
+        }
+
+        return $positions;
+    }
+
+    /**
      * Elle izlenen kalemler: değerler tarih sırasıyla, ölçüm günleriyle yan yana
      * tek geçişte okunur (model kurulmaz). NetWorthItem::valueOn ile aynı sonuç.
      *
@@ -238,15 +318,16 @@ final class NetWorth
      * Aylık toplamlar.
      *
      * @param  Builder  $query
-     * @param  'account_id'|'to_account_id'|'from_account_id'|'installment_plan_id'  $key
+     * @param  'account_id'|'to_account_id'|'from_account_id'|'installment_plan_id'|'loan_id'  $key
      * @param  literal-string  $amount
+     * @param  'date'|'paid_on'  $date
      * @return array<int, array<int, int>> Kayıt → ay (yıl×12+ay) → kuruş.
      */
-    private function monthly($query, string $key, string $amount): array
+    private function monthly($query, string $key, string $amount, string $date = 'date'): array
     {
         $result = [];
         $rows = $query->groupBy($key, 'ym')
-            ->selectRaw("{$key} AS id, EXTRACT(YEAR_MONTH FROM date) AS ym, SUM({$amount}) AS minor")->get();
+            ->selectRaw("{$key} AS id, EXTRACT(YEAR_MONTH FROM {$date}) AS ym, SUM({$amount}) AS minor")->get();
         foreach ($rows as $row) {
             $result[(int) $row->id][intdiv((int) $row->ym, 100) * 12 + (int) $row->ym % 100] = (int) $row->minor;
         }

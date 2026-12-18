@@ -30,6 +30,7 @@ return [
         'deleteItem' => 'Delete transfer',
         'autosave' => 'Auto-save',
         'autosaveHint' => 'This transfer belongs to a goal\'s auto-save; undo it from Goals.',
+        'debtHint' => 'Linked to a record on the Debts page. Edit or delete it there.',
         'portfolioHint' => 'Linked to a gold or currency record. Edit or delete the record in the portfolio.',
     ],
     'transferForm' => [

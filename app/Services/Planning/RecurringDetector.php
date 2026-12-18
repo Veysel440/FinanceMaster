@@ -73,11 +73,11 @@ class RecurringDetector
             ->whereIn('account_id', $accounts->keys())
             ->whereBetween('date', [$today->subDays(self::LOOKBACK_DAYS)->toDateString(), $today->toDateString()])
             ->orderBy('date')->orderBy('id')
-            ->get(['user_id', 'account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id'])
+            ->get(['user_id', 'account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id'])
             ->each(function ($t) use (&$groups) {
-                // Kurala ya da taksit planına bağlı kayıt zaten planlı. Koşul SQL'de değil:
+                // Kurala, taksit planına ya da krediye bağlı kayıt zaten planlı. Koşul SQL'de değil:
                 // MySQL "IS NULL" için o sütunun dizinini seçip bütün kullanıcıların kayıtlarını tarıyordu.
-                if ($t->recurring_rule_id !== null || $t->installment_plan_id !== null) {
+                if ($t->recurring_rule_id !== null || $t->installment_plan_id !== null || $t->loan_id !== null) {
                     return;
                 }
                 $text = CategorySuggester::normalize($t->description);

@@ -96,7 +96,7 @@
                                     @endif
                                     <span class="block truncate text-xs text-ink-3">
                                         {{ $tx->splits->isEmpty() ? $tx->category?->name : __('transactions.split.badge') }}@if ($tx->account) · {{ $tx->account->name }}@endif
-                                        @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@endif
+                                        @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@elseif ($tx->loan_id) · {{ __('web.transactions.loan') }}@endif
                                     </span>
                                 </span>
                                 <span class="sr-only">{{ $tx->type === 'income' ? __('transactions.ledger.income') : __('transactions.ledger.expense') }}:</span>
@@ -105,7 +105,7 @@
                                     <a href="{{ route('transactions.edit', $tx->id) }}" title="{{ __('transactions.ledger.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('transactions.ledger.editItem', ['item' => $label]) }}</span>
                                     </a>
-                                    @unless ($tx->installment_plan_id)
+                                    @unless ($tx->managedBy())
                                         <form method="POST" action="{{ route('transactions.destroy', $tx->id) }}" x-data="confirmSubmit" data-confirm="{{ __('transactions.toast.confirmDelete') }}" x-on:submit="check">
                                             @csrf
                                             @method('DELETE')

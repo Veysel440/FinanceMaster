@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Net worth',
-    'note' => 'What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or a loan yourself.',
+    'note' => 'What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or investments yourself. Loans come from the Debts page.',
     'back' => 'Net worth',
     'range' => ['label' => 'History', 'months' => ':count months'],
     'result' => [
@@ -49,11 +49,13 @@ return [
         'staleHint' => 'This value is more than three months old.',
         'installments' => 'Remaining instalments: :name',
         'installmentsUnnamed' => 'instalment purchase',
+        'people' => ['lent' => 'Owed to me by people', 'borrowed' => 'Owed to people'],
     ],
     'types' => [
         'bank' => 'Bank', 'cash' => 'Cash', 'credit_card' => 'Credit card', 'savings' => 'Savings', 'installments' => 'Instalments', 'portfolio' => 'Portfolio',
         'home' => 'Home, land', 'vehicle' => 'Vehicle', 'investment' => 'Investment', 'other_asset' => 'Other asset',
         'loan' => 'Loan', 'other_debt' => 'Other debt',
+        'lent' => 'Owed to me', 'borrowed' => 'Debt',
     ],
     'form' => [
         'title' => 'Add an asset or a debt',
@@ -102,7 +104,7 @@ return [
         'title' => 'How is this calculated?',
         'history' => 'Account history comes from your records: correct an old record and the history is corrected too. For items you add, each day uses the latest value entered up to that day.',
         'installments' => 'Instalments that have not been charged yet count as debt. Goals are not added separately; that money is already in your accounts.',
-        'loans' => 'A loan payment counts as an expense. When you update the remaining debt here, the principal part comes back to your net worth.',
+        'loans' => 'Loans you add on the Debts page keep their own balance; only interest lowers your net worth. Debts you add here by hand, you update yourself.',
         'rates' => 'Foreign money is converted at that day\'s buying rate.',
     ],
 ];

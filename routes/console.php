@@ -37,6 +37,13 @@ Schedule::command('finance:post-installments')
     ->withoutOverlapping(60)
     ->onOneServer();
 
+// Kredi taksitleri günü gelince hesaptan düşer: anapara transfer, faiz gider (ADR 0043).
+Schedule::command('finance:post-loans')
+    ->dailyAt('00:20')
+    ->timezone(BusinessDate::timezone())
+    ->withoutOverlapping(60)
+    ->onOneServer();
+
 // Başarısız kuyruk işleri yüklerinde e-posta adresi gibi kişisel veri taşır:
 // 7 günden eskisi silinir (ADR 0007). Süresi dolmuş API belirteçleri de.
 Schedule::command('queue:prune-failed', ['--hours' => 168])->daily();

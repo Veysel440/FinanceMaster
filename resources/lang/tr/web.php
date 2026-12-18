@@ -228,6 +228,8 @@ return [
         'apply' => 'Süz',
         'dayNet' => 'Günün neti',
         'installment' => 'taksit',
+        'loan' => 'kredi',
+        'loanLocked' => 'Bu kayıt bir kredinin faizi: tutar, tarih, tür ve hesap krediden yönetilir. Kategori ve açıklamayı değiştirebilirsin.',
         'installmentLocked' => 'Bu kayıt bir taksit planına ait: tutar, tarih, tür ve hesap plandan yönetilir. Kategori ve açıklamayı değiştirebilirsin.',
         'needAccount' => 'Kayıt yazmak için önce bir hesap aç.',
         'amount' => 'Tutar',

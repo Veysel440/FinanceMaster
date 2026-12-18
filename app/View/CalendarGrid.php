@@ -19,7 +19,7 @@ use Carbon\CarbonImmutable;
 final class CalendarGrid
 {
     /** Planlanan para hareketi sayılan olay türleri. */
-    public const MONEY_KINDS = ['recurring', 'installment'];
+    public const MONEY_KINDS = ['recurring', 'installment', 'loan', 'debt'];
 
     /**
      * @param  array{month: string, days: list<array<string, mixed>>, events: list<array<string, mixed>>}  $data

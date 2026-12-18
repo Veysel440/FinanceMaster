@@ -1462,7 +1462,7 @@ export interface components {
         CalendarEventResource: {
             date: string;
             /** @enum {string} */
-            kind: "recurring" | "installment" | "card_due" | "goal_deadline";
+            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline";
             title: string;
             /** @enum {string|null} */
             type: "income" | "expense" | null;
@@ -1470,7 +1470,7 @@ export interface components {
             amount: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
-            /** @description Kural, taksit planı, kart (hesap) ya da hedef kimliği. */
+            /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap) ya da hedef kimliği. */
             ref_id: number;
         };
         /** CalendarResource */
@@ -1581,8 +1581,8 @@ export interface components {
         ForecastItemResource: {
             date: string;
             /** @enum {string} */
-            source: "recurring" | "installment" | "transaction";
-            /** @description Kural ya da taksit planı kimliği. */
+            source: "recurring" | "installment" | "loan" | "debt" | "transaction";
+            /** @description Kural, taksit planı, kredi ya da kişi borcu kimliği. */
             ref_id: number;
             /** @description Yalnızca tekrarlayan kuralda dolu (eski istemciler için). */
             rule_id: number | null;
@@ -2377,6 +2377,8 @@ export interface components {
             installment_plan_id: number | null;
             /** @description Kaçıncı taksit (1'den başlar); taksit değilse null. */
             installment_number: number | null;
+            /** @description Kredi faiziyse kredi; değilse null. Tutarı ve tarihi krediden yönetilir (ADR 0043). */
+            loan_id: number | null;
         };
         /** TransactionRuleResource */
         TransactionRuleResource: {
@@ -2407,10 +2409,10 @@ export interface components {
         /** TransferResource */
         TransferResource: {
             id: number;
-            /** @description Altın/döviz satışında boştur: para portföyden gelir (ADR 0040). */
+            /** @description Para başka bir hesaptan gelmediyse boştur: altın/döviz satışı (ADR 0040), borç ya da alacak (ADR 0043). */
             from_account_id: number | null;
             from_account: string | null;
-            /** @description Altın/döviz alışında boştur: para portföye gider (ADR 0040). */
+            /** @description Para başka bir hesaba gitmediyse boştur: altın/döviz alışı (ADR 0040), borç ya da alacak (ADR 0043). */
             to_account_id: number | null;
             to_account: string | null;
             /** @description Ondalık metin ("250.00"). */
@@ -2429,6 +2431,13 @@ export interface components {
              *     silinmez, portföydeki kayıt düzeltilir ya da silinir (ADR 0040).
              */
             portfolio_trade_id: number | null;
+            /**
+             * @description Kredinin anapara ödemesi ya da kullanılan kredi parasıysa kredi:
+             *     transfer silinmez, krediden yönetilir (ADR 0043).
+             */
+            loan_id: number | null;
+            /** @description Kişiyle borç ya da geri ödemesiyse kayıt: transfer silinmez, borçtan yönetilir (ADR 0043). */
+            personal_debt_id: number | null;
         };
         /**
          * UpdateAccountRequest

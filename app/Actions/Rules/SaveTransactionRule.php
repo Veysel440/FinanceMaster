@@ -140,13 +140,13 @@ class SaveTransactionRule
             ->when($rule->account_id !== null, fn ($q) => $q->where('account_id', $rule->account_id))
             ->when($rule->hasAmountCondition(), fn ($q) => $q->where('currency', $rule->currency))
             ->orderByDesc('date')->orderByDesc('id')
-            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'installment_plan_id', 'recurring_rule_id'])
+            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'installment_plan_id', 'recurring_rule_id', 'loan_id'])
             ->toBase()
             ->cursor();
 
         foreach ($rows as $row) {
             // Planlı kayda dokunulmaz. SQL'de "IS NULL" koşulu MySQL'e yanlış dizin seçtiriyor (bkz. RecurringDetector).
-            if ($row->installment_plan_id !== null || $row->recurring_rule_id !== null) {
+            if ($row->installment_plan_id !== null || $row->recurring_rule_id !== null || $row->loan_id !== null) {
                 continue;
             }
             $amount = Money::ofMinor((int) $row->amount_minor, Currency::from($row->currency));
