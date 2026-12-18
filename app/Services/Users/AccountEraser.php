@@ -16,7 +16,9 @@ use App\Models\GoalContribution;
 use App\Models\IdempotencyKey;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
+use App\Models\Loan;
 use App\Models\NetWorthItem;
+use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
 use App\Models\Reconciliation;
 use App\Models\RecurringRule;
@@ -72,6 +74,9 @@ class AccountEraser
             GoalAutosaveRun::query()->whereIn('goal_id', Goal::where('user_id', $user->id)->select('id'))->delete();
             // Altın ve döviz kayıtları da transfere RESTRICT ile bağlıdır (ADR 0040).
             PortfolioTrade::where('user_id', $user->id)->delete();
+            // Borçlar ve krediler; ödemeleri birlikte gider, transfer, işlem ve hesaba RESTRICT ile bağlıdır (ADR 0043).
+            PersonalDebt::where('user_id', $user->id)->delete();
+            Loan::where('user_id', $user->id)->delete();
             Transfer::where('user_id', $user->id)->delete();
             // Senaryo değişiklikleri senaryoyla birlikte gider (ADR 0035).
             Scenario::where('user_id', $user->id)->delete();

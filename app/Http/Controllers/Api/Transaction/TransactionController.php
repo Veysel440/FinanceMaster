@@ -6,6 +6,7 @@ use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Exceptions\InstallmentManaged;
+use App\Exceptions\LoanManaged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
@@ -79,6 +80,7 @@ class TransactionController extends Controller
         ]);
     }
 
+    /** @throws InstallmentManaged|LoanManaged */
     public function destroy(int $id, DeleteTransaction $delete): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
@@ -86,9 +88,9 @@ class TransactionController extends Controller
             return $this->notFound('İşlem bulunamadı.');
         }
         Gate::authorize('delete', $transaction);
-        if ($transaction->installment_plan_id !== null) {
-            // Taksit planın parçasıdır; plan iptal ya da silinerek yönetilir.
-            throw new InstallmentManaged;
+        if (($managed = $transaction->managedBy()) !== null) {
+            // Taksit ya da kredi faizi planın parçasıdır; oradan yönetilir.
+            throw $managed;
         }
 
         $delete->handle($transaction);

@@ -57,5 +57,6 @@ yeni kayda bağlantı verilir.
 | [0040](0040-altin-doviz-portfoyu.md) | Altın ve döviz portföyü: yalnızca alış/satış saklanır, hesaba bağlı alış karşı ucu boş transferdir | Kabul edildi |
 | [0041](0041-devreden-butceler.md) | Devreden bütçeler: yalnızca kural saklanır, devir her seferinde hesaplanır; boş dönem zinciri keser | Kabul edildi |
 | [0042](0042-taksit-denemesi.md) | Taksit denemesi: kayıt oluşmaz, para son ödeme gününde çıkar, vade farkı aylık orana çevrilir | Kabul edildi |
+| [0043](0043-borc-ve-krediler.md) | Borç, alacak ve krediler: oran taksitten bulunur, yalnızca faiz giderdir, kalan taksitler plana kendiliğinden girer | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

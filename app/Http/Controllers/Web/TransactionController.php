@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\UpdateTransaction;
-use App\Exceptions\InstallmentManaged;
+use App\Exceptions\DomainConflict;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Web\StoreTransactionForm;
@@ -93,7 +93,7 @@ class TransactionController extends Controller
 
         try {
             $update->handle($model, $request->validated());
-        } catch (InstallmentManaged $e) {
+        } catch (DomainConflict $e) {
             return back()->withInput()->withErrors(['form' => $e->getMessage()]);
         }
 
@@ -104,9 +104,9 @@ class TransactionController extends Controller
     {
         $model = $this->find($transaction);
         Gate::authorize('delete', $model);
-        if ($model->installment_plan_id !== null) {
-            // Taksit planın parçasıdır; plan iptal ya da silinerek yönetilir.
-            return back()->withErrors(['form' => (new InstallmentManaged)->getMessage()]);
+        if (($managed = $model->managedBy()) !== null) {
+            // Taksit ya da kredi faizi planın parçasıdır; oradan yönetilir.
+            return back()->withErrors(['form' => $managed->getMessage()]);
         }
 
         $delete->handle($model);

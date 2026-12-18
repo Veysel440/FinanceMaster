@@ -24,7 +24,7 @@ class CreateTransaction
         private SyncTransactionSplits $splits,
     ) {}
 
-    /** @param  array{account_id?: int|null, category_id: int, type: string, amount: string|int|float, date: string, description?: string|null, source?: string, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null, splits?: list<array{category_id: int|string, amount: string|int|float}>|null}  $data */
+    /** @param  array{account_id?: int|null, category_id: int, type: string, amount: string|int|float, date: string, description?: string|null, source?: string, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null, loan_id?: int|null, splits?: list<array{category_id: int|string, amount: string|int|float}>|null}  $data */
     public function handle(int $userId, array $data): Transaction
     {
         $transaction = DB::transaction(function () use ($userId, $data) {

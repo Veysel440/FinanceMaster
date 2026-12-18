@@ -17,6 +17,12 @@ final readonly class Position
 
     public const PORTFOLIO = 'portfolio';
 
+    /** Kredi (ADR 0043). */
+    public const LOAN = 'loan';
+
+    /** Elden borç ve alacaklar; kişi adı taşımaz, yön ve birim başına tek kalemdir. */
+    public const PEOPLE = 'people';
+
     /**
      * @param  self::*  $source
      * @param  non-empty-list<int|null>  $balances  İşaretli: borç eksi.

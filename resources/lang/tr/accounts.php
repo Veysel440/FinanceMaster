@@ -30,6 +30,7 @@ return [
         'deleteItem' => 'Transferi sil',
         'autosave' => 'Otomatik birikim',
         'autosaveHint' => 'Bu transfer bir hedefin otomatik birikimine bağlı; Hedefler\'den geri alınır.',
+        'debtHint' => 'Borçlar sayfasındaki bir kayda bağlı. Oradan düzelt ya da sil.',
         'portfolioHint' => 'Altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.',
     ],
     'transferForm' => [

@@ -138,7 +138,7 @@ final class TransactionExporter
                 'types' => ['income' => 'Income', 'expense' => 'Expense'],
                 'sources' => [
                     Transaction::SOURCE_MANUAL => 'Manual', Transaction::SOURCE_IMPORT => 'Import', Transaction::SOURCE_SMS => 'SMS',
-                    Transaction::SOURCE_RECURRING => 'Recurring', Transaction::SOURCE_INSTALLMENT => 'Instalment',
+                    Transaction::SOURCE_RECURRING => 'Recurring', Transaction::SOURCE_INSTALLMENT => 'Instalment', Transaction::SOURCE_LOAN => 'Loan interest',
                 ],
             ]
             : [
@@ -147,7 +147,7 @@ final class TransactionExporter
                 'types' => ['income' => 'Gelir', 'expense' => 'Gider'],
                 'sources' => [
                     Transaction::SOURCE_MANUAL => 'Elle', Transaction::SOURCE_IMPORT => 'İçe aktarma', Transaction::SOURCE_SMS => 'SMS',
-                    Transaction::SOURCE_RECURRING => 'Düzenli', Transaction::SOURCE_INSTALLMENT => 'Taksit',
+                    Transaction::SOURCE_RECURRING => 'Düzenli', Transaction::SOURCE_INSTALLMENT => 'Taksit', Transaction::SOURCE_LOAN => 'Kredi faizi',
                 ],
             ];
     }

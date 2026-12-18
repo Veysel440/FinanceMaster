@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 final class CategoryUsage
 {
     /** category_id sütunu RESTRICT ile kategoriye bağlı tablolar. */
-    public const TABLES = ['transactions', 'budgets', 'recurring_rules', 'installment_plans', 'transaction_rules', 'transaction_splits'];
+    public const TABLES = ['transactions', 'budgets', 'recurring_rules', 'installment_plans', 'transaction_rules', 'transaction_splits', 'loans'];
 
     /**
      * @param  list<int>  $categoryIds

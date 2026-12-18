@@ -93,6 +93,8 @@ class DataExportTest extends TestCase
             'scenarios' => DB::table('scenarios')->where('user_id', $id)->count(),
             'net_worth_items' => DB::table('net_worth_items')->where('user_id', $id)->count(),
             'portfolio_trades' => 4,
+            'loans' => 1,
+            'personal_debts' => 2,
             'reconciliations' => DB::table('reconciliations')->where('user_id', $id)->count(),
             'goal_contributions' => DB::table('goal_contributions')->where('user_id', $id)->count(),
             'notifications' => DB::table('notifications')->where('notifiable_id', $id)->count(),
@@ -111,6 +113,10 @@ class DataExportTest extends TestCase
         $this->assertSame([['780000.00', '810000.00'], 5], [array_column($doc['net_worth_items'][0]['values'], 'amount'), count($doc['net_worth_items'][1]['values'])]);
         $this->assertSame(['quarter', 'buy', '4', '8305.08', '0.00', 'TRY', 'Düğün hediyesi', null], array_values(array_intersect_key($doc['portfolio_trades'][0], array_flip(['asset', 'side', 'quantity', 'unit_price', 'fee', 'currency', 'note', 'transfer_id']))));
         $this->assertNotNull($doc['portfolio_trades'][3]['transfer_id']);
+        $loan = $doc['loans'][0];
+        $this->assertSame(['150000.00', '8590.00', 24, 7], [$loan['amount'], $loan['installment'], $loan['installment_count'], count($loan['payments'])]);
+        $this->assertSame('150000.00', bcadd($loan['remaining'], array_reduce($loan['payments'], fn (string $sum, array $p) => bcadd($sum, $p['principal'], 2), '0'), 2));
+        $this->assertSame(['Elif', 'lent', '8000.00', '5000.00', '3000.00'], [$doc['personal_debts'][0]['person'], $doc['personal_debts'][0]['direction'], $doc['personal_debts'][0]['amount'], $doc['personal_debts'][0]['remaining'], $doc['personal_debts'][0]['payments'][0]['amount']]);
         $this->assertSame(2, $expected['reconciliations']);
         $this->assertGreaterThan(0, $expected['transaction_rules']);
     }

@@ -6,6 +6,7 @@ use App\Interface\CategoryRepositoryInterface;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\InstallmentPlan;
+use App\Models\Loan;
 use App\Models\RecurringRule;
 use App\Models\TransactionRule;
 use App\Models\TransactionSplit;
@@ -58,6 +59,7 @@ class CategoryRepository implements CategoryRepositoryInterface
             || Budget::where('category_id', $category->id)->exists()
             || RecurringRule::where('category_id', $category->id)->exists()
             || InstallmentPlan::where('category_id', $category->id)->exists()
+            || Loan::where('category_id', $category->id)->exists()
             || TransactionSplit::where('category_id', $category->id)->exists()
             || TransactionRule::where('category_id', $category->id)->exists();
     }

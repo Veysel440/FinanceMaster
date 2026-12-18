@@ -165,11 +165,14 @@
                                     $name = match ($p->source) {
                                         'installments' => __('networth.list.installments', ['name' => $p->name ?: __('networth.list.installmentsUnnamed')]),
                                         'portfolio' => __('rates.symbols.'.$p->name),
+                                        'people' => __('networth.list.people.'.$p->type),
                                         default => $p->name,
                                     };
                                     $href = match (true) {
                                         $p->source === 'item' => route('net-worth.show', $p->id),
                                         $p->source === 'portfolio' => route('portfolio.index'),
+                                        $p->source === 'loan' => route('loans.show', $p->id),
+                                        $p->source === 'people' => route('debts.index'),
                                         $p->source === 'installments' || $p->type === 'credit_card' => url('/cards'),
                                         default => url('/accounts'),
                                     };

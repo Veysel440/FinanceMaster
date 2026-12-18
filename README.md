@@ -395,7 +395,8 @@ her kayıt için denetim satırıyla ve bütçe uyarılarıyla toplu yazılır (
 **Takvim ve nakit akışı.** İkisi de yalnızca okur ve aynı planlanan kalem
 listesini (`App\Services\Planning\PlannedItems`) kullanır: durdurulmamış,
 aktif hesaptaki tekrarlayan kuralların henüz yazılmamış tekrarları ve aktif
-taksit planlarının bekleyen taksitleri. Vadesi
+taksit planlarının bekleyen taksitleri, kredi taksitleri ve günü belli elden
+borçlar. Vadesi
 geçmiş ama zamanlayıcının henüz yazmadığı tekrar bugüne düşer. Takvim ayın
 her günü için gerçekleşen gelir/gider toplamını (para birimine göre),
 planlanan tekrarları, taksitleri, kart son ödeme günlerini ve hedef son
@@ -427,6 +428,11 @@ kuruşuna açıklayan hareketleri sınırlı bir aramayla bulur
 dönemlerden gelen tutar bütçelerden ve harcamalardan hesaplanır. Geçmiş bir gider
 düzeltilince sonraki dönemler de düzelir
 ([ADR 0041](docs/adr/0041-devreden-butceler.md)).
+
+**Borçlar.** Kredinin aylık oranı çekilen tutar, taksit ve taksit sayısından
+bulunur. Her gün 00:20'de `finance:post-loans` vadesi gelen taksiti yazar: anapara
+transferdir, yalnızca faiz ve vergi giderdir. Kişilerle borç da gelir ya da gider
+sayılmaz ([ADR 0043](docs/adr/0043-borc-ve-krediler.md)).
 
 **Almadan önce dene.** Taksitli alışverişin aylara göre yükü, kart limiti ve
 bakiye üzerindeki etkisi kayıt oluşturmadan hesaplanır. Kart ödemeleri ekstrenin
@@ -725,6 +731,8 @@ npm run dev
 - **Portföy:** `/portfolio` altın, gümüş ve dövizin miktarını, maliyetini, bugünkü
   değerini ve kârını gösterir; alış ve satışlar buradan yazılır, istenirse bir
   hesaptan düşer.
+- **Borçlar:** `/debts` kredilerin kalan borcunu, bitişini ve faizini, kişilerle
+  borçları gösterir; "Fazladan ödersem?" kaç ay ve ne kadar faiz kazanılacağını hesaplar.
 - **Almadan önce dene:** Kartlar sayfasındaki düğmeden tutarı ve taksit sayısını
   yaz; aylık yükü, limiti, bakiyeyi ve diğer taksit seçeneklerini gör.
 - **Devreden bütçeler:** Bütçeyi düzenlerken "Devir" bölümünden, kalanın sonraki

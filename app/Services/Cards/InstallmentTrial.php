@@ -119,7 +119,7 @@ class InstallmentTrial
         $dayOf = array_flip(array_column($forecast['points'], 'date'));
         $dates = [];
         foreach ($forecast['items'] as $item) {
-            $cycle = $cycles[$item['account_id']] ?? null;
+            $cycle = $cycles[$item['account_id'] ?? 0] ?? null;
             if ($cycle !== null) {
                 $date = $dates[$item['date']] ??= CarbonImmutable::parse($item['date']);
                 $timing->defer($item['type'] === 'expense' ? $item['amount_minor'] : -$item['amount_minor'], $dayOf[$item['date']], $timing->dueDay($cycle, $date));

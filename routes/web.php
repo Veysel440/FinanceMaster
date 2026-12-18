@@ -10,11 +10,13 @@ use App\Http\Controllers\Web\CardController;
 use App\Http\Controllers\Web\CashflowController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\DebtController;
 use App\Http\Controllers\Web\EmailChangeController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InflationController;
 use App\Http\Controllers\Web\InstallmentTrialController;
+use App\Http\Controllers\Web\LoanController;
 use App\Http\Controllers\Web\NetWorthController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PortfolioController;
@@ -189,6 +191,26 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
     Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
         ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
+    Route::get('debts', [DebtController::class, 'index'])->middleware('throttle:60,1,web-debts')->name('debts.index');
+    Route::post('debts', [DebtController::class, 'store'])->middleware(['throttle:30,1,web-debt-create', SubmitOnce::class])->name('debts.store');
+    Route::get('debts/fazladan', [DebtController::class, 'payoff'])->middleware('throttle:30,1,web-payoff')->name('debts.payoff');
+    Route::post('debts/fazladan', [DebtController::class, 'tryPayoff'])->middleware('throttle:30,1,web-payoff-run')->name('debts.payoff.run');
+    Route::get('debts/kredi/yeni', [LoanController::class, 'create'])->middleware('throttle:60,1,web-loan-new')->name('loans.create');
+    Route::post('debts/kredi', [LoanController::class, 'store'])->middleware(['throttle:20,1,web-loan-create', SubmitOnce::class])->name('loans.store');
+    Route::prefix('debts/kredi/{loan}')->whereNumber('loan')->group(function () {
+        Route::get('/', [LoanController::class, 'show'])->middleware('throttle:60,1,web-loan')->name('loans.show');
+        Route::put('/', [LoanController::class, 'update'])->middleware('throttle:30,1,web-loan-edit')->name('loans.update');
+        Route::delete('/', [LoanController::class, 'destroy'])->middleware('throttle:20,1,web-loan-delete')->name('loans.destroy');
+        Route::post('odeme', [LoanController::class, 'pay'])->middleware(['throttle:20,1,web-loan-pay', SubmitOnce::class])->name('loans.pay');
+        Route::delete('son-odeme', [LoanController::class, 'undo'])->middleware('throttle:20,1,web-loan-undo')->name('loans.undo');
+    });
+    Route::prefix('debts/{debt}')->whereNumber(['debt', 'payment'])->group(function () {
+        Route::get('/', [DebtController::class, 'show'])->middleware('throttle:60,1,web-debt')->name('debts.show');
+        Route::put('/', [DebtController::class, 'update'])->middleware('throttle:30,1,web-debt-edit')->name('debts.update');
+        Route::delete('/', [DebtController::class, 'destroy'])->middleware('throttle:30,1,web-debt-edit')->name('debts.destroy');
+        Route::post('odeme', [DebtController::class, 'pay'])->middleware(['throttle:30,1,web-debt-pay', SubmitOnce::class])->name('debts.pay');
+        Route::delete('odeme/{payment}', [DebtController::class, 'destroyPayment'])->middleware('throttle:30,1,web-debt-pay-delete')->name('debts.payments.destroy');
+    });
     Route::get('portfolio', [PortfolioController::class, 'index'])->middleware('throttle:60,1,web-portfolio')->name('portfolio.index');
     Route::post('portfolio', [PortfolioController::class, 'store'])->middleware(['throttle:30,1,web-portfolio-create', SubmitOnce::class])->name('portfolio.store');
     Route::prefix('portfolio/{trade}')->whereNumber('trade')->group(function () {

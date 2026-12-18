@@ -48,6 +48,12 @@ class TransactionResource extends JsonResource
              * @var int|null
              */
             'installment_number' => $this->installment_number,
+            /**
+             * Kredi faiziyse kredi; değilse null. Tutarı ve tarihi krediden yönetilir (ADR 0043).
+             *
+             * @var int|null
+             */
+            'loan_id' => $this->loan_id,
         ];
     }
 }

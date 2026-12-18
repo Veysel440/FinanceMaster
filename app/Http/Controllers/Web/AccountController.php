@@ -11,6 +11,7 @@ use App\Models\PortfolioTrade;
 use App\Models\Reconciliation;
 use App\Models\Transfer;
 use App\Services\AccountService;
+use App\Services\Debts\DebtLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,7 +28,7 @@ class AccountController extends Controller
 
     public function __construct(private AccountService $accounts) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, DebtLinks $debts): View
     {
         $userId = (int) $request->user()->id;
         $all = $this->accounts->listFor($userId, includeArchived: true);
@@ -55,6 +56,7 @@ class AccountController extends Controller
             'transfers' => $transfers,
             'autosave' => $autosave,
             'portfolio' => PortfolioTrade::whereIn('transfer_id', $transfers->modelKeys())->pluck('id', 'transfer_id'),
+            'debts' => $debts->for($transfers->modelKeys()),
             'reconciling' => Reconciliation::where('user_id', $userId)->whereNull('completed_at')->pluck('id', 'account_id'),
             'reconciled' => Reconciliation::where('user_id', $userId)->whereNotNull('completed_at')
                 ->groupBy('account_id')->selectRaw('account_id, MAX(statement_on) AS day')->toBase()->pluck('day', 'account_id'),

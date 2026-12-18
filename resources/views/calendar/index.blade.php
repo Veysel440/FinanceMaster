@@ -2,6 +2,7 @@
     Takvim: ay ızgarası (Pazartesi ilk; en yoğun ödeme haftası işaretli), ay
     özeti ve seçilen günün ayrıntısı. Gün seçimi bağlantıyla; JavaScript yok.
 --}}
+@use('App\View\DebtText')
 @use('App\View\MoneyFormatter')
 @use('App\View\Privacy')
 @php
@@ -12,8 +13,8 @@
     $prev = $month->subMonth()->format('Y-m');
     $next = $month->addMonth()->format('Y-m');
     $monday = $month->startOfWeek(\Carbon\CarbonInterface::MONDAY);
-    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income'];
-    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline')];
+    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'loan' => 'bg-danger', 'debt' => 'bg-danger', 'receivable' => 'bg-income', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income'];
+    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'loan' => __('calendar.day.loan'), 'debt' => __('calendar.day.debt'), 'receivable' => __('calendar.day.receivable'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline')];
     $selectedCell = null;
     foreach ($grid['weeks'] as $week) {
         foreach ($week as $cell) {
@@ -142,6 +143,8 @@
                                     $href = match ($e['kind']) {
                                         'recurring' => route('recurring.index'),
                                         'installment', 'card_due' => route('cards.index'),
+                                        'loan' => route('loans.show', $e['ref_id']),
+                                        'debt', 'receivable' => route('debts.show', $e['ref_id']),
                                         'goal_deadline' => route('goals.show', $e['ref_id']),
                                         default => null,
                                     };
@@ -150,13 +153,13 @@
                                     <span class="h-1.5 w-3 shrink-0 rounded-full {{ $kindColor[$e['kind']] ?? 'bg-ink-3' }}" aria-hidden="true"></span>
                                     <span class="min-w-0 flex-1">
                                         <span class="block text-xs text-ink-3">{{ $kindLabel[$e['kind']] ?? '' }}</span>
-                                        @if ($href)<a href="{{ $href }}" class="truncate text-ink hover:text-accent">{{ $e['title'] }}</a>@else<span class="truncate text-ink">{{ $e['title'] }}</span>@endif
+                                        @if ($href)<a href="{{ $href }}" class="truncate text-ink hover:text-accent">{{ DebtText::planned($e['kind'], $e['title']) }}</a>@else<span class="truncate text-ink">{{ $e['title'] }}</span>@endif
                                     </span>
                                     @if ($e['amount_minor'] !== null)
                                         @if ($e['kind'] === 'goal_deadline')
                                             <span class="figures text-xs text-ink-2">{{ $e['amount_minor'] > 0 ? __('calendar.day.remaining', ['amount' => $money($e['amount_minor'], $e['currency'])]) : __('calendar.day.goalDone') }}</span>
                                         @else
-                                            <x-ui.amount :minor="$e['amount_minor']" :currency="$e['currency']" :kind="$e['type']" class="text-sm" />
+                                            <x-ui.amount :minor="$e['amount_minor']" :currency="$e['currency']" :kind="$e['kind'] === 'receivable' ? null : $e['type']" class="text-sm" />
                                         @endif
                                     @endif
                                 </li>

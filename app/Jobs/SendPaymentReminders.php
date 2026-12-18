@@ -29,7 +29,7 @@ class SendPaymentReminders implements ShouldQueue
     public int $tries = 3;
 
     /**
-     * $cards / $recurring: kullanıcının o kaynağı var mı (komut seçerken bilir).
+     * $cards / $recurring / $debts: kullanıcının o kaynağı var mı (komut seçerken bilir).
      * Yoksa o kaynağın sorgusu çalışmaz.
      */
     public function __construct(
@@ -37,6 +37,7 @@ class SendPaymentReminders implements ShouldQueue
         public string $today,
         public bool $cards = true,
         public bool $recurring = true,
+        public bool $debts = true,
     ) {}
 
     public function handle(PaymentReminders $reminders): void
@@ -47,7 +48,7 @@ class SendPaymentReminders implements ShouldQueue
             return;
         }
 
-        $items = $reminders->upcoming($user->id, $days, CarbonImmutable::parse($this->today, BusinessDate::timezone()), $this->cards, $this->recurring);
+        $items = $reminders->upcoming($user->id, $days, CarbonImmutable::parse($this->today, BusinessDate::timezone()), $this->cards, $this->recurring, $this->debts);
         $claimed = $this->claim($user->id, $items);
         if ($claimed === []) {
             return;

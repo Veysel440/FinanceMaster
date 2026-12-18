@@ -67,6 +67,7 @@ final class RecurringSuggestionScanner
             ->where('id', '>', $from)->where('id', '<=', $to)
             ->whereNull('recurring_rule_id')
             ->whereNull('installment_plan_id')
+            ->whereNull('loan_id')
             ->whereNotNull('description')
             ->distinct()
             ->get(['user_id', 'account_id', 'type', 'description'])

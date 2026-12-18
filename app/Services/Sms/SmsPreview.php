@@ -253,7 +253,7 @@ class SmsPreview
                 ->whereIn('account_id', array_map(fn (Account $a) => $a->id, $accounts))
                 ->whereBetween('date', [$from, $to])
                 ->orderByDesc('date')->orderByDesc('id')
-                ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id'])
+                ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id'])
                 ->all();
         }
         $currencies = [];
@@ -372,7 +372,7 @@ class SmsPreview
         $until = CarbonImmutable::parse($date);
         $since = $until->subDays(self::REVERSAL_DAYS);
         foreach ($existing as $transaction) {
-            if (isset($used[$transaction->id]) || $transaction->type !== 'expense' || $transaction->installment_plan_id !== null) {
+            if (isset($used[$transaction->id]) || $transaction->type !== 'expense' || $transaction->managedBy() !== null) {
                 continue;
             }
             $sameAccount = $accountId !== null

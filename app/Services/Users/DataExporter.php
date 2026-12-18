@@ -14,8 +14,12 @@ use App\Models\Goal;
 use App\Models\GoalContribution;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
+use App\Models\Loan;
+use App\Models\LoanPayment;
 use App\Models\NetWorthItem;
 use App\Models\NetWorthValue;
+use App\Models\PersonalDebt;
+use App\Models\PersonalDebtPayment;
 use App\Models\PortfolioTrade;
 use App\Models\Reconciliation;
 use App\Models\RecurringRule;
@@ -105,6 +109,11 @@ class DataExporter
         });
     }
 
+    private function decimal(int $minor, string $currency): string
+    {
+        return Money::ofMinor($minor, Currency::from($currency))->toDecimal();
+    }
+
     /** @return array<string, iterable<array<string, mixed>>> */
     private function sections(User $user): array
     {
@@ -135,6 +144,7 @@ class DataExporter
                 'recurring_rule_id' => $t->recurring_rule_id,
                 'installment_plan_id' => $t->installment_plan_id,
                 'installment_number' => $t->installment_number,
+                'loan_id' => $t->loan_id,
                 'created_at' => $this->time($t->created_at),
             ]),
             'transfers' => $this->map(Transfer::where('user_id', $id), fn (Transfer $t) => [
@@ -179,6 +189,51 @@ class DataExporter
                 'category_id' => $p->category_id,
                 'category' => $this->categoryNames[$p->category_id] ?? null,
                 'created_at' => $this->time($p->created_at),
+            ]),
+            'loans' => $this->map(Loan::with('payments')->where('user_id', $id), fn (Loan $l) => [
+                'id' => $l->id,
+                'name' => $l->name,
+                'currency' => $l->currency,
+                'amount' => $this->decimal($l->principal_minor, $l->currency),
+                'installment' => $this->decimal($l->installment_minor, $l->currency),
+                'installment_count' => $l->totalCount(),
+                'opened_on' => $this->date($l->opened_on),
+                'first_due_on' => $this->date($l->first_due_on),
+                'next_due_on' => $this->date($l->next_due_on),
+                'closed_on' => $this->date($l->closed_on),
+                'remaining' => $this->decimal($l->remaining(), $l->currency),
+                'account_id' => $l->account_id,
+                'account' => $this->accountNames[$l->account_id] ?? null,
+                'category_id' => $l->category_id,
+                'category' => $this->categoryNames[$l->category_id] ?? null,
+                'transfer_id' => $l->transfer_id,
+                'payments' => $l->payments->map(fn (LoanPayment $p) => [
+                    'number' => $p->number,
+                    'date' => $this->date($p->paid_on),
+                    'principal' => $this->decimal($p->principal_minor, $l->currency),
+                    'interest' => $this->decimal($p->interest_minor, $l->currency),
+                    'transfer_id' => $p->transfer_id,
+                    'transaction_id' => $p->transaction_id,
+                ])->all(),
+                'created_at' => $this->time($l->created_at),
+            ]),
+            'personal_debts' => $this->map(PersonalDebt::with('payments')->where('user_id', $id), fn (PersonalDebt $d) => [
+                'id' => $d->id,
+                'person' => $d->person,
+                'direction' => $d->direction,
+                'currency' => $d->currency,
+                'amount' => $this->decimal($d->amount_minor, $d->currency),
+                'remaining' => $this->decimal($d->remaining(), $d->currency),
+                'date' => $this->date($d->opened_on),
+                'due_on' => $this->date($d->due_on),
+                'note' => $d->note,
+                'transfer_id' => $d->transfer_id,
+                'payments' => $d->payments->map(fn (PersonalDebtPayment $p) => [
+                    'date' => $this->date($p->paid_on),
+                    'amount' => $this->decimal($p->amount_minor, $d->currency),
+                    'transfer_id' => $p->transfer_id,
+                ])->all(),
+                'created_at' => $this->time($d->created_at),
             ]),
             'transaction_rules' => $this->map(TransactionRule::where('user_id', $id), fn (TransactionRule $r) => [
                 'id' => $r->id,

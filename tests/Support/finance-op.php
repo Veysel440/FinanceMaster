@@ -17,9 +17,13 @@ use App\Domain\Market\MarketSymbol;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Goal;
+use App\Models\Loan;
+use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
 use App\Models\Transfer;
 use App\Services\AccountService;
+use App\Services\Debts\Loans;
+use App\Services\Debts\PersonalDebts;
 use App\Services\Goals\GoalAutosaver;
 use App\Services\GoalService;
 use App\Services\Portfolio\PortfolioTrades;
@@ -84,6 +88,28 @@ try {
 
             return 'deleted';
         })(),
+        'loan-post' => app(Loans::class)->postDue(Loan::findOrFail($args['loan']), CarbonImmutable::parse($args['day'])),
+        'loan-close' => (function () use ($args) {
+            app(Loans::class)->close(Loan::findOrFail($args['loan']), $args['minor'], $args['day'], CarbonImmutable::parse($args['day']));
+
+            return 'closed';
+        })(),
+        'loan-undo' => (function () use ($args) {
+            app(Loans::class)->undo(Loan::findOrFail($args['loan']));
+
+            return 'undone';
+        })(),
+        'loan-delete' => (function () use ($args) {
+            app(Loans::class)->delete(Loan::findOrFail($args['loan']));
+
+            return 'deleted';
+        })(),
+        'debt-delete' => (function () use ($args) {
+            app(PersonalDebts::class)->delete(PersonalDebt::findOrFail($args['debt']));
+
+            return 'deleted';
+        })(),
+        'debt-pay' => app(PersonalDebts::class)->pay(PersonalDebt::findOrFail($args['debt']), $args['minor'], $args['day'], $args['account'])->id,
         default => throw new InvalidArgumentException("Bilinmeyen işlem: {$op}"),
     };
 } catch (DomainConflict $e) {
