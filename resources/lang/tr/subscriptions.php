@@ -14,6 +14,12 @@ return [
         'apply' => 'Yeni fiyatı kurala yaz',
         'applied' => ':name kuralı yeni fiyata getirildi.',
     ],
+    'cancel' => [
+        'title' => 'İptal günleri',
+        'hint' => 'Aboneliği sağlayıcıda siz iptal edersiniz. “İptal ettim” kuralı durdurur; sonraki ödemeler yazılmaz.',
+        'next' => 'iptal etmezseniz :date günü :amount',
+        'done' => 'İptal ettim',
+    ],
     'list' => 'Süren ödemeler',
     'bill' => 'Fatura',
     'perYear' => 'yılda :amount',

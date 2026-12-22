@@ -4,6 +4,7 @@ namespace App\Services\Planning;
 
 use App\Models\Goal;
 use App\Models\PersonalDebt;
+use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Services\Cards\CardOverview;
 use App\Support\BusinessDate;
@@ -16,7 +17,7 @@ use Carbon\CarbonImmutable;
  *   Bugünden önce olup henüz yazılmamış tekrarlar bugüne düşer.
  * - Kredi kartı taksitleri ve ekstrelerin son ödeme günleri.
  * - Kredi taksitleri, günü belli elden borçlar ve alacaklar (ADR 0043).
- * - Hedeflerin son tarihleri.
+ * - Hedeflerin son tarihleri ve aboneliklerin iptal için son günleri (ADR 0057).
  */
 class FinancialCalendar
 {
@@ -116,6 +117,20 @@ class FinancialCalendar
                 'amount_minor' => $goal->remaining()->minor,
                 'currency' => $goal->currency,
                 'ref_id' => $goal->id,
+                'planned' => false,
+            ];
+        }
+
+        // Tür boştur: tutar bilgi içindir, ayın planlanan giderine girmez (ödeme ayrı olaydır).
+        foreach (RecurringRule::query()->cancelBetween($userId, $start->max($today), $end)->get() as $rule) {
+            $events[] = [
+                'date' => (string) $rule->cancel_by?->toDateString(),
+                'kind' => 'cancel_by',
+                'title' => $rule->description ?: (string) $rule->category?->name,
+                'type' => null,
+                'amount_minor' => $rule->amount->minor,
+                'currency' => $rule->currency,
+                'ref_id' => $rule->id,
                 'planned' => false,
             ];
         }

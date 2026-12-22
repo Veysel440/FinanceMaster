@@ -9,20 +9,23 @@ use App\Http\Controllers\Controller;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Services\Planning\Subscriptions;
+use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
-/** Abonelikler ve faturalar (ADR 0055): yıllık yük, fiyat geçmişi, zam uyarısı. */
+/** Abonelikler ve faturalar (ADR 0055): yıllık yük, fiyat geçmişi, zam uyarısı, iptal günleri (ADR 0057). */
 class SubscriptionController extends Controller
 {
     public function index(Request $request): View
     {
         $userId = (int) $request->user()->id;
+        $today = BusinessDate::today();
 
         return view('subscriptions.index', [
             ...Subscriptions::of($userId),
+            'cancelling' => RecurringRule::query()->cancelBetween($userId, $today, $today->addYears(5))->orderBy('cancel_by')->orderBy('id')->get(),
             'waiting' => RecurringPending::open($userId)->count(),
         ]);
     }

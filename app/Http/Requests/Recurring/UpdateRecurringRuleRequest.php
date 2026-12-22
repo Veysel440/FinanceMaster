@@ -3,10 +3,11 @@
 namespace App\Http\Requests\Recurring;
 
 use App\Models\RecurringRule;
+use App\Support\BusinessDate;
 
 /**
  * Takvim alanları (sıklık, aralık, başlangıç) güncellenemez; yalnızca
- * tutar, hesap, kategori, açıklama, bitiş tarihi ve durdurma.
+ * tutar, hesap, kategori, açıklama, bitiş tarihi, iptal günü ve durdurma.
  */
 class UpdateRecurringRuleRequest extends StoreRecurringRuleRequest
 {
@@ -22,6 +23,8 @@ class UpdateRecurringRuleRequest extends StoreRecurringRuleRequest
             'description' => ['sometimes', 'nullable', 'string', 'max:255'],
             /** Kuralın başlangıcından önce olamaz. */
             'end_date' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.$this->startDate()],
+            /** İptal için son gün; null hatırlatmayı kaldırır. */
+            'cancel_by' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.BusinessDate::todayString(), 'before_or_equal:'.now()->addYears(5)->toDateString()],
             'paused' => ['sometimes', 'boolean'],
         ];
     }

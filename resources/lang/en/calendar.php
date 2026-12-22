@@ -42,6 +42,7 @@ return [
         'expense' => 'Expenses',
         'recurring' => 'Recurring',
         'goalDeadline' => 'Goal deadline',
+        'cancelBy' => 'Last day to cancel',
         'remaining' => ':amount to go',
         'goalDone' => 'Goal reached',
         'manageRules' => 'Recurring items',

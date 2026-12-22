@@ -200,6 +200,7 @@ class DemoData
                 'user_id' => $user->id, 'account_id' => $a[$paidFrom[$cat]]->id, 'category_id' => $c[$cat]->id,
                 'type' => 'expense', 'amount' => $try($amounts[0]), 'amount_varies' => $varies, 'description' => $desc,
                 'frequency' => 'monthly', 'interval' => 1, 'start_date' => $start->toDateString(),
+                'cancel_by' => $varies ? null : $today->copy()->addDays(20)->toDateString(),
             ]);
             foreach ($amounts as $i => $amount) {
                 $due = $recurring->occurrence($i)->toDateString();

@@ -37,7 +37,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Yeni sayfa: düzenli giderlerin aylık ve yıllık yükü, fiyat geçmişi, zam uyarısı ve yeni
   fiyatı kurala tek tıkla yazma. Yılda bir gelen ödemeler de önerilir
   ([ADR 0055](docs/adr/0055-abonelikler.md)).
-- API: `amount_varies`, `expected`, `recurring_rule_id`, `recurring_occurrence_on`,
+- Aboneliğe iptal için son gün yazılabilir (ücretsiz deneme, yenileme). Ödeme
+  hatırlatmasıyla önceden haber verilir, takvimde görünür; "İptal ettim" kuralı durdurur
+  ([ADR 0057](docs/adr/0057-iptal-gunu.md)).
+- API: `cancel_by`, takvimde `cancel_by` olayı, `amount_varies`, `expected`, `recurring_rule_id`, `recurring_occurrence_on`,
   `recurring-rules/pending`, `occurrences/{gün}/pay|skip`, `subscriptions`. Öneride
   `frequency` artık `yearly` da olabilir.
 

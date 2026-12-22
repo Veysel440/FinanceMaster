@@ -2199,11 +2199,11 @@ export interface components {
         CalendarEventResource: {
             date: string;
             /** @enum {string} */
-            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline";
+            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by";
             title: string;
             /** @enum {string|null} */
             type: "income" | "expense" | null;
-            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin). */
+            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. */
             amount: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
@@ -3337,6 +3337,8 @@ export interface components {
             interval: number;
             start_date: string;
             end_date: string | null;
+            /** @description İptal için son gün (deneme bitişi, yenileme öncesi); yalnız hatırlatılır. */
+            cancel_by: string | null;
             /** @description Sıradaki tekrar; kural bittiyse null. */
             next_run_on: string | null;
             paused: boolean;
@@ -3892,6 +3894,11 @@ export interface components {
             start_date: string;
             /** Format: date */
             end_date?: string | null;
+            /**
+             * Format: date
+             * @description İptal için son gün (deneme bitişi, yenileme öncesi). Önceden hatırlatılır; kural kendiliğinden durmaz.
+             */
+            cancel_by?: string | null;
         };
         /**
          * StoreScenarioRequest
@@ -4230,7 +4237,7 @@ export interface components {
         /**
          * UpdateRecurringRuleRequest
          * @description Takvim alanları (sıklık, aralık, başlangıç) güncellenemez; yalnızca
-         *     tutar, hesap, kategori, açıklama, bitiş tarihi ve durdurma.
+         *     tutar, hesap, kategori, açıklama, bitiş tarihi, iptal günü ve durdurma.
          */
         UpdateRecurringRuleRequest: {
             account_id?: number;
@@ -4245,6 +4252,11 @@ export interface components {
              * @description Kuralın başlangıcından önce olamaz.
              */
             end_date?: string | null;
+            /**
+             * Format: date
+             * @description İptal için son gün; null hatırlatmayı kaldırır.
+             */
+            cancel_by?: string | null;
             paused?: boolean;
         };
         /** UpdateSettingsRequest */

@@ -14,9 +14,10 @@ use App\Services\Planning\Subscriptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Abonelikler ve faturalar: yıllık yük, fiyat geçmişi, zam uyarısı, yıllık öneri (ADR 0055). */
+/** Abonelikler ve faturalar: yıllık yük, fiyat geçmişi, zam uyarısı, yıllık öneri (ADR 0055), iptal günü (ADR 0057). */
 class SubscriptionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -120,6 +121,51 @@ class SubscriptionsTest extends TestCase
         app(SettleOccurrence::class)->pay($this->user->id, $cheaper->id, '2026-04-01', '60.00', '2026-03-21');
 
         $this->assertSame([null, null, null], array_column(Subscriptions::of($this->user->id)['items'], 'raised'));
+    }
+
+    public function test_the_cancel_date_is_saved_shown_and_closed_by_pausing(): void
+    {
+        $form = ['type' => 'expense', 'account_id' => $this->bank->id, 'category_id' => $this->category->id, 'amount' => '199,00', 'description' => 'Deneme dizi', 'frequency' => 'monthly', 'interval' => 1, 'start_date' => '2026-04-01'];
+        $this->actingAs($this->user)->post('/recurring', [...$form, '_once' => Str::random(40), 'cancel_by' => '2026-03-19'])->assertSessionHasErrors('cancel_by');
+        $this->actingAs($this->user)->post('/recurring', [...$form, '_once' => Str::random(40), 'cancel_by' => '2026-03-30'])->assertSessionHasNoErrors();
+        $rule = RecurringRule::firstOrFail();
+        $this->assertSame('2026-03-30', $rule->cancel_by->toDateString());
+
+        $this->actingAs($this->user)->get('/subscriptions')->assertOk()->assertSee('id="iptaller"', false)->assertSee('30 Mart 2026');
+        $this->actingAs($this->user)->get('/recurring?duzenle='.$rule->id)->assertOk()->assertSee('value="2026-03-30"', false);
+        $this->actingAs($this->user)->getJson('/api/v1/calendar?month=2026-03')->assertOk()->assertJsonPath('data.events', [
+            ['date' => '2026-03-30', 'kind' => 'cancel_by', 'title' => 'Deneme dizi', 'type' => null, 'amount' => '199.00', 'currency' => 'TRY', 'ref_id' => $rule->id],
+        ]);
+        $this->actingAs($this->user)->get('/calendar?gun=2026-03-30')->assertOk()->assertSee(__('calendar.day.cancelBy'));
+        $this->actingAs(User::factory()->create())->get('/subscriptions')->assertOk()->assertDontSee('Deneme dizi');
+
+        $this->actingAs($this->user)->post("/recurring/{$rule->id}/durum", ['paused' => 1])->assertSessionHasNoErrors();
+        $this->assertTrue($rule->refresh()->isPaused());
+        $this->actingAs($this->user)->get('/subscriptions')->assertOk()->assertDontSee('id="iptaller"', false);
+    }
+
+    public function test_a_past_cancel_date_is_hidden_and_cleared_by_the_form(): void
+    {
+        $rule = $this->rule('Netflix', '199.00', '2026-04-15', ['cancel_by' => '2026-03-25']);
+        $this->now('2026-03-26');
+        $this->actingAs($this->user)->get('/subscriptions')->assertOk()->assertDontSee('id="iptaller"', false);
+        $this->actingAs($this->user)->get('/recurring?duzenle='.$rule->id)->assertOk()->assertDontSee('value="2026-03-25"', false);
+        $this->actingAs($this->user)->put("/recurring/{$rule->id}", ['amount' => '199,00', 'cancel_by' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($rule->refresh()->cancel_by);
+    }
+
+    public function test_setting_only_the_cancel_date_keeps_the_price_alert(): void
+    {
+        $rule = $this->rule('Netflix', '199.00', '2026-02-15');
+        app(SettleOccurrence::class)->pay($this->user->id, $rule->id, '2026-04-15', '249.00', '2026-03-20');
+        $this->now('2026-03-21');
+        $form = ['type' => 'expense', 'account_id' => (string) $this->bank->id, 'category_id' => (string) $this->category->id, 'amount' => '199,00', 'amount_varies' => '0', 'description' => 'Netflix', 'end_date' => ''];
+        $this->actingAs($this->user)->put("/recurring/{$rule->id}", [...$form, 'cancel_by' => '2026-05-10'])->assertSessionHasNoErrors();
+
+        $item = Subscriptions::of($this->user->id)['items'][0];
+        $this->assertSame('2026-05-10', $item['rule']->cancel_by->toDateString());
+        $this->assertSame(24900, $item['raised']['minor'] ?? null);
+        $this->actingAs($this->user)->putJson("/api/v1/recurring-rules/{$rule->id}", ['cancel_by' => null])->assertOk()->assertJsonPath('data.cancel_by', null);
     }
 
     public function test_the_query_count_does_not_grow_with_the_rules(): void

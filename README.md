@@ -276,6 +276,8 @@ ortalamasını kullanır. Banka ödemeyi kuralın gününden önce çekerse de i
 **Abonelikler** ([ADR 0055](docs/adr/0055-abonelikler.md)). `/subscriptions` düzenli
 giderlerin aylık ve yıllık yükünü, fiyat geçmişini ve zamları gösterir; yeni fiyat kurala
 tek tıkla yazılır. Yılda bir gelen ödemeler `/recurring` sayfasında önerilir.
+Kurala iptal için son gün yazılırsa (ücretsiz deneme, yenileme) ödeme hatırlatmasıyla
+önceden haber verilir ([ADR 0057](docs/adr/0057-iptal-gunu.md)).
 
 **Yıl özeti** ([ADR 0056](docs/adr/0056-yil-ozeti.md)). `/year-review` seçilen yılı önceki
 yılla kıyaslar: gelir, gider, aylar, kategoriler, en büyük harcamalar.

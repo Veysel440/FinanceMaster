@@ -14,6 +14,12 @@ return [
         'apply' => 'Update the rule',
         'applied' => 'The :name rule now uses the new price.',
     ],
+    'cancel' => [
+        'title' => 'Cancellation dates',
+        'hint' => 'You cancel with the provider yourself. “I cancelled it” pauses the rule, so later payments are not recorded.',
+        'next' => 'otherwise :amount on :date',
+        'done' => 'I cancelled it',
+    ],
     'list' => 'Active payments',
     'bill' => 'Bill',
     'perYear' => ':amount per year',

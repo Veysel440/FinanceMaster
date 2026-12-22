@@ -38,6 +38,7 @@
         "expense": "Gider",
         "recurring": "Düzenli",
         "goalDeadline": "Hedefin son günü",
+        "cancel_by": "İptal için son gün",
         "remaining": "Kalan {amount}",
         "goalDone": "Hedefe ulaşıldı",
         "manageRules": "Düzenli işlemler",

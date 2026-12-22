@@ -74,6 +74,8 @@ class SaveRecurringRule
                 $this->skipMissed($rule);
             }
 
+            // Zam uyarısı kuralın son düzenlenme anına bakar (ADR 0055); yalnız iptal günü değişince uyarı kaybolmasın.
+            $rule->timestamps = array_keys($rule->getDirty()) !== ['cancel_by'];
             $rule->save();
             $this->audit->updated('recurring_rule', $rule, $before);
         }, attempts: 3);

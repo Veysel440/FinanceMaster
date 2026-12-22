@@ -169,6 +169,7 @@
                                         · {{ $rule->account->name ?? '—' }}
                                         @unless ($finished || $rule->isPaused())
                                             · {{ __('recurring.list.next', ['date' => $date($rule->next_run_on)]) }}
+                                            @if ($rule->cancel_by?->toDateString() >= $today->toDateString()) · {{ __('recurring.list.cancelBy', ['date' => $date($rule->cancel_by)]) }}@endif
                                         @endunless
                                         · {{ trans_choice('recurring.list.count', $rule->occurrence_count, ['count' => $rule->occurrence_count]) }}
                                     </p>
@@ -277,6 +278,9 @@
                             :min="$today->subYear()->toDateString()" :max="$today->addYears(5)->toDateString()" :hint="__('recurring.form.startHint')" />
                     @endif
                     <x-ui.field name="end_date" type="date" :label="__('recurring.form.end').' '.__('recurring.form.optional')" :value="$form?->end_date?->toDateString()" :hint="__('recurring.form.endHint')" />
+                    {{-- Geçmiş iptal günü boş gelir: kaydedince temizlenir. --}}
+                    <x-ui.field name="cancel_by" type="date" :label="__('recurring.form.cancelBy').' '.__('recurring.form.optional')" :value="$form?->cancel_by?->toDateString() >= $today->toDateString() ? $form->cancel_by->toDateString() : null"
+                        :min="$today->toDateString()" :max="$today->addYears(5)->toDateString()" :hint="__('recurring.form.cancelByHint')" />
 
                     <div class="flex items-center gap-3">
                         <x-ui.button>{{ $form ? __('recurring.form.save') : __('recurring.form.submit') }}</x-ui.button>

@@ -38,6 +38,7 @@
         "expense": "Expenses",
         "recurring": "Recurring",
         "goalDeadline": "Goal deadline",
+        "cancel_by": "Last day to cancel",
         "remaining": "{amount} to go",
         "goalDone": "Goal reached",
         "manageRules": "Recurring items",

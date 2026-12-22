@@ -30,6 +30,8 @@ class RecurringRuleResource extends JsonResource
             'interval' => $this->interval,
             'start_date' => $this->start_date->format('Y-m-d'),
             'end_date' => $this->end_date?->format('Y-m-d'),
+            /** İptal için son gün (deneme bitişi, yenileme öncesi); yalnız hatırlatılır. */
+            'cancel_by' => $this->cancel_by?->format('Y-m-d'),
             /** Sıradaki tekrar; kural bittiyse null. */
             'next_run_on' => $this->next_run_on?->format('Y-m-d'),
             'paused' => $this->paused_at !== null,

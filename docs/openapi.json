@@ -12003,7 +12003,8 @@
                             "debt",
                             "receivable",
                             "card_due",
-                            "goal_deadline"
+                            "goal_deadline",
+                            "cancel_by"
                         ]
                     },
                     "title": {
@@ -12025,7 +12026,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin)."
+                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar."
                     },
                     "currency": {
                         "type": "string",
@@ -15903,6 +15904,13 @@
                             "null"
                         ]
                     },
+                    "cancel_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "İptal için son gün (deneme bitişi, yenileme öncesi); yalnız hatırlatılır."
+                    },
                     "next_run_on": {
                         "type": [
                             "string",
@@ -15933,6 +15941,7 @@
                     "interval",
                     "start_date",
                     "end_date",
+                    "cancel_by",
                     "next_run_on",
                     "paused",
                     "occurrence_count"
@@ -17674,6 +17683,14 @@
                             "null"
                         ],
                         "format": "date"
+                    },
+                    "cancel_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "İptal için son gün (deneme bitişi, yenileme öncesi). Önceden hatırlatılır; kural kendiliğinden durmaz."
                     }
                 },
                 "required": [
@@ -18743,7 +18760,7 @@
             },
             "UpdateRecurringRuleRequest": {
                 "type": "object",
-                "description": "Takvim alanları (sıklık, aralık, başlangıç) güncellenemez; yalnızca\ntutar, hesap, kategori, açıklama, bitiş tarihi ve durdurma.",
+                "description": "Takvim alanları (sıklık, aralık, başlangıç) güncellenemez; yalnızca\ntutar, hesap, kategori, açıklama, bitiş tarihi, iptal günü ve durdurma.",
                 "properties": {
                     "account_id": {
                         "type": "integer"
@@ -18780,6 +18797,14 @@
                         ],
                         "format": "date",
                         "description": "Kuralın başlangıcından önce olamaz."
+                    },
+                    "cancel_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "İptal için son gün; null hatırlatmayı kaldırır."
                     },
                     "paused": {
                         "type": "boolean"

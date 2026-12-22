@@ -40,6 +40,28 @@
             @endforeach
         </dl>
 
+        @if ($cancelling->isNotEmpty())
+            <x-ui.sheet :title="__('subscriptions.cancel.title')" id="iptaller" class="mt-8">
+                <p class="px-4 pt-3 text-xs text-ink-3">{{ __('subscriptions.cancel.hint') }}</p>
+                <ul class="divide-y divide-rule">
+                    @foreach ($cancelling as $rule)
+                        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                            <div class="min-w-0 flex-1 basis-56">
+                                <p class="font-medium break-words text-ink">{{ $title($rule) }}</p>
+                                <p class="text-sm text-ink-2">{{ __('recurring.list.cancelBy', ['date' => $date($rule->cancel_by)]) }} · {{ __('subscriptions.cancel.next', ['amount' => $money($rule->amount->minor, $rule->currency), 'date' => $date($rule->next_run_on, 'j M Y')]) }}</p>
+                            </div>
+                            <form method="POST" action="{{ route('recurring.pause', $rule->id) }}">
+                                @csrf
+                                <input type="hidden" name="paused" value="1">
+                                <x-ui.button variant="quiet">{{ __('subscriptions.cancel.done') }}<span class="sr-only">: {{ $title($rule) }}</span></x-ui.button>
+                            </form>
+                            <a href="{{ route('recurring.index', ['duzenle' => $rule->id]) }}#kural-baslik" class="text-sm text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('recurring.list.edit') }}<span class="sr-only">: {{ $title($rule) }}</span></a>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-ui.sheet>
+        @endif
+
         @if ($raised !== [])
             <x-ui.sheet :title="__('subscriptions.raised.title')" id="zamlar" class="mt-8">
                 <ul class="divide-y divide-rule">

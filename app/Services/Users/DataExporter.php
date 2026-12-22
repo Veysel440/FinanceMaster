@@ -160,6 +160,7 @@ class DataExporter
                 'interval' => $r->interval,
                 'start_date' => $this->date($r->start_date),
                 'end_date' => $this->date($r->end_date),
+                'cancel_by' => $this->date($r->cancel_by),
                 'next_run_on' => $this->date($r->next_run_on),
                 'paused_at' => $this->time($r->paused_at),
                 'occurrence_count' => $r->occurrence_count,
