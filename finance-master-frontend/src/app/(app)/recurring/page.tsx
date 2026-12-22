@@ -11,6 +11,8 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
+import { fromMinor, minorOf } from "@/utils/money";
+import { isMoneyHidden } from "@/utils/privacy";
 import { normalizeAmountInput } from "@/utils/amountInput";
 
 const FREQUENCIES: RecurringFrequency[] = ["monthly", "weekly", "yearly"];
@@ -52,7 +54,7 @@ const fromSuggestion = (s: RecurringSuggestion): Form => ({
     type: s.type,
     account_id: String(s.account_id),
     category_id: String(s.category_id),
-    amount: s.amount,
+    amount: isMoneyHidden() ? "" : s.amount,
     description: s.description,
     frequency: s.frequency,
     interval: "1",
@@ -103,7 +105,7 @@ export default function RecurringPage() {
     const monthlyLoad = list
         .filter((r) => r.type === "expense" && !r.paused && r.next_run_on)
         .reduce<Record<string, number>>((acc, r) => {
-            acc[r.currency] = (acc[r.currency] ?? 0) + (Number(r.amount) * PER_MONTH[r.frequency]) / r.interval;
+            acc[r.currency] = (acc[r.currency] ?? 0) + Math.round((minorOf(r.amount) * PER_MONTH[r.frequency]) / r.interval);
             return acc;
         }, {});
 
@@ -270,7 +272,7 @@ export default function RecurringPage() {
                         Object.keys(monthlyLoad).length > 0 && (
                             <span className="figures text-sm text-ink-2">
                                 {t("list.monthlyLoad", {
-                                    amount: Object.entries(monthlyLoad).map(([cur, v]) => formatMoney(v, cur, locale)).join(" · "),
+                                    amount: Object.entries(monthlyLoad).map(([cur, v]) => formatMoney(fromMinor(v), cur, locale)).join(" · "),
                                 })}
                             </span>
                         )

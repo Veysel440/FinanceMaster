@@ -44,7 +44,10 @@
         "seeGoals": "Hedefler",
         "installment": "Taksit",
         "cardDue": "Kart son ödeme",
-        "seeCards": "Kartlar"
+        "seeCards": "Kartlar",
+        "loan": "Kredi taksiti",
+        "debt": "Geri ödenecek borç",
+        "receivable": "Beklenen alacak"
     },
     "error": "Takvim yüklenemedi."
 }

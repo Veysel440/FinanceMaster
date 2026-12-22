@@ -117,7 +117,8 @@
             "paused": "Duraklatıldı",
             "completed": "Hedefe ulaşıldı",
             "account": "Hesap kullanılamıyor",
-            "insufficient": "Geçen sefer bakiye yetmedi."
+            "insufficient": "Geçen sefer bakiye yetmedi.",
+            "needsAccounts": "Seçili hesap silindiği için plan yeni hesap bekliyor. “Otomatik birikim” düğmesinden hesapları seç ya da parayı taşımayı kapat."
         }
     },
     "archived": {

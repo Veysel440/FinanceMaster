@@ -5,13 +5,14 @@ import Link from "next/link";
 import { FileUp, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import api, { errorMessage, idempotent, newIdempotencyKey, retryAfterSeconds, unwrap } from "@/api/axios";
+import api, { errorCode, errorMessage, idempotent, newIdempotencyKey, retryAfterSeconds, unwrap } from "@/api/axios";
 import type { Account, Category, ImportPreview, ImportRow, ImportTemplate } from "@/api/types";
 import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney } from "@/utils/format";
+import { initialPicks, keepPicks, type RowPick, type RowPicks } from "@/utils/importPicks";
 
 type Mapping = ImportPreview["mapping"];
 type ColumnKey = Exclude<keyof Mapping, "invert">;
@@ -24,10 +25,7 @@ const COLUMNS: { key: ColumnKey; label: "date" | "description" | "amount" | "deb
     { key: "credit_column", label: "credit" },
 ];
 
-/** Satır başına kullanıcı seçimi: aktarılsın mı, hangi kategoriye. */
-type Pick = { include: boolean; category: string };
-
-type Loaded = { preview: ImportPreview; picks: Record<number, Pick> };
+type Loaded = { preview: ImportPreview; picks: RowPicks };
 
 const MAX_ROWS = 2000;
 
@@ -35,13 +33,6 @@ const MAX_ROWS = 2000;
 function readableDateFormat(format: string, locale: string): string {
     const parts: Record<string, string> = locale === "tr" ? { d: "GG", m: "AA", Y: "YYYY", y: "YY" } : { d: "DD", m: "MM", Y: "YYYY", y: "YY" };
     return format.replace(/[dmYy]/g, (c) => parts[c]);
-}
-
-/** Önizleme gelince varsayılan seçim: hatasız ve tekrar olmayan satırlar, önerilen kategoriyle. */
-function initialPicks(rows: ImportRow[]): Record<number, Pick> {
-    return Object.fromEntries(
-        rows.map((r) => [r.line, { include: r.error === null && !r.duplicate, category: r.category_id ? String(r.category_id) : "" }]),
-    );
 }
 
 export default function ImportPage() {
@@ -72,8 +63,8 @@ export default function ImportPage() {
     const accountId = accountChoice || String(accountList[0]?.id ?? "");
     const categoryName = (id: string) => (categories.data ?? []).find((c) => String(c.id) === id)?.name;
 
-    /** Dosyayı sunucuda çözdürür; eşleme verilirse tahmin yerine o kullanılır. */
-    const runPreview = async (target: File, account: string, mapping?: Mapping, retried = false) => {
+    /** Dosyayı sunucuda çözdürür; eşleme verilirse tahmin yerine o, `keep` verilirse ondaki seçim kullanılır. */
+    const runPreview = async (target: File, account: string, mapping?: Mapping, keep?: Loaded, retried = false) => {
         const seq = ++previewSeq.current;
         setReading(true);
         const body = new FormData();
@@ -86,7 +77,7 @@ export default function ImportPage() {
         try {
             const preview = unwrap<ImportPreview>(await api.post("/imports/preview", body));
             if (seq !== previewSeq.current) return;
-            setLoaded({ preview, picks: initialPicks(preview.rows) });
+            setLoaded({ preview, picks: keep ? keepPicks(keep.preview.rows, keep.picks, preview.rows) : initialPicks(preview.rows) });
             submitKey.current = newIdempotencyKey();
         } catch (err) {
             if (seq !== previewSeq.current) return;
@@ -98,7 +89,7 @@ export default function ImportPage() {
             if (wait !== null) {
                 toast(t("upload.busy", { seconds: wait }));
                 window.setTimeout(() => {
-                    if (seq === previewSeq.current) void runPreview(target, account, mapping, true);
+                    if (seq === previewSeq.current) void runPreview(target, account, mapping, keep, true);
                 }, wait * 1000);
                 return;
             }
@@ -129,7 +120,7 @@ export default function ImportPage() {
         if (file && loaded) void runPreview(file, accountId, { ...loaded.preview.mapping, ...patch });
     };
 
-    const setPick = (line: number, patch: Partial<Pick>) =>
+    const setPick = (line: number, patch: Partial<RowPick>) =>
         setLoaded((l) => (l ? { ...l, picks: { ...l.picks, [line]: { ...l.picks[line], ...patch } } } : l));
 
     const rows = loaded?.preview.rows ?? [];
@@ -137,6 +128,8 @@ export default function ImportPage() {
     const selected = valid.filter((r) => loaded?.picks[r.line]?.include);
     const effectiveCategory = (r: ImportRow) => loaded?.picks[r.line]?.category || defaultCategory;
     const missingCategory = selected.filter((r) => !effectiveCategory(r)).length;
+    const uncertain = valid.filter((r) => r.uncertain);
+    const uncertainSkipped = uncertain.filter((r) => !loaded?.picks[r.line]?.include).length;
     const allSelected = valid.length > 0 && selected.length === valid.length;
     const currency = loaded?.preview.currency ?? "TRY";
 
@@ -155,6 +148,8 @@ export default function ImportPage() {
         const { preview } = loaded;
         const payload = {
             account_id: Number(accountId),
+            // Önizlemeden sonra eklenen aynı kayıtları sunucu bununla yakalar.
+            as_of: preview.as_of,
             rows: selected.map((r) => ({
                 date: r.date,
                 type: r.type,
@@ -181,7 +176,11 @@ export default function ImportPage() {
             if (fileInput.current) fileInput.current.value = "";
             await invalidate("ledger");
         } catch (err) {
-            toast.error(errorMessage(err, t("summary.failed")));
+            toast.error(errorMessage(err, t("summary.failed")), errorCode(err) === "import_stale" ? { duration: 10_000 } : undefined);
+            // Bu arada aynı kayıtlar eklenmiş: satırlar yeniden işaretlenir, seçimi kullanıcı yeniden onaylar.
+            if (errorCode(err) === "import_stale" && file) {
+                void runPreview(file, accountId, preview.template.source === "manual" ? preview.mapping : undefined, loaded);
+            }
         } finally {
             setImporting(false);
         }
@@ -312,6 +311,9 @@ export default function ImportPage() {
                                 </label>
                             }
                         >
+                            {uncertain.length > 0 && (
+                                <p className="border-b border-rule px-4 py-2.5 text-sm text-danger" role="status">{t("rows.uncertainRows", { count: uncertain.length })}</p>
+                            )}
                             <div className="overflow-x-auto">
                                 <table className="w-full min-w-[40rem] text-sm">
                                     <thead>
@@ -347,8 +349,9 @@ export default function ImportPage() {
                                                     <td className="figures py-2 text-xs whitespace-nowrap">{r.date ? formatDate(r.date, locale) : "—"}</td>
                                                     <td className="max-w-0 py-2 pr-3">
                                                         <span className="block truncate">{r.description ?? t("rows.noDescription")}</span>
-                                                        {(r.duplicate || r.installment) && (
+                                                        {(r.duplicate || r.uncertain || r.installment) && (
                                                             <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5 text-xs">
+                                                                {r.uncertain && <span title={t("rows.uncertainHint")}><Tag tone="bad">{t("rows.uncertain")}</Tag></span>}
                                                                 {r.duplicate && (r.duplicate_reason === "installment" ? (
                                                                     <span title={t("rows.installmentDuplicateHint")}><Tag tone="accent">{t("rows.installmentDuplicate")}</Tag></span>
                                                                 ) : r.duplicate_reason === "transfer" ? (
@@ -398,6 +401,7 @@ export default function ImportPage() {
                                 <p className="text-sm text-ink-2" aria-live="polite">
                                     <span className="font-medium text-ink">{t("summary.selected", { count: selected.length })}</span>
                                     {rows.length > selected.length && <> · {t("summary.skipped", { count: rows.length - selected.length })}</>}
+                                    {uncertainSkipped > 0 && <> · <span className="text-danger">{t("summary.uncertainSkipped", { count: uncertainSkipped })}</span></>}
                                     {missingCategory > 0 && <> · <span className="text-danger">{t("summary.missingCategory", { count: missingCategory })}</span></>}
                                 </p>
                                 <Button onClick={submit} disabled={importing || reading || selected.length === 0 || missingCategory > 0}>

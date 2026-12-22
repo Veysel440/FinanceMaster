@@ -12,6 +12,7 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
+import { fromMinor, minorOf } from "@/utils/money";
 import { normalizeAmountInput } from "@/utils/amountInput";
 
 // Hesap türünün mesaj anahtarı (accounts.types.*); etiket render sırasında çözülür.
@@ -64,7 +65,7 @@ const Accounts = () => {
     const toAccountId = targets.some((a) => String(a.id) === transferForm.to_account_id) ? transferForm.to_account_id : "";
 
     const totals = list.reduce<Totals>((acc, a) => {
-        acc[a.currency] = (acc[a.currency] ?? 0) + Number(a.balance);
+        acc[a.currency] = (acc[a.currency] ?? 0) + minorOf(a.balance);
         return acc;
     }, {});
 
@@ -198,7 +199,7 @@ const Accounts = () => {
                             Object.keys(totals).length > 0 && (
                                 <span className="figures text-sm text-ink-2">
                                     {Object.entries(totals).map(([cur, v], i) => (
-                                        <span key={cur}>{i > 0 && " · "}<span className={v < 0 ? "text-danger" : "text-ink"}>{signed(v, cur)}</span></span>
+                                        <span key={cur}>{i > 0 && " · "}<span className={v < 0 ? "text-danger" : "text-ink"}>{signed(fromMinor(v), cur)}</span></span>
                                     ))}
                                 </span>
                             )

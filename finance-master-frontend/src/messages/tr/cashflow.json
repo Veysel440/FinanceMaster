@@ -9,11 +9,12 @@
     "summary": {
         "start": "Bugünkü bakiye",
         "plannedIncome": "Beklenen gelir",
-        "plannedExpense": "Beklenen gider",
+        "plannedExpense": "Planlanan gider",
         "variable": "Günlük harcama",
         "variableRange": "{low} – {high} arası",
         "end": "{date} tahmini",
-        "endRange": "{low} ile {high} arasında"
+        "endRange": "{low} ile {high} arasında",
+        "expectedExpense": "günlük harcamayla: {amount}"
     },
     "warning": {
         "negative": "Bakiyeniz {date} civarında eksiye düşebilir: beklenen en düşük bakiye {amount}.",
@@ -48,5 +49,10 @@
         "hint": "Bir hesap ekleyin; bakiyesi tahminin başlangıç noktası olur.",
         "action": "Hesap ekle"
     },
-    "error": "Tahmin yüklenemedi."
+    "error": "Tahmin yüklenemedi.",
+    "noAccount": "{currency} hesabınız yok. Bu birimdeki borçlarınız sıfırdan düşülerek gösterilir: en düşük bakiye, bulmanız gereken tutardır.",
+    "history": {
+        "used": "{count, plural, =0 {geçmiş kayıt yok} other {son # ayın kaydından}}",
+        "short": "{count, plural, =0 {Son üç tam ayda kaydınız yok, günlük harcamanız bilinmiyor. Tahminde yalnızca planlanan kalemler var; gerçek bakiye daha düşük olabilir.} other {Günlük harcama {full} ay yerine kayıt bulunan # aya dayanıyor; tahmin henüz kaba.}}"
+    }
 }

@@ -80,7 +80,8 @@
         "less": "Less",
         "more": "More",
         "budgetUsed": "{percent}% used",
-        "monthElapsed": "Elapsed part of the month"
+        "monthElapsed": "Elapsed part of the period",
+        "hidden": "The chart is not shown while amounts are hidden."
     },
     "avatar": {
         "photoAlt": "Profile photo",

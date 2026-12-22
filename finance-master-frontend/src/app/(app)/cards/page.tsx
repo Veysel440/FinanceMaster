@@ -13,16 +13,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, formatMonth, isoDate } from "@/utils/format";
 import { normalizeAmountInput } from "@/utils/amountInput";
-
-/** Arka uç tutarları kuruş (alt birim) olarak verir; ekranda birim tutar gösterilir. */
-const unit = (minor: number) => minor / 100;
-
-/** "1250,50" ya da "1250.5" → kuruş; geçersizse null. Kayan nokta kullanılmaz. */
-function toMinor(text: string): number | null {
-    const m = normalizeAmountInput(text).match(/^(\d+)(?:\.(\d{1,2}))?$/);
-    if (!m) return null;
-    return Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
-}
+import { fromMinor as unit, parseMinor } from "@/utils/money";
+import { isMoneyHidden } from "@/utils/privacy";
 
 /** Arka uçla aynı bölüşüm: bölünemeyen kuruşlar ilk taksite. */
 function split(totalMinor: number, count: number) {
@@ -141,7 +133,8 @@ function ScheduleStrip({ schedule, currency, locale }: { schedule: CardsData["sc
                                 <span className="flex h-24 w-full items-end">
                                     <span
                                         className={`w-full rounded-t-[2px] ${i === 0 ? "bg-accent" : "hatch-accent border border-accent/60"}`}
-                                        style={{ height: `${amounts[i] === 0 ? 0 : Math.max(4, (amounts[i] / max) * 100)}%` }}
+                                        // Gizlilik modunda sütun boyu tutarı ele vermesin.
+                                        style={{ height: `${amounts[i] === 0 ? 0 : isMoneyHidden() ? 50 : Math.max(4, (amounts[i] / max) * 100)}%` }}
                                     />
                                 </span>
                                 <span className="text-[0.65rem] text-ink-3 capitalize">{short(m)}</span>
@@ -405,7 +398,7 @@ function PurchaseForm({
 
     const card = cards.find((c) => String(c.account_id) === form.account_id);
     const count = Number(form.installment_count);
-    const totalMinor = toMinor(form.amount);
+    const totalMinor = parseMinor(normalizeAmountInput(form.amount));
     const preview = totalMinor !== null && totalMinor >= count ? split(totalMinor, count) : null;
     const cur = card?.currency ?? "TRY";
 

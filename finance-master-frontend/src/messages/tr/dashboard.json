@@ -2,11 +2,11 @@
     "newEntry": "Yeni kayıt",
     "summary": {
         "ariaLabel": "Bu ayın özeti",
-        "leftThisMonth": "Bu ay elinde kalan",
-        "leftThisMonthNamed": "{name}, bu ay elinde kalan",
         "income": "Gelir",
         "expense": "Gider",
-        "net": "Net"
+        "net": "Gelir − gider",
+        "monthNet": "{range} geliri − gideri",
+        "monthNetNamed": "{name}, {range} geliri − gideri"
     },
     "story": {
         "empty": "Bu ay henüz kayıt yok. İlk gelirini ya da giderini yazınca hikâye burada oluşur.",
@@ -21,10 +21,10 @@
     "budgets": {
         "title": "Bütçeler",
         "all": "Tümü",
-        "empty": "Bu ay için bütçe yok. <link>Bir kategori için sınır koy</link>; yaklaşınca haber veririz.",
+        "empty": "Bu dönem için bütçe yok. <link>Bir kategori için sınır koy</link>; yaklaşınca haber veririz.",
         "fallbackName": "Bütçe",
         "usageLabel": "{category} kullanımı",
-        "legend": "Kesik çizgi: ayın geçen kısmı. Mürekkep çizgiyi geçtiyse harcama hızlı gidiyor."
+        "legend": "Kesik çizgi: geçen süre. Mürekkep çizgiyi geçtiyse harcama hızlı gidiyor."
     },
     "recent": {
         "title": "Son kayıtlar",
@@ -32,8 +32,7 @@
         "empty": "Henüz kayıt yok."
     },
     "whereItWent": {
-        "title": "Nereye gitti",
-        "thisMonth": "Bu ay"
+        "title": "Nereye gitti"
     },
     "trend": {
         "title": "Son 12 ay"

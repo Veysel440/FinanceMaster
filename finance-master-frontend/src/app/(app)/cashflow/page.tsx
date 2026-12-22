@@ -6,14 +6,17 @@ import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import api, { unwrap } from "@/api/axios";
 import type { Forecast, ForecastPoint } from "@/api/types";
-import { compactMoney } from "@/components/Charts";
+import { HiddenChart, compactMoney } from "@/components/Charts";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Amount, PageHeader, Sheet } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi } from "@/hooks/useApi";
 import { formatMoney, isoDate } from "@/utils/format";
+import { isMoneyHidden } from "@/utils/privacy";
 
 const RANGES = [30, 60, 90] as const;
+/** Günlük harcamanın hesaplandığı tam geçmiş (CashflowForecast::VARIABLE_MONTHS). */
+const FULL_HISTORY = 3;
 
 const intlLocale = (locale: string) => (locale === "en" ? "en-US" : "tr-TR");
 
@@ -120,6 +123,13 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
 
     return (
         <>
+            {(!f.has_account || f.history_months < FULL_HISTORY) && (
+                <p role="status" className="mb-5 rounded-[4px] border border-rule-strong bg-paper-2 px-4 py-3 text-sm text-ink-2">
+                    {f.has_account
+                        ? t("history.short", { count: f.history_months, full: FULL_HISTORY })
+                        : t("noAccount", { currency: f.currency })}
+                </p>
+            )}
             {negative ? (
                 <p role="alert" className="mb-5 flex items-start gap-2.5 rounded-[4px] border border-danger/50 bg-danger-wash px-4 py-3 text-sm text-danger">
                     <TriangleAlert size={18} aria-hidden className="mt-px shrink-0" />
@@ -139,11 +149,13 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
                 <div className="bg-sheet px-4 py-3">
                     <dt className="text-xs text-ink-3">{t("summary.plannedExpense")}</dt>
                     <dd className="mt-0.5 text-lg font-semibold"><Amount value={f.planned_expense} currency={f.currency} locale={locale} kind="expense" /></dd>
+                    <dd className="figures text-xs text-ink-3">{t("summary.expectedExpense", { amount: money(f.expected_expense) })}</dd>
                 </div>
                 <div className="bg-sheet px-4 py-3">
                     <dt className="text-xs text-ink-3">{t("summary.variable")}</dt>
                     <dd className="figures mt-0.5 text-lg font-semibold text-ink">{money(f.daily_variable.expected)}</dd>
                     <dd className="figures text-xs text-ink-3">{t("summary.variableRange", { low: money(f.daily_variable.low), high: money(f.daily_variable.high) })}</dd>
+                    <dd className="text-xs text-ink-3">{t("history.used", { count: f.history_months })}</dd>
                 </div>
                 <div className="col-span-2 bg-paper-2 px-4 py-3 md:col-span-4 2xl:col-span-1">
                     <dt className="text-xs text-ink-3">{t("summary.end", { date: shortDate(lastDate, locale) })}</dt>
@@ -163,7 +175,7 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
                             {t("warning.low", { date: shortDate(f.lowest.date, locale), amount: money(f.lowest.balance) })}
                         </p>
                     )}
-                    <BalanceChart forecast={f} locale={locale} />
+                    {isMoneyHidden() ? <HiddenChart /> : <BalanceChart forecast={f} locale={locale} />}
                 </div>
             </Sheet>
 

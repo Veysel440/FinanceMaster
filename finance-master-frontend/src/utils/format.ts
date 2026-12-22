@@ -27,6 +27,12 @@ export function formatDate(date: string, locale = "tr"): string {
         .format(d);
 }
 
+/** İki günün aralığı: "1–22 Aralık", "15 Aralık – 14 Ocak" */
+export function formatDayRange(start: string, end: string, locale = "tr"): string {
+    return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "tr-TR", { day: "numeric", month: "long" })
+        .formatRange(new Date(`${start}T00:00:00`), new Date(`${end}T00:00:00`));
+}
+
 /** ISO zaman → "12 Aralık 2026 14:30" (kullanıcının saat diliminde) */
 export function formatDateTime(iso: string, locale = "tr"): string {
     const d = new Date(iso);

@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Budgets",
-        "note": "A monthly limit for each category. The dashed orange line marks how much of the month has passed; if the ink is past it, spending is running ahead. You get a notification at 80% and 100%."
+        "note": "A monthly limit for each category. The dashed orange line marks how much time has passed; if the ink is past it, spending is running ahead. You get a notification at 80% and 100%."
     },
     "list": {
         "ariaLabel": "Budget list",
@@ -41,5 +41,12 @@
         "deleteConfirm": "Are you sure you want to delete this budget?",
         "deleted": "Budget deleted.",
         "deleteFailed": "Couldn't delete the budget."
+    },
+    "rollover": {
+        "plus": "{amount} + <ink>{carried}</ink> carried over",
+        "minus": "{amount} − <ink>{carried}</ink> carried over",
+        "zero": "Nothing carried over from the previous period",
+        "provisional": "for now; the previous period is still open",
+        "spentUp": "Earlier overspending used up this period's limit."
     }
 }

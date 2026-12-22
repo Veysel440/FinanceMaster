@@ -117,7 +117,8 @@
             "paused": "Paused",
             "completed": "Goal reached",
             "account": "Account unavailable",
-            "insufficient": "Balance was short last time."
+            "insufficient": "Balance was short last time.",
+            "needsAccounts": "The plan is waiting for new accounts because a selected account was deleted. Choose them under “Auto-save”, or turn off moving money."
         }
     },
     "archived": {

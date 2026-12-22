@@ -57,6 +57,11 @@ export function errorMessage(error: unknown, fallback: string): string {
     return e.response?.data?.message ?? fallback;
 }
 
+/** Hatanın makine için sabit kodu (ör. `import_stale`); yoksa null. */
+export function errorCode(error: unknown): string | null {
+    return (error as AxiosError<ApiError>).response?.data?.code ?? null;
+}
+
 /**
  * Sunucu geçici olarak meşgulse (503) kaç saniye sonra yeniden denenmeli:
  * `Retry-After` başlığı okunabiliyorsa o, değilse varsayılan. 1–30 sn ile

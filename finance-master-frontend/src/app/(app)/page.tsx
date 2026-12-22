@@ -12,14 +12,11 @@ import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Amount, Sheet } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi } from "@/hooks/useApi";
-import { breakdownRows, reportApi, trendRows } from "@/api/reports";
-import { formatDate, formatMoney, formatMonth, isoDate, trPercentPossessive } from "@/utils/format";
-
-/** Ayın ne kadarının geçtiği (0–1). */
-function monthProgress(now = new Date()) {
-    const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    return now.getDate() / days;
-}
+import { breakdownRows, monthToDate, reportApi, trendRows } from "@/api/reports";
+import { budgetPeriod, budgetUsage, periodProgress } from "@/utils/budget";
+import { formatDate, formatDayRange, formatMoney, formatMonth, isoDate, trPercentPossessive } from "@/utils/format";
+import { fromMinor, minorOf } from "@/utils/money";
+import { isMoneyHidden } from "@/utils/privacy";
 
 export default function Dashboard() {
     const t = useTranslations("dashboard");
@@ -28,13 +25,16 @@ export default function Dashboard() {
     const { user } = useAuth();
     const currency = user?.currency ?? "TRY";
     const locale = user?.locale ?? "tr";
-    const thisMonth = isoDate(new Date()).slice(0, 7);
+    const today = isoDate(new Date());
+    const thisMonth = today.slice(0, 7);
+    // Gelir, gider ve kategoriler bugüne kadardır; ayın ileri tarihli kayıtları katılmaz.
+    const range = monthToDate();
 
-    const { data, loading, error, reload } = useApi(["ledger", "dashboard", thisMonth], async () => {
+    const { data, loading, error, reload } = useApi(["ledger", "dashboard", today], async () => {
         const [summary, trend, breakdown, daily, budgets, recent] = await Promise.all([
-            reportApi.summary("monthly"),
+            reportApi.summary(range),
             reportApi.trend(12),
-            reportApi.categoryBreakdown("monthly"),
+            reportApi.categoryBreakdown(range),
             reportApi.daily(),
             api.get("/budgets").then((r) => unwrap<Budget[]>(r)),
             api.get<{ data: Transaction[] }>("/transactions", { params: { page: 1 } }).then((r) => r.data.data),
@@ -44,15 +44,15 @@ export default function Dashboard() {
             trend: trendRows(trend),
             breakdown: breakdownRows(breakdown),
             daily,
-            budgets: budgets.filter((b) => b.month.slice(0, 7) === thisMonth),
+            budgets: budgets.filter((b) => periodProgress(budgetPeriod(b), today) !== undefined),
             recent: recent.slice(0, 6),
         };
     });
 
     const money = (v: number | string) => formatMoney(Math.abs(Number(v)), currency, locale);
     const firstName = user?.name.split(" ")[0] ?? "";
-    const progress = monthProgress();
     const dayOfMonth = new Date().getDate();
+    const until = formatDayRange(range.start_date, range.end_date, locale);
     const bold = (chunks: React.ReactNode) => <strong className="font-semibold text-ink">{chunks}</strong>;
 
     return (
@@ -88,26 +88,27 @@ export default function Dashboard() {
             )}
 
             {data && !loading && (() => {
-                const income = Number(data.summary.income);
-                const expense = Number(data.summary.expense);
-                const net = Number(data.summary.balance);
+                const { income, expense } = data.summary;
+                const [incomeMinor, expenseMinor, net] = [income, expense, data.summary.balance].map(minorOf);
                 const top = data.breakdown[0];
-                const exceeded = data.budgets.filter((b) => b.status?.status === "exceeded");
-                const savingRate = income > 0 ? Math.round((net / income) * 100) : null;
+                const exceeded = data.budgets.filter((b) => budgetUsage(b).exceeded);
+                // Aşağı yuvarlanır: "%24,9" asla "%25" diye övülmez. Oran, gizlilik modunda tutar gibi gizlenir.
+                const savingRate = incomeMinor > 0 && !isMoneyHidden() ? Math.floor((net * 100) / incomeMinor) : null;
+                const budgetDays = data.budgets[0] && budgetPeriod(data.budgets[0]);
 
                 return (
                     <>
                         {/* Aylık hikâye: çift çizgili net toplam ve tek cümle */}
                         <section aria-label={t("summary.ariaLabel")} className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
                             <div>
-                                <p className="text-sm text-ink-2">{firstName ? t("summary.leftThisMonthNamed", { name: firstName }) : t("summary.leftThisMonth")}</p>
+                                <p className="text-sm text-ink-2">{firstName ? t("summary.monthNetNamed", { name: firstName, range: until }) : t("summary.monthNet", { range: until })}</p>
                                 <p
                                     className={`figures mt-1 inline-block font-serif text-[3.25rem] leading-[1.05] font-semibold tracking-[-0.02em] sm:text-[4.5rem] ${net < 0 ? "text-danger" : "text-ink"}`}
                                 >
-                                    <span className="double-rule inline-block pb-1">{net < 0 ? "−" : ""}{money(net)}</span>
+                                    <span className="double-rule inline-block pb-1">{net < 0 ? "−" : ""}{money(fromMinor(net))}</span>
                                 </p>
                                 <p className="mt-5 max-w-[56ch] text-[1.05rem] leading-relaxed text-ink-2">
-                                    {income === 0 && expense === 0 ? (
+                                    {incomeMinor === 0 && expenseMinor === 0 ? (
                                         <>{t("story.empty")}</>
                                     ) : (
                                         <>
@@ -134,7 +135,7 @@ export default function Dashboard() {
                                 </div>
                                 <div className="flex items-baseline justify-between gap-6 py-2.5">
                                     <dt className="font-semibold">{t("summary.net")}</dt>
-                                    <dd className={`figures font-semibold ${net < 0 ? "text-danger" : ""}`}>{net < 0 ? "−" : ""}{money(net)}</dd>
+                                    <dd className={`figures font-semibold ${net < 0 ? "text-danger" : ""}`}>{net < 0 ? "−" : ""}{money(fromMinor(net))}</dd>
                                 </div>
                             </dl>
                         </section>
@@ -149,7 +150,12 @@ export default function Dashboard() {
                             <Sheet
                                 title={t("budgets.title")}
                                 id="butceler"
-                                aside={<Link href="/budgets" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">{t("budgets.all")} <ArrowRight size={14} aria-hidden /></Link>}
+                                aside={
+                                    <span className="flex flex-wrap items-baseline justify-end gap-x-3">
+                                        {budgetDays && <span className="figures text-xs text-ink-3">{formatDayRange(budgetDays.start, budgetDays.end, locale)}</span>}
+                                        <Link href="/budgets" className="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">{t("budgets.all")} <ArrowRight size={14} aria-hidden /></Link>
+                                    </span>
+                                }
                             >
                                 {data.budgets.length === 0 ? (
                                     <p className="p-4 text-sm text-ink-2">
@@ -160,18 +166,17 @@ export default function Dashboard() {
                                 ) : (
                                     <ul className="divide-y divide-rule">
                                         {data.budgets.map((b) => {
-                                            const limit = Number(b.amount);
-                                            const spent = Number(b.status?.spent ?? 0);
-                                            const over = spent > limit;
+                                            const usage = budgetUsage(b);
+                                            const inBudget = (minor: number) => formatMoney(fromMinor(minor), b.currency, locale);
                                             return (
                                                 <li key={b.id} className="px-4 py-3.5">
                                                     <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
                                                         <span className="font-medium text-ink">{b.category ?? "-"}</span>
                                                         <span className="figures text-ink-2">
-                                                            <span className={over ? "font-semibold text-danger" : "text-ink"}>{money(spent)}</span> / {money(limit)}
+                                                            <span className={usage.exceeded ? "font-semibold text-danger" : "text-ink"}>{inBudget(usage.spent)}</span> / {inBudget(usage.limit)}
                                                         </span>
                                                     </div>
-                                                    <BudgetBar spent={spent} limit={limit} monthProgress={progress} label={t("budgets.usageLabel", { category: b.category ?? t("budgets.fallbackName") })} />
+                                                    <BudgetBar usage={usage} progress={periodProgress(budgetPeriod(b), today)} label={t("budgets.usageLabel", { category: b.category ?? t("budgets.fallbackName") })} />
                                                 </li>
                                             );
                                         })}
@@ -208,7 +213,7 @@ export default function Dashboard() {
                                 )}
                             </Sheet>
 
-                            <Sheet title={t("whereItWent.title")} id="nereye" aside={<span className="text-xs text-ink-3">{t("whereItWent.thisMonth")}</span>}>
+                            <Sheet title={t("whereItWent.title")} id="nereye" aside={<span className="figures text-xs text-ink-3">{until}</span>}>
                                 <div className="px-4 py-2">
                                     <CategoryBars rows={data.breakdown} currency={currency} locale={locale} limit={6} />
                                 </div>

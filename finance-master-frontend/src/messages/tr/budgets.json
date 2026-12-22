@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Bütçeler",
-        "note": "Her kategori için aylık sınır. Kesik turuncu çizgi ayın geçen kısmını gösterir; mürekkep onu geçtiyse harcama hızlı gidiyor. %80 ve %100'de bildirim gönderilir."
+        "note": "Her kategori için aylık sınır. Kesik turuncu çizgi geçen süreyi gösterir; mürekkep onu geçtiyse harcama hızlı gidiyor. %80 ve %100'de bildirim gönderilir."
     },
     "list": {
         "ariaLabel": "Bütçe listesi",
@@ -41,5 +41,12 @@
         "deleteConfirm": "Bu bütçeyi silmek istediğine emin misin?",
         "deleted": "Bütçe silindi.",
         "deleteFailed": "Bütçe silinemedi."
+    },
+    "rollover": {
+        "plus": "{amount} + <ink>{carried}</ink> devir",
+        "minus": "{amount} − <ink>{carried}</ink> devir",
+        "zero": "Önceki dönemden devir yok",
+        "provisional": "şimdilik; önceki dönem sürüyor",
+        "spentUp": "Önceki aşım bu dönemin sınırını tüketti."
     }
 }

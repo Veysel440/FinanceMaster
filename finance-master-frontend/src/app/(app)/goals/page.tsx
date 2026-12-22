@@ -164,10 +164,12 @@ type Autosave = NonNullable<Goal["autosave"]>;
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 
 /** Otomatik birikim planının gönderilecek gövdesi (ADR 0025). */
-const autosavePayload = (a: Pick<Autosave, "mode" | "amount" | "percent" | "day" | "from_account_id" | "to_account_id">, paused: boolean) => ({
+const autosavePayload = (a: Pick<Autosave, "mode" | "amount" | "percent" | "day" | "moves_money" | "from_account_id" | "to_account_id">, paused: boolean) => ({
     mode: a.mode,
     day: a.day,
     ...(a.mode === "fixed" ? { amount: a.amount } : { percent: a.percent }),
+    // Açıkça gider: hesabı silinmiş transfer planı sessizce yalnız katkıya dönmez (ADR 0045).
+    moves_money: a.moves_money,
     from_account_id: a.from_account_id,
     to_account_id: a.to_account_id,
     paused,
@@ -183,7 +185,7 @@ function AutosaveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
     const [amount, setAmount] = useState(current?.amount ?? "");
     const [percent, setPercent] = useState(current?.percent ?? "");
     const [day, setDay] = useState(current?.day ?? 1);
-    const [move, setMove] = useState(current?.from_account_id != null);
+    const [move, setMove] = useState(current?.moves_money ?? false);
     const [from, setFrom] = useState(current?.from_account_id ? String(current.from_account_id) : "");
     const [to, setTo] = useState(current?.to_account_id ? String(current.to_account_id) : "");
     const [saving, setSaving] = useState(false);
@@ -200,6 +202,7 @@ function AutosaveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
                 day,
                 amount: mode === "fixed" ? normalizeAmountInput(amount) : null,
                 percent: mode === "percent" ? normalizeAmountInput(percent) : null,
+                moves_money: move,
                 from_account_id: move ? Number(from) : null,
                 to_account_id: move ? Number(to) : null,
             }, false));
@@ -316,19 +319,22 @@ function AutosaveSummary({ goal, locale }: { goal: Goal; locale: string }) {
             <Repeat size={14} aria-hidden className="self-center text-ink-3" />
             <span className="text-ink-2">
                 {t.rich("summary", { what, day: a.day, b: (c) => <span className="font-semibold text-ink">{c}</span> })}
-                {a.from_account_id != null && ` · ${t("moves")}`}
+                {a.moves_money && ` · ${t("moves")}`}
             </span>
-            {a.paused ? (
+            {a.needs_accounts ? (
+                <Tag tone="bad">{t("status.account")}</Tag>
+            ) : a.paused ? (
                 <Tag tone={a.last_status === "completed" ? "good" : a.last_status === "account_unavailable" ? "bad" : "plain"}>{a.last_status === "completed" ? t("status.completed") : a.last_status === "account_unavailable" ? t("status.account") : t("status.paused")}</Tag>
             ) : (
                 <span className="figures text-xs text-ink-3">{t("next", { date: formatDate(a.next_run_on, locale) })}</span>
             )}
-            {!a.paused && a.last_status === "insufficient" && <span className="text-xs text-danger">{t("status.insufficient")}</span>}
-            {!(a.paused && a.last_status === "completed") && (
+            {!a.needs_accounts && !a.paused && a.last_status === "insufficient" && <span className="text-xs text-danger">{t("status.insufficient")}</span>}
+            {!a.needs_accounts && !(a.paused && a.last_status === "completed") && (
                 <button type="button" onClick={toggle} className="ml-auto text-xs font-semibold text-accent underline">
                     {a.paused ? t("resume") : t("pause")}
                 </button>
             )}
+            {a.needs_accounts && <p className="w-full text-xs text-danger">{t("status.needsAccounts")}</p>}
         </div>
     );
 }

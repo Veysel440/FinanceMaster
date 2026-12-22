@@ -44,7 +44,10 @@
         "seeGoals": "Goals",
         "installment": "Installment",
         "cardDue": "Card payment due",
-        "seeCards": "Cards"
+        "seeCards": "Cards",
+        "loan": "Loan payment",
+        "debt": "Debt to repay",
+        "receivable": "Money owed to you"
     },
     "error": "Couldn't load the calendar."
 }

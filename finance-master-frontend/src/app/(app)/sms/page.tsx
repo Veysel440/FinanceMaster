@@ -15,6 +15,8 @@ import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney } from "@/utils/format";
 import { splitMessages, takeSharedText } from "@/utils/shareInbox";
 import { normalizeAmountInput } from "@/utils/amountInput";
+import { isMoneyHidden } from "@/utils/privacy";
+import { privateText } from "@/utils/privateText";
 
 /** Sunucudaki PreviewSmsRequest::MAX_MESSAGES ile aynı. */
 const MAX_MESSAGES = 50;
@@ -81,6 +83,8 @@ export default function SmsPage() {
     const accountList = (accounts.data ?? []).filter((a) => !a.archived);
     const accountById = (id: string) => accountList.find((a) => String(a.id) === id);
     const parts = splitMessages(text);
+    // Okunan SMS gizlilik modunda tutarsız gösterilir; gizli metin düzenlenemez.
+    const masked = isMoneyHidden() && (reading || loaded !== null);
 
     const runPreview = async (messages: string[]) => {
         if (messages.length === 0) return;
@@ -204,7 +208,8 @@ export default function SmsPage() {
                     <div className="space-y-3 p-4">
                         <label className={labelClass}>{t("input.label")}
                             <textarea
-                                value={text}
+                                value={privateText(text, masked)}
+                                readOnly={masked}
                                 onChange={(e) => setText(e.target.value)}
                                 rows={6}
                                 maxLength={MAX_MESSAGES * 1100}
