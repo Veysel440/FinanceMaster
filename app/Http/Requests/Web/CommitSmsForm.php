@@ -47,6 +47,10 @@ class CommitSmsForm extends CommitSmsRequest
             if ($action === 'correct') {
                 $item['transaction_id'] = $row['transaction_id'] ?? null;
             }
+            if ($action === 'record' && filter_var($row['link'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $item['recurring_rule_id'] = $row['recurring_rule_id'] ?? null;
+                $item['recurring_occurrence_on'] = $row['recurring_occurrence_on'] ?? null;
+            }
             if ($action === 'reverse') {
                 if (($row['reversal_of'] ?? '') !== '') {
                     $item['reversal_of'] = $row['reversal_of'];

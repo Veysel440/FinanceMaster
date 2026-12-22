@@ -7327,6 +7327,97 @@
                 }
             }
         },
+        "/recurring-rules/{id}/occurrences/{date}/pay": {
+            "post": {
+                "operationId": "recurring-rules.occurrences.pay",
+                "summary": "Bekleyen faturayı ya da kuralın sıradaki tekrarını (`next_run_on`) gerçek tutarla işlem\nolarak yazar. Tekrar daha önce kapandıysa 409 `occurrence_settled` döner",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PayOccurrenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Ödeme kaydedildi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TransactionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/recurring-rules/suggestions/{key}/accept": {
             "post": {
                 "operationId": "recurring-rules.suggestions.accept",
@@ -7387,6 +7478,125 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/recurring-rules/pending": {
+            "get": {
+                "operationId": "recurringRule.pending",
+                "summary": "Günü gelmiş, gerçek tutarı beklenen faturalar (`amount_varies` kuralları); en eskisi önce",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/RecurringPendingResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/recurring-rules/{id}/occurrences/{date}/skip": {
+            "post": {
+                "operationId": "recurringRule.skip",
+                "summary": "Bu dönem ödeme yok: tekrar işlem yazılmadan kapanır",
+                "tags": [
+                    "RecurringRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Tekrar atlandı."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -11964,6 +12174,21 @@
                                     "description": "Tutarı düzeltilecek kayıt (önizlemedeki `recurring.transaction_id`).",
                                     "minimum": 1
                                 },
+                                "recurring_rule_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "SMS beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz.",
+                                    "minimum": 1
+                                },
+                                "recurring_occurrence_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
                                 "account_id": {
                                     "type": "integer"
                                 },
@@ -12949,6 +13174,40 @@
                             "amount"
                         ]
                     },
+                    "expected": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Satır, henüz yazılmamış bir düzenli ödemeyi karşılıyor (bekleyen fatura ya da sıradaki tekrar). `rows` içinde `recurring_rule_id` ve `recurring_occurrence_on` ile gönderilirse o tekrar kapanır; gönderilmezse kural günü gelince ayrıca yazar.",
+                        "properties": {
+                            "rule_id": {
+                                "type": "integer"
+                            },
+                            "date": {
+                                "type": "string"
+                            },
+                            "description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "amount": {
+                                "type": "string"
+                            },
+                            "amount_varies": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "rule_id",
+                            "date",
+                            "description",
+                            "amount",
+                            "amount_varies"
+                        ]
+                    },
                     "installment": {
                         "type": [
                             "object",
@@ -13001,6 +13260,7 @@
                     "duplicate_reason",
                     "uncertain",
                     "recurring",
+                    "expected",
                     "installment",
                     "category_id",
                     "rule_id",
@@ -14667,6 +14927,30 @@
                 ],
                 "title": "PayDebtRequest"
             },
+            "PayOccurrenceRequest": {
+                "type": "object",
+                "description": "Bekleyen faturanın ya da sıradaki tekrarın gerçek tutarı (ADR 0054).",
+                "properties": {
+                    "amount": {
+                        "type": "number",
+                        "description": "Ödenen tutar, hesabın para biriminde.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Ödeme günü; verilmezse tekrarın günü."
+                    }
+                },
+                "required": [
+                    "amount"
+                ],
+                "title": "PayOccurrenceRequest"
+            },
             "PersonalDebtPaymentResource": {
                 "type": "object",
                 "properties": {
@@ -15357,6 +15641,27 @@
                 ],
                 "title": "ReconciliationStateResource"
             },
+            "RecurringPendingResource": {
+                "type": "object",
+                "properties": {
+                    "recurring_rule_id": {
+                        "type": "integer"
+                    },
+                    "due_on": {
+                        "type": "string",
+                        "description": "Faturanın günü (Y-m-d)."
+                    },
+                    "rule": {
+                        "$ref": "#/components/schemas/RecurringRuleResource"
+                    }
+                },
+                "required": [
+                    "recurring_rule_id",
+                    "due_on",
+                    "rule"
+                ],
+                "title": "RecurringPendingResource"
+            },
             "RecurringRuleResource": {
                 "type": "object",
                 "properties": {
@@ -15385,6 +15690,10 @@
                     "amount": {
                         "type": "string",
                         "description": "Ondalık metin (\"150.50\"), hesabın para biriminde."
+                    },
+                    "amount_varies": {
+                        "type": "boolean",
+                        "description": "Tutar her dönem değişir; `amount` son ödemelerin ortalamasıdır."
                     },
                     "currency": {
                         "type": "string",
@@ -15443,6 +15752,7 @@
                     "category",
                     "type",
                     "amount",
+                    "amount_varies",
                     "currency",
                     "description",
                     "frequency",
@@ -16330,6 +16640,40 @@
                             "amount"
                         ]
                     },
+                    "expected": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "SMS, henüz yazılmamış bir düzenli ödemeyi karşılıyor. `recurring_rule_id` ve `recurring_occurrence_on` ile kaydedilirse o tekrar kapanır.",
+                        "properties": {
+                            "rule_id": {
+                                "type": "integer"
+                            },
+                            "date": {
+                                "type": "string"
+                            },
+                            "description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "amount": {
+                                "type": "string"
+                            },
+                            "amount_varies": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "rule_id",
+                            "date",
+                            "description",
+                            "amount",
+                            "amount_varies"
+                        ]
+                    },
                     "reversal_of": {
                         "type": [
                             "object",
@@ -16422,6 +16766,7 @@
                     "installment_count",
                     "possible_duplicate",
                     "recurring",
+                    "expected",
                     "reversal_of",
                     "installment_plan_id",
                     "confidence",
@@ -16724,6 +17069,21 @@
                                 },
                                 "category_id": {
                                     "type": "integer"
+                                },
+                                "recurring_rule_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Satır beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz.",
+                                    "minimum": 1
+                                },
+                                "recurring_occurrence_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
                                 }
                             },
                             "required": [
@@ -17101,6 +17461,10 @@
                         "type": "number",
                         "minimum": 0.01,
                         "maximum": 999999999.99
+                    },
+                    "amount_varies": {
+                        "type": "boolean",
+                        "description": "Tutarı her dönem değişen fatura: işlem yazılmaz, günü gelen tekrar gerçek tutarı bekler. `amount` ilk tahmindir."
                     },
                     "description": {
                         "type": [
@@ -18158,6 +18522,9 @@
                         "type": "number",
                         "minimum": 0.01,
                         "maximum": 999999999.99
+                    },
+                    "amount_varies": {
+                        "type": "boolean"
                     },
                     "description": {
                         "type": [

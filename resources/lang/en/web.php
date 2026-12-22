@@ -167,6 +167,8 @@ return [
         'activeLabel' => 'Rule is on',
     ],
     'recurring' => [
+        'settles' => 'This is the “:name” payment (:date); don\'t record it again',
+        'waiting' => '{1} :count bill is waiting for its amount|[2,*] :count bills are waiting for their amounts',
         'thisMonth' => 'Left this month',
         'nextMonth' => 'Next month',
         'outlookIn' => 'In',

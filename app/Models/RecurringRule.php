@@ -18,7 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * takvim için kural silinip yenisi açılır. Böylece üretilmiş tekrarlarla
  * çakışan bir geçmiş hiç oluşmaz.
  *
- * @property Money $amount
+ * @property Money $amount Tutar; `amount_varies` ise son ödemelerin ortalaması (tahmin).
+ * @property bool|null $amount_varies Tutarı her dönem değişen fatura: işlem yazılmaz, tekrar bekler (ADR 0054).
  * @property CarbonImmutable $start_date
  * @property CarbonImmutable|null $end_date
  * @property CarbonImmutable|null $next_run_on
@@ -33,7 +34,7 @@ class RecurringRule extends Model
     public const FREQUENCIES = ['weekly', 'monthly', 'yearly'];
 
     protected $fillable = [
-        'user_id', 'account_id', 'category_id', 'type', 'amount', 'description',
+        'user_id', 'account_id', 'category_id', 'type', 'amount', 'amount_varies', 'description',
         'frequency', 'interval', 'start_date', 'end_date', 'paused_at',
     ];
 
@@ -43,6 +44,7 @@ class RecurringRule extends Model
         'end_date' => 'immutable_date',
         'next_run_on' => 'immutable_date',
         'paused_at' => 'datetime',
+        'amount_varies' => 'boolean',
         'interval' => 'integer',
         'occurrence_count' => 'integer',
     ];

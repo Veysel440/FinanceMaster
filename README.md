@@ -268,6 +268,11 @@ Düzenli kuralın yazdığı kayıt, ekstrede ya da SMS'te birkaç gün farkla v
 tutarla gelirse tanınır. Tutar aynıysa satır tekrar sayılır; farklıysa kullanıcı
 kaydın tutarını düzeltir, ayrı işlem olarak ekler ya da atlar.
 
+**Değişken faturalar** ([ADR 0054](docs/adr/0054-bekleyen-odemeler.md)). Tutarı her ay
+değişen kural işlem yazmaz; günü gelen fatura gerçek tutarını bekler. Tutarı kullanıcı
+girer ya da eşleşen ekstre/SMS satırı tamamlar. Takvim ve nakit akışı son üç ödemenin
+ortalamasını kullanır. Banka ödemeyi kuralın gününden önce çekerse de ikinci kayıt yazılmaz.
+
 **Ekstre şablonları ve PDF** ([ADR 0020](docs/adr/0020-ekstre-sablonlari-ve-pdf.md)).
 Önizleme kart ekstresini PDF olarak da okur (biçim içerikten anlaşılır).
 PDF'teki metin parçaları konumlarından satır ve sütunlara dizilir; iki

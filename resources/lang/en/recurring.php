@@ -5,6 +5,19 @@
 return [
     'title' => 'Recurring',
     'note' => 'Rent, salary, subscriptions: entries that repeat every period. Each one is recorded automatically when it falls due.',
+    'estimated' => ':name (estimated)',
+    'pending' => [
+        'title' => 'Waiting payments',
+        'hint' => 'Bills that are due but have no amount yet. If you import a statement or a bank SMS, the matching bill is settled for you. Skip it if you already recorded it or there is no payment this period.',
+        'estimate' => 'estimate :amount',
+        'amount' => 'Amount paid (:currency)',
+        'date' => 'Payment date',
+        'pay' => 'Save',
+        'payItem' => 'Record the :name payment',
+        'skip' => 'Skip',
+        'paid' => 'Payment for :name recorded.',
+        'skipped' => ':name skipped for this period.',
+    ],
     'list' => [
         'title' => 'Rules',
         'monthlyLoad' => 'Fixed monthly spending ≈ :amount',
@@ -43,6 +56,8 @@ return [
         'categoryPlaceholder' => 'Choose a category',
         'description' => 'Description',
         'descriptionPlaceholder' => 'e.g. Rent',
+        'varies' => 'The amount changes every period (bill)',
+        'variesHint' => 'No entry is recorded automatically; when it is due you enter the real amount, or a statement or SMS completes it. The amount above is the first estimate.',
         'optional' => '(optional)',
         'frequency' => 'Frequency',
         'every' => 'Every',

@@ -3,13 +3,19 @@
 namespace App\Http\Controllers\Api\Recurring;
 
 use App\Actions\Recurring\SaveRecurringRule;
+use App\Actions\Recurring\SettleOccurrence;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Recurring\PayOccurrenceRequest;
 use App\Http\Requests\Recurring\StoreRecurringRuleRequest;
 use App\Http\Requests\Recurring\UpdateRecurringRuleRequest;
+use App\Http\Resources\Recurring\RecurringPendingResource;
 use App\Http\Resources\Recurring\RecurringRuleResource;
 use App\Http\Resources\Recurring\RecurringSuggestionResource;
+use App\Http\Resources\Transaction\TransactionResource;
+use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Services\Planning\RecurringSuggestions;
+use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -119,6 +125,44 @@ class RecurringRuleController extends Controller
         $save->delete($rule);
 
         return response()->json(['message' => 'Düzenli işlem silindi.']);
+    }
+
+    /** Günü gelmiş, gerçek tutarı beklenen faturalar (`amount_varies` kuralları); en eskisi önce. */
+    public function pending(Request $request): JsonResponse
+    {
+        return response()->json(['data' => RecurringPendingResource::collection(RecurringPending::open($request->user()->id)->get())]);
+    }
+
+    /**
+     * Bekleyen faturayı ya da kuralın sıradaki tekrarını (`next_run_on`) gerçek tutarla işlem
+     * olarak yazar. Tekrar daha önce kapandıysa 409 `occurrence_settled` döner.
+     */
+    public function pay(PayOccurrenceRequest $request, int $id, string $date, SettleOccurrence $settle): JsonResponse
+    {
+        $rule = $this->find($id);
+        if (! $rule || BusinessDate::parseStrict($date) === null) {
+            return $this->notFound('Düzenli işlem bulunamadı.');
+        }
+        Gate::authorize('update', $rule);
+        $transaction = $settle->pay($rule->user_id, $rule->id, $date, (string) $request->validated('amount'), $request->validated('date') ?? $date);
+
+        return response()->json([
+            'message' => 'Ödeme kaydedildi.',
+            'data' => new TransactionResource($transaction),
+        ], 201);
+    }
+
+    /** Bu dönem ödeme yok: tekrar işlem yazılmadan kapanır. */
+    public function skip(int $id, string $date, SettleOccurrence $settle): JsonResponse
+    {
+        $rule = $this->find($id);
+        if (! $rule || BusinessDate::parseStrict($date) === null) {
+            return $this->notFound('Düzenli işlem bulunamadı.');
+        }
+        Gate::authorize('update', $rule);
+        $settle->skip($rule->user_id, $rule->id, $date);
+
+        return response()->json(['message' => 'Tekrar atlandı.']);
     }
 
     /** Başkasına ait kural da "bulunamadı" döner; varlığı sızdırılmaz. */

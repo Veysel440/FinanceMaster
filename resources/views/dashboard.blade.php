@@ -63,6 +63,9 @@
                     @endif
                 @endif
             </p>
+            @if ($waiting > 0)
+                <p class="mt-3 text-sm"><a href="{{ route('recurring.index') }}#bekleyenler" class="font-medium text-accent underline underline-offset-2">{{ trans_choice('web.recurring.waiting', $waiting, ['count' => $waiting]) }}</a></p>
+            @endif
             @foreach ($o['upcoming'] as $code => $sum)
                 <p class="mt-2 text-sm text-ink-3">{{ __('web.dashboard.upcoming', ['income' => $money($sum['income'], $code), 'expense' => $money($sum['expense'], $code)]) }}</p>
             @endforeach

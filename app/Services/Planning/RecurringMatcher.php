@@ -12,6 +12,8 @@ use App\Services\Categorization\CategorySuggester;
  * 1. işyeri ve tutar aynı (±DAYS gün): kesin,
  * 2. işyeri aynı, tutar farklı (en çok MAX_RATIO kat): kullanıcıya sorulur,
  * 3. yalnızca tutar aynı (±SAME_AMOUNT_DAYS gün; ör. "Kira" ile ev sahibinin adı): belirsiz.
+ *
+ * Tutarı değişen faturada (`varies`) tutar bir tahmindir: yalnızca işyerine bakılır, kat sınırı yoktur.
  */
 final class RecurringMatcher
 {
@@ -31,7 +33,7 @@ final class RecurringMatcher
 
     /**
      * @param  array<int, array{account_id: int, type: string, date: string, minor: int, texts: list<string|null>}>  $lines
-     * @param  array<int, array{account_id: int, type: string, date: string, minor: int, text: string|null}>  $records
+     * @param  array<int, array{account_id: int, type: string, date: string, minor: int, text: string|null, varies?: bool}>  $records
      * @return array<int, array{record: int, same_amount: bool, uncertain: bool}> Satır → kayıt.
      */
     public static function match(array $lines, array $records): array
@@ -51,11 +53,12 @@ final class RecurringMatcher
                     continue;
                 }
                 $difference = abs($line['minor'] - $record['minor']);
-                $near = max($line['minor'], $record['minor']) <= self::MAX_RATIO * min($line['minor'], $record['minor']);
+                $varies = $record['varies'] ?? false;
+                $near = $varies || max($line['minor'], $record['minor']) <= self::MAX_RATIO * min($line['minor'], $record['minor']);
                 $sameName = $near && array_any($names, fn (array $name) => self::sameName($name, $record['name']));
                 $rank = match (true) {
                     $sameName => $difference === 0 ? 0 : 1,
-                    $difference === 0 && $days <= self::SAME_AMOUNT_DAYS => 2,
+                    ! $varies && $difference === 0 && $days <= self::SAME_AMOUNT_DAYS => 2,
                     default => null,
                 };
                 if ($rank !== null) {

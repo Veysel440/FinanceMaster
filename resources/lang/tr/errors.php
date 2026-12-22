@@ -38,6 +38,8 @@ return [
     'recurring' => [
         'limit' => 'En fazla :max tekrarlayan kural olabilir.',
         'currency' => 'Hesabın para birimi farklı; bu birimde yeni tutarı da gir.',
+        'settled' => 'Bu ödeme bu arada kaydedilmiş, atlanmış ya da kuralı değişmiş. Sayfayı yenile.',
+        'archived' => 'Kuralın hesabı arşivde. Önce hesabı geri aç ya da kuralın hesabını değiştir.',
     ],
     'rule' => [
         'limit' => 'En fazla :max kural tanımlanabilir.',
@@ -46,6 +48,7 @@ return [
     ],
     'sms' => [
         'duplicate' => 'Bu SMS zaten kaydedildi.',
+        'otherAccount' => 'Bu düzenli ödeme başka bir hesaba ya da türe ait; hesabı düzelt ya da bağlantıyı kaldır.',
         'noRecurring' => 'Tutarı düzeltilecek düzenli kayıt bu hesapta bulunamadı.',
     ],
     'transfer' => [

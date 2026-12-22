@@ -38,6 +38,8 @@ return [
     'recurring' => [
         'limit' => 'You can have at most :max recurring rules.',
         'currency' => 'The account uses a different currency; enter a new amount in that currency too.',
+        'settled' => 'This payment has since been recorded or skipped, or its rule has changed. Reload the page.',
+        'archived' => 'The rule\'s account is archived. Restore the account or change the rule\'s account first.',
     ],
     'rule' => [
         'limit' => 'You can define at most :max rules.',
@@ -46,6 +48,7 @@ return [
     ],
     'sms' => [
         'duplicate' => 'This SMS has already been saved.',
+        'otherAccount' => 'This recurring payment belongs to another account or type; correct the account or remove the link.',
         'noRecurring' => 'The recurring record to correct was not found in this account.',
     ],
     'transfer' => [

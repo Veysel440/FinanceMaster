@@ -5,6 +5,19 @@
 return [
     'title' => 'Düzenli işlemler',
     'note' => 'Kira, maaş, abonelik gibi her dönem tekrarlayan kayıtlar. Vadesi gelen tekrar kendiliğinden işlenir.',
+    'estimated' => ':name (tahmini)',
+    'pending' => [
+        'title' => 'Bekleyen ödemeler',
+        'hint' => 'Günü gelen ama tutarı girilmemiş faturalar. Ekstre ya da banka SMS\'i yüklerseniz eşleşen fatura kendiliğinden kapanır. Zaten kaydettiyseniz ya da bu dönem ödeme yoksa atlayın.',
+        'estimate' => 'tahmin :amount',
+        'amount' => 'Ödenen tutar (:currency)',
+        'date' => 'Ödeme günü',
+        'pay' => 'Kaydet',
+        'payItem' => ':name ödemesini kaydet',
+        'skip' => 'Atla',
+        'paid' => ':name ödemesi kaydedildi.',
+        'skipped' => ':name bu dönem atlandı.',
+    ],
     'list' => [
         'title' => 'Kurallar',
         'monthlyLoad' => 'Aylık sabit gider ≈ :amount',
@@ -43,6 +56,8 @@ return [
         'categoryPlaceholder' => 'Kategori seçin',
         'description' => 'Açıklama',
         'descriptionPlaceholder' => 'Ör. Ev kirası',
+        'varies' => 'Tutar her dönem değişir (fatura)',
+        'variesHint' => 'İşlem kendiliğinden yazılmaz; günü gelince gerçek tutarı girersiniz ya da ekstre ve SMS tamamlar. Yukarıdaki tutar ilk tahmindir.',
         'optional' => '(isteğe bağlı)',
         'frequency' => 'Sıklık',
         'every' => 'Her',

@@ -101,6 +101,17 @@
                                 </label>
                             @endif
 
+                            @if ($exp = $item['expected'])
+                                <input type="hidden" name="sms[{{ $i }}][recurring_rule_id]" value="{{ $exp['rule_id'] }}">
+                                <input type="hidden" name="sms[{{ $i }}][recurring_occurrence_on]" value="{{ $exp['date'] }}">
+                                <label class="mt-2 flex items-center gap-2 text-sm text-accent">
+                                    <input type="hidden" name="sms[{{ $i }}][link]" value="0">
+                                    <input type="checkbox" name="sms[{{ $i }}][link]" value="1" class="size-4 accent-[var(--color-accent)]" @checked($val('link', '1') === '1')>
+                                    {{ __('web.recurring.settles', ['name' => $exp['description'] ?? __('import.rows.noDescription'), 'date' => \Carbon\CarbonImmutable::parse($exp['date'])->locale($locale)->translatedFormat('j M')]) }}
+                                </label>
+                                @if ($m = $err('recurring_rule_id'))<p class="mt-1 text-xs text-danger">{{ $m }}</p>@endif
+                            @endif
+
                             @if ($item['possible_duplicate'] && ! $item['recurring'])<p class="mt-2 text-sm text-accent">{{ __('sms.items.possibleDuplicate') }}</p>@endif
                             @if ($low)<p class="mt-1 text-xs text-accent">{{ __('sms.items.lowConfidence') }}</p>@endif
                             @if ($item['missing'] !== [])

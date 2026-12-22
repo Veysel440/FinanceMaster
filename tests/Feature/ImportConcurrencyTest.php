@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Recurring\SaveRecurringRule;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\User;
@@ -39,6 +41,31 @@ class ImportConcurrencyTest extends TestCase
         $this->assertEqualsCanonicalizing([true, false], array_column($results, 'ok'));
         $this->assertContains('import_stale', array_column($results, 'code'));
         $this->assertSame(1, Transaction::count());
+    }
+
+    /** Bekleyen faturayı kullanıcı elle, ekstre de aynı anda kapatır: yalnız biri yazar (ADR 0054). */
+    public function test_one_bill_is_settled_once(): void
+    {
+        $user = User::factory()->create(['currency' => 'TRY']);
+        $account = Account::factory()->create(['user_id' => $user->id]);
+        $category = Category::factory()->create(['user_id' => $user->id]);
+        $due = now()->subDay()->toDateString();
+        $rule = app(SaveRecurringRule::class)->create($user->id, [
+            'account_id' => $account->id, 'category_id' => $category->id, 'type' => 'expense', 'amount' => '10', 'amount_varies' => true,
+            'description' => 'Su', 'frequency' => 'monthly', 'interval' => 1, 'start_date' => $due,
+        ]);
+        $this->openPeer();
+
+        $results = $this->race("SELECT id FROM recurring_rules WHERE id = {$rule->id} FOR UPDATE", [
+            ['recurring-pay', ['user' => $user->id, 'rule' => $rule->id, 'due' => $due, 'amount' => '75.00']],
+            ['import', ['user' => $user->id, 'account' => $account->id, 'as_of' => null, 'rows' => [
+                ['date' => $due, 'type' => 'expense', 'amount' => '75.00', 'description' => 'Su', 'category_id' => $category->id, 'recurring_rule_id' => $rule->id, 'recurring_occurrence_on' => $due],
+            ]]],
+        ]);
+
+        $this->assertEqualsCanonicalizing([true, false], array_column($results, 'ok'), json_encode($results));
+        $this->assertContains('occurrence_settled', array_column($results, 'code'));
+        $this->assertSame([1, 0], [Transaction::count(), RecurringPending::count()]);
     }
 
     /** İçe aktarma önce hesabı, düzenli kural önce kullanıcıyı kilitler: kilitlenmede kaybeden yeniden dener. */

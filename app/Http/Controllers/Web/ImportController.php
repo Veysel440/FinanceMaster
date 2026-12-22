@@ -95,7 +95,7 @@ class ImportController extends Controller
         return ['as_of' => $asOf, 'rows' => array_map(fn (array $r) => [
             'line' => (int) $r['line'], 'date' => $r['date'], 'description' => $r['description'], 'type' => $r['type'],
             'amount' => $r['amount'], 'error' => $r['error'], 'duplicate' => (bool) $r['duplicate'],
-            'duplicate_reason' => $r['duplicate_reason'], 'uncertain' => $r['uncertain'], 'recurring' => $r['recurring'], 'installment' => $r['installment'],
+            'duplicate_reason' => $r['duplicate_reason'], 'uncertain' => $r['uncertain'], 'recurring' => $r['recurring'], 'expected' => $r['expected'], 'installment' => $r['installment'],
             'category_id' => $r['category_id'] === null ? null : (int) $r['category_id'],
             'rule' => $r['rule_id'] !== null, 'original_description' => $r['original_description'],
         ], $preview->annotate($account, $rows))];
@@ -110,6 +110,8 @@ class ImportController extends Controller
             'flip.*' => ['integer', 'min:0'],
             'recurring' => ['sometimes', 'array', 'max:2000'],
             'recurring.*' => ['nullable', 'in:correct,add,skip'],
+            'link' => ['sometimes', 'array', 'max:2000'],
+            'link.*' => ['boolean'],
             'group' => ['sometimes', 'array', 'max:'.ImportGroups::MAX_GROUPS],
             'group.*' => ['nullable', 'integer'],
             'default_category' => ['nullable', 'integer'],
@@ -148,6 +150,7 @@ class ImportController extends Controller
                     $choice,
                     $groupDefault,
                     isset($validated['default_category']) ? (int) $validated['default_category'] : null,
+                    array_keys(array_filter($validated['link'] ?? [], fn ($v) => ! filter_var($v, FILTER_VALIDATE_BOOLEAN))),
                 );
 
                 if ($plan['missing'] > 0) {

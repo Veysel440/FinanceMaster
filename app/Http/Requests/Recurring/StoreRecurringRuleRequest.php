@@ -25,6 +25,8 @@ class StoreRecurringRuleRequest extends FormRequest
             'category_id' => ['required', 'integer', $this->usableCategory()],
             'type' => ['required', 'in:income,expense'],
             'amount' => $this->positiveAmount(),
+            /** Tutarı her dönem değişen fatura: işlem yazılmaz, günü gelen tekrar gerçek tutarı bekler. `amount` ilk tahmindir. */
+            'amount_varies' => ['sometimes', 'boolean'],
             'description' => ['nullable', 'string', 'max:255'],
             /** Haftalık, aylık ya da yıllık. */
             'frequency' => ['required', Rule::in(RecurringRule::FREQUENCIES)],

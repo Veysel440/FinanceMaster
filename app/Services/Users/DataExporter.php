@@ -24,6 +24,7 @@ use App\Models\PersonalDebt;
 use App\Models\PersonalDebtPayment;
 use App\Models\PortfolioTrade;
 use App\Models\Reconciliation;
+use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
@@ -153,6 +154,7 @@ class DataExporter
                 'id' => $r->id,
                 'type' => $r->type,
                 ...$this->money('amount', $r->amount),
+                'amount_varies' => (bool) $r->amount_varies,
                 'description' => $r->description,
                 'frequency' => $r->frequency,
                 'interval' => $r->interval,
@@ -165,6 +167,11 @@ class DataExporter
                 'account' => $this->accountNames[$r->account_id] ?? null,
                 'category_id' => $r->category_id,
                 'category' => $this->categoryNames[$r->category_id] ?? null,
+            ]),
+            'recurring_pendings' => $this->map(RecurringPending::where('user_id', $id), fn (RecurringPending $p) => [
+                'recurring_rule_id' => $p->recurring_rule_id,
+                'due_on' => $this->date($p->due_on),
+                'created_at' => $this->time($p->created_at),
             ]),
             'installment_plans' => $this->map(InstallmentPlan::where('user_id', $id), fn (InstallmentPlan $p) => [
                 'id' => $p->id,

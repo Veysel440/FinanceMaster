@@ -167,6 +167,8 @@ return [
         'activeLabel' => 'Kural açık',
     ],
     'recurring' => [
+        'settles' => '“:name” (:date) ödemesi bu; ikinci kez yazılmasın',
+        'waiting' => '{1} :count fatura tutarını bekliyor|[2,*] :count fatura tutarını bekliyor',
         'thisMonth' => 'Bu ay kalan',
         'nextMonth' => 'Gelecek ay',
         'outlookIn' => 'Girecek',

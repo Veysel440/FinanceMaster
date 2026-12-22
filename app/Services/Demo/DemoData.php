@@ -4,6 +4,8 @@ namespace App\Services\Demo;
 
 use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Installments\SaveInstallmentPlan;
+use App\Actions\Recurring\GenerateRecurringTransactions;
+use App\Actions\Recurring\SettleOccurrence;
 use App\Actions\Rules\SaveTransactionRule;
 use App\Actions\Transactions\SyncTransactionSplits;
 use App\Domain\Budget\RolloverMode;
@@ -190,6 +192,23 @@ class DemoData
         $rule('kira', 'expense', 18500, 2, 'Ev kirası');
         $rule('fatura', 'expense', 449.90, 12, 'İnternet');
         $rule('ulasim', 'expense', 1300, 1, 'Aylık kart');
+
+        // Abonelik (son ödemesi zamlı) ve son tutarı beklenen su faturası (ADR 0054).
+        $recent = function (string $cat, array $amounts, string $desc, bool $varies) use ($user, $c, $a, $paidFrom, $today, $try) {
+            $start = $today->copy()->subDays(3)->subMonthsNoOverflow(2);
+            $recurring = RecurringRule::create([
+                'user_id' => $user->id, 'account_id' => $a[$paidFrom[$cat]]->id, 'category_id' => $c[$cat]->id,
+                'type' => 'expense', 'amount' => $try($amounts[0]), 'amount_varies' => $varies, 'description' => $desc,
+                'frequency' => 'monthly', 'interval' => 1, 'start_date' => $start->toDateString(),
+            ]);
+            foreach ($amounts as $i => $amount) {
+                $due = $recurring->occurrence($i)->toDateString();
+                app(SettleOccurrence::class)->pay($user->id, $recurring->id, $due, (string) $amount, $due);
+            }
+            app(GenerateRecurringTransactions::class)->handle($recurring->refresh());
+        };
+        $recent('eglence', ['229.99', '229.99', '289.99'], 'Dizi aboneliği', false);
+        $recent('fatura', ['310.40', '356.10'], 'Su faturası', true);
 
         // Senaryo: "Senaryolar" sayfası boş kalmasın; maaş kuralını ve büyük bir alışverişi kullanır.
         $scenarios = app(Scenarios::class);

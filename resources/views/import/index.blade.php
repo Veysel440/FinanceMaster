@@ -185,6 +185,13 @@
                                         @elseif ($r['uncertain'] ?? false)
                                             <span class="block text-xs font-medium text-danger">{{ __('import.rows.uncertain') }}</span>
                                         @endif
+                                        @if ($exp = $r['expected'] ?? null)
+                                            <label class="flex items-center gap-1.5 text-xs font-medium text-accent">
+                                                <input type="hidden" name="link[{{ $r['line'] }}]" value="0">
+                                                <input type="checkbox" name="link[{{ $r['line'] }}]" value="1" class="size-4 accent-[var(--color-accent)]" @checked(old('link.'.$r['line'], '1') !== '0')>
+                                                {{ __('web.recurring.settles', ['name' => $exp['description'] ?? __('import.rows.noDescription'), 'date' => \Carbon\CarbonImmutable::parse($exp['date'])->locale($locale)->translatedFormat('j M')]) }}
+                                            </label>
+                                        @endif
                                         @if ($r['duplicate'] && ! ($r['recurring'] ?? null))
                                             <span class="text-xs text-accent">{{ match ($reason) { 'installment' => __('import.rows.installmentDuplicate'), 'sms' => __('import.rows.smsDuplicate'), 'transfer' => __('import.rows.transferDuplicate'), 'recurring' => __('import.rows.recurringDuplicate'), default => __('import.rows.duplicate') } }}</span>
                                         @endif

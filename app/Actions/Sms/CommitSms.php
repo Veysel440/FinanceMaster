@@ -3,11 +3,13 @@
 namespace App\Actions\Sms;
 
 use App\Actions\Installments\SaveInstallmentPlan;
+use App\Actions\Recurring\SettleOccurrence;
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
 use App\Models\SmsPattern;
@@ -35,7 +37,7 @@ use Illuminate\Validation\ValidationException;
  * tutarın sırasıdır (para birimi hesapla aynı olmalı) ya da kullanıcının
  * hesabın biriminde girdiği tutardır. Her kalem için:
  *
- * - record: işlem (kaynak: sms).
+ * - record: işlem (kaynak: sms); beklenen bir ödemeyi karşılıyorsa o tekrar kapanır (ADR 0054).
  * - installment: kredi kartında taksit planı (ADR 0018).
  * - reverse: provizyon iptali; eşleşen harcama silinir.
  * - correct: düzenli kuralın yazdığı kaydın tutarı SMS'tekiyle düzeltilir (ADR 0053).
@@ -52,6 +54,7 @@ class CommitSms
         private DeleteTransaction $delete,
         private SaveInstallmentPlan $plans,
         private UpdateTransaction $update,
+        private SettleOccurrence $settle,
     ) {}
 
     /**
@@ -190,15 +193,36 @@ class CommitSms
     /** @param  array<string, mixed>  $item */
     private function record(int $k, int $userId, Account $account, SmsParse $parse, array $item): Transaction
     {
-        return $this->create->handle($userId, [
+        $ruleId = isset($item['recurring_rule_id']) ? (int) $item['recurring_rule_id'] : null;
+        $dueOn = $ruleId === null ? null : (string) $item['recurring_occurrence_on'];
+        $type = $this->type($k, $parse, $item);
+        if ($ruleId !== null) {
+            try {
+                $rule = $this->settle->claim($userId, $ruleId, (string) $dueOn);
+            } catch (DomainConflict $e) {
+                $this->fail($k, 'recurring_rule_id', $e->getMessage());
+            }
+            if ($rule->account_id !== $account->id || $rule->type !== $type) {
+                $this->fail($k, 'recurring_rule_id', __('errors.sms.otherAccount'));
+            }
+        }
+
+        $transaction = $this->create->handle($userId, [
             'account_id' => $account->id,
             'category_id' => (int) $item['category_id'],
-            'type' => $this->type($k, $parse, $item),
+            'type' => $type,
             'amount' => $this->money($k, $account, $parse, $item)->toDecimal(),
             'date' => (string) $item['date'],
             'description' => $this->description($parse, $item),
             'source' => Transaction::SOURCE_SMS,
+            'recurring_rule_id' => $ruleId,
+            'recurring_occurrence_on' => $dueOn,
         ]);
+        if ($ruleId !== null) {
+            $this->settle->learn([$ruleId]);
+        }
+
+        return $transaction;
     }
 
     /** @param  array<string, mixed>  $item */

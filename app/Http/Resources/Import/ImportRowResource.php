@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Önizlemedeki bir ekstre satırı.
  *
- * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
+ * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, expected: array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
  */
 class ImportRowResource extends JsonResource
 {
@@ -33,6 +33,8 @@ class ImportRowResource extends JsonResource
             'uncertain' => (bool) $this->resource['uncertain'],
             /** @var array{transaction_id: int, date: string, description: string|null, amount: string}|null Düzenli kuralın yazdığı kayıt bankada farklı tutarla geldi (ör. zam). Kullanıcı seçer: kaydın tutarını düzelt (`recurring_updates`), ayrı işlem olarak yaz (`rows`) ya da atla. */
             'recurring' => $this->resource['recurring'],
+            /** @var array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null Satır, henüz yazılmamış bir düzenli ödemeyi karşılıyor (bekleyen fatura ya da sıradaki tekrar). `rows` içinde `recurring_rule_id` ve `recurring_occurrence_on` ile gönderilirse o tekrar kapanır; gönderilmezse kural günü gelince ayrıca yazar. */
+            'expected' => $this->resource['expected'],
             /** Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             'installment' => ($this->resource['installment'] ?? null) === null ? null : [
                 'number' => (int) $this->resource['installment']['number'],

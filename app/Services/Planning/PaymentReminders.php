@@ -157,7 +157,7 @@ final class PaymentReminders
                     'title' => self::title($rule->description ?: (string) $rule->category?->name),
                     'amount_minor' => $rule->amount->minor,
                     'currency' => $rule->currency,
-                    'estimated' => false,
+                    'estimated' => (bool) $rule->amount_varies,
                 ];
             }
         }

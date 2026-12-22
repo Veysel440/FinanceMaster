@@ -16,6 +16,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Düzeltildi: Düzenli kuralın yazdığı ödeme bankadan başka gün ya da zamlı tutarla gelince
   gider iki kez yazılıyordu. Ekstre ve SMS artık bu kaydı tanır; tutar farklıysa kaydı
   düzeltmek, ayrı eklemek ya da atlamak sorulur ([ADR 0053](docs/adr/0053-duzenli-kayit-eslesmesi.md)).
+- Düzeltildi: Banka ödemeyi kuralın gününden önce çekince kural aynı ödemeyi ikinci kez
+  yazıyordu. Ekstre ve SMS satırı artık sıradaki tekrarı kapatır
+  ([ADR 0054](docs/adr/0054-bekleyen-odemeler.md)).
 - Düzeltildi: Nakit akışı kayıtsız ayı sıfır harcama sayıyordu; hesabı olmayan para
   birimindeki borçları ve arşivli hesaptaki krediyi göstermiyordu
   ([ADR 0047](docs/adr/0047-nakit-akisi-verisi.md)).

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\RecurringPending;
 use App\Services\Insights\MonthOverview;
 use App\Services\Market\MarketRates;
 use App\Services\Planning\CashflowForecast;
@@ -23,6 +24,7 @@ class DashboardController extends Controller
             'o' => $overview->for((int) $user->id, (string) $user->currency),
             // Birim başına ayrı: bugünkü bakiye ve planlananlardan sonraki tahmin.
             'cash' => array_filter($forecast->forecast((int) $user->id, self::DAYS, onlyRules: true), fn (array $f) => $f['has_account']),
+            'waiting' => RecurringPending::open((int) $user->id)->count(),
             'firstName' => strtok((string) $user->name, ' ') ?: '',
             'rates' => $rates->headline(),
         ]);

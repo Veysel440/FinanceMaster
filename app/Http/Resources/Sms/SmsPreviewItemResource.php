@@ -78,6 +78,8 @@ class SmsPreviewItemResource extends JsonResource
             'possible_duplicate' => (bool) ($r['possible_duplicate'] ?? false),
             /** @var array{transaction_id: int, date: string, description: string|null, amount: string}|null Düzenli kuralın yazdığı kayıt SMS'te farklı tutarla geldi (ör. zam). Kullanıcı seçer: tutarı düzelt (`action: correct`) ya da ayrı işlem yaz (`record`). */
             'recurring' => $r['recurring'] ?? null,
+            /** @var array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null SMS, henüz yazılmamış bir düzenli ödemeyi karşılıyor. `recurring_rule_id` ve `recurring_occurrence_on` ile kaydedilirse o tekrar kapanır. */
+            'expected' => $r['expected'] ?? null,
             /** @var array{transaction_id: int, date: string, description: string|null, amount: string}|null İptal edilen harcama. */
             'reversal_of' => $r['reversal_of'] ?? null,
             /** @var int|null İptal taksitli alışverişe ait: bu taksit planı (`reason: reversal_installment`). */

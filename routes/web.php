@@ -154,6 +154,11 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('recurring', [RecurringController::class, 'store'])->middleware(SubmitOnce::class)->name('recurring.store');
     Route::put('recurring/{recurring_rule}', [RecurringController::class, 'update'])->whereNumber('recurring_rule')->name('recurring.update');
     Route::post('recurring/{recurring_rule}/durum', [RecurringController::class, 'pause'])->whereNumber('recurring_rule')->name('recurring.pause');
+    // Tekrar bir kez kapanır, ikinci gönderim çakışma alır: SubmitOnce gerekmez.
+    Route::post('recurring/{recurring_rule}/bekleyen/{date}', [RecurringController::class, 'pay'])
+        ->whereNumber('recurring_rule')->where('date', '\d{4}-\d{2}-\d{2}')->name('recurring.pay');
+    Route::post('recurring/{recurring_rule}/bekleyen/{date}/atla', [RecurringController::class, 'skip'])
+        ->whereNumber('recurring_rule')->where('date', '\d{4}-\d{2}-\d{2}')->name('recurring.skip');
     Route::delete('recurring/{recurring_rule}', [RecurringController::class, 'destroy'])->whereNumber('recurring_rule')->name('recurring.destroy');
     Route::post('recurring/oneri/{key}/ekle', [RecurringController::class, 'accept'])
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-accept')->name('recurring.suggestions.accept');

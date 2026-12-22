@@ -1344,6 +1344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recurring-rules/{id}/occurrences/{date}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bekleyen faturayı ya da kuralın sıradaki tekrarını (`next_run_on`) gerçek tutarla işlem
+         *     olarak yazar. Tekrar daha önce kapandıysa 409 `occurrence_settled` döner
+         */
+        post: operations["recurring-rules.occurrences.pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recurring-rules/suggestions/{key}/accept": {
         parameters: {
             query?: never;
@@ -1355,6 +1375,40 @@ export interface paths {
         put?: never;
         /** Öneriyi tek tıkla kurala çevirir (ADR 0027); bkz. RecurringSuggestions::accept */
         post: operations["recurring-rules.suggestions.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Günü gelmiş, gerçek tutarı beklenen faturalar (`amount_varies` kuralları); en eskisi önce */
+        get: operations["recurringRule.pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/{id}/occurrences/{date}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bu dönem ödeme yok: tekrar işlem yazılmadan kapanır */
+        post: operations["recurringRule.skip"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2201,6 +2255,10 @@ export interface components {
                 action: "record" | "installment" | "reverse" | "correct";
                 /** @description Tutarı düzeltilecek kayıt (önizlemedeki `recurring.transaction_id`). */
                 transaction_id?: number | null;
+                /** @description SMS beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz. */
+                recurring_rule_id?: number | null;
+                /** Format: date */
+                recurring_occurrence_on?: string | null;
                 account_id: number;
                 category_id?: number | null;
                 /** Format: date */
@@ -2494,6 +2552,14 @@ export interface components {
                 date: string;
                 description: string | null;
                 amount: string;
+            } | null;
+            /** @description Satır, henüz yazılmamış bir düzenli ödemeyi karşılıyor (bekleyen fatura ya da sıradaki tekrar). `rows` içinde `recurring_rule_id` ve `recurring_occurrence_on` ile gönderilirse o tekrar kapanır; gönderilmezse kural günü gelince ayrıca yazar. */
+            expected: {
+                rule_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+                amount_varies: boolean;
             } | null;
             /** @description Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             installment: {
@@ -3001,6 +3067,19 @@ export interface components {
             /** @description Verilirse para bu hesaba girer (alacak) ya da bu hesaptan çıkar (borç). */
             account_id?: number | null;
         };
+        /**
+         * PayOccurrenceRequest
+         * @description Bekleyen faturanın ya da sıradaki tekrarın gerçek tutarı (ADR 0054).
+         */
+        PayOccurrenceRequest: {
+            /** @description Ödenen tutar, hesabın para biriminde. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Ödeme günü; verilmezse tekrarın günü.
+             */
+            date?: string | null;
+        };
         /** PersonalDebtPaymentResource */
         PersonalDebtPaymentResource: {
             id: number;
@@ -3190,6 +3269,13 @@ export interface components {
             /** @description Son mutabakatta "bankada yok" diye bekletilen hareketler. */
             waiting: components["schemas"]["MovementResource"][];
         };
+        /** RecurringPendingResource */
+        RecurringPendingResource: {
+            recurring_rule_id: number;
+            /** @description Faturanın günü (Y-m-d). */
+            due_on: string;
+            rule: components["schemas"]["RecurringRuleResource"];
+        };
         /** RecurringRuleResource */
         RecurringRuleResource: {
             id: number;
@@ -3201,6 +3287,8 @@ export interface components {
             type: "income" | "expense";
             /** @description Ondalık metin ("150.50"), hesabın para biriminde. */
             amount: string;
+            /** @description Tutar her dönem değişir; `amount` son ödemelerin ortalamasıdır. */
+            amount_varies: boolean;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
             description: string | null;
@@ -3484,6 +3572,14 @@ export interface components {
                 description: string | null;
                 amount: string;
             } | null;
+            /** @description SMS, henüz yazılmamış bir düzenli ödemeyi karşılıyor. `recurring_rule_id` ve `recurring_occurrence_on` ile kaydedilirse o tekrar kapanır. */
+            expected: {
+                rule_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+                amount_varies: boolean;
+            } | null;
             /** @description İptal edilen harcama. */
             reversal_of: {
                 transaction_id: number;
@@ -3605,6 +3701,10 @@ export interface components {
                 amount: number;
                 description?: string | null;
                 category_id: number;
+                /** @description Satır beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz. */
+                recurring_rule_id?: number | null;
+                /** Format: date */
+                recurring_occurrence_on?: string | null;
             }[];
             /** @description Önizlemede `recurring` dolu gelen satırlardan, kaydın tutarını bankadakiyle düzeltmek istenenler; bu satırlar `rows` içinde gönderilmez. */
             recurring_updates?: {
@@ -3735,6 +3835,8 @@ export interface components {
             /** @enum {string} */
             type: "income" | "expense";
             amount: number;
+            /** @description Tutarı her dönem değişen fatura: işlem yazılmaz, günü gelen tekrar gerçek tutarı bekler. `amount` ilk tahmindir. */
+            amount_varies?: boolean;
             description?: string | null;
             /**
              * @description Haftalık, aylık ya da yıllık.
@@ -4078,6 +4180,7 @@ export interface components {
             /** @enum {string} */
             type?: "income" | "expense";
             amount?: number;
+            amount_varies?: boolean;
             description?: string | null;
             /**
              * Format: date
@@ -8644,6 +8747,57 @@ export interface operations {
             };
         };
     };
+    "recurring-rules.occurrences.pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayOccurrenceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Ödeme kaydedildi.";
+                        data: components["schemas"]["TransactionResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "recurring-rules.suggestions.accept": {
         parameters: {
             query?: never;
@@ -8668,6 +8822,82 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurringRule.pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecurringPendingResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurringRule.skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Tekrar atlandı.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             /** @description Hata */
             404: {
                 headers: {

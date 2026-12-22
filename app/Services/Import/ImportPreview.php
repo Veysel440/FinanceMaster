@@ -11,6 +11,7 @@ use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Services\Categorization\CategorySuggester;
+use App\Services\Planning\ExpectedPayments;
 use App\Services\Planning\RecurringMatcher;
 use App\Services\Rules\TransactionRules;
 
@@ -45,6 +46,9 @@ use App\Services\Rules\TransactionRules;
  * - Düzenli kural (ADR 0053): kuralın yazdığı kayıt bankada başka gün ya da
  *   zamlı tutarla görünebilir. Başka yolla eşleşmeyen satır en son bu kayıtlarla
  *   karşılaştırılır; tutar farklıysa kayıt `recurring` ile döner, kullanıcıya sorulur.
+ * - Beklenen ödeme (ADR 0054): hiçbir kayıtla eşleşmeyen satır, bekleyen faturayı ya da
+ *   kuralın henüz yazmadığı sıradaki tekrarı karşılıyorsa `expected` ile döner; satır
+ *   yazılır ve o tekrar kapanır.
  * - Kategori: önce kullanıcının kuralları (ADR 0019; uyan kural açıklamayı
  *   da temizleyebilir), kural yoksa CategorySuggester (aynı açıklama, yoksa
  *   ilk kelime).
@@ -72,7 +76,7 @@ class ImportPreview
 
     /**
      * @param  list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
-     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
+     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, expected: array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
      */
     public function annotate(Account $account, array $rows): array
     {
@@ -125,7 +129,7 @@ class ImportPreview
         $matchedRules = array_map(fn (array $row) => $row['error'] !== null ? null
             : $rules->match($row['description'], $row['type'], $account->id, $row['amount'] === null ? null : Money::of($row['amount'], $currency)), $rows);
         $recurring = [];
-        foreach ($this->matchRecurring($account->id, $rows, $records, $reasons, $matchedRules) as $i => $match) {
+        foreach (RecurringMatcher::match($this->openLines($account->id, $rows, $reasons, $matchedRules), $this->written($account->id, $records)) as $i => $match) {
             $record = $records[$match['record']];
             $reasons[$i] = 'recurring';
             if ($match['uncertain']) {
@@ -139,9 +143,16 @@ class ImportPreview
             }
         }
 
-        return array_map(function (array $row, int $i) use ($reasons, $uncertain, $recurring, $matchedRules, $history) {
+        $expected = ExpectedPayments::match($account->user_id, $this->openLines($account->id, $rows, $reasons, $matchedRules));
+        foreach ($expected as $i => $match) {
+            if ($match['uncertain']) {
+                $uncertain[$i] = true;
+            }
+        }
+
+        return array_map(function (array $row, int $i) use ($reasons, $uncertain, $recurring, $expected, $matchedRules, $history) {
             $reason = $reasons[$i] ?? null;
-            $base = [...$row, 'duplicate' => $reason !== null, 'duplicate_reason' => $reason, 'uncertain' => isset($uncertain[$i]), 'recurring' => $recurring[$i] ?? null];
+            $base = [...$row, 'duplicate' => $reason !== null, 'duplicate_reason' => $reason, 'uncertain' => isset($uncertain[$i]), 'recurring' => $recurring[$i] ?? null, 'expected' => $expected[$i]['payment'] ?? null];
 
             $rule = $matchedRules[$i];
             if ($rule !== null) {
@@ -156,22 +167,19 @@ class ImportPreview
 
             // Ekstre satırı tam metindir: önek eşleşmesi (yazarken öneri) burada anlamsız.
             $match = $history->match($row['description'], $row['type']);
-            $category = $match !== null && $match['match'] !== 'prefix' ? $match['category_id'] : null;
+            $category = $match !== null && $match['match'] !== 'prefix' ? $match['category_id'] : ($expected[$i]['category_id'] ?? null);
 
             return [...$base, 'category_id' => $category, 'rule_id' => null, 'original_description' => null];
         }, $rows, array_keys($rows));
     }
 
     /**
-     * Eşleşmemiş satırlar ile düzenli kuralın yazdığı, eşleşmemiş kayıtlar.
+     * Düzenli kuralın yazdığı, henüz bir satırla eşleşmemiş kayıtlar.
      *
-     * @param  array<int, array{date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
      * @param  array<int, array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool, recurring: array{id: int, minor: int, description: string|null}|null}>  $records
-     * @param  array<int, string>  $reasons
-     * @param  array<int, TransactionRule|null>  $rules
-     * @return array<int, array{record: int, same_amount: bool, uncertain: bool}>
+     * @return array<int, array{account_id: int, type: string, date: string, minor: int, text: string|null}>
      */
-    private function matchRecurring(int $accountId, array $rows, array $records, array $reasons, array $rules): array
+    private function written(int $accountId, array $records): array
     {
         $written = [];
         foreach ($records as $r => $record) {
@@ -182,9 +190,20 @@ class ImportPreview
                 ];
             }
         }
-        if ($written === []) {
-            return [];
-        }
+
+        return $written;
+    }
+
+    /**
+     * Hiçbir kayıtla eşleşmemiş satırlar.
+     *
+     * @param  array<int, array{date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
+     * @param  array<int, string>  $reasons
+     * @param  array<int, TransactionRule|null>  $rules
+     * @return array<int, array{account_id: int, type: string, date: string, minor: int, texts: list<string|null>}>
+     */
+    private function openLines(int $accountId, array $rows, array $reasons, array $rules): array
+    {
         $lines = [];
         foreach ($rows as $i => $row) {
             if ($row['error'] === null && ! isset($reasons[$i])) {
@@ -196,7 +215,7 @@ class ImportPreview
             }
         }
 
-        return RecurringMatcher::match($lines, $written);
+        return $lines;
     }
 
     /** @param  array{installment: array{number: int, count: int}|null, amount: string|null}  $row */

@@ -33,6 +33,9 @@ class StoreImportRequest extends FormRequest
             'rows.*.category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where(function ($query) {
                 $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
             })],
+            /** Satır beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz. */
+            'rows.*.recurring_rule_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'rows.*.recurring_occurrence_on' => ['required_with:rows.*.recurring_rule_id', 'nullable', 'date_format:Y-m-d'],
             /** Önizlemede `recurring` dolu gelen satırlardan, kaydın tutarını bankadakiyle düzeltmek istenenler; bu satırlar `rows` içinde gönderilmez. */
             'recurring_updates' => ['sometimes', 'array', 'max:'.StatementParser::MAX_ROWS],
             /** Önizlemedeki `recurring.transaction_id`. */

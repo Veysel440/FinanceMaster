@@ -76,7 +76,7 @@ class SaveRecurringRule
 
             $rule->save();
             $this->audit->updated('recurring_rule', $rule, $before);
-        });
+        }, attempts: 3);
 
         $this->generate->handle($rule);
 

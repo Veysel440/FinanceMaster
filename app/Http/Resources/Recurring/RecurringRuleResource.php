@@ -20,6 +20,8 @@ class RecurringRuleResource extends JsonResource
             'type' => $this->type,
             /** Ondalık metin ("150.50"), hesabın para biriminde. */
             'amount' => $this->amount->toDecimal(),
+            /** Tutar her dönem değişir; `amount` son ödemelerin ortalamasıdır. */
+            'amount_varies' => (bool) $this->amount_varies,
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $this->currency,
             'description' => $this->description,

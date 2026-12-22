@@ -2,6 +2,7 @@
 
 namespace App\Actions\Import;
 
+use App\Actions\Recurring\SettleOccurrence;
 use App\Actions\Transactions\RecordsTransactionEffects;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Domain\Money\Currency;
@@ -36,6 +37,7 @@ use LogicException;
  *
  * Düzenli kuralın yazdığı kayıt bankada farklı tutarla geldiyse (ADR 0053) ve
  * kullanıcı onayladıysa yeni işlem yazılmaz, o kaydın tutarı aynı işlemde düzeltilir.
+ * Satır beklenen bir ödemeyi karşılıyorsa o tekrar aynı işlemde kapanır (ADR 0054).
  */
 class ImportTransactions
 {
@@ -47,17 +49,18 @@ class ImportTransactions
         private BudgetService $budgets,
         private FinancialLogger $log,
         private UpdateTransaction $update,
+        private SettleOccurrence $settle,
     ) {}
 
     /**
-     * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int}>  $rows
+     * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}>  $rows
      * @param  array{headers: list<string|null>, mapping: array<string, mixed>, name?: string|null}|null  $template
      * @param  string|null  $asOf  Önizlemedeki son işlem ve transfer (ImportPreview::asOf). Verilirse sonradan eklenmiş aynı kayıt aranır.
      * @param  list<array{transaction_id: int, amount: string}>  $recurringUpdates  Düzenli kuralın yazdığı kayıtların bankadaki tutarı.
      * @return int Yazılan yeni işlem sayısı.
      *
      * @throws ValidationException Hesap ya da kategori kullanıcıya ait değilse.
-     * @throws DomainConflict Önizlemeden sonra aynı satırlardan biri hesaba eklenmişse (`import_stale`).
+     * @throws DomainConflict Önizlemeden sonra aynı satırlardan biri hesaba eklenmişse (`import_stale`) ya da bağlanan tekrar kapanmışsa (`occurrence_settled`).
      */
     public function handle(int $userId, int $accountId, array $rows, ?array $template = null, ?string $asOf = null, array $recurringUpdates = []): int
     {
@@ -78,6 +81,7 @@ class ImportTransactions
                 throw new DomainConflict('import_stale', __('import.stale'));
             }
             $this->correctRecurring($userId, $account->id, $recurringUpdates);
+            $settled = $this->settle($userId, $account->id, $values);
             $snapshots = [];
             $spending = [];
             foreach (array_chunk($values, 500) as $chunk) {
@@ -96,6 +100,7 @@ class ImportTransactions
                 }
             }
 
+            $this->settle->learn($settled);
             $this->audit->createdMany('transaction', $snapshots);
             $alertIds = $this->budgets->recordCrossedThresholdsFor($userId, $currency, array_values($spending));
             $this->deliverAlertsAfterCommit($alertIds);
@@ -110,6 +115,26 @@ class ImportTransactions
         $this->log->transactionsImported($userId, $accountId, $count, $currency->value);
 
         return $count;
+    }
+
+    /**
+     * Satırların karşıladığı tekrarları kapatır; kurallar kimlik sırasıyla kilitlenir.
+     *
+     * @param  list<array{type: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null}>  $values
+     * @return list<int> Kapanan tekrarların kuralları.
+     */
+    private function settle(int $userId, int $accountId, array $values): array
+    {
+        $links = array_filter($values, fn (array $v) => $v['recurring_rule_id'] !== null);
+        usort($links, fn (array $a, array $b) => [$a['recurring_rule_id'], $a['recurring_occurrence_on']] <=> [$b['recurring_rule_id'], $b['recurring_occurrence_on']]);
+        foreach ($links as $link) {
+            $rule = $this->settle->claim($userId, (int) $link['recurring_rule_id'], (string) $link['recurring_occurrence_on']);
+            if ($rule->account_id !== $accountId || $rule->type !== $link['type']) {
+                throw ValidationException::withMessages(['rows' => __('validation.exists', ['attribute' => 'recurring_rule_id'])]);
+            }
+        }
+
+        return array_values(array_unique(array_map(fn (array $l) => (int) $l['recurring_rule_id'], $links)));
     }
 
     /** @param  list<array{transaction_id: int, amount: string}>  $updates */
@@ -178,8 +203,8 @@ class ImportTransactions
      * Satırın veritabanı değerleri. Model olayı çalışmadığı için para birimi
      * ve kaynak burada, hesaptan ve sabitten yazılır.
      *
-     * @param  array{date: string, type: string, amount: string, description?: string|null, category_id: int}  $row
-     * @return array{user_id: int, account_id: int, category_id: int, type: string, amount_minor: int, currency: string, date: string, description: string|null, source: string}
+     * @param  array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}  $row
+     * @return array{user_id: int, account_id: int, category_id: int, type: string, amount_minor: int, currency: string, date: string, description: string|null, source: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null}
      */
     private function values(int $userId, int $accountId, Currency $currency, array $row): array
     {
@@ -199,6 +224,8 @@ class ImportTransactions
             'date' => (string) $row['date'],
             'description' => $row['description'] ?? null,
             'source' => Transaction::SOURCE_IMPORT,
+            'recurring_rule_id' => isset($row['recurring_rule_id']) ? (int) $row['recurring_rule_id'] : null,
+            'recurring_occurrence_on' => isset($row['recurring_rule_id']) ? $row['recurring_occurrence_on'] ?? null : null,
         ];
     }
 

@@ -68,5 +68,6 @@ yeni kayda bağlantı verilir.
 | [0051](0051-modullerin-apisi.md) | Borç, portföy, net varlık, senaryo, mutabakat ve bütçe kurallarının API'si; kural tek yerde | Kabul edildi |
 | [0052](0052-hesap-modeli.md) | Hesap modeli bireysel kalır; ortak defter ve kiracı yok | Kabul edildi |
 | [0053](0053-duzenli-kayit-eslesmesi.md) | Düzenli kuralın yazdığı kayıt ekstre ve SMS satırıyla eşleşir; tutar farklıysa kullanıcı karar verir | Kabul edildi |
+| [0054](0054-bekleyen-odemeler.md) | Tutarı değişen fatura gerçek tutarını bekler; ekstre ve SMS bekleyeni ya da sıradaki tekrarı kapatır | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

@@ -18,6 +18,7 @@ class UpdateRecurringRuleRequest extends StoreRecurringRuleRequest
             'category_id' => ['sometimes', 'integer', $this->usableCategory()],
             'type' => ['sometimes', 'in:income,expense'],
             'amount' => ['sometimes', ...$this->positiveAmount()],
+            'amount_varies' => ['sometimes', 'boolean'],
             'description' => ['sometimes', 'nullable', 'string', 'max:255'],
             /** Kuralın başlangıcından önce olamaz. */
             'end_date' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.$this->startDate()],
