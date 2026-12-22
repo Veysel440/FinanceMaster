@@ -18,7 +18,7 @@
     $defaults = [
         'type' => $form->type ?? ($prefill['type'] ?? 'expense'),
         'account_id' => $form->account_id ?? ($prefill['account_id'] ?? $accounts->first()?->id),
-        'amount' => $form ? MoneyInput::value($form->amount->minor) : (isset($prefill) ? MoneyInput::value($prefill['amount_minor']) : null),
+        'amount' => $form ? MoneyInput::value($form->amount->minor) : (isset($prefill) && ! $masked ? MoneyInput::value($prefill['amount_minor']) : null),
         'category_id' => $form->category_id ?? ($prefill['category_id'] ?? null),
         'description' => $form ? $form->description : ($prefill['description'] ?? null),
         'frequency' => $prefill['frequency'] ?? 'monthly',

@@ -16,6 +16,7 @@ return [
         'first' => 'Geçmiş, kayıtların biriktikçe ay ay burada oluşur.',
     ],
     'missing' => ':currencies kuru henüz alınamadı; bu birimdeki kalemler toplama girmedi.',
+    'stale' => 'Bazı kur ya da altın fiyatları şu an yenilenemiyor; bugünkü net varlık yaklaşıktır.',
     'approx' => 'Bazı ay sonlarının kuru yok; o aylarda bilinen en yakın kur kullanıldı.',
     'chart' => [
         'title' => 'Aylık geçmiş',

@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Önizlemedeki bir ekstre satırı.
  *
- * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
+ * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|null, uncertain: bool, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
  */
 class ImportRowResource extends JsonResource
 {
@@ -29,6 +29,8 @@ class ImportRowResource extends JsonResource
             'duplicate' => (bool) $this->resource['duplicate'],
             /** @var 'same_day'|'transfer'|'installment'|'sms'|null Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün). */
             'duplicate_reason' => $this->resource['duplicate_reason'] ?? null,
+            /** Hangi satırın zaten kayıtlı olduğu kesin değil; kullanıcı ayrıca bakmalı (ADR 0046). */
+            'uncertain' => (bool) $this->resource['uncertain'],
             /** Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             'installment' => ($this->resource['installment'] ?? null) === null ? null : [
                 'number' => (int) $this->resource['installment']['number'],

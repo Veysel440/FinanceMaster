@@ -12,7 +12,6 @@ use App\Http\Requests\Web\UpdateProfilePhotoForm;
 use App\Notifications\AccountSecurityNotification;
 use App\Rules\CurrentPassword;
 use App\Services\AuditLogger;
-use App\Services\Auth\Sessions;
 use App\Services\Auth\Totp;
 use App\Services\Insights\AccountSecurity;
 use App\Services\Users\DataExporter;
@@ -30,8 +29,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * API ile aynı eylemlerde (ChangeEmail, TwoFactor, DeleteAccount).
  *
  * Web'e özgü sıkılaştırmalar:
- * - Şifre değişince bu oturum yenilenir, öteki bütün oturumlar ve API
- *   belirteçleri kapanır.
  * - İki adımlı doğrulamanın gizli anahtarı yalnızca kurulumun başladığı
  *   yanıtta gösterilir (tek seferlik flaş); yarım kalan kurulum yeniden
  *   başlatılır. Kurtarma kodları da bir kez gösterilir.
@@ -84,15 +81,13 @@ class ProfileController extends Controller
         return $this->back('profile')->with('status', __('profile.account.cancelled'));
     }
 
-    public function password(UpdatePasswordForm $request, UserService $users, AuditLogger $audit, Sessions $sessions): RedirectResponse
+    public function password(UpdatePasswordForm $request, UserService $users, AuditLogger $audit): RedirectResponse
     {
         $user = $request->user();
         if (! $users->updatePassword((int) $user->id, (string) $request->validated('password'))) {
             return $this->back('sifre')->withErrors(['form' => __('profile.password.changeFailed')], 'password');
         }
 
-        $request->session()->regenerate();
-        $sessions->endAll($user, null, $request->session()->getId());
         $audit->account($user, 'user.password_changed');
         $user->notify(new AccountSecurityNotification(AccountSecurityNotification::PASSWORD_CHANGED));
 
@@ -134,7 +129,7 @@ class ProfileController extends Controller
         $validated = $request->validateWithBag('twoFactor', ['code' => ['required', 'string', 'max:16']]);
         $codes = null;
         $error = $this->guard2fa(function () use ($request, $twoFactor, $validated, &$codes) {
-            $codes = $twoFactor->confirm($request->user(), $validated['code'], null, $request->session()->getId());
+            $codes = $twoFactor->confirm($request->user(), $validated['code']);
         });
         if ($error !== null) {
             // Yanlış kodda kurulum ekranı açık kalsın (anahtar zaten kayıtlı).

@@ -22,7 +22,7 @@ class StoreGoalContributionRequest extends FormRequest
             /** Artı: hedefe ayrılan; eksi: hedeften geri alınan. Sıfır olamaz. */
             'amount' => ['required', ...$this->signedAmount(), function (string $attribute, mixed $value, \Closure $fail) {
                 if (is_numeric($value) && (float) $value == 0.0) {
-                    $fail('Katkı tutarı sıfır olamaz.');
+                    $fail(__('errors.goal.contributionZero'));
                 }
             }],
             'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessDate::todayString()],

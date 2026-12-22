@@ -3,6 +3,7 @@
 // next-intl iletilerinden çevrildi; çoğullar trans_choice biçiminde.
 
 return [
+    'stale' => 'Önizlemeden sonra bu hesaba aynı satırlardan eklenmiş. Hiçbir şey yazılmadı; satırları yeniden kontrol edip kaydet.',
     'title' => 'İçe aktar',
     'note' => 'Bankanızın internet şubesinden indirdiğiniz hesap hareketlerini (CSV ya da Excel) veya kart ekstresini (PDF) deftere aktarın.',
     'upload' => [
@@ -60,6 +61,7 @@ return [
         ],
         'installmentDuplicate' => 'Taksit planında',
         'installmentDuplicateHint' => 'Bu taksit kartınızdaki taksit planından yazıldı ya da yazılacak; varsayılan olarak atlanır.',
+        'uncertain' => 'Kontrol et',
         'smsDuplicate' => 'SMS ile girildi',
         'smsDuplicateHint' => 'Bu harcama SMS ile girilmiş (bir gün farkla); varsayılan olarak atlanır.',
         'transferDuplicate' => 'Transfer olarak var',

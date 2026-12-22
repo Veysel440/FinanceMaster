@@ -128,6 +128,10 @@ class InstallmentTrialTest extends TestCase
     {
         // 15 Kasım ekstresi 31 gün sonra, 16 Aralık'ta; açık dönem 15 Aralık ekstresiyle 15 Ocak'ta ödenir.
         $this->card->update(['payment_due_days' => 31]);
+        // Kayıtlı ama harcamasız iki ay: hiç kayıt olmayan ay sıfır sayılmaz (ADR 0047).
+        foreach (['2026-09-05', '2026-10-05'] as $date) {
+            Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->bank->id, 'category_id' => $this->tech->id, 'type' => 'income', 'amount' => '0.01', 'date' => $date]);
+        }
         foreach (['2026-11-10' => '4000', '2026-12-05' => '7000'] as $date => $amount) {
             Transaction::factory()->create([
                 'user_id' => $this->user->id, 'account_id' => $this->card->id, 'category_id' => $this->tech->id,
@@ -217,6 +221,10 @@ class InstallmentTrialTest extends TestCase
     public function test_high_spending_makes_it_tight(): void
     {
         // Üç ayın ikisi sakin, biri yüksek: beklenen çizgi sıfır harcama, kötümser çizgi günde 100.
+        // Kayıtlı ama harcamasız iki ay: hiç kayıt olmayan ay sıfır sayılmaz (ADR 0047).
+        foreach (['2026-09-05', '2026-10-05'] as $date) {
+            Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->bank->id, 'category_id' => $this->tech->id, 'type' => 'income', 'amount' => '0.01', 'date' => $date]);
+        }
         Transaction::factory()->create([
             'user_id' => $this->user->id, 'account_id' => $this->bank->id, 'category_id' => $this->tech->id,
             'type' => 'expense', 'amount' => '3000', 'date' => '2026-11-05',

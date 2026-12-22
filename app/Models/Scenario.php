@@ -20,6 +20,13 @@ class Scenario extends Model
 
     protected $fillable = ['user_id', 'name', 'currency'];
 
+    /**
+     * Mevcut planla karşılaştırma (Scenarios::compare). Veritabanına yazılmaz.
+     *
+     * @var array{has_account: bool, plan: array<string, mixed>, result: array<string, mixed>}|null
+     */
+    public ?array $comparison = null;
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

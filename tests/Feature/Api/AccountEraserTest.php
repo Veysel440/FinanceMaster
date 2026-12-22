@@ -89,7 +89,7 @@ class AccountEraserTest extends TestCase
      * Veritabanında user_id sütunu olan her tablo (ileride eklenecekler dâhil)
      * ve kullanıcıya başka yoldan bağlı tablolar için satır sayıları.
      *
-     * @return array<string, int>
+     * @return array<string, int> Ada göre sıralı: tablo listesinin sırası sunucuya bağlıdır.
      */
     private function rowsOf(User $user): array
     {
@@ -104,6 +104,8 @@ class AccountEraserTest extends TestCase
         $counts['personal_access_tokens'] = DB::table('personal_access_tokens')->where('tokenable_id', $user->id)->where('tokenable_type', $user->getMorphClass())->count();
         $counts['password_reset_tokens'] = DB::table('password_reset_tokens')->where('email', $user->email)->count();
         $counts['budget_alerts'] = DB::table('budget_alerts')->whereIn('budget_id', DB::table('budgets')->where('user_id', $user->id)->select('id'))->count();
+
+        ksort($counts);
 
         return $counts;
     }

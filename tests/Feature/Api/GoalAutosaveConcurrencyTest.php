@@ -8,6 +8,7 @@ use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
 use App\Models\GoalContribution;
+use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\AccountService;
@@ -123,6 +124,10 @@ class GoalAutosaveConcurrencyTest extends TestCase
     public function test_account_archived_during_a_reversal_never_leaves_a_half_state(): void
     {
         $run = $this->marchRun();
+        // Geri alma son hareketi silse de hesabın geçmişi kalsın: boş hesap arşivlenmez, silinirdi.
+        foreach (['income', 'expense'] as $type) {
+            Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->savings->id, 'type' => $type, 'amount' => '10', 'date' => '2026-03-01']);
+        }
 
         // Geri alma hedefi ve çalışmayı alır, hesapta bekler; arşivleme de hesapta bekler.
         $results = $this->race("SELECT id FROM accounts WHERE id = {$this->savings->id} FOR UPDATE", [
@@ -138,6 +143,31 @@ class GoalAutosaveConcurrencyTest extends TestCase
             $this->assertState(goal: '1500.00', bank: '8500.00', savings: '1500.00');
             $this->assertNull($run->refresh()->reversed_at);
         }
+    }
+
+    public function test_deleting_both_accounts_while_autosave_runs_never_writes_a_contribution_without_a_transfer(): void
+    {
+        // Hareketsiz hesaplı yeni plan: hesaplar arşivlenmez, gerçekten silinir.
+        [$from, $to] = Account::factory()->count(2)->create(['user_id' => $this->user->id, 'opening_balance' => '10000'])->all();
+        $goal = Goal::factory()->create(['user_id' => $this->user->id, 'target_amount' => '12000', 'current_amount' => '0', 'end_date' => '2026-12-31']);
+        $this->actingAs($this->user)->putJson("/api/v1/goals/{$goal->id}/autosave", [
+            'mode' => 'fixed', 'amount' => '100', 'day' => 20, 'from_account_id' => $from->id, 'to_account_id' => $to->id,
+        ])->assertOk();
+        $plan = GoalAutosave::where('goal_id', $goal->id)->firstOrFail();
+
+        $results = $this->race("SELECT id FROM goal_autosaves WHERE id = {$plan->id} FOR UPDATE", [
+            ['archive-account', ['account' => $from->id]],
+            ['autosave', ['plan' => $plan->id, 'user' => $this->user->id, 'now' => '2026-03-20 06:00:00']],
+            ['archive-account', ['account' => $to->id]],
+        ]);
+
+        $this->assertSame([true, true, true], array_column($results, 'ok'));
+        // Birikim önce biterse transfer de yazılmıştır; hesap silindiyse hiçbir şey yazılmaz.
+        $this->assertSame(
+            GoalContribution::where('goal_id', $goal->id)->count(),
+            Transfer::where('from_account_id', $from->id)->count(),
+        );
+        $this->assertTrue($plan->refresh()->movesMoney());
     }
 
     public function test_goal_archived_while_autosave_runs_either_saves_before_or_not_at_all(): void

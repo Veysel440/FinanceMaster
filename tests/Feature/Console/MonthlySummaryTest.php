@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\MonthlySummaryNotification;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -61,6 +62,21 @@ class MonthlySummaryTest extends TestCase
         (new SendMonthlySummary($user->id, '2026-11-01', '2026-11-30'))->handle(app(ReportRepositoryInterface::class));
 
         Notification::assertNothingSent();
+    }
+
+    public function test_missed_first_day_is_caught_up_but_newcomers_get_no_old_summary(): void
+    {
+        Queue::fake();
+        $this->travelTo('2026-12-04 09:00:00');
+        $old = User::factory()->create(['created_at' => '2026-11-20']);
+        User::factory()->create(['created_at' => '2026-12-02']);
+
+        $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'finance:send-monthly-summaries'));
+        $this->assertSame('0 8 1-7 * *', $event->expression);
+        $this->artisan('finance:send-monthly-summaries')->assertSuccessful();
+
+        Queue::assertPushed(SendMonthlySummary::class, 1);
+        Queue::assertPushed(SendMonthlySummary::class, fn ($job) => $job->userId === $old->id && $job->startDate === '2026-11-01');
     }
 
     public function test_schedule_registers_monthly_summary(): void

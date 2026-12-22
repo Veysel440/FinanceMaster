@@ -9,6 +9,7 @@ use App\Models\InstallmentPlan;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
+use App\Services\Market\MarketRates;
 use App\Services\Market\RateHistory;
 use App\Services\Portfolio\Asset;
 use App\Services\Portfolio\Portfolio;
@@ -30,7 +31,7 @@ final class NetWorth
 
     private int $last;
 
-    public function __construct(private RateHistory $rates, private Portfolio $portfolio) {}
+    public function __construct(private RateHistory $rates, private Portfolio $portfolio, private MarketRates $current) {}
 
     /**
      * @return array{dates: list<string>, points: list<array{assets: int, debts: int, net: int, empty: bool}>, changes: array<int, array<string, int>>, missing: list<string>, exact: bool, positions: list<Position>, converter: CurrencyConverter}
@@ -68,6 +69,21 @@ final class NetWorth
             'positions' => array_values(array_filter($positions, fn (Position $p) => ($p->current() ?? 0) !== 0 || ($p->source === Position::ITEM && $p->current() !== null))),
             'converter' => end($converters)['converter'],
         ];
+    }
+
+    /**
+     * Bugünkü değer, şu an yenilenemeyen bir fiyata mı dayanıyor? Öyleyse yaklaşıktır.
+     *
+     * @param  list<Position>  $positions
+     */
+    public function isStale(string $currency, array $positions): bool
+    {
+        $used = [strtolower($currency)];
+        foreach ($positions as $p) {
+            $used[] = $p->source === Position::PORTFOLIO ? $p->name : strtolower($p->currency);
+        }
+
+        return array_diff($used, ['try'], array_keys($this->current->current())) !== [];
     }
 
     private function month(CarbonImmutable $date): int

@@ -38,6 +38,7 @@ class NetWorthController extends Controller
 
         return view('net-worth.index', [
             'h' => $h,
+            'stale' => $netWorth->isStale((string) $user->currency, $h['positions']),
             'chart' => NetWorthChart::build($h['points']),
             'groups' => NetWorthChart::groups($h['positions'], $h['converter'], (string) $user->currency),
             'closed' => NetWorthItem::where('user_id', $user->id)->whereNotNull('closed_on')->orderByDesc('closed_on')->get(),
@@ -76,10 +77,14 @@ class NetWorthController extends Controller
         return redirect()->route('net-worth.show', $model->id)->with('status', __('networth.toast.updated'));
     }
 
-    public function destroy(int $item): RedirectResponse
+    public function destroy(Request $request, int $item): RedirectResponse|View
     {
         $model = $this->find($item);
         Gate::authorize('delete', $model);
+        // Geri alınamaz: tarayıcı onayı (JavaScript) çalışmadıysa onay sayfası gösterilir.
+        if (! $request->boolean('_confirmed')) {
+            return view('confirm-deletion');
+        }
         $this->items->delete($model);
 
         return redirect()->route('net-worth.index')->with('status', __('networth.toast.deleted'));

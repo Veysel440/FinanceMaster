@@ -48,6 +48,30 @@ final class Loans
     ) {}
 
     /**
+     * Açık kredilerin kalan anaparası, aylık taksidi ve ödenecek faizi. Para
+     * birimleri toplanmaz; her birim kendi satırında.
+     *
+     * @param  iterable<Loan>  $loans
+     * @return array<string, array{loans: int, monthly: int, interest: int}>
+     */
+    public static function totals(iterable $loans): array
+    {
+        $totals = [];
+        foreach ($loans as $loan) {
+            if ($loan->isOpen()) {
+                $sum = &$totals[(string) $loan->currency];
+                $sum ??= ['loans' => 0, 'monthly' => 0, 'interest' => 0];
+                $sum['loans'] += $loan->remaining();
+                $sum['monthly'] += $loan->installment_minor;
+                $sum['interest'] += $loan->schedule()->interestAfter($loan->paid_count);
+                unset($sum);
+            }
+        }
+
+        return $totals;
+    }
+
+    /**
      * $data['paid_count']: kredi eklenmeden önce ödenmiş taksitler. Hesaba
      * yazılmazlar, yalnızca kalan borcu ve geçmişi belirlerler.
      *

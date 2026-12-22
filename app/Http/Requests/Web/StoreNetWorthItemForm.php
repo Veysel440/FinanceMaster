@@ -2,26 +2,16 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Domain\Money\Currency;
-use App\Services\NetWorth\ItemKind;
-use Illuminate\Validation\Rule;
+use App\Http\Requests\Concerns\NormalizesLocalAmounts;
+use App\Http\Requests\NetWorth\StoreNetWorthItemRequest;
 
-/** Yeni varlık ya da borç: adı, türü, birimi ve ilk değeri. */
-class StoreNetWorthItemForm extends SaveNetWorthValueForm
+/** Yeni kalem formu; tutar yerel yazımla ("1.234,56"). */
+class StoreNetWorthItemForm extends StoreNetWorthItemRequest
 {
-    /** @return array<string, mixed> */
-    public function rules(): array
-    {
-        return [
-            'name' => ['required', 'string', 'max:80'],
-            'kind' => ['required', Rule::enum(ItemKind::class)],
-            'currency' => ['required', Rule::enum(Currency::class)],
-            ...parent::rules(),
-        ];
-    }
+    use NormalizesLocalAmounts;
 
-    public function attributes(): array
+    protected function localAmountFields(): array
     {
-        return [...parent::attributes(), 'name' => __('networth.form.name'), 'kind' => __('networth.form.kind'), 'currency' => __('networth.form.currency')];
+        return ['amount'];
     }
 }

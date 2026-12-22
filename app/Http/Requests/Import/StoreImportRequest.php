@@ -33,6 +33,8 @@ class StoreImportRequest extends FormRequest
             'rows.*.category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where(function ($query) {
                 $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
             })],
+            /** Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar. */
+            'as_of' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,18}-\d{1,18}$/'],
             /** Kullanılan sütun eşlemesi; verilirse şablon olarak öğrenilir, aynı bankanın sonraki dosyası bununla açılır. */
             'template' => ['sometimes', 'array:headers,mapping,name'],
             /** Önizlemedeki başlık satırı. */

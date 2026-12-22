@@ -40,6 +40,8 @@
         <div class="min-w-0 space-y-8">
             @if ($h['missing'] !== [])
                 <x-ui.alert tone="info">{{ __('networth.missing', ['currencies' => implode(', ', $h['missing'])]) }}</x-ui.alert>
+            @elseif ($stale)
+                <x-ui.alert tone="info">{{ __('networth.stale') }}</x-ui.alert>
             @endif
 
             <section aria-labelledby="net-baslik">

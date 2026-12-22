@@ -60,7 +60,7 @@ trait RacesProcesses
         // PHPUnit'in <env> değerleri alt sürece kendiliğinden geçmez: test
         // ortamı açıkça verilir, betik de yalnızca bu veritabanında çalışır.
         $process = new Process(
-            [PHP_BINARY, '-d', 'extension=sodium', __DIR__.'/finance-op.php', $op, json_encode($args, JSON_THROW_ON_ERROR)],
+            [PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'extension=sodium', __DIR__.'/finance-op.php', $op, json_encode($args, JSON_THROW_ON_ERROR)],
             env: [
                 'APP_ENV' => 'testing', 'DB_CONNECTION' => 'mysql', 'DB_DATABASE' => $database, 'FM_TEST_DATABASE' => $database,
                 'CACHE_STORE' => 'array', 'QUEUE_CONNECTION' => 'sync', 'SESSION_DRIVER' => 'array', 'MAIL_MAILER' => 'array',

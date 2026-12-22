@@ -123,7 +123,7 @@
                             </div>
 
                             <p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-ink-2">
-                                <span>{{ RichText::render(__('budgets.list.spentOfLimit', ['spent' => $money($p['spent'], $code), 'limit' => $money($p['limit'], $code)]), ['ink' => fn ($inner) => '<span class="figures font-medium text-ink">'.$inner.'</span>']) }}</span>
+                                <span>{{ RichText::render(__('budgets.list.spentOfLimit', ['spent' => $money($p['spent'], $code), 'limit' => MoneyFormatter::format($p['limit'], $code, $locale, $masked)]), ['ink' => fn ($inner) => '<span class="figures font-medium text-ink">'.$inner.'</span>']) }}</span>
                                 <span @class(['figures', 'text-danger' => $p['remaining'] < 0])>
                                     {{ $p['remaining'] < 0 ? __('budgets.list.exceededBy', ['amount' => $money($p['remaining'], $code)]) : __('budgets.list.remaining', ['amount' => $money($p['remaining'], $code)]) }}
                                 </span>

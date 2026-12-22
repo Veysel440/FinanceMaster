@@ -86,7 +86,7 @@ class CommitSms
                     /** @var SmsParse $parse */
                     $parse = $entry['parse'];
                     if ($recorded->has($entry['digest'])) {
-                        $this->fail($k, 'message', 'Bu SMS zaten kaydedildi.');
+                        $this->fail($k, 'message', __('errors.sms.duplicate'));
                     }
                     $account = $accounts->get((int) $item['account_id']);
                     if ($account === null) {
@@ -128,10 +128,10 @@ class CommitSms
                 $patterns->each(fn (SmsPattern $p) => $p->isDirty() ? $p->save() : null);
 
                 return $result;
-            });
+            }, attempts: 3); // Ekstre içe aktarma hesabı önce kilitler: kilitlenme yeniden denenir.
         } catch (UniqueConstraintViolationException) {
             // Aynı SMS'i aynı anda kaydeden iki istek: ikincisi tekrar sayılır.
-            throw ValidationException::withMessages(['items' => 'Bu SMS zaten kaydedildi.']);
+            throw ValidationException::withMessages(['items' => __('errors.sms.duplicate')]);
         }
     }
 

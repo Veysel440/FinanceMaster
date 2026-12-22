@@ -29,13 +29,13 @@ class SaveRecurringRule
             // Kullanıcı satırı kilitlenir; eşzamanlı iki istek sınırı birlikte aşamaz.
             User::whereKey($userId)->lockForUpdate()->first();
             if (RecurringRule::where('user_id', $userId)->count() >= RecurringRule::MAX_PER_USER) {
-                throw ValidationException::withMessages(['frequency' => 'En fazla '.RecurringRule::MAX_PER_USER.' tekrarlayan kural olabilir.']);
+                throw ValidationException::withMessages(['frequency' => __('errors.recurring.limit', ['max' => RecurringRule::MAX_PER_USER])]);
             }
             $rule = RecurringRule::create([...$data, 'user_id' => $userId]);
             $this->audit->created('recurring_rule', $rule);
 
             return $rule;
-        });
+        }, attempts: 3); // Ekstre içe aktarma hesabı önce kilitler: kilitlenme yeniden denenir.
 
         $this->generate->handle($rule);
 
@@ -62,7 +62,7 @@ class SaveRecurringRule
             if (isset($data['account_id']) && ! array_key_exists('amount', $data)) {
                 $currency = Account::whereKey($data['account_id'])->value('currency');
                 if ($currency !== $rule->currency) {
-                    throw ValidationException::withMessages(['amount' => 'Hesabın para birimi farklı; bu birimde yeni tutarı da gir.']);
+                    throw ValidationException::withMessages(['amount' => __('errors.recurring.currency')]);
                 }
             }
             $rule->fill($data);

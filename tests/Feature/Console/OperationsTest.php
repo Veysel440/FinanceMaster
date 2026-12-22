@@ -134,6 +134,21 @@ class OperationsTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_ops_check_reports_mail_that_is_only_logged_in_production(): void
+    {
+        foreach (app(Schedule::class)->events() as $event) {
+            $event->exitCode = 0;
+            event(new ScheduledTaskFinished($event, 0.1));
+        }
+        config(['mail.default' => 'log']);
+        $this->artisan('finance:ops:check')->assertSuccessful();
+
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->artisan('finance:ops:check')->expectsOutputToContain('MAIL_MAILER=log')->assertFailed();
+        config(['mail.default' => 'smtp']);
+        $this->artisan('finance:ops:check')->assertSuccessful();
+    }
+
     public function test_successful_runs_clear_lateness_within_the_grace_period(): void
     {
         $this->artisan('finance:ops:check')->assertSuccessful();

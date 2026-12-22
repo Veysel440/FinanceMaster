@@ -5,6 +5,7 @@ namespace App\Actions\Import;
 use App\Actions\Transactions\RecordsTransactionEffects;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -13,6 +14,7 @@ use App\Services\BudgetService;
 use App\Services\FinancialLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Onaylanan ekstre satırlarını işlem olarak yazar. Hepsi tek veritabanı
@@ -22,10 +24,10 @@ use Illuminate\Validation\ValidationException;
  *
  * Toplu yol (2.000 satıra kadar): satır başına model olayı, denetim
  * sorgusu ve bütçe kilidi yerine
- * - hesap bir kez (paylaşımlı kilitle) ve kategoriler tek sorguyla
+ * - hesap bir kez (kilitle) ve kategoriler tek sorguyla
  *   doğrulanır; istek doğrulamasından bağımsız olarak Action da sahipliği
  *   denetler,
- * - satırlar sırayla eklenir (her birinin kimliği denetim kaydına girer),
+ * - satırlar toplu eklenir, kimlikleri denetim kaydı için geri okunur,
  * - denetim kayıtları toplu eklenir,
  * - etkilenen her bütçe bir kez, kimlik sırasıyla kilitlenerek eşik
  *   kararından geçer: tek içe aktarma bütçe başına tek bildirim üretir ve
@@ -45,17 +47,19 @@ class ImportTransactions
     /**
      * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int}>  $rows
      * @param  array{headers: list<string|null>, mapping: array<string, mixed>, name?: string|null}|null  $template
+     * @param  string|null  $asOf  Önizlemedeki son işlem ve transfer (ImportPreview::asOf). Verilirse sonradan eklenmiş aynı kayıt aranır.
      * @return int Yazılan işlem sayısı.
      *
      * @throws ValidationException Hesap ya da kategori kullanıcıya ait değilse.
+     * @throws DomainConflict Önizlemeden sonra aynı satırlardan biri hesaba eklenmişse (`import_stale`).
      */
-    public function handle(int $userId, int $accountId, array $rows, ?array $template = null): int
+    public function handle(int $userId, int $accountId, array $rows, ?array $template = null, ?string $asOf = null): int
     {
-        [$count, $currency, $alertIds] = DB::transaction(function () use ($userId, $accountId, $rows, $template) {
-            // Paylaşımlı kilit: içe aktarma sürerken hesap arşivlenemez, ama
-            // aynı hesaba eşzamanlı iki içe aktarma birbirini beklemez.
+        [$count, $currency, $alertIds] = DB::transaction(function () use ($userId, $accountId, $rows, $template, $asOf) {
+            // Hesap kilitliyken ona başka işlem eklenemez (yabancı anahtar kilidi bekler):
+            // aynı dosyanın iki kopyası sıraya girer, ikincisi ilkinin yazdıklarını görür.
             $account = Account::whereKey($accountId)->where('user_id', $userId)->whereNull('archived_at')
-                ->sharedLock()->first(['id', 'user_id', 'currency', 'type']);
+                ->lockForUpdate()->first(['id', 'user_id', 'currency', 'type']);
             if ($account === null) {
                 throw ValidationException::withMessages(['account_id' => __('validation.exists', ['attribute' => 'account_id'])]);
             }
@@ -63,14 +67,25 @@ class ImportTransactions
             $this->assertOwnCategories($userId, $rows);
 
             $now = now();
+            $values = array_map(fn (array $row) => $this->values($userId, $account->id, $currency, $row), $rows);
+            if ($asOf !== null && $this->addedSince($account->id, $asOf, $values)) {
+                throw new DomainConflict('import_stale', __('import.stale'));
+            }
             $snapshots = [];
             $spending = [];
-            foreach ($rows as $row) {
-                $values = $this->values($userId, $account->id, $currency, $row);
-                $id = (int) DB::table('transactions')->insertGetId([...$values, 'created_at' => $now, 'updated_at' => $now]);
-                $snapshots[] = [...$values, 'id' => $id];
-                if ($values['type'] === 'expense') {
-                    $spending[$values['category_id'].'|'.$values['date']] = [$values['category_id'], $values['date']];
+            foreach (array_chunk($values, 500) as $chunk) {
+                DB::table('transactions')->insert(array_map(fn (array $v) => [...$v, 'created_at' => $now, 'updated_at' => $now], $chunk));
+                // Hesap kilitli olduğundan bu aralıkta yalnızca az önce eklenenler vardır; kimlik sırası ekleme sırasıdır.
+                $ids = DB::table('transactions')->where('account_id', $account->id)->where('id', '>=', (int) DB::getPdo()->lastInsertId())
+                    ->orderBy('id')->pluck('id');
+                if ($ids->count() !== count($chunk)) {
+                    throw new LogicException('Eklenen satırların kimlikleri okunamadı.');
+                }
+                foreach ($chunk as $i => $v) {
+                    $snapshots[] = [...$v, 'id' => (int) $ids[$i]];
+                    if ($v['type'] === 'expense') {
+                        $spending[$v['category_id'].'|'.$v['date']] = [$v['category_id'], $v['date']];
+                    }
                 }
             }
 
@@ -83,11 +98,43 @@ class ImportTransactions
             }
 
             return [count($rows), $currency, $alertIds];
-        });
+        }, attempts: 3); // Kullanıcı satırını önce kilitleyen işlemlerle (SMS, düzenli kural) kilitlenme yeniden denenir.
 
         $this->log->transactionsImported($userId, $accountId, $count, $currency->value);
 
         return $count;
+    }
+
+    /**
+     * Önizlemeden sonra hesaba, yazılacak satırlardan biriyle aynı gün, tür ve
+     * tutarda işlem, transfer ya da kredi taksiti eklenmiş mi (ikinci sekme, API, SMS, zamanlayıcı)?
+     *
+     * @param  list<array{type: string, amount_minor: int, date: string}>  $values
+     */
+    private function addedSince(int $accountId, string $asOf, array $values): bool
+    {
+        [$lastTransaction, $lastTransfer] = array_map('intval', explode('-', $asOf.'-0'));
+        $wanted = [];
+        foreach ($values as $v) {
+            $wanted[$v['date'].'|'.$v['type'].'|'.$v['amount_minor']] = true;
+        }
+
+        $isWanted = fn (string $date, string $type, int $minor): bool => isset($wanted[substr($date, 0, 10).'|'.$type.'|'.$minor]);
+
+        return DB::table('transactions')->where('account_id', $accountId)->where('id', '>', $lastTransaction)
+            ->get(['date', 'type', 'amount_minor'])
+            ->contains(fn ($t) => $isWanted((string) $t->date, $t->type, (int) $t->amount_minor))
+            // Banka kredi taksitini tek satır yazabilir: anapara transferi faiziyle birlikte de aranır.
+            || DB::table('transfers')->leftJoin('loan_payments', 'loan_payments.transfer_id', '=', 'transfers.id')
+                ->where('transfers.id', '>', $lastTransfer)
+                ->where(fn ($q) => $q->where('from_account_id', $accountId)->orWhere('to_account_id', $accountId))
+                ->get(['transfers.date', 'from_account_id', 'transfers.amount_minor', 'loan_payments.interest_minor'])
+                ->contains(function ($t) use ($isWanted, $accountId) {
+                    $type = (int) $t->from_account_id === $accountId ? 'expense' : 'income';
+
+                    return $isWanted((string) $t->date, $type, (int) $t->amount_minor)
+                        || $isWanted((string) $t->date, $type, (int) $t->amount_minor + (int) $t->interest_minor);
+                });
     }
 
     /**

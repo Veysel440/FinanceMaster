@@ -4,6 +4,7 @@ namespace Tests\Feature\Web;
 
 use App\Models\Account;
 use App\Models\Budget;
+use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
@@ -99,6 +100,41 @@ class DashboardPageTest extends TestCase
             ->assertDontSee('Yabancı harcama')->assertSee(__('onboarding.banner.title'));
     }
 
+    public function test_month_net_is_kept_apart_from_the_money_in_accounts_and_from_future_entries(): void
+    {
+        // Geçen aydan 5.000 var; bu ay 1.000 girdi, 400 çıktı; ayın 20'sinde 3.000 çıkacak.
+        $this->account->update(['opening_balance' => '0']);
+        $this->entry(['type' => 'income', 'amount' => '5000', 'date' => '2026-11-03']);
+        $this->entry(['type' => 'income', 'amount' => '1000']);
+        $this->entry(['amount' => '400']);
+        $this->entry(['amount' => '3000', 'date' => '2026-12-20']);
+
+        $o = $this->overview();
+        $this->assertSame([100000, 40000, 60000], [$o['income'], $o['expense'], $o['net']]);
+        $this->assertSame(['TRY' => ['income' => 0, 'expense' => 300000]], $o['upcoming']);
+        $this->assertSame(40000, $o['categories'][0]['minor']);
+        $this->assertSame(40000, $o['trend'][11]['expense']);
+
+        $page = $this->actingAs($this->user)->get('/')->assertOk()
+            ->assertSeeInOrder(['₺600,00', 'ileri tarihli', '₺3.000,00', 'Bugünkü hesap bakiyesi', '₺5.600,00', '30 gün sonraki tahmin', '₺2.600,00']);
+        // Aynı sayı nakit akışı sayfasında da çıkar.
+        $this->actingAs($this->user)->get('/cashflow')->assertOk()->assertSee('₺2.600,00');
+        $this->assertStringNotContainsString('elinde kalan', $page->getContent());
+    }
+
+    public function test_budget_consumed_by_a_carried_overspend_is_shown_negative(): void
+    {
+        (new BudgetRollover)->forceFill(['user_id' => $this->user->id, 'category_id' => $this->market->id, 'mode' => 'both', 'currency' => 'TRY', 'starts_month' => '2026-11-01'])->save();
+        foreach (['2026-11-01', '2026-12-01'] as $month) {
+            Budget::create(['user_id' => $this->user->id, 'category_id' => $this->market->id, 'amount' => '100', 'month' => $month]);
+        }
+        $this->entry(['amount' => '350', 'date' => '2026-11-15']);
+
+        $this->assertSame(-15000, $this->overview()['budgets'][0]['limit']);
+        $this->actingAs($this->user)->get('/')->assertOk()->assertSee('/ -₺150,00');
+        $this->actingAs($this->user)->get('/budgets')->assertOk()->assertSee('-₺150,00');
+    }
+
     public function test_heatmap_grid_starts_on_monday_and_scales_levels(): void
     {
         $this->entry(['amount' => '100', 'date' => '2026-12-01']);
@@ -166,7 +202,7 @@ class DashboardPageTest extends TestCase
         $this->entry(['amount' => '250']);
 
         $this->actingAs($this->user)->get('/')->assertOk()
-            ->assertSee('Ayşe, bu ay elinde kalan')
+            ->assertSee('Ayşe, 1–14 Aralık geliri − gideri')
             ->assertSee('<strong class="font-semibold text-ink">Market</strong>', false)
             ->assertSee("Gelirinin %75'i şimdilik cebinde.");
     }

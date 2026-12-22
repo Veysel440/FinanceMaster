@@ -4,6 +4,7 @@ namespace App\Services\Market;
 
 use App\Domain\Market\MarketSymbol;
 use App\Domain\Market\Quote;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -77,6 +78,25 @@ final class MarketRates
             array_filter($rows, fn (StoredRate $r) => $r->fetchedAt->greaterThanOrEqualTo($newest[$r->source]->subMinutes($minutes))),
             MarketSymbol::cases(),
         );
+    }
+
+    /**
+     * Şu an yenilenebilen fiyatlar. Kaynağa ulaşılıyorsa hafta sonu ve tatilde
+     * piyasa saati eski olabilir; ulaşılamıyorsa fiyat bugünün sayılmaz (ADR 0048).
+     *
+     * @return array<string, StoredRate> Sembol → fiyat.
+     */
+    public function current(): array
+    {
+        return array_column(array_filter($this->latest(), fn (StoredRate $r) => ! $r->isStale()), null, 'symbol');
+    }
+
+    /** O gün ya da sonrasında kaynaktan alındı mı? Alındıysa aradaki boş günler tatildir. */
+    public function reachedOn(string $symbol, string $day): bool
+    {
+        $at = DB::table('market_rates')->where('symbol', $symbol)->value('fetched_at');
+
+        return $at !== null && BusinessDate::dateOf(CarbonImmutable::parse((string) $at, 'UTC'))->toDateString() >= $day;
     }
 
     /**

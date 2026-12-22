@@ -17,6 +17,7 @@ use App\Services\Market\MarketRates;
 use App\Services\Market\RateHistory;
 use App\Support\BusinessDate;
 use App\View\AssetText;
+use App\View\Privacy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,18 +43,24 @@ final class PortfolioTrades
         private FinancialLogger $log,
     ) {}
 
-    /** Fiyat yazılmadıysa: bugün için ekrandaki fiyat, geçmiş gün için o günün kayıtlı alış fiyatı. */
-    public function suggestedPrice(MarketSymbol $symbol, bool $sell, string $day): ?int
+    /**
+     * Fiyat yazılmadıysa: bugün için ekrandaki güncel fiyat, geçmiş gün için o
+     * günün kayıtlı alış fiyatı. Hafta sonu ve tatilde önceki iş gününün fiyatı
+     * geçerlidir; kaynağa ulaşılamadığı için boş kalan güne eski fiyat yazılmaz.
+     *
+     * @return array{day: string, price: int}|null day: fiyatın ait olduğu gün.
+     */
+    public function suggestedPrice(MarketSymbol $symbol, bool $sell, string $day): ?array
     {
         if ($day === BusinessDate::todayString()) {
-            foreach ($this->rates->latest() as $rate) {
-                if ($rate->symbol === $symbol->value) {
-                    return $sell ? $rate->buy : $rate->sell;
-                }
-            }
+            $rate = $this->rates->current()[$symbol->value] ?? null;
+
+            return $rate === null ? null : ['day' => BusinessDate::dateOf($rate->quotedAt)->toDateString(), 'price' => $sell ? $rate->buy : $rate->sell];
         }
 
-        return $this->history->on($symbol->value, $day);
+        $known = $this->history->on($symbol->value, $day);
+
+        return $known !== null && ($known['day'] === $day || $this->rates->reachedOn($symbol->value, $day)) ? $known : null;
     }
 
     /** @param  array{symbol: MarketSymbol, side: string, traded_on: string, quantity: int, price: int, fee_minor: int, note: string|null}  $data */
@@ -179,7 +186,7 @@ final class PortfolioTrades
         ]);
         $this->audit->created('transfer', $transfer);
         DB::afterCommit(fn () => $this->log->transferCreated(
-            (int) $transfer->user_id, $transfer->id, $transfer->from_account_id, $transfer->to_account_id, $transfer->amount->toDecimal(), Currency::TRY->value,
+            (int) $transfer->user_id, $transfer->id, $transfer->from_account_id, $transfer->to_account_id, Currency::TRY->value,
         ));
 
         return $transfer->id;
@@ -217,8 +224,8 @@ final class PortfolioTrades
             $locale = app()->getLocale();
             throw ValidationException::withMessages([$field => __('portfolio.error.oversold', [
                 'date' => CarbonImmutable::parse($e->trade->day)->locale($locale)->translatedFormat('j F Y'),
-                'held' => AssetText::quantity($e->held, $symbol, $locale),
-                'sold' => AssetText::quantity($e->trade->quantity, $symbol, $locale),
+                'held' => AssetText::quantity($e->held, $symbol, $locale, Privacy::enabled()),
+                'sold' => AssetText::quantity($e->trade->quantity, $symbol, $locale, Privacy::enabled()),
             ])]);
         }
     }

@@ -106,4 +106,10 @@ return [
         'show' => 'Show amounts',
     ],
     'skipLink' => 'Skip to content',
+    'confirmDeletion' => [
+        'title' => 'Confirm deletion',
+        'text' => 'This record will be permanently deleted together with its history and account entries. This cannot be undone.',
+        'submit' => 'Delete permanently',
+        'cancel' => 'Cancel',
+    ],
 ];

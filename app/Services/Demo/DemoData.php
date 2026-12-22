@@ -212,7 +212,7 @@ class DemoData
         $portfolio = app(PortfolioTrades::class);
         $history = app(RateHistory::class);
         $trade = function (MarketSymbol $symbol, string $side, int $units, int $fallback, int $percent, int $ago, ?string $account = null, int $fee = 0, ?string $note = null) use ($portfolio, $history, $today, $user, $a) {
-            $now = $history->on($symbol->value, $today->toDateString()) ?? $fallback;
+            $now = $history->on($symbol->value, $today->toDateString())['price'] ?? $fallback;
             $portfolio->create($user->id, [
                 'symbol' => $symbol, 'side' => $side, 'traded_on' => $today->copy()->subMonthsNoOverflow($ago)->toDateString(),
                 'quantity' => $units * Trade::UNIT, 'price' => intdiv($now * $percent, 100), 'fee_minor' => $fee, 'note' => $note,

@@ -5,17 +5,23 @@ namespace App\Services;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
+use App\Models\InstallmentPlan;
+use App\Models\Loan;
 use App\Models\Transaction;
+use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Goals\GoalAutosavePlans;
 use App\Support\BusinessDate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AccountService
 {
     public function __construct(
         protected AuditLogger $audit,
+        private GoalAutosavePlans $autosaves,
     ) {}
 
     /**
@@ -170,6 +176,8 @@ class AccountService
     public function update(Account $account, array $data): Account
     {
         return DB::transaction(function () use ($account, $data) {
+            // Tür denetimi kilit altında: aynı anda açılan kredi ya da taksit gözden kaçmaz.
+            $account = Account::whereKey($account->id)->lockForUpdate()->firstOrFail();
             $before = $this->audit->snapshot($account);
 
             $currency = $account->opening_balance->currency;
@@ -177,6 +185,7 @@ class AccountService
                 $data['opening_balance'] = Money::of($data['opening_balance'], $currency);
             }
             $type = $data['type'] ?? $account->type;
+            $this->ensureTypeChange($account, $type);
             if ($type !== Account::CREDIT_CARD) {
                 // Kart olmaktan çıkan hesapta kart ayarları kalmaz.
                 $data = [...$data, 'statement_day' => null, 'payment_due_days' => null, 'credit_limit' => null];
@@ -188,7 +197,21 @@ class AccountService
             $this->audit->updated('account', $account, $before);
 
             return $account;
-        });
+        }, 3);
+    }
+
+    /** Etkin taksit yalnız kartta, süren kredi yalnız kart olmayan hesapta yürür. */
+    private function ensureTypeChange(Account $account, string $type): void
+    {
+        $error = match (true) {
+            $account->isCreditCard() === ($type === Account::CREDIT_CARD) => null,
+            $account->isCreditCard() => InstallmentPlan::where('account_id', $account->id)->where('status', InstallmentPlan::ACTIVE)->exists()
+                ? 'typeInstallments' : null,
+            default => Loan::where('account_id', $account->id)->whereNull('closed_on')->exists() ? 'typeLoan' : null,
+        };
+        if ($error !== null) {
+            throw ValidationException::withMessages(['type' => __('accounts.error.'.$error)]);
+        }
     }
 
     /**
@@ -217,28 +240,42 @@ class AccountService
     }
 
     /**
-     * Hareketi olan hesap silinmez, arşivlenir: geçmiş işlemler ve raporlar
-     * bozulmasın. Hareketsiz hesap gerçekten silinir.
+     * Geçmişi ya da süren yükümlülüğü olan hesap silinmez, arşivlenir. Boş hesap
+     * gerçekten silinir: onu kullanan birikim planı durur, yalnız o hesaba bakan
+     * kategori kuralı da silinir.
      *
      * @return 'archived'|'deleted'
      */
     public function remove(Account $account): string
     {
         return DB::transaction(function () use ($account) {
+            // Kilit sırası birikim çalıştırıcısıyla aynı: plan → hesap. Hesabın kilidi,
+            // süren kayıt eklemelerini (yabancı anahtar kilidi) de bekler.
+            $this->autosaves->lockUsing($account);
+            $account = Account::whereKey($account->id)->lockForUpdate()->firstOrFail();
             $before = $this->audit->snapshot($account);
 
-            if ($account->hasMovements()) {
+            if ($account->isInUse()) {
+                if ($account->isArchived()) {
+                    return 'archived'; // Yinelenen istek arşiv gününü değiştirmez.
+                }
                 $account->update(['archived_at' => now()]);
                 $this->audit->updated('account', $account, $before, 'account.archived');
 
                 return 'archived';
             }
 
+            $this->autosaves->accountRemoved($account);
+            foreach (TransactionRule::where('account_id', $account->id)->get() as $rule) {
+                $ruleBefore = $this->audit->snapshot($rule);
+                $rule->delete();
+                $this->audit->deleted('transaction_rule', $rule, $ruleBefore);
+            }
             $account->delete();
             $this->audit->deleted('account', $account, $before);
 
             return 'deleted';
-        });
+        }, 3);
     }
 
     /**

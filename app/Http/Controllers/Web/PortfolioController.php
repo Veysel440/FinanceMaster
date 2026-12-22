@@ -8,6 +8,8 @@ use App\Http\Requests\Web\SavePortfolioTradeForm;
 use App\Models\Account;
 use App\Models\PortfolioTrade;
 use App\Services\Market\MarketRates;
+use App\Services\Market\StoredRate;
+use App\Services\Portfolio\Asset;
 use App\Services\Portfolio\Portfolio;
 use App\Services\Portfolio\PortfolioTrades;
 use App\Support\BusinessDate;
@@ -42,16 +44,20 @@ class PortfolioController extends Controller
         $asked = $request->query('varlik');
         $filter = is_string($asked) ? MarketSymbol::tryFrom($asked) : null;
         $result = $portfolio->for($userId, $dates);
+        $held = array_column(array_filter($result['assets'], fn (Asset $a) => $a->quantity() > 0), 'symbol');
+        $form = $this->form($userId);
 
         return view('portfolio.index', [
             'p' => PortfolioView::build($result['assets'], array_map(fn (CarbonImmutable $d) => $d->toDateString(), $dates)),
             'gains' => $result['gains'],
+            // Fiyatı şu an yenilenemeyen varlıklar: değer yaklaşıktır.
+            'stale' => array_values(array_filter($held, fn (string $s) => ! isset($form['rates'][$s]) || $form['rates'][$s]->isStale())),
             'filter' => $filter,
             'symbols' => array_values(array_filter(MarketSymbol::cases(), fn (MarketSymbol $s) => in_array($s->value, array_column($result['assets'], 'symbol'), true))),
             'records' => PortfolioTrade::where('user_id', $userId)
                 ->when($filter !== null, fn ($q) => $q->where('symbol', $filter->value))
                 ->orderByDesc('traded_on')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString(),
-            ...$this->form($userId),
+            ...$form,
         ]);
     }
 
@@ -59,7 +65,7 @@ class PortfolioController extends Controller
     {
         $trade = $this->trades->create((int) $request->user()->id, $request->trade(), $request->accountId());
 
-        return redirect()->route('portfolio.index')->with('status', __('portfolio.toast.'.$trade->side));
+        return redirect()->route('portfolio.index')->with('status', __('portfolio.toast.'.$trade->side).$request->priceNote());
     }
 
     public function edit(int $trade): View
@@ -76,7 +82,7 @@ class PortfolioController extends Controller
         Gate::authorize('update', $model);
         $this->trades->update($model, $request->trade(), $request->accountId());
 
-        return redirect()->route('portfolio.index')->with('status', __('portfolio.toast.updated'));
+        return redirect()->route('portfolio.index')->with('status', __('portfolio.toast.updated').$request->priceNote());
     }
 
     public function destroy(int $trade): RedirectResponse
@@ -88,22 +94,17 @@ class PortfolioController extends Controller
         return redirect()->route('portfolio.index')->with('status', __('portfolio.toast.deleted'));
     }
 
-    /** @return array{accounts: Collection<int, Account>, foreign: list<string>, rates: array<string, array{buy: int, sell: int}>, today: CarbonImmutable} */
+    /** @return array{accounts: Collection<int, Account>, foreign: list<string>, rates: array<string, StoredRate>, today: CarbonImmutable} */
     private function form(int $userId, ?int $linked = null): array
     {
         $accounts = Account::where('user_id', $userId)->orderBy('id')->get()->toBase();
-        $rates = [];
-        foreach ($this->rates->latest() as $rate) {
-            // Kullanıcı alırken satış, satarken alış fiyatıyla işlem yapar.
-            $rates[$rate->symbol] = ['buy' => $rate->sell, 'sell' => $rate->buy];
-        }
 
         return [
             'accounts' => $accounts->filter(fn (Account $a) => PortfolioTrades::accepts($a) && (! $a->isArchived() || $a->id === $linked))->values(),
             'foreign' => array_values(array_unique(array_diff(
                 $accounts->reject(fn (Account $a) => $a->isArchived())->pluck('currency')->all(), ['TRY'],
             ))),
-            'rates' => $rates,
+            'rates' => array_column($this->rates->latest(), null, 'symbol'),
             'today' => BusinessDate::today(),
         ];
     }

@@ -3,18 +3,15 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Scenario\StoreScenarioRequest;
 use App\Http\Requests\Web\SaveScenarioChangeForm;
-use App\Http\Requests\Web\StoreScenarioForm;
 use App\Models\Account;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
-use App\Services\Planning\CashflowForecast;
 use App\Services\Planning\Scenarios\ChangeKind;
 use App\Services\Planning\Scenarios\Scenarios;
-use App\Services\Planning\Scenarios\ScenarioSimulator;
 use App\Support\BusinessDate;
 use App\View\ScenarioChart;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -32,26 +29,18 @@ class ScenarioController extends Controller
 
     private const DEFAULT_RANGE = 12;
 
-    public function __construct(
-        private Scenarios $scenarios,
-        private CashflowForecast $forecast,
-    ) {}
+    public function __construct(private Scenarios $scenarios) {}
 
     public function index(Request $request): View
     {
         $userId = (int) $request->user()->id;
         $today = BusinessDate::today();
-        $forecasts = $this->forecasts($userId, self::DEFAULT_RANGE, $today);
         $scenarios = Scenario::with('adjustments')->where('user_id', $userId)->orderByDesc('id')->get();
 
         $groups = [];
-        foreach ($scenarios as $scenario) {
-            $f = $forecasts[$scenario->currency] ?? null;
-            $groups[$scenario->currency]['plan'] ??= $f === null ? null : [...ScenarioSimulator::outlook($f['points']), 'end_minor' => $f['end_minor']['expected']];
-            $groups[$scenario->currency]['rows'][] = [
-                'scenario' => $scenario,
-                'result' => $f === null ? null : ScenarioSimulator::run($f, $scenario->adjustments, $today),
-            ];
+        foreach ($this->scenarios->compare($userId, $scenarios, self::DEFAULT_RANGE, $today) as $scenario) {
+            $groups[$scenario->currency]['plan'] ??= $scenario->comparison['plan'] ?? null;
+            $groups[$scenario->currency]['rows'][] = ['scenario' => $scenario, 'result' => $scenario->comparison['result'] ?? null];
         }
 
         return view('scenarios.index', [
@@ -61,7 +50,7 @@ class ScenarioController extends Controller
         ]);
     }
 
-    public function store(StoreScenarioForm $request): RedirectResponse
+    public function store(StoreScenarioRequest $request): RedirectResponse
     {
         $data = $request->validated();
         $template = (string) $data['template'];
@@ -90,20 +79,17 @@ class ScenarioController extends Controller
         $today = BusinessDate::today();
         $months = in_array((int) $request->query('ay'), self::RANGES, true) ? (int) $request->query('ay') : self::DEFAULT_RANGE;
 
-        $changes = $model->adjustments()->with('rule.category:id,name')->get();
-        $f = $this->forecasts((int) $model->user_id, $months, $today)[$model->currency] ?? null;
+        $changes = $model->load('adjustments.rule.category:id,name')->adjustments;
+        $this->scenarios->compare((int) $model->user_id, $model->newCollection([$model]), $months, $today);
         $editing = $request->filled('duzenle') ? $changes->firstWhere('id', $request->integer('duzenle')) : null;
         $asked = $request->query('tur');
         $rules = $this->scenarios->usableRules((int) $model->user_id, $model->currency)
             ->with('category:id,name')->orderByRaw("type = 'income' DESC")->orderByDesc('amount_minor')->get();
 
         // Açık hesap kalmadıysa tahmin yoktur; senaryo yine de düzenlenip silinebilir.
-        $plan = $result = $chart = null;
-        if ($f !== null) {
-            $plan = [...ScenarioSimulator::outlook($f['points']), 'end_minor' => $f['end_minor']['expected']];
-            $result = ScenarioSimulator::run($f, $changes, $today);
-            $chart = ScenarioChart::build($f['points'], $result['points'], $today, $months);
-        }
+        $plan = $model->comparison['plan'] ?? null;
+        $result = $model->comparison['result'] ?? null;
+        $chart = $plan === null ? null : ScenarioChart::build($plan['points'], $result['points'], $today, $months);
 
         return view('scenarios.show', [
             'scenario' => $model,
@@ -167,14 +153,6 @@ class ScenarioController extends Controller
         $this->findChange($scenario, $change)->delete();
 
         return redirect()->route('scenarios.show', $scenario)->with('status', __('scenarios.toast.changeDeleted'));
-    }
-
-    /** @return array<string, array<string, mixed>> Para birimi → tahmin. */
-    private function forecasts(int $userId, int $months, CarbonImmutable $today): array
-    {
-        $days = (int) $today->diffInDays($today->addMonthsNoOverflow($months));
-
-        return array_column($this->forecast->forecast($userId, $days, $today, onlyRules: true), null, 'currency');
     }
 
     /** Başkasının senaryosu da "yok" görünür. */

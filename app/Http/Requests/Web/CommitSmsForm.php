@@ -23,7 +23,12 @@ class CommitSmsForm extends CommitSmsRequest
     {
         $items = [];
         $this->origin = [];
-        foreach ((array) $this->input('sms', []) as $i => $row) {
+        $rows = array_map(
+            fn (mixed $row) => is_array($row) && array_key_exists('message', $row) ? [...$row, 'message' => SmsController::unseal($row['message'])] : $row,
+            (array) $this->input('sms', []),
+        );
+        $this->merge(['sms' => $rows]); // redraw() da açık metni okur.
+        foreach ($rows as $i => $row) {
             if (! is_array($row) || ! filter_var($row['include'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
                 continue;
             }

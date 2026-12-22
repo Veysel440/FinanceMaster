@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Genel bakış ekranının verisi. Bütün tutarlar tam sayı alt birimdir (kuruş);
- * kayan nokta hiçbir aşamada kullanılmaz.
+ * kayan nokta hiçbir aşamada kullanılmaz. Gelir, gider ve net bugüne kadar
+ * gerçekleşenlerdir; ayın ileri tarihli kayıtları ayrı toplanır.
  *
  * Algoritma: ayın hareketleri (tür, para birimi, kategori, gün) dörtlüsüne
  * göre TEK gruplu sorguyla toplanır; ay özeti, diğer para birimleri, kategori
@@ -42,6 +43,7 @@ final class MonthOverview
      *     month: CarbonImmutable, today: CarbonImmutable, currency: string,
      *     income: int, expense: int, net: int, savingRate: int|null,
      *     others: array<string, array{income: int, expense: int}>,
+     *     upcoming: array<string, array{income: int, expense: int}>,
      *     categories: list<array{name: string, minor: int, share: int}>,
      *     days: list<array{date: CarbonImmutable, minor: int, level: int, future: bool}|null>,
      *     budgets: list<array{name: string, currency: string, limit: int, spent: int, percent: int, exceeded: bool}>,
@@ -76,6 +78,7 @@ final class MonthOverview
 
         $income = $expense = 0;
         $others = [];
+        $upcoming = []; // Bu ayın ileri tarihli kayıtları: gerçekleşenlere katılmaz.
         $byCategory = [];
         $byDay = [];
         $spentBy = []; // "TRY:12" => kuruş, bütçeler için
@@ -84,6 +87,16 @@ final class MonthOverview
             $isIncome = $row->type === 'income';
             if (! $isIncome) {
                 $spentBy[$row->currency.':'.$row->category_id] = ($spentBy[$row->currency.':'.$row->category_id] ?? 0) + $total;
+            }
+            $day = substr((string) $row->day, 0, 10);
+            if ($day > $today->toDateString()) {
+                $upcoming[$row->currency] ??= ['income' => 0, 'expense' => 0];
+                $upcoming[$row->currency][$isIncome ? 'income' : 'expense'] += $total;
+                if ($row->currency === $currency && ! $isIncome) {
+                    $byDay[$day] = ($byDay[$day] ?? 0) + $total;
+                }
+
+                continue;
             }
             if ($row->currency !== $currency) {
                 $others[$row->currency] ??= ['income' => 0, 'expense' => 0];
@@ -100,7 +113,6 @@ final class MonthOverview
             $id = (int) $row->category_id;
             $byCategory[$id] ??= ['name' => (string) $row->category_name, 'minor' => 0];
             $byCategory[$id]['minor'] += $total;
-            $day = substr((string) $row->day, 0, 10);
             $byDay[$day] = ($byDay[$day] ?? 0) + $total;
         }
         ksort($others);
@@ -120,11 +132,12 @@ final class MonthOverview
             // Tam sayı yüzde, aşağı yuvarlanır: "%24,9" asla "%25" diye övülmez.
             'savingRate' => $income > 0 && $net > 0 ? intdiv($net * 100, $income) : null,
             'others' => $others,
+            'upcoming' => $upcoming,
             'categories' => $this->categories($byCategory, $expense),
             'days' => $this->days($month, $monthEnd, $today, $byDay),
             'budgets' => $this->budgets($userId, $month, $spentBy, $period, $periods),
             'budgetPeriod' => $period,
-            'trend' => $this->trend($userId, $currency, $month),
+            'trend' => $this->trend($userId, $currency, $month, $today),
             'recent' => Transaction::with('category:id,name', 'account:id,name')->withCount('splits')
                 ->where('user_id', $userId)->latest('date')->latest('id')->limit(self::RECENT)->get(),
             'hasAny' => $rows->isNotEmpty() || Transaction::where('user_id', $userId)->exists(),
@@ -214,17 +227,17 @@ final class MonthOverview
     }
 
     /**
-     * Bu ay dahil son 12 ay; hareketsiz aylar sıfırla doldurulur ki çubuklar
+     * Bugüne kadar, bu ay dahil son 12 ay; hareketsiz aylar sıfırla doldurulur ki çubuklar
      * zaman ekseninde boşluksuz dursun.
      *
      * @return list<array{month: CarbonImmutable, income: int, expense: int}>
      */
-    private function trend(int $userId, string $currency, CarbonImmutable $month): array
+    private function trend(int $userId, string $currency, CarbonImmutable $month, CarbonImmutable $today): array
     {
         $first = $month->subMonths(self::TREND_MONTHS - 1);
         $rows = Transaction::where('user_id', $userId)
             ->where('currency', $currency)
-            ->whereBetween('date', [$first->toDateString(), $month->endOfMonth()->toDateString()])
+            ->whereBetween('date', [$first->toDateString(), $today->toDateString()])
             ->selectRaw($this->yearMonth().' as ym')
             ->selectRaw("SUM(CASE WHEN type = 'income' THEN amount_minor ELSE 0 END) as income")
             ->selectRaw("SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE 0 END) as expense")

@@ -53,7 +53,7 @@ class FinancialCalendar
         $events = [];
 
         if ($end->greaterThanOrEqualTo($today)) {
-            foreach ($this->planned->until($userId, $end) as $item) {
+            foreach ($this->planned->until($userId, $end, $today) as $item) {
                 // Vadesi geçmiş ama henüz yazılmamış tekrar bugün yazılacak.
                 $date = $item['date']->lessThan($today) ? $today : $item['date'];
                 if ($date->lessThan($start)) {

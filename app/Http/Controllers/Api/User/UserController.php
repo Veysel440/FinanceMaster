@@ -88,9 +88,6 @@ class UserController extends Controller
         $result = $this->userService->updatePassword(Auth::id(), $request->validated('password'));
 
         if ($result) {
-            if ($request->hasSession()) {
-                $request->session()->regenerate();
-            }
             $user = $request->user();
             $audit->account($user, 'user.password_changed');
             $user->notify(new AccountSecurityNotification(AccountSecurityNotification::PASSWORD_CHANGED));

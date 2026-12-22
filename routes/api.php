@@ -6,17 +6,26 @@ use App\Http\Controllers\Api\Auth\ApiAuthController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
 use App\Http\Controllers\Api\Budget\BudgetController;
+use App\Http\Controllers\Api\Budget\BudgetRuleController;
 use App\Http\Controllers\Api\Card\CardController;
+use App\Http\Controllers\Api\Card\InstallmentTrialController;
 use App\Http\Controllers\Api\Category\CategoryController;
+use App\Http\Controllers\Api\Debt\LoanController;
+use App\Http\Controllers\Api\Debt\PersonalDebtController;
 use App\Http\Controllers\Api\Goal\GoalController;
 use App\Http\Controllers\Api\Import\ImportController;
 use App\Http\Controllers\Api\Import\ImportTemplateController;
 use App\Http\Controllers\Api\Inflation\InflationController;
+use App\Http\Controllers\Api\Market\MarketRateController;
+use App\Http\Controllers\Api\NetWorth\NetWorthController;
 use App\Http\Controllers\Api\Notification\NotificationController;
 use App\Http\Controllers\Api\Planning\PlanningController;
+use App\Http\Controllers\Api\Portfolio\PortfolioController;
+use App\Http\Controllers\Api\Reconciliation\ReconciliationController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
+use App\Http\Controllers\Api\Scenario\ScenarioController;
 use App\Http\Controllers\Api\Sms\SmsController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transaction\TransactionExportController;
@@ -130,6 +139,81 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('inflation', [InflationController::class, 'show'])->middleware('throttle:30,1,inflation-show');
     Route::put('inflation/categories/{category}', [InflationController::class, 'updateCategory'])
         ->whereNumber('category')->middleware('throttle:60,1,inflation-category');
+
+    // Borçlar, portföy, fiyatlar
+    Route::middleware(EnsureIdempotency::class)->group(function () {
+        Route::post('loans', [LoanController::class, 'store'])->middleware('throttle:20,1,loans-create')->name('api.loans.store');
+        Route::post('loans/{loan}/extra-payments', [LoanController::class, 'payExtra'])->whereNumber('loan')->middleware('throttle:20,1,loans-extra')->name('api.loans.extra-payments.store');
+        Route::post('loans/{loan}/close', [LoanController::class, 'close'])->whereNumber('loan')->middleware('throttle:20,1,loans-close')->name('api.loans.close');
+        Route::post('loans/{loan}/undo', [LoanController::class, 'undo'])->whereNumber('loan')->middleware('throttle:20,1,loans-undo')->name('api.loans.undo');
+        Route::post('personal-debts', [PersonalDebtController::class, 'store'])->middleware('throttle:30,1,debts-create')->name('api.personal-debts.store');
+        Route::post('personal-debts/{debt}/payments', [PersonalDebtController::class, 'pay'])->whereNumber('debt')->middleware('throttle:30,1,debts-pay')->name('api.personal-debts.payments.store');
+        Route::post('portfolio/trades', [PortfolioController::class, 'store'])->middleware('throttle:30,1,portfolio-create')->name('api.portfolio.trades.store');
+    });
+    // Krediler ve kişilerle borç (ADR 0043).
+    Route::get('loans', [LoanController::class, 'index'])->middleware('throttle:60,1,loans-index');
+    Route::get('loans/{loan}', [LoanController::class, 'show'])->whereNumber('loan')->middleware('throttle:60,1,loans-show');
+    Route::put('loans/{loan}', [LoanController::class, 'update'])->whereNumber('loan')->middleware('throttle:30,1,loans-update');
+    Route::delete('loans/{loan}', [LoanController::class, 'destroy'])->whereNumber('loan')->middleware('throttle:20,1,loans-delete');
+    Route::get('personal-debts', [PersonalDebtController::class, 'index'])->middleware('throttle:60,1,debts-index');
+    Route::get('personal-debts/{debt}', [PersonalDebtController::class, 'show'])->whereNumber('debt');
+    Route::put('personal-debts/{debt}', [PersonalDebtController::class, 'update'])->whereNumber('debt')->middleware('throttle:30,1,debts-update');
+    Route::delete('personal-debts/{debt}', [PersonalDebtController::class, 'destroy'])->whereNumber('debt')->middleware('throttle:30,1,debts-delete');
+    Route::delete('personal-debts/{debt}/payments/{payment}', [PersonalDebtController::class, 'destroyPayment'])->whereNumber(['debt', 'payment'])->middleware('throttle:30,1,debts-pay-delete');
+    // Altın ve döviz portföyü (ADR 0040) ve piyasa fiyatları (ADR 0034).
+    Route::get('portfolio', [PortfolioController::class, 'overview'])->middleware('throttle:60,1,portfolio-overview');
+    Route::get('portfolio/trades', [PortfolioController::class, 'index'])->middleware('throttle:60,1,portfolio-index');
+    Route::get('portfolio/trades/{trade}', [PortfolioController::class, 'show'])->whereNumber('trade')->middleware('throttle:60,1,portfolio-show');
+    Route::put('portfolio/trades/{trade}', [PortfolioController::class, 'update'])->whereNumber('trade')->middleware('throttle:30,1,portfolio-update');
+    Route::delete('portfolio/trades/{trade}', [PortfolioController::class, 'destroy'])->whereNumber('trade')->middleware('throttle:30,1,portfolio-delete');
+    Route::get('market-rates', [MarketRateController::class, 'index']);
+    // Taksit denemesi (ADR 0042): hesaplar, kaydetmez. Tutarlar adreste görünmesin diye POST.
+    Route::post('installment-plans/trial', InstallmentTrialController::class)->middleware('throttle:30,1,installment-trial');
+    // Borçlar, portföy, fiyatlar sonu
+
+    // Net varlık, senaryo, mutabakat, bütçe kuralları (ADR 0035, 0036, 0037, 0039, 0041).
+    Route::middleware(EnsureIdempotency::class)->group(function () {
+        Route::post('net-worth/items', [NetWorthController::class, 'storeItem'])->middleware('throttle:30,1,net-worth-create')->name('api.net-worth.items.store');
+        Route::post('scenarios', [ScenarioController::class, 'store'])->middleware('throttle:30,1,scenarios-create')->name('api.scenarios.store');
+        Route::post('scenarios/{scenario}/copy', [ScenarioController::class, 'copy'])->whereNumber('scenario')->middleware('throttle:30,1,scenarios-copy')->name('api.scenarios.copy');
+        Route::post('scenarios/{scenario}/changes', [ScenarioController::class, 'storeChange'])->whereNumber('scenario')
+            ->middleware('throttle:30,1,scenarios-change-create')->name('api.scenarios.changes.store');
+        // Kalan fark için gelir/gider yazabilir.
+        Route::post('accounts/{account}/reconciliation/complete', [ReconciliationController::class, 'complete'])->whereNumber('account')
+            ->middleware('throttle:30,1,reconciliation-complete')->name('api.accounts.reconciliation.complete');
+    });
+    Route::get('net-worth', [NetWorthController::class, 'show'])->middleware('throttle:60,1,net-worth-show')->name('api.net-worth.show');
+    Route::get('net-worth/items', [NetWorthController::class, 'items'])->name('api.net-worth.items.index');
+    Route::prefix('net-worth/items/{item}')->whereNumber(['item', 'value'])->group(function () {
+        Route::get('/', [NetWorthController::class, 'showItem'])->name('api.net-worth.items.show');
+        Route::put('/', [NetWorthController::class, 'updateItem'])->middleware('throttle:30,1,net-worth-item-edit')->name('api.net-worth.items.update');
+        Route::delete('/', [NetWorthController::class, 'destroyItem'])->middleware('throttle:30,1,net-worth-item-edit')->name('api.net-worth.items.destroy');
+        Route::put('values', [NetWorthController::class, 'saveValue'])->middleware('throttle:60,1,net-worth-value')->name('api.net-worth.items.values.save');
+        Route::delete('values/{value}', [NetWorthController::class, 'destroyValue'])->middleware('throttle:30,1,net-worth-value-delete')->name('api.net-worth.items.values.destroy');
+    });
+    Route::get('scenarios', [ScenarioController::class, 'index'])->middleware('throttle:60,1,scenarios-index')->name('api.scenarios.index');
+    Route::prefix('scenarios/{scenario}')->whereNumber(['scenario', 'change'])->group(function () {
+        Route::get('/', [ScenarioController::class, 'show'])->middleware('throttle:60,1,scenarios-show')->name('api.scenarios.show');
+        Route::put('/', [ScenarioController::class, 'update'])->middleware('throttle:30,1,scenarios-edit')->name('api.scenarios.update');
+        Route::delete('/', [ScenarioController::class, 'destroy'])->middleware('throttle:30,1,scenarios-edit')->name('api.scenarios.destroy');
+        Route::put('changes/{change}', [ScenarioController::class, 'updateChange'])->middleware('throttle:30,1,scenarios-change-edit')->name('api.scenarios.changes.update');
+        Route::delete('changes/{change}', [ScenarioController::class, 'destroyChange'])->middleware('throttle:30,1,scenarios-change-edit')->name('api.scenarios.changes.destroy');
+    });
+    Route::prefix('accounts/{account}')->whereNumber(['account', 'reconciliation'])->group(function () {
+        Route::get('reconciliation', [ReconciliationController::class, 'show'])->middleware('throttle:60,1,reconciliation-show')->name('api.accounts.reconciliation.show');
+        Route::post('reconciliation', [ReconciliationController::class, 'start'])->middleware('throttle:30,1,reconciliation-start')->name('api.accounts.reconciliation.start');
+        Route::get('reconciliations', [ReconciliationController::class, 'history'])->name('api.accounts.reconciliations.index');
+        Route::delete('reconciliations/{reconciliation}', [ReconciliationController::class, 'destroy'])
+            ->middleware('throttle:30,1,reconciliation-delete')->name('api.accounts.reconciliations.destroy');
+    });
+    Route::get('budget-periods/{month}', [BudgetRuleController::class, 'period'])->where('month', 'current|(20\d{2}|2100)-(0[1-9]|1[0-2])')->name('api.budget-periods.show');
+    Route::put('budget-periods/{month}', [BudgetRuleController::class, 'movePeriod'])->where('month', '(20\d{2}|2100)-(0[1-9]|1[0-2])')
+        ->middleware('throttle:20,1,budget-period-move')->name('api.budget-periods.update');
+    Route::get('budget-rollovers', [BudgetRuleController::class, 'rollovers'])->name('api.budget-rollovers.index');
+    Route::put('budgets/{budget}/rollover', [BudgetRuleController::class, 'saveRollover'])->whereNumber('budget')
+        ->middleware('throttle:20,1,budget-rollover')->name('api.budgets.rollover.update');
+    Route::delete('budgets/{budget}/rollover', [BudgetRuleController::class, 'removeRollover'])->whereNumber('budget')
+        ->middleware('throttle:20,1,budget-rollover')->name('api.budgets.rollover.destroy');
 
     Route::get('calendar', [PlanningController::class, 'calendar']);
     Route::get('cashflow/forecast', [PlanningController::class, 'forecast']);

@@ -73,7 +73,7 @@ final class Portfolio
     {
         $ledger = new Ledger;
         $quantities = $values = $costs = $realised = [];
-        $price = ['day' => '', 'price' => 0];
+        $price = ['day' => '', 'price' => 0, 'market' => false];
         $exact = true;
         $t = $p = 0;
         foreach ($days as $day) {
@@ -83,12 +83,12 @@ final class Portfolio
                     $gains[$trades[$t]->id] = $gain;
                 }
                 if ($trades[$t]->day > $price['day']) {
-                    $price = ['day' => $trades[$t]->day, 'price' => $trades[$t]->price];
+                    $price = ['day' => $trades[$t]->day, 'price' => $trades[$t]->price, 'market' => false];
                 }
             }
             for (; isset($prices[$p]) && $prices[$p]['day'] <= $day; $p++) {
                 if ($prices[$p]['day'] >= $price['day']) {
-                    $price = $prices[$p];
+                    $price = [...$prices[$p], 'market' => true];
                 }
             }
             $quantities[] = $ledger->quantity;

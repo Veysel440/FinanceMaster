@@ -4,12 +4,10 @@ namespace App\Http\Requests\Account;
 
 use App\Http\Requests\Concerns\MoneyRules;
 use App\Models\Account;
-use App\Models\InstallmentPlan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
-/** Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı. */
+/** Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı. Tür değişikliğini AccountService kilit altında denetler. */
 class UpdateAccountRequest extends FormRequest
 {
     use MoneyRules;
@@ -39,23 +37,5 @@ class UpdateAccountRequest extends FormRequest
             /** Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki "****1234" bu alanla eşleşir. */
             'card_last_four' => ['nullable', 'string', 'regex:/^[0-9]{4}$/'],
         ];
-    }
-
-    /** Etkin taksiti olan kart başka hesap türüne çevrilemez: taksitler karta bağlı. */
-    public function after(): array
-    {
-        return [function (Validator $validator) {
-            $type = $this->input('type');
-            if ($type === null || $type === Account::CREDIT_CARD) {
-                return;
-            }
-            $hasPlans = InstallmentPlan::where('account_id', (int) $this->route('account'))
-                ->where('user_id', $this->user()->id)
-                ->where('status', InstallmentPlan::ACTIVE)
-                ->exists();
-            if ($hasPlans) {
-                $validator->errors()->add('type', 'Etkin taksiti olan kartın türü değiştirilemez.');
-            }
-        }];
     }
 }

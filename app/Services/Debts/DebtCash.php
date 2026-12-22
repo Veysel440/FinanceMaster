@@ -79,7 +79,7 @@ final class DebtCash
         ]);
         $this->audit->created('transfer', $transfer);
         DB::afterCommit(fn () => $this->log->transferCreated(
-            (int) $transfer->user_id, $transfer->id, $transfer->from_account_id, $transfer->to_account_id, $transfer->amount->toDecimal(), $transfer->currency,
+            (int) $transfer->user_id, $transfer->id, $transfer->from_account_id, $transfer->to_account_id, $transfer->currency,
         ));
 
         return $transfer->id;

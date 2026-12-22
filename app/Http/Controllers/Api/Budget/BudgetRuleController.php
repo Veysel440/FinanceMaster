@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Http\Controllers\Api\Budget;
+
+use App\Actions\Budget\ChangeBudgetPeriod;
+use App\Actions\Budget\ChangeBudgetRollover;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Budget\MoveBudgetPeriodRequest;
+use App\Http\Requests\Budget\SaveBudgetRolloverRequest;
+use App\Http\Resources\Budget\BudgetPeriodResource;
+use App\Http\Resources\Budget\BudgetResource;
+use App\Http\Resources\Budget\BudgetRolloverResource;
+use App\Models\Budget;
+use App\Models\BudgetRollover;
+use App\Services\Budget\BudgetCalendar;
+use App\Services\Budget\Rollovers;
+use App\Services\BudgetService;
+use App\Support\BusinessDate;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Bütçe kuralları: dönem sınırları (ADR 0039) ve kategorinin devri (ADR 0041).
+ * Dönemin günü ve tatil kayması `PUT /settings` ile değişir.
+ */
+class BudgetRuleController extends Controller
+{
+    public function __construct(
+        private BudgetService $budgets,
+        private BudgetCalendar $calendar,
+    ) {}
+
+    /** Bir dönemin ilk ve son günü. `month` dönemin adıdır ("2026-12"); `current` bugünün dönemidir. */
+    public function period(Request $request, string $month): JsonResponse
+    {
+        return response()->json(['data' => $this->periodResource((int) $request->user()->id, $month)]);
+    }
+
+    /**
+     * Tek bir dönemin başlangıcını seçer: maaş o ay erken ya da geç yattı.
+     * Önceki dönemin sonu da kayar. Dönem takvim ayıysa ya da gün aralığın
+     * (`move_range`) dışındaysa 422.
+     */
+    public function movePeriod(MoveBudgetPeriodRequest $request, string $month, ChangeBudgetPeriod $change): JsonResponse
+    {
+        $userId = (int) $request->user()->id;
+        $change->move($userId, $month, $request->validated('starts_on'));
+
+        return response()->json([
+            'message' => 'Dönem başlangıcı kaydedildi.',
+            'data' => $this->periodResource($userId, $month),
+        ]);
+    }
+
+    /** Devreden kategoriler ve kuralları. */
+    public function rollovers(Request $request): JsonResponse
+    {
+        $rules = BudgetRollover::with('category')->where('user_id', $request->user()->id)->orderBy('category_id')->get();
+
+        return response()->json(['data' => BudgetRolloverResource::collection($rules)]);
+    }
+
+    /**
+     * Bütçenin kategorisine devir kuralı koyar ya da kuralı değiştirir. Kural
+     * kategorinin aynı para birimindeki bütün aylarına uygulanır.
+     */
+    public function saveRollover(SaveBudgetRolloverRequest $request, int $budget, ChangeBudgetRollover $change, Rollovers $rollovers): JsonResponse
+    {
+        $model = $this->budgets->getBudget($budget);
+        if (! $model) {
+            return $this->notFound('Bütçe bulunamadı.');
+        }
+        Gate::authorize('update', $model);
+
+        $change->set($model, $request->rollover());
+
+        return response()->json([
+            'message' => 'Devir kuralı kaydedildi.',
+            'data' => new BudgetRolloverResource($rollovers->rules((int) $model->user_id, [(int) $model->category_id])->firstOrFail()),
+            'budget' => $this->budgetResource($model),
+        ]);
+    }
+
+    /** Kategorinin devir kuralını kaldırır; bütün aylarda devir sıfırlanır. */
+    public function removeRollover(int $budget, ChangeBudgetRollover $change): JsonResponse
+    {
+        $model = $this->budgets->getBudget($budget);
+        if (! $model) {
+            return $this->notFound('Bütçe bulunamadı.');
+        }
+        Gate::authorize('update', $model);
+
+        if (! $change->set($model, null)) {
+            return $this->notFound('Devir kuralı bulunamadı.');
+        }
+
+        return response()->json([
+            'message' => 'Devir kuralı kaldırıldı.',
+            'budget' => $this->budgetResource($model),
+        ]);
+    }
+
+    private function budgetResource(Budget $budget): BudgetResource
+    {
+        $budget->status = $this->budgets->statusFor($budget);
+
+        return new BudgetResource($budget);
+    }
+
+    private function periodResource(int $userId, string $month): BudgetPeriodResource
+    {
+        $periods = $this->calendar->for($userId);
+        $current = $periods->containing(BusinessDate::today())->month;
+
+        return new BudgetPeriodResource(['periods' => $periods, 'month' => $month === 'current' ? $current : $month, 'current' => $current]);
+    }
+}

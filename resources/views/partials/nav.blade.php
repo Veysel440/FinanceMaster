@@ -130,7 +130,7 @@
                 </a>
             </li>
             <li>
-                <button type="button" x-on:click="open" x-bind:aria-expanded="isOpen" aria-controls="mobil-menu" class="flex w-full flex-col items-center gap-0.5 py-2 text-[0.7rem] text-ink-3">
+                <button type="button" x-ref="openButton" x-on:click="open" x-bind:aria-expanded="isOpen" aria-controls="mobil-menu" class="flex w-full flex-col items-center gap-0.5 py-2 text-[0.7rem] text-ink-3">
                     <x-icon name="menu" :size="20" />
                     {{ __('common.nav.menu') }}
                 </button>
@@ -139,8 +139,8 @@
     </nav>
 
     <div x-show="isOpen" x-cloak x-on:keydown.escape.window="close" class="fixed inset-0 z-50">
-        <button type="button" aria-label="{{ __('common.nav.closeMenu') }}" class="absolute inset-0 bg-ink/40" x-on:click="close"></button>
-        <div id="mobil-menu" role="dialog" aria-modal="true" aria-label="{{ __('common.nav.menu') }}" class="settle absolute inset-x-0 bottom-0 rounded-t-[10px] bg-cloth px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-cloth-ink">
+        <button type="button" aria-label="{{ __('common.nav.closeMenu') }}" tabindex="-1" class="absolute inset-0 bg-ink/40" x-on:click="close"></button>
+        <div id="mobil-menu" x-ref="dialog" x-on:keydown.tab="trap" role="dialog" aria-modal="true" aria-label="{{ __('common.nav.menu') }}" class="settle absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-[10px] bg-cloth px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-cloth-ink">
             <div class="mb-3 flex items-center justify-between">
                 <span class="font-serif text-lg font-semibold">{{ __('common.nav.sections') }}</span>
                 <button type="button" x-on:click="close" x-ref="closeButton" class="rounded-[3px] p-2 text-cloth-muted hover:text-cloth-ink">

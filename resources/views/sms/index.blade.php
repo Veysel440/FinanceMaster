@@ -4,9 +4,11 @@
     da okunamayan SMS'in metni sayfaya geri yazılmaz.
 --}}
 @use('App\Domain\Money\Money')
+@use('App\Http\Controllers\Web\SmsController')
 @use('App\Http\Requests\Sms\PreviewSmsRequest')
 @use('App\View\MoneyFormatter')
 @use('App\View\Privacy')
+@use('App\View\PrivateText')
 @php
     $locale = app()->getLocale();
     $masked = Privacy::enabled();
@@ -64,9 +66,9 @@
                         </div>
 
                         @if ($item['status'] !== 'rejected')
-                            <p class="mt-2 line-clamp-3 text-xs break-words text-ink-3">{{ $messages[$i] }}</p>
+                            <p class="mt-2 line-clamp-3 text-xs break-words text-ink-3">{{ PrivateText::format($messages[$i], $masked) }}</p>
                             {{-- Metin yalnızca okunabilen SMS için taşınır; OTP ve okunamayan SMS forma girmez. --}}
-                            <input type="hidden" name="sms[{{ $i }}][message]" value="{{ $messages[$i] }}">
+                            <input type="hidden" name="sms[{{ $i }}][message]" value="{{ $masked ? SmsController::seal($messages[$i]) : $messages[$i] }}">
                         @endif
 
                         @if (! $can)

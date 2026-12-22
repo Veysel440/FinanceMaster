@@ -208,6 +208,23 @@ class GoalPagesTest extends TestCase
         $this->assertSame(0, GoalAutosave::count());
     }
 
+    public function test_privacy_mode_keeps_the_saved_autosave_amount_without_printing_it(): void
+    {
+        $goal = $this->goal('50000');
+        $url = '/goals/'.$goal->id.'/otomatik';
+        $this->actingAs($this->user)->put($url, ['mode' => 'fixed', 'amount' => '765,43', 'day' => '15'])->assertSessionHasNoErrors();
+
+        $html = $this->actingAs($this->user)->withCookie('privacy', 'on')->get('/goals/'.$goal->id)->assertOk()->assertSee(__('goals.autosave.keepHint'))->getContent();
+        $this->assertStringNotContainsString('765', $html);
+
+        $this->put($url, ['mode' => 'fixed', 'day' => '15', 'paused' => '1'])->assertSessionHas('status', __('goals.autosave.pausedToast'));
+        $this->put($url, ['mode' => 'fixed', 'amount' => '', 'day' => '20'])->assertSessionHasNoErrors();
+        $this->assertSame([76543, 20], [GoalAutosave::sole()->amount_minor, GoalAutosave::sole()->day]);
+
+        // Gizlilik modu kapalıyken tutar zorunludur.
+        $this->withCookie('privacy', 'off')->put($url, ['mode' => 'fixed', 'amount' => '', 'day' => '15'])->assertSessionHasErrors('amount', null, 'autosave');
+    }
+
     public function test_autosave_accounts_must_be_own(): void
     {
         $goal = $this->goal();

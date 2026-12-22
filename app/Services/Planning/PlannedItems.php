@@ -14,14 +14,14 @@ use Carbon\CarbonImmutable;
  * tekrarları, kredi kartı ve kredi taksitleri, günü belli elden borçlar
  * (ADR 0043). Takvim ve nakit akışı tahmini aynı
  * listeyi kullanır. Durdurulmuş kurallar, bitmiş ya da iptal edilmiş
- * taksitler ve arşivlenmiş hesaplar plana girmez.
+ * taksitler ve arşivlenmiş hesapların kuralları ile kart taksitleri plana girmez.
  */
 class PlannedItems
 {
     /**
      * @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null}>
      */
-    public function until(int $userId, CarbonImmutable $to): array
+    public function until(int $userId, CarbonImmutable $to, CarbonImmutable $today): array
     {
         $activeAccounts = Account::where('user_id', $userId)->active()->pluck('id')->all();
 
@@ -74,12 +74,17 @@ class PlannedItems
             }
         }
 
+        // Hesabı arşivde olsa da kredi borçtur: taksiti yazılmaz ama plandan düşmez (ADR 0047).
+        // Vadesi geçmiş taksitleri bugün yazılmayacaktır; toplamı bugünün gideri sayılmaz.
         $loans = Loan::where('user_id', $userId)
-            ->whereIn('account_id', $activeAccounts)
             ->whereNotNull('next_due_on')->where('next_due_on', '<=', $to->toDateString())
             ->get();
         foreach ($loans as $loan) {
+            $archived = ! in_array((int) $loan->account_id, $activeAccounts, true);
             foreach ($loan->pending($to) as $installment) {
+                if ($archived && $installment['date']->lessThan($today)) {
+                    continue;
+                }
                 $items[] = [
                     'date' => $installment['date'],
                     'source' => 'loan',

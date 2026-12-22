@@ -155,7 +155,7 @@ class DebtPagesTest extends TestCase
         $this->assertSame(10_500_000, $this->balance());
 
         $this->send('POST', "/debts/{$debt->id}/odeme", ['amount' => '1000', 'paid_on' => '2026-12-17', 'account_id' => $this->bank->id]);
-        $this->send('DELETE', "/debts/{$debt->id}")->assertRedirect('/debts')->assertSessionHasNoErrors();
+        $this->send('DELETE', "/debts/{$debt->id}", ['_confirmed' => '1'])->assertRedirect('/debts')->assertSessionHasNoErrors();
         $this->assertSame(10_000_000, $this->balance());
         $this->assertSame([0, 0, 0], [PersonalDebt::count(), PersonalDebtPayment::count(), Transfer::count()]);
         $this->assertTrue(AuditLog::where('action', 'personal_debt.deleted')->exists());
@@ -322,7 +322,7 @@ class DebtPagesTest extends TestCase
         $this->send('POST', "/debts/kredi/{$loan->id}/odeme", ['amount' => '1000', 'paid_on' => '2027-03-20', 'effect' => 'shorter']);
         $this->assertSame(5, Transfer::count());
 
-        $this->send('DELETE', "/debts/kredi/{$loan->id}")->assertRedirect('/debts')->assertSessionHasNoErrors();
+        $this->send('DELETE', "/debts/kredi/{$loan->id}", ['_confirmed' => '1'])->assertRedirect('/debts')->assertSessionHasNoErrors();
         $this->assertSame(10_000_000, $this->balance());
         $this->assertSame([0, 0, 0, 0], [Loan::count(), LoanPayment::count(), Transfer::count(), Transaction::count()]);
         $this->assertTrue(AuditLog::where('action', 'loan.deleted')->exists());

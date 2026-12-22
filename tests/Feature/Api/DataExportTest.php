@@ -4,6 +4,9 @@ namespace Tests\Feature\Api;
 
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Goal;
+use App\Models\GoalAutosave;
+use App\Models\GoalAutosaveRun;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotification;
@@ -32,6 +35,9 @@ class DataExportTest extends TestCase
         $this->user = User::factory()->create(['email' => 'ayse@example.test', 'password' => self::PASSWORD, 'name' => 'Ayşe Yılmaz']);
         app(DemoData::class)->populate($this->user, 7);
         $this->user->forceFill(['budget_start_day' => 15])->save();
+        $goal = Goal::where('user_id', $this->user->id)->orderBy('id')->firstOrFail();
+        $plan = GoalAutosave::create(['user_id' => $this->user->id, 'goal_id' => $goal->id, 'mode' => 'fixed', 'amount_minor' => 12345, 'day' => 5, 'moves_money' => false, 'next_run_on' => '2027-01-05']);
+        GoalAutosaveRun::create(['goal_id' => $goal->id, 'goal_autosave_id' => $plan->id, 'period' => '2026-11', 'status' => 'saved', 'amount_minor' => 12345, 'ran_on' => '2026-11-05']);
         DB::table('budget_period_starts')->insert(['user_id' => $this->user->id, 'month' => '2026-12-01', 'starts_on' => '2026-12-11']);
     }
 
@@ -96,6 +102,8 @@ class DataExportTest extends TestCase
             'loans' => 1,
             'personal_debts' => 2,
             'reconciliations' => DB::table('reconciliations')->where('user_id', $id)->count(),
+            'goal_autosaves' => DB::table('goal_autosaves')->where('user_id', $id)->count(),
+            'goal_autosave_runs' => DB::table('goal_autosave_runs')->whereIn('goal_id', DB::table('goals')->where('user_id', $id)->select('id'))->count(),
             'goal_contributions' => DB::table('goal_contributions')->where('user_id', $id)->count(),
             'notifications' => DB::table('notifications')->where('notifiable_id', $id)->count(),
             'audit_log' => DB::table('audit_logs')->where('user_id', $id)->count(),
@@ -104,6 +112,13 @@ class DataExportTest extends TestCase
             $this->assertCount($count, $doc[$section], "{$section} sayısı tutmuyor.");
         }
         $this->assertSame(15, $doc['profile']['budget_start_day']);
+        foreach (['payment_reminder_days', 'spending_alerts', 'recurring_suggestions', 'inflation_notifications'] as $preference) {
+            $this->assertSame($this->user->fresh()->{$preference}, $doc['profile'][$preference]);
+        }
+        $this->assertSame([['fixed', '123.45', null], ['2026-11', 'saved', '123.45']], [
+            [$doc['goal_autosaves'][0]['mode'], $doc['goal_autosaves'][0]['amount'], $doc['goal_autosaves'][0]['percent']],
+            [$doc['goal_autosave_runs'][0]['month'], $doc['goal_autosave_runs'][0]['status'], $doc['goal_autosave_runs'][0]['amount']],
+        ]);
         $this->assertSame(['month' => '2026-12', 'starts_on' => '2026-12-11'], $doc['budget_period_starts'][0]);
         $this->assertSame(['Sağlık', 'both', null, 'TRY'], array_map(fn (string $k) => $doc['budget_rollovers'][0][$k], ['category', 'mode', 'cap', 'currency']));
         $this->assertGreaterThan(50, $expected['transactions']);
@@ -119,6 +134,19 @@ class DataExportTest extends TestCase
         $this->assertSame(['Elif', 'lent', '8000.00', '5000.00', '3000.00'], [$doc['personal_debts'][0]['person'], $doc['personal_debts'][0]['direction'], $doc['personal_debts'][0]['amount'], $doc['personal_debts'][0]['remaining'], $doc['personal_debts'][0]['payments'][0]['amount']]);
         $this->assertSame(2, $expected['reconciliations']);
         $this->assertGreaterThan(0, $expected['transaction_rules']);
+    }
+
+    /** Yeni bir kullanıcı tablosu eklenince dışa aktarma unutulmasın. */
+    public function test_every_user_table_is_exported_or_deliberately_left_out(): void
+    {
+        $technical = ['idempotency_keys', 'monthly_summary_deliveries', 'payment_reminders', 'spending_alerts', 'recurring_suggestion_notices', 'inflation_notices'];
+        $sections = array_keys($this->document($this->export()));
+        $tables = DB::table('information_schema.columns')->where('table_schema', DB::getDatabaseName())
+            ->where('column_name', 'user_id')->selectRaw('table_name as t')->pluck('t')
+            ->reject(fn (string $t) => str_starts_with($t, 'telescope_'))
+            ->map(fn (string $t) => ['audit_logs' => 'audit_log', 'transaction_splits' => 'transactions'][$t] ?? $t)->all();
+
+        $this->assertSame([], array_values(array_diff($tables, $sections, $technical)));
     }
 
     public function test_amounts_are_exact_decimal_strings_with_currency_and_names(): void

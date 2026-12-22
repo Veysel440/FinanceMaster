@@ -3,7 +3,6 @@
 namespace App\Services\Planning;
 
 use App\Models\Account;
-use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AccountService;
 use App\Support\BusinessDate;
@@ -20,8 +19,12 @@ use Illuminate\Support\Facades\DB;
  * Değişken harcama, son VARIABLE_MONTHS tam ayın tekrarlayan kurala bağlı
  * olmayan giderlerinden çıkarılır: her ayın günlük ortalaması alınır;
  * beklenen için ortanca, iyimser/kötümser sınırlar için en düşük/en yüksek
- * ay kullanılır. Düzensiz gelirler (prim, satış) tahmine girmez; tahmin
- * bilerek temkinlidir.
+ * ay kullanılır. Kullanıcının hiçbir şey yazmadığı ay "harcama yok" değil
+ * "veri yok" demektir, ortalamaya girmez; kaç ayın kullanıldığı söylenir.
+ * Düzensiz gelirler (prim, satış) tahmine girmez; tahmin bilerek temkinlidir.
+ *
+ * Hesabı olmayan para birimindeki borçlar da kendi birimiyle, sıfırdan
+ * başlayan ayrı bir tahminde görünür; birimler toplanmaz (ADR 0047).
  */
 class CashflowForecast
 {
@@ -36,7 +39,7 @@ class CashflowForecast
      * $onlyRules: `items` yalnızca düzenli kuralların kalemleridir (senaryolar yalnızca onları
      * değiştirir); ileri tarihli işlemler gün gün toplanmış okunur. Bakiye çizgisi aynıdır.
      *
-     * @return list<array{currency: string, start_minor: int, planned_income_minor: int, planned_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int|null}>}>
+     * @return list<array{currency: string, has_account: bool, history_months: int, start_minor: int, planned_income_minor: int, planned_expense_minor: int, expected_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int|null}>}>
      */
     public function forecast(int $userId, int $days, ?CarbonImmutable $today = null, bool $onlyRules = false): array
     {
@@ -53,13 +56,16 @@ class CashflowForecast
 
         // İleri tarihli girilmiş işlemler bakiyeye girmez (ADR 0022); tahminde
         // kendi günlerinde planlanmış kalem olarak yer alır.
-        $planned = [...$this->planned->until($userId, $horizon), ...$this->futureTransactions($accounts->modelKeys(), $today, $horizon, $onlyRules)];
+        $planned = [...$this->planned->until($userId, $horizon, $today), ...$this->futureTransactions($accounts->modelKeys(), $today, $horizon, $onlyRules)];
 
+        $history = $this->variableHistory($userId, $today);
         $result = [];
         $offsets = [];
-        foreach ($balances as $currency => $start) {
+        foreach ($balances + array_fill_keys(array_column($planned, 'currency'), 0) as $currency => $start) {
+            $hasAccount = isset($balances[$currency]);
             $items = array_values(array_filter($planned, fn ($i) => $i['currency'] === $currency));
-            $rates = $this->dailyVariableRates($userId, $currency, $today);
+            // Hesabı kalmayan birimde günlük harcama da sürmez; yalnızca borç kalır.
+            $rates = $this->dailyVariableRates($hasAccount ? array_map(fn (array $m) => $m['daily'][$currency] ?? 0, $history) : []);
 
             // Gün gün planlanan net değişim; vadesi geçmiş tekrarlar bugüne (0. gün) düşer.
             $byDay = array_fill(0, $days + 1, 0);
@@ -98,9 +104,12 @@ class CashflowForecast
 
             $result[] = [
                 'currency' => $currency,
+                'has_account' => $hasAccount,
+                'history_months' => count($history),
                 'start_minor' => $start,
                 'planned_income_minor' => $plannedIncome,
                 'planned_expense_minor' => $plannedExpense,
+                'expected_expense_minor' => $plannedExpense + $rates['expected'] * $days,
                 'daily_variable_minor' => $rates,
                 'end_minor' => ['low' => $last['low_minor'], 'expected' => $last['expected_minor'], 'high' => $last['high_minor']],
                 'lowest' => $lowest,
@@ -166,26 +175,46 @@ class CashflowForecast
     }
 
     /**
-     * Son tam ayların her biri için kurala bağlı olmayan giderin günlük ortalaması.
+     * Kullanıcının elle ya da ekstreyle kayıt yazdığı son tam aylar ve o
+     * aylarda birim başına, kurala bağlı olmayan giderin günlük ortalaması.
      *
+     * @return list<array{daily: array<string, int>}>
+     */
+    private function variableHistory(int $userId, CarbonImmutable $today): array
+    {
+        $first = $today->startOfMonth()->subMonthsNoOverflow(self::VARIABLE_MONTHS);
+        // Düzenli işlem, taksit ve kredi faizi planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
+        // Koşul toplamın içinde: WHERE'de olunca MySQL yanlış dizini seçebiliyor (bkz. RecurringDetector).
+        $own = 'recurring_rule_id IS NULL AND installment_plan_id IS NULL AND loan_id IS NULL';
+        $rows = DB::table('transactions')->where('user_id', $userId)
+            ->whereBetween('date', [$first->toDateString(), $today->startOfMonth()->subDay()->toDateString()])
+            ->groupByRaw('currency, YEAR(date), MONTH(date)')
+            ->selectRaw("currency, YEAR(date) AS y, MONTH(date) AS m, SUM(CASE WHEN {$own} THEN 1 ELSE 0 END) AS own, SUM(CASE WHEN {$own} AND type = 'expense' THEN amount_minor ELSE 0 END) AS spent")
+            ->get()->groupBy(fn (object $r) => sprintf('%04d-%02d', $r->y, $r->m));
+
+        $months = [];
+        foreach ($rows as $key => $currencies) {
+            if ((int) $currencies->sum('own') > 0) {
+                $days = CarbonImmutable::parse($key.'-01')->daysInMonth;
+                $months[] = ['daily' => $currencies->mapWithKeys(fn (object $r) => [(string) $r->currency => intdiv((int) $r->spent, $days)])->all()];
+            }
+        }
+
+        return $months;
+    }
+
+    /**
+     * @param  list<int>  $rates  Veri olan ayların günlük harcaması.
      * @return array{low: int, expected: int, high: int} Alt birim / gün.
      */
-    private function dailyVariableRates(int $userId, string $currency, CarbonImmutable $today): array
+    private function dailyVariableRates(array $rates): array
     {
-        $rates = [];
-        for ($i = 1; $i <= self::VARIABLE_MONTHS; $i++) {
-            $month = $today->startOfMonth()->subMonthsNoOverflow($i);
-            $sum = (int) Transaction::where('user_id', $userId)
-                ->where('currency', $currency)
-                ->where('type', 'expense')
-                ->whereBetween('date', [$month->toDateString(), $month->endOfMonth()->toDateString()])
-                // Düzenli işlem, taksit ve kredi faizi planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
-                // Koşul toplamın içinde: WHERE'de olunca MySQL yanlış dizini seçebiliyor (bkz. RecurringDetector).
-                ->sum(DB::raw('CASE WHEN recurring_rule_id IS NULL AND installment_plan_id IS NULL AND loan_id IS NULL THEN amount_minor ELSE 0 END'));
-            $rates[] = intdiv($sum, $month->daysInMonth);
+        if ($rates === []) {
+            return ['low' => 0, 'expected' => 0, 'high' => 0];
         }
         sort($rates);
 
+        // İki ay varsa yükseği beklenendir: tahmin temkinli kalır.
         return ['low' => $rates[0], 'expected' => $rates[intdiv(count($rates), 2)], 'high' => $rates[count($rates) - 1]];
     }
 }

@@ -2,28 +2,19 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Domain\Money\Money;
-use App\Http\Requests\Concerns\MoneyRules;
 use App\Http\Requests\Concerns\NormalizesLocalAmounts;
+use App\Http\Requests\Debt\ExtraLoanPaymentRequest;
 use App\Services\Debts\Loans;
-use App\Support\BusinessDate;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Taksit dışında yapılan kredi ödemesi: ara ödeme ya da erken kapama (ADR 0043). */
-class PayLoanForm extends FormRequest
+/** Kredi ödeme formu: ara ödeme ile erken kapama aynı formda seçilir. */
+class PayLoanForm extends ExtraLoanPaymentRequest
 {
-    use MoneyRules;
     use NormalizesLocalAmounts;
 
     public const CLOSE = 'close';
 
     public const EFFECTS = [Loans::SHORTER, Loans::LIGHTER, self::CLOSE];
-
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
 
     protected function localAmountFields(): array
     {
@@ -33,20 +24,11 @@ class PayLoanForm extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return [
-            'effect' => ['required', Rule::in(self::EFFECTS)],
-            'amount' => $this->positiveAmount(),
-            'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessDate::todayString()],
-        ];
+        return [...parent::rules(), 'effect' => ['required', Rule::in(self::EFFECTS)]];
     }
 
-    public function minor(): int
+    public function closes(): bool
     {
-        return Money::parseMinor((string) $this->validated('amount'));
-    }
-
-    public function attributes(): array
-    {
-        return ['amount' => __('debts.extra.amount'), 'paid_on' => __('debts.extra.date'), 'effect' => __('debts.extra.effect')];
+        return $this->validated('effect') === self::CLOSE;
     }
 }

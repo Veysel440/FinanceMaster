@@ -20,4 +20,10 @@ final class DecimalText
 
         return $m[1] === '-' ? -$scaled : $scaled;
     }
+
+    /** Tersi: 513161, 4 → "51.3161". */
+    public static function fromScaled(int $value, int $scale): string
+    {
+        return bcdiv((string) $value, bcpow('10', (string) $scale), $scale);
+    }
 }

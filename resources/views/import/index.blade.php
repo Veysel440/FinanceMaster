@@ -26,6 +26,7 @@
     if ($d) {
         $errorCount = count(array_filter($d['rows'], fn ($r) => $r['error'] !== null));
         $dupCount = count(array_filter($d['rows'], fn ($r) => $r['error'] === null && $r['duplicate']));
+        $uncertainCount = count(array_filter($d['rows'], fn ($r) => $r['error'] === null && ($r['uncertain'] ?? false)));
         $catName = $categories->pluck('name', 'id');
     }
 @endphp
@@ -92,6 +93,7 @@
                 @if ($d['date_format'])<p class="text-xs text-ink-3">{{ __('import.mapping.dateFormat', ['format' => $d['date_format']]) }}</p>@endif
                 @if ($d['truncated'])<p class="text-danger">{{ __('import.mapping.truncated', ['max' => \App\Services\Import\StatementParser::MAX_ROWS]) }}</p>@endif
                 @if ($errorCount > 0)<p>{{ trans_choice('web.import.errorRows', $errorCount, ['count' => $errorCount]) }}</p>@endif
+                @if ($uncertainCount > 0)<p class="text-danger">{{ trans_choice('web.import.uncertainRows', $uncertainCount, ['count' => $uncertainCount]) }}</p>@endif
                 @if ($dupCount > 0)<p>{{ trans_choice('web.import.duplicateRows', $dupCount, ['count' => $dupCount]) }}</p>@endif
                 @if ($st = $d['statement'])
                     <p>
@@ -168,6 +170,9 @@
                                     <td class="px-2 py-1.5 whitespace-nowrap">{{ $r['date'] ? \Carbon\CarbonImmutable::parse($r['date'])->locale($locale)->translatedFormat('j M Y') : '' }}</td>
                                     <td class="max-w-80 px-2 py-1.5">
                                         <span class="block truncate text-ink">{{ $r['description'] ?? __('import.rows.noDescription') }}</span>
+                                        @if ($r['uncertain'] ?? false)
+                                            <span class="block text-xs font-medium text-danger">{{ __('import.rows.uncertain') }}</span>
+                                        @endif
                                         @if ($r['duplicate'])
                                             <span class="text-xs text-accent">{{ match ($reason) { 'installment' => __('import.rows.installmentDuplicate'), 'sms' => __('import.rows.smsDuplicate'), 'transfer' => __('import.rows.transferDuplicate'), default => __('import.rows.duplicate') } }}</span>
                                         @endif

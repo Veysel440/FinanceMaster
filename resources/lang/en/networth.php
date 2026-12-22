@@ -16,6 +16,7 @@ return [
         'first' => 'Your history builds up here month by month.',
     ],
     'missing' => 'There is no exchange rate for :currencies yet; items in that currency are not in the total.',
+    'stale' => 'Some exchange rates or gold prices can\'t be refreshed right now; today\'s net worth is approximate.',
     'approx' => 'Some month ends have no exchange rate; the closest known rate was used for them.',
     'chart' => [
         'title' => 'Monthly history',

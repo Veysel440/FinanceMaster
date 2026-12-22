@@ -9,6 +9,7 @@ return [
         'text' => 'Write your first purchase to see its value, cost and gain here. You can also record gold you received as a gift: without an account, none of your balances change.',
     ],
     'result' => [
+        'stale' => 'Prices for :assets can\'t be refreshed right now. Value and gain are approximate, based on the last known price.',
         'value' => 'Value today',
         'note' => 'What you would get if you sold today (at the buying rate).',
         'cost' => 'Cost',
@@ -50,6 +51,11 @@ return [
         'edit' => 'Edit the record from :date',
     ],
     'unit' => ['gram' => 'g', 'piece' => 'pcs'],
+    'quote' => [
+        'current' => 'Buying :buy, selling :sell. Source: :source, market time :market, last checked :fetched.',
+        'stale' => 'The price can\'t be refreshed right now. Last known: buying :buy, selling :sell (:source, :market). Enter the unit price yourself.',
+        'none' => 'There is no current price for this asset; enter the unit price yourself.',
+    ],
     'form' => [
         'title' => 'Add a purchase or sale',
         'side' => 'Type',
@@ -81,6 +87,7 @@ return [
         'confirmDelete' => 'Delete this record? If it is linked to an account, the balance goes back as well.',
     ],
     'toast' => [
+        'price' => 'The unit price was set to :price (price of :date); edit the record if it was different.',
         'buy' => 'Purchase saved.',
         'sell' => 'Sale saved.',
         'updated' => 'Record updated.',
@@ -89,6 +96,7 @@ return [
     'transfer' => ['buy' => ':asset purchase', 'sell' => ':asset sale'],
     'error' => [
         'oversold' => 'On :date you would have sold :sold, but you held only :held that day.',
+        'stalePrice' => 'The price can\'t be refreshed right now; enter the unit price.',
         'noPrice' => 'No price is recorded for that day; enter the unit price.',
         'number' => 'Enter a number with at most four decimals.',
         'whole' => 'This coin is counted by piece; enter a whole number.',

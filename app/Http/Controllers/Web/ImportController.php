@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Actions\Import\ImportTransactions;
+use App\Exceptions\DomainConflict;
 use App\Http\Controllers\Api\Import\ImportController as ApiImportController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\PreviewImportForm;
@@ -64,14 +65,6 @@ class ImportController extends Controller
             return back()->withInput()->withErrors(['file' => __('web.import.busy')], 'upload');
         }
 
-        $rows = array_map(fn (array $r) => [
-            'line' => (int) $r['line'], 'date' => $r['date'], 'description' => $r['description'], 'type' => $r['type'],
-            'amount' => $r['amount'], 'error' => $r['error'], 'duplicate' => (bool) $r['duplicate'],
-            'duplicate_reason' => $r['duplicate_reason'], 'installment' => $r['installment'],
-            'category_id' => $r['category_id'] === null ? null : (int) $r['category_id'],
-            'rule' => $r['rule_id'] !== null, 'original_description' => $r['original_description'],
-        ], $preview->annotate($account, $result['rows']));
-
         ImportDraft::put((int) $user->id, [
             'account_id' => (int) $account->id,
             'account_name' => (string) $account->name,
@@ -83,13 +76,32 @@ class ImportController extends Controller
             'date_format' => $result['date_format'],
             'truncated' => (bool) $result['truncated'],
             'statement' => $result['statement'],
-            'rows' => $rows,
+            ...$this->annotated($preview, $account, $result['rows']),
         ]);
 
         return redirect()->to(route('import.index').'#onizleme');
     }
 
-    public function commit(Request $request, ImportTransactions $import): RedirectResponse
+    /**
+     * Hesaptaki kayıtlarla karşılaştırılmış satırlar ve karşılaştırma anı.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{as_of: string, rows: list<array<string, mixed>>}
+     */
+    private function annotated(ImportPreview $preview, Account $account, array $rows): array
+    {
+        $asOf = $preview->asOf($account);
+
+        return ['as_of' => $asOf, 'rows' => array_map(fn (array $r) => [
+            'line' => (int) $r['line'], 'date' => $r['date'], 'description' => $r['description'], 'type' => $r['type'],
+            'amount' => $r['amount'], 'error' => $r['error'], 'duplicate' => (bool) $r['duplicate'],
+            'duplicate_reason' => $r['duplicate_reason'], 'uncertain' => $r['uncertain'], 'installment' => $r['installment'],
+            'category_id' => $r['category_id'] === null ? null : (int) $r['category_id'],
+            'rule' => $r['rule_id'] !== null, 'original_description' => $r['original_description'],
+        ], $preview->annotate($account, $rows))];
+    }
+
+    public function commit(Request $request, ImportTransactions $import, ImportPreview $preview): RedirectResponse
     {
         $userId = (int) $request->user()->id;
         $validated = $request->validate([
@@ -102,7 +114,7 @@ class ImportController extends Controller
         ]);
 
         try {
-            return Cache::lock(ImportDraft::lockName($userId), 30)->block(10, function () use ($userId, $validated, $import) {
+            return Cache::lock(ImportDraft::lockName($userId), 30)->block(10, function () use ($userId, $validated, $import, $preview) {
                 $draft = ImportDraft::get($userId, $validated['token']);
                 if ($draft === null) {
                     return redirect()->route('import.index')->withErrors(['form' => __('web.import.expired')]);
@@ -133,7 +145,13 @@ class ImportController extends Controller
                     : null;
 
                 try {
-                    $count = $import->handle($userId, (int) $draft['account_id'], $plan['rows'], $template);
+                    $count = $import->handle($userId, (int) $draft['account_id'], $plan['rows'], $template, $draft['as_of'] ?? null);
+                } catch (DomainConflict $e) {
+                    // Aynı kayıtlar bu arada eklenmiş: satırlar yeniden işaretlenir, seçimi kullanıcı yeniden onaylar.
+                    $rows = array_map(fn (array $r) => [...$r, 'description' => $r['original_description'] ?? $r['description']], $draft['rows']);
+                    ImportDraft::put($userId, [...$draft, ...$this->annotated($preview, Account::findOrFail($draft['account_id']), $rows)]);
+
+                    return redirect()->to(route('import.index').'#onizleme')->withErrors(['form' => $e->getMessage()]);
                 } catch (ValidationException) {
                     return redirect()->to(route('import.index').'#onizleme')->withInput()->withErrors(['form' => __('import.summary.failed')]);
                 }

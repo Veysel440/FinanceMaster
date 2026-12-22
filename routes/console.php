@@ -10,8 +10,11 @@ use Illuminate\Support\Facades\Schedule;
 // Kilitler (withoutOverlapping) her zaman süreyle verilir: varsayılan 24
 // saattir ve çöken bir çalıştırma görevi bir gün durdururdu. Süre, bir
 // sonraki çalıştırmadan (en az 15 dakika) uzun olmaz (ADR 0023).
+//
+// Ayın ilk 7 günü yinelenir: zamanlayıcı ayın 1'inde duruyorsa özet kaybolmasın.
+// (kullanıcı, ay) kaydı aynı özetin ikinci kez gitmesini önler.
 Schedule::command('finance:send-monthly-summaries')
-    ->monthlyOn(1, '08:00')
+    ->cron('0 8 1-7 * *')
     ->timezone(BusinessDate::timezone())
     ->withoutOverlapping(60)
     ->onOneServer();
@@ -170,7 +173,7 @@ Schedule::command('finance:ops:check', ['--alert'])
 // sınırı açık yazılır: aynı süreçte çalışırken önceki görevlerin kullandığı da
 // sayılır; varsayılan 128 MB'ta işçi erken durup sahte uyarı üretirdi.
 if (config('hosting.drain_queue')) {
-    Schedule::command('queue:work', ['--stop-when-empty', '--max-time='.config('hosting.queue_seconds'), '--tries=3', '--sleep=1', '--memory=256'])
+    Schedule::command('queue:work', ['--stop-when-empty', '--max-time='.config('hosting.queue_seconds'), '--tries=3', '--backoff=60,600', '--sleep=1', '--memory=256'])
         ->everyMinute()
         ->withoutOverlapping(5)
         ->runInBackground()

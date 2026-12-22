@@ -7,12 +7,16 @@ use App\Http\Middleware\ResolveLocale;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\WebSecurityHeaders;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+
+// Hata izinde yöntem argümanları (şifre, SMS metni, tutar) günlüğe yazılmasın; paylaşımlı barındırmada php.ini'ye güvenilmez.
+ini_set('zend.exception_ignore_args', '1');
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -61,18 +65,30 @@ return Application::configure(basePath: dirname(__DIR__))
                 return;
             }
 
-            Log::channel('error_log')->error('EXCEPTION', [
+            // Sorgu hatasının iletisi kullanıcının verisini taşır (değerler, "Duplicate entry '…'").
+            // Yalnızca kod ve yer tutuculu SQL yazılır; Laravel'in kendi kaydı da bu yüzden durur.
+            $query = $e;
+            while ($query !== null && ! $query instanceof QueryException) {
+                $query = $query->getPrevious();
+            }
+            $context = [
                 'request_id' => app()->bound('request_id') ? app('request_id') : null,
                 'exception' => get_class($e),
-                'message' => $e->getMessage(),
+                'message' => $query === null ? $e->getMessage() : 'SQLSTATE '.implode(' ', array_slice($query->errorInfo ?? [$query->getCode()], 0, 2)).': '.mb_strimwidth($query->getSql(), 0, 2000, '…'),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
-                'url' => optional(request())->fullUrl(),
+                'url' => optional(request())->url(), // Sorgu dizesi belirteç ve arama metni taşıyabilir.
                 'user_id' => optional(optional(request())->user())->id,
                 'trace' => collect($e->getTrace())
                     ->take(5)
                     ->map(fn ($t) => ($t['file'] ?? '?').':'.($t['line'] ?? '?'))
                     ->toArray(),
-            ]);
+            ];
+            Log::channel('error_log')->error('EXCEPTION', $context);
+            if ($query !== null) {
+                Log::error('EXCEPTION', $context);
+
+                return false;
+            }
         });
     })->create();

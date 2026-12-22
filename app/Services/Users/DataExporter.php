@@ -11,6 +11,8 @@ use App\Models\BudgetPeriodStart;
 use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\Goal;
+use App\Models\GoalAutosave;
+use App\Models\GoalAutosaveRun;
 use App\Models\GoalContribution;
 use App\Models\ImportTemplate;
 use App\Models\InstallmentPlan;
@@ -27,9 +29,7 @@ use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
-use App\Models\Transaction;
 use App\Models\TransactionRule;
-use App\Models\TransactionSplit;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\AccountService;
@@ -46,15 +46,17 @@ use Illuminate\Support\Facades\Storage;
  *
  * - Veri belleğe toplanmaz: her bölüm 500'lük parçalar hâlinde okunup akışa
  *   yazılır. Bellek kullanımı kayıt sayısından bağımsızdır.
- * - Bütün okumalar tek veritabanı işleminde yapılır. MySQL'in varsayılan
- *   REPEATABLE READ yalıtımı sayesinde dosya tutarlı bir anlık görüntüdür:
- *   dışa aktarma sürerken eklenen bir işlem yarım görünmez.
+ * - Bütün okumalar tek veritabanı işleminde yapılır. Bağlantı READ COMMITTED
+ *   çalışır (config/database.php); yalnızca bu işlem REPEATABLE READ açılır.
+ *   Böylece dosya tutarlı bir anlık görüntüdür: dışa aktarma sürerken eklenen
+ *   bir işlem ya da yarım görünen bir transfer dosyaya girmez.
  * - Tutarlar ondalık metin, para birimi her satırda ayrıdır. Kimlikler dosya
  *   içinde birbirine bağlantıdır; okunabilirlik için ad da yazılır.
  * - Gizli alanlar (parola özeti, oturum içeriği, API belirtecinin kendisi,
  *   iki adımlı doğrulama anahtarı ve kurtarma kodları, e-posta onay
- *   belirteci) ve iç teknik tablolar (tekrar anahtarları, uyarı kuyruğu)
- *   dışarıda kalır. Oturumların ve belirteçlerin yalnızca bilgisi (cihaz,
+ *   belirteci) ve iç teknik tablolar (tekrar anahtarları, bir hatırlatmanın
+ *   iki kez gönderilmesini önleyen kayıtlar) dışarıda kalır; gönderilen
+ *   bildirimlerin kendisi `notifications` bölümündedir. Oturumların ve belirteçlerin yalnızca bilgisi (cihaz,
  *   IP, son kullanım) yazılır; profil fotoğrafı dosyanın içinde data URI
  *   olarak gelir.
  */
@@ -62,7 +64,11 @@ class DataExporter
 {
     public const FORMAT = 'financemaster-export';
 
-    public const VERSION = 1;
+    /**
+     * 2: otomatik birikim planları ve çalışmaları, bildirim tercihleri, hedefin
+     * arşiv tarihi, kredi planının ayrıntısı eklendi. Eski alanlar aynıdır.
+     */
+    public const VERSION = 2;
 
     private const CHUNK = 500;
 
@@ -82,7 +88,13 @@ class DataExporter
      */
     public function write(User $user, $out): array
     {
+        // Yalnızca sıradaki işlemi etkiler; açık bir işlemin içinden değiştirilemez.
+        if (DB::transactionLevel() === 0) {
+            DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        }
+
         return DB::transaction(function () use ($user, $out) {
+            $user = $user->fresh() ?? $user; // Profil de aynı anlık görüntüden okunur.
             $this->accountNames = Account::where('user_id', $user->id)->pluck('name', 'id')->all();
             // Ortak (varsayılan) kategoriler de işlemlerde kullanılır; adları için yüklenir.
             $this->categoryNames = Category::where('user_id', $user->id)->orWhereNull('user_id')->pluck('name', 'id')->all();
@@ -125,28 +137,7 @@ class DataExporter
                 Category::where('user_id', $id),
                 fn (Category $c) => ['id' => $c->id, 'name' => $c->name, 'created_at' => $this->time($c->created_at)],
             ),
-            'transactions' => $this->map(Transaction::with('splits')->where('user_id', $id), fn (Transaction $t) => [
-                'id' => $t->id,
-                'date' => $this->date($t->date),
-                'type' => $t->type,
-                ...$this->money('amount', $t->amount),
-                'account_id' => $t->account_id,
-                'account' => $this->accountNames[$t->account_id] ?? null,
-                'category_id' => $t->category_id,
-                'category' => $this->categoryNames[$t->category_id] ?? null,
-                'splits' => $t->splits->map(fn (TransactionSplit $s) => [
-                    'category_id' => $s->category_id,
-                    'category' => $this->categoryNames[$s->category_id] ?? null,
-                    ...$this->money('amount', Money::ofMinor($s->amount_minor, $t->amount->currency)),
-                ])->all(),
-                'description' => $t->description,
-                'source' => $t->source,
-                'recurring_rule_id' => $t->recurring_rule_id,
-                'installment_plan_id' => $t->installment_plan_id,
-                'installment_number' => $t->installment_number,
-                'loan_id' => $t->loan_id,
-                'created_at' => $this->time($t->created_at),
-            ]),
+            'transactions' => $this->transactionRows($id),
             'transfers' => $this->map(Transfer::where('user_id', $id), fn (Transfer $t) => [
                 'id' => $t->id,
                 'date' => $this->date($t->date),
@@ -202,6 +193,15 @@ class DataExporter
                 'next_due_on' => $this->date($l->next_due_on),
                 'closed_on' => $this->date($l->closed_on),
                 'remaining' => $this->decimal($l->remaining(), $l->currency),
+                // Güncel ödeme planı: eklenen ödeme ya da yeniden yapılandırmadan sonra değişir.
+                'plan' => [
+                    'principal' => $this->decimal($l->plan_principal_minor, $l->currency),
+                    'installment_count' => $l->installment_count,
+                    'last_installment' => $this->decimal($l->last_installment_minor, $l->currency),
+                    'paid_count' => $l->paid_count,
+                    'paid_earlier' => $l->paid_earlier,
+                    'counted_from' => $this->date($l->counted_from),
+                ],
                 'account_id' => $l->account_id,
                 'account' => $this->accountNames[$l->account_id] ?? null,
                 'category_id' => $l->category_id,
@@ -260,6 +260,7 @@ class DataExporter
                 'headers' => $t->headers,
                 'mapping' => $t->mapping,
                 'invert' => $t->invert,
+                'learned_on_card' => $t->learned_on_card,
                 'uses' => $t->uses,
                 'last_used_at' => $this->time($t->last_used_at),
                 'created_at' => $this->time($t->created_at),
@@ -303,7 +304,39 @@ class DataExporter
                 ...$this->money('target_amount', $g->target_amount),
                 'current_amount' => $g->current_amount->toDecimal(),
                 'end_date' => $this->date($g->end_date),
+                'archived_at' => $this->time($g->archived_at),
                 'created_at' => $this->time($g->created_at),
+            ]),
+            'goal_autosaves' => $this->map(GoalAutosave::with('goal:id,currency')->where('user_id', $id), fn (GoalAutosave $a) => [
+                'id' => $a->id,
+                'goal_id' => $a->goal_id,
+                'mode' => $a->mode,
+                'amount' => $a->amount_minor === null ? null : $this->decimal($a->amount_minor, $a->goal->currency),
+                'percent' => $a->percent_bp === null ? null : bcdiv((string) $a->percent_bp, '100', 2),
+                'currency' => $a->goal->currency,
+                'day' => $a->day,
+                'moves_money' => $a->moves_money,
+                'from_account_id' => $a->from_account_id,
+                'from_account' => $this->accountNames[$a->from_account_id] ?? null,
+                'to_account_id' => $a->to_account_id,
+                'to_account' => $this->accountNames[$a->to_account_id] ?? null,
+                'next_run_on' => $this->date($a->next_run_on),
+                'last_status' => $a->last_status,
+                'paused_at' => $this->time($a->paused_at),
+                'created_at' => $this->time($a->created_at),
+            ]),
+            'goal_autosave_runs' => $this->map(GoalAutosaveRun::with('goal:id,currency')->whereHas('goal', fn ($q) => $q->where('user_id', $id)), fn (GoalAutosaveRun $r) => [
+                'id' => $r->id,
+                'goal_id' => $r->goal_id,
+                'goal_autosave_id' => $r->goal_autosave_id,
+                'month' => $r->period,
+                'date' => $this->date($r->ran_on),
+                'status' => $r->status,
+                'amount' => $this->decimal($r->amount_minor, $r->goal->currency),
+                'currency' => $r->goal->currency,
+                'goal_contribution_id' => $r->goal_contribution_id,
+                'transfer_id' => $r->transfer_id,
+                'reversed_at' => $this->time($r->reversed_at),
             ]),
             'goal_contributions' => $this->map(GoalContribution::where('user_id', $id), fn (GoalContribution $c) => [
                 'id' => $c->id,
@@ -427,6 +460,10 @@ class DataExporter
             'locale' => $user->locale,
             'budget_start_day' => (int) $user->budget_start_day,
             'budget_start_shift' => $user->budget_start_shift,
+            'payment_reminder_days' => $user->payment_reminder_days,
+            'spending_alerts' => $user->spending_alerts,
+            'recurring_suggestions' => $user->recurring_suggestions,
+            'inflation_notifications' => $user->inflation_notifications,
             'has_profile_photo' => $user->profile_photo !== null,
             'profile_photo' => $this->photo($user->profile_photo),
             'two_factor_enabled' => $user->hasTwoFactorEnabled(),
@@ -463,6 +500,49 @@ class DataExporter
     {
         foreach ($query->cursor() as $record) {
             yield $row($record);
+        }
+    }
+
+    /**
+     * En kalabalık bölüm: satırlar modele çevrilmeden okunur (100 bin işlemde
+     * sürenin çoğu model ve tarih nesnesi kurmaktı). Zamanlar UTC saklanır.
+     *
+     * @return iterable<array<string, mixed>>
+     */
+    private function transactionRows(int $userId): iterable
+    {
+        $chunks = DB::table('transactions')->where('user_id', $userId)
+            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'created_at'])
+            ->lazyById(self::CHUNK)->chunk(self::CHUNK);
+        foreach ($chunks as $chunk) {
+            $splits = DB::table('transaction_splits')->whereIn('transaction_id', $chunk->pluck('id'))->orderBy('id')
+                ->get(['transaction_id', 'category_id', 'amount_minor'])->groupBy('transaction_id');
+            foreach ($chunk as $t) {
+                yield [
+                    'id' => (int) $t->id,
+                    'date' => $t->date,
+                    'type' => $t->type,
+                    'amount' => $this->decimal((int) $t->amount_minor, $t->currency),
+                    'currency' => $t->currency,
+                    'account_id' => $t->account_id,
+                    'account' => $this->accountNames[$t->account_id] ?? null,
+                    'category_id' => $t->category_id,
+                    'category' => $this->categoryNames[$t->category_id] ?? null,
+                    'splits' => array_map(fn (object $s) => [
+                        'category_id' => $s->category_id,
+                        'category' => $this->categoryNames[$s->category_id] ?? null,
+                        'amount' => $this->decimal((int) $s->amount_minor, $t->currency),
+                        'currency' => $t->currency,
+                    ], $splits->get($t->id)?->all() ?? []),
+                    'description' => $t->description,
+                    'source' => $t->source,
+                    'recurring_rule_id' => $t->recurring_rule_id,
+                    'installment_plan_id' => $t->installment_plan_id,
+                    'installment_number' => $t->installment_number,
+                    'loan_id' => $t->loan_id,
+                    'created_at' => $t->created_at === null ? null : str_replace(' ', 'T', $t->created_at).'+00:00',
+                ];
+            }
         }
     }
 

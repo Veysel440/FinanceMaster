@@ -68,7 +68,7 @@ class RecordGoalContribution
             $this->ensureOpen($goal);
             // Kilit sırası geri almayla aynı: hedef → çalışma (ADR 0032).
             if (GoalAutosaveRun::lockedHoldingContribution($contribution->id) !== null) {
-                throw new DomainConflict('autosave_linked', 'Bu katkı otomatik birikimden geldi ve bir transferle bağlı olabilir. Silmek yerine otomatik birikimi geri al.');
+                throw new DomainConflict('autosave_linked', __('errors.goal.contributionLinked'));
             }
             $before = $this->audit->snapshot($contribution);
 
@@ -83,7 +83,7 @@ class RecordGoalContribution
     private function ensureOpen(Goal $goal): void
     {
         if ($goal->isArchived()) {
-            throw new DomainConflict('goal_archived', 'Hedef arşivde. Katkı eklemek ya da silmek için önce hedefi arşivden çıkar.');
+            throw new DomainConflict('goal_archived', __('errors.goal.archivedContribution'));
         }
     }
 

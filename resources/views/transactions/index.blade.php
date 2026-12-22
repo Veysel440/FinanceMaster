@@ -5,7 +5,7 @@
 @php
     $note = $filteredAccount
         ? null
-        : ($filtering ? __('transactions.note.found', ['total' => $page->total()]) : ($page->total() > 0 ? __('transactions.note.total', ['total' => $page->total()]) : __('transactions.note.default')));
+        : ($filtering ? trans_choice('transactions.note.found', $page->total(), ['total' => $page->total()]) : ($page->total() > 0 ? trans_choice('transactions.note.total', $page->total(), ['total' => $page->total()]) : __('transactions.note.default')));
 @endphp
 <x-layouts.app :title="__('transactions.title')">
     <x-ui.page-header :title="__('transactions.title')" :note="$note">
@@ -82,7 +82,7 @@
                             @php($label = $tx->description ?: $tx->category?->name)
                             <li class="flex items-center gap-3 px-4 py-3">
                                 <span class="min-w-0 flex-1">
-                                    <span class="block truncate text-ink">{{ $tx->description ?: $tx->category?->name }}</span>
+                                    <span class="line-clamp-2 break-words text-ink">{{ $tx->description ?: $tx->category?->name }}</span>
                                     @if ($tx->splits->isNotEmpty())
                                         {{-- Bölünmüş kayıt: ana kategorinin payı ve ayrılanlar. --}}
                                         @php($code = $tx->amount->currency->value)

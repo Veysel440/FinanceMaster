@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\PayLoanForm;
 use App\Http\Requests\Web\SaveLoanForm;
 use App\Models\Account;
-use App\Models\Category;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\RecurringRule;
@@ -15,6 +14,7 @@ use App\Services\Debts\Loans;
 use App\Services\NetWorth\ItemKind;
 use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -38,7 +38,7 @@ class LoanController extends Controller
     public function store(SaveLoanForm $request): RedirectResponse
     {
         $loan = $this->loans->create(
-            (int) $request->user()->id, $request->newLoan($this->category($request)),
+            (int) $request->user()->id, $request->newLoan($request->categoryId($this->categories)),
             $request->optionalId('deposit_account_id'), $request->optionalId('replaces_id'),
         );
 
@@ -65,15 +65,19 @@ class LoanController extends Controller
     {
         $model = $this->find($loan);
         Gate::authorize('update', $model);
-        $this->loans->update($model, $request->details($this->category($request)));
+        $this->loans->update($model, $request->details($request->categoryId($this->categories)));
 
         return redirect()->route('loans.show', $model->id)->with('status', __('debts.toast.updated'));
     }
 
-    public function destroy(int $loan): RedirectResponse
+    public function destroy(Request $request, int $loan): RedirectResponse|View
     {
         $model = $this->find($loan);
         Gate::authorize('delete', $model);
+        // Geri alınamaz: tarayıcı onayı (JavaScript) çalışmadıysa onay sayfası gösterilir.
+        if (! $request->boolean('_confirmed')) {
+            return view('confirm-deletion');
+        }
         $this->loans->delete($model);
 
         return redirect()->route('debts.index')->with('status', __('debts.toast.loanDeleted'));
@@ -84,14 +88,11 @@ class LoanController extends Controller
         $model = $this->find($loan);
         Gate::authorize('update', $model);
         $day = (string) $request->validated('paid_on');
-        $effect = (string) $request->validated('effect');
-        match ($effect) {
-            PayLoanForm::CLOSE => $this->loans->close($model, $request->minor(), $day),
-            Loans::LIGHTER => $this->loans->payExtra($model, $request->minor(), $day, Loans::LIGHTER),
-            default => $this->loans->payExtra($model, $request->minor(), $day, Loans::SHORTER),
-        };
+        $request->closes()
+            ? $this->loans->close($model, $request->minor(), $day)
+            : $this->loans->payExtra($model, $request->minor(), $day, $request->effect());
 
-        return redirect()->route('loans.show', $model->id)->with('status', __('debts.toast.'.($effect === PayLoanForm::CLOSE ? 'closed' : 'extra')));
+        return redirect()->route('loans.show', $model->id)->with('status', __('debts.toast.'.($request->closes() ? 'closed' : 'extra')));
     }
 
     public function undo(int $loan): RedirectResponse
@@ -101,13 +102,6 @@ class LoanController extends Controller
         $this->loans->undo($model);
 
         return redirect()->route('loans.show', $model->id)->with('status', __('debts.toast.undone'));
-    }
-
-    private function category(SaveLoanForm $request): int
-    {
-        return $request->optionalId('category_id')
-            ?? Category::where('user_id', $request->user()->id)->where('name', __('debts.loan.interestCategory'))->value('id')
-            ?? $this->categories->createCategory(['name' => __('debts.loan.interestCategory')])->id;
     }
 
     /** @return array<string, mixed> */

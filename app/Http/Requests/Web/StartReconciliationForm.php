@@ -3,27 +3,17 @@
 namespace App\Http\Requests\Web;
 
 use App\Domain\Money\Money;
-use App\Http\Requests\Concerns\MoneyRules;
 use App\Http\Requests\Concerns\NormalizesLocalAmounts;
+use App\Http\Requests\Reconciliation\StartReconciliationRequest;
 use App\Models\Account;
-use App\Support\BusinessDate;
-use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Bankada görünen bakiye. İşaret ayrı kutudan gelir: telefonun sayı
  * klavyesinde eksi yoktur ve kartta bankanın "borç" dediği tutar artı yazılır.
  */
-class StartReconciliationForm extends FormRequest
+class StartReconciliationForm extends StartReconciliationRequest
 {
-    use MoneyRules;
     use NormalizesLocalAmounts;
-
-    public const EARLIEST = '2000-01-01';
-
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
 
     protected function localAmountFields(): array
     {
@@ -36,16 +26,15 @@ class StartReconciliationForm extends FormRequest
         return [
             'amount' => ['required', ...$this->nonNegativeAmount()],
             'opposite' => ['nullable', 'boolean'],
-            'statement_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.self::EARLIEST, 'before_or_equal:'.BusinessDate::todayString()],
+            'statement_on' => parent::rules()['statement_on'],
         ];
     }
 
     public function attributes(): array
     {
-        return ['amount' => __('reconcile.form.amount'), 'statement_on' => __('reconcile.form.date')];
+        return [...parent::attributes(), 'amount' => __('reconcile.form.amount')];
     }
 
-    /** Uygulamadaki işaretle: kart borcu ve eksi bakiye negatiftir. */
     public function signedMinor(Account $account): int
     {
         $minor = Money::parseMinor((string) $this->validated('amount'));

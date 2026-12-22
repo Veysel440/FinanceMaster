@@ -5,6 +5,7 @@
     Gizlilik modunda grafik ve tutarlar gösterilmez.
 --}}
 @use('App\Http\Controllers\Web\CashflowController')
+@use('App\Services\Planning\CashflowForecast')
 @use('App\View\ForecastChart')
 @use('App\View\DebtText')
 @use('App\View\MoneyFormatter')
@@ -49,6 +50,11 @@
 
         <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="space-y-8">
+                @if (! $f['has_account'])
+                    <x-ui.alert tone="info">{{ __('cashflow.noAccount', ['currency' => $cur]) }}</x-ui.alert>
+                @elseif ($f['history_months'] < CashflowForecast::VARIABLE_MONTHS)
+                    <x-ui.alert tone="info">{{ trans_choice('cashflow.history.short', $f['history_months'], ['count' => $f['history_months'], 'full' => CashflowForecast::VARIABLE_MONTHS]) }}</x-ui.alert>
+                @endif
                 <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div class="rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.start') }}</dt>
@@ -151,13 +157,16 @@
                 <dl class="figures grid grid-cols-[1fr_auto] gap-y-1.5">
                     <dt class="text-ink-2">{{ __('cashflow.summary.plannedIncome') }}</dt><dd class="text-right text-income">{{ $money($f['planned_income_minor']) }}</dd>
                     <dt class="text-ink-2">{{ __('cashflow.summary.plannedExpense') }}</dt><dd class="text-right text-ink">{{ $money($f['planned_expense_minor']) }}</dd>
+                    <dt class="text-ink-2">{{ __('cashflow.summary.expectedExpense') }}</dt><dd class="text-right text-ink">{{ $money($f['expected_expense_minor']) }}</dd>
                     <dt class="text-ink-2">{{ __('cashflow.summary.variable') }}</dt><dd class="text-right text-ink">{{ $money($f['daily_variable_minor']['expected']) }}</dd>
                     <dd class="col-span-2 text-right text-xs text-ink-3">{{ __('cashflow.summary.variableRange', ['low' => $money($f['daily_variable_minor']['low']), 'high' => $money($f['daily_variable_minor']['high'])]) }}</dd>
+                    <dt class="text-ink-2">{{ __('cashflow.history.label') }}</dt><dd class="text-right text-ink">{{ trans_choice('cashflow.history.months', $f['history_months'], ['count' => $f['history_months']]) }}</dd>
                 </dl>
                 <section aria-labelledby="yontem-baslik">
                     <h2 id="yontem-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('cashflow.method.title') }}</h2>
                     <p class="mt-2 text-ink-2">{{ __('cashflow.method.body') }}</p>
                     <p class="mt-2 text-ink-2">{{ __('cashflow.method.irregular') }}</p>
+                    <p class="mt-2 text-ink-2">{{ __('cashflow.method.limits') }}</p>
                 </section>
             </aside>
         </div>

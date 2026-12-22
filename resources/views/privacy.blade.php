@@ -8,6 +8,15 @@
     $sections = ['collect', 'purpose', 'retention', 'sharing', 'cookies', 'security', 'rights'];
     $contact = trim((string) config('app.privacy_contact'));
     $contact = preg_match('/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/', $contact) === 1 ? $contact : null;
+    // Metindeki süreler koddaki ve ayarlardaki değerlerdir; elle güncellenmez.
+    $facts = [
+        'days' => (int) config('accounts.deletion_grace_days'),
+        'months' => (int) config('backup.keep.monthly'),
+        'read' => \App\Console\Commands\PruneData::READ_NOTIFICATION_DAYS,
+        'unread' => \App\Console\Commands\PruneData::UNREAD_NOTIFICATION_DAYS,
+        'temp' => (int) config('imports.temp_max_age_minutes') + 10,
+        'session' => (int) config('session.lifetime'),
+    ];
     $home = auth()->check() ? route('dashboard') : route('login');
 @endphp
 <x-layouts.base :title="__('privacy.metaTitle')">
@@ -39,7 +48,7 @@
                     <section id="{{ $key }}" aria-labelledby="{{ $key }}-baslik" class="mt-10 scroll-mt-6">
                         <h2 id="{{ $key }}-baslik" class="font-serif text-xl font-semibold"><span class="text-ink-3 tabular-nums">{{ $i + 1 }}.</span> {{ __('privacy.sections.'.$key.'.title') }}</h2>
                         <ul class="mt-3 max-w-[68ch] list-disc space-y-2 pl-5 leading-relaxed text-ink-2 marker:text-ink-3">
-                            @foreach ((array) __('privacy.sections.'.$key.'.items') as $item)
+                            @foreach ((array) __('privacy.sections.'.$key.'.items', $facts) as $item)
                                 <li>{{ $item }}</li>
                             @endforeach
                         </ul>

@@ -3,6 +3,7 @@
 // next-intl iletilerinden çevrildi; çoğullar trans_choice biçiminde.
 
 return [
+    'stale' => 'Matching rows were added to this account after the preview. Nothing was saved; check the rows again and save.',
     'title' => 'Import',
     'note' => 'Bring the account statement (CSV or Excel) or card statement (PDF) you downloaded from your online bank into the ledger.',
     'upload' => [
@@ -60,6 +61,7 @@ return [
         ],
         'installmentDuplicate' => 'In a plan',
         'installmentDuplicateHint' => 'This instalment is posted (or will be) by an instalment plan on your card; skipped by default.',
+        'uncertain' => 'Please check',
         'smsDuplicate' => 'Saved from SMS',
         'smsDuplicateHint' => 'This purchase was recorded from an SMS (one day apart); skipped by default.',
         'transferDuplicate' => 'A transfer',

@@ -13,11 +13,18 @@ return [
     'summary' => [
         'start' => 'Bugünkü bakiye',
         'plannedIncome' => 'Beklenen gelir',
-        'plannedExpense' => 'Beklenen gider',
+        'plannedExpense' => 'Planlanan gider',
         'variable' => 'Günlük harcama',
         'variableRange' => ':low – :high arası',
+        'expectedExpense' => 'Beklenen toplam gider',
         'end' => ':date tahmini',
         'endRange' => ':low ile :high arasında',
+    ],
+    'noAccount' => ':currency hesabınız yok. Bu birimdeki borçlarınız sıfırdan düşülerek gösterilir: en düşük bakiye, bulmanız gereken tutardır.',
+    'history' => [
+        'label' => 'Kullanılan geçmiş',
+        'months' => '{0} kayıt yok|[1,*] :count ay',
+        'short' => '{0} Son üç tam ayda kaydınız yok, günlük harcamanız bilinmiyor. Tahminde yalnızca planlanan kalemler var; gerçek bakiye daha düşük olabilir.|[1,*] Günlük harcama :full ay yerine kayıt bulunan :count aya dayanıyor; tahmin henüz kaba.',
     ],
     'warning' => [
         'negative' => 'Bakiyeniz :date civarında eksiye düşebilir: beklenen en düşük bakiye :amount.',
@@ -46,6 +53,7 @@ return [
         'title' => 'Nasıl hesaplanır?',
         'body' => 'Başlangıç, aktif hesaplarınızın bugünkü toplam bakiyesidir. Düzenli işlemler planlandıkları günde eklenir ya da düşülür. Kurala bağlı olmayan günlük harcama, son üç tam ayın günlük ortalamalarından gelir: beklenen çizgi ortanca ayı, aralık en sakin ve en yoğun ayı kullanır.',
         'irregular' => 'Düzensiz gelirler (prim, satış gibi) tahmine katılmaz; tahmin bilerek temkinlidir.',
+        'limits' => 'Hiç kayıt yazılmayan ay hesaba katılmaz. Kart borcu başlangıç bakiyesinden düşülmüş sayılır; ekstre ödemesi bu yüzden ayrıca düşülmez. Alacaklar ve arşivlenmiş hesapların düzenli işlemleri tahminde yoktur; para birimleri birbirine çevrilmez.',
     ],
     'empty' => [
         'title' => 'Tahmin için hesap gerekiyor',

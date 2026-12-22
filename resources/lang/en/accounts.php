@@ -86,6 +86,10 @@ return [
         'accountRestored' => ':name restored.',
         'accountRestoreFailed' => 'Could not restore the account.',
     ],
+    'error' => [
+        'typeInstallments' => 'A card with active installments can\'t change type.',
+        'typeLoan' => 'An account with an open loan can\'t become a credit card. Change the loan\'s account first.',
+    ],
     'archived' => [
         'title' => 'Archived accounts',
         'note' => 'Accounts with history are archived instead of deleted. Restoring resumes their recurring entries and installments.',

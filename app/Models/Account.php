@@ -84,9 +84,15 @@ class Account extends Model
         return $this->archived_at !== null;
     }
 
-    public function hasMovements(): bool
+    /**
+     * Hesabın geçmişi ya da süren bir yükümlülüğü var: silinmez, arşivlenir.
+     * Altın, döviz ve kişi borçları hesaba transferle bağlıdır.
+     */
+    public function isInUse(): bool
     {
         return $this->transactions()->exists()
+            || Loan::where('account_id', $this->id)->exists()
+            || Reconciliation::where('account_id', $this->id)->exists()
             || RecurringRule::where('account_id', $this->id)->exists()
             || InstallmentPlan::where('account_id', $this->id)->exists()
             || Transfer::where('from_account_id', $this->id)->orWhere('to_account_id', $this->id)->exists();
