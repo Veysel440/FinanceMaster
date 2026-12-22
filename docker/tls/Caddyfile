@@ -2,8 +2,25 @@
 # sertifikasını kendisi alır ve yeniler; HTTP isteklerini HTTPS'e yönlendirir.
 # Arkadaki uygulama kapsayıcısı (app:8080) dışarıya hiç açılmaz.
 
+# Sorgu değerleri (sıfırlama belirteci, e-posta, arama metni) ve başlıklar
+# günlüğe yazılmaz; docker/app/ortak.caddy ile aynı süzgeç.
+(gunluk) {
+	format filter {
+		wrap json
+		fields {
+			request>uri regexp \?.* ""
+			request>headers delete
+			resp_headers delete
+		}
+	}
+}
+
 {
 	admin off
+	# Uygulama yanıt vermezse yazılan 502 kaydı da istek adresini taşır.
+	log {
+		import gunluk
+	}
 }
 
 {$PUBLIC_DOMAIN} {
@@ -24,6 +41,7 @@
 
 	log {
 		output stdout
-		format json
+		import gunluk
 	}
+	log_append user_agent {http.request.header.User-Agent}
 }

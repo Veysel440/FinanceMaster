@@ -1,50 +1,61 @@
-# FinanceMaster tek giriş noktası. Tarayıcı yalnızca bu adresle konuşur:
-# API ve ön yüz aynı kökenden (origin) sunulur, böylece oturum çerezi ve
-# CSRF için CORS ya da alan adı ayarı gerekmez.
+import ortak.caddy
+
+# FinanceMaster tek giriş noktası: Blade arayüzü, API ve statik dosyalar aynı
+# kökenden (origin) sunulur, böylece oturum çerezi ve CSRF için CORS ya da
+# alan adı ayarı gerekmez (ADR 0044). Next.js arayüzü: Caddyfile.next.
 #
 # TLS bu sunucuda değil, önündeki ters vekilde (Coolify, Traefik, Caddy,
 # Nginx) sonlandırılır. O vekilin adresi TRUSTED_PROXIES'e yazılır.
-
 {
 	frankenphp
 	admin off
 	auto_https off
+	# Hata kayıtları da istek adresini taşır; onlar da süzülür.
+	log {
+		import gunluk
+	}
 }
 
 {$SERVER_NAME::8080} {
-	root * /app/public
-	encode zstd gzip
+	import sunucu
 
-	# Sunucu yazılımı ve sürümü dışarıya söylenmez.
-	header {
-		-Server
-		-X-Powered-By
-	}
+	# Sıra önemlidir: yazıldığı gibi değerlendirilir.
+	route {
+		import gizli_dosyalar
+		import yuklenen_dosyalar
 
-	# Laravel: API, Sanctum CSRF çerezi, sağlık denetimi.
-	@laravel path /api/* /sanctum/* /up
-	handle @laravel {
-		php_server
-	}
-
-	# Yüklenen dosyalar (profil fotoğrafları) yalnızca dosya olarak sunulur;
-	# bu yolda PHP hiçbir koşulda çalıştırılmaz.
-	handle /storage/* {
-		header {
-			X-Content-Type-Options nosniff
-			Content-Security-Policy "default-src 'none'; sandbox"
-			Cache-Control "public, max-age=86400"
+		# Adında içerik özeti olan derleme çıktısı hiç değişmez. Bulunamayan
+		# dosyanın 404'ü önbelleğe alınmaz.
+		@derleme {
+			path /build/assets/*
+			file
 		}
-		file_server
-	}
+		header @derleme Cache-Control "public, max-age=31536000, immutable"
+		handle /build/* {
+			header X-Content-Type-Options nosniff
+			file_server
+		}
 
-	# Geri kalan her şey Next.js ön yüzü.
-	handle {
-		reverse_proxy {$FRONTEND_UPSTREAM:web:3000}
-	}
+		# Service worker her açılışta yeniden sorulur: eski sürüm takılı kalmaz
+		# (public/.htaccess ile aynı).
+		handle /sw.js {
+			header Cache-Control "no-cache, no-store, must-revalidate"
+			header X-Content-Type-Options nosniff
+			file_server
+		}
 
-	log {
-		output stdout
-		format json
+		# public altındaki diğer dosyalar: simgeler, manifest, favicon, robots.txt.
+		@statik {
+			not path *.php */
+			file
+		}
+		handle @statik {
+			header Cache-Control "public, max-age=3600"
+			header X-Content-Type-Options nosniff
+			file_server
+		}
+
+		# Geri kalan her şey Laravel.
+		import laravel
 	}
 }

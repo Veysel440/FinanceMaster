@@ -1,0 +1,59 @@
+# Caddyfile ve Caddyfile.next'in ortak parçaları.
+
+# Adresin sorgu bölümü (parola sıfırlama belirteci, e-posta, arama metni) ve
+# başlıklar (Referer, çerez, yetki) günlüğe yazılmaz. Tek tek ad seçmek yerine
+# hepsi atılır: sonradan eklenen bir parametre ya da başlık da sızamaz.
+(gunluk) {
+	format filter {
+		wrap json
+		fields {
+			request>uri regexp \?.* ""
+			request>headers delete
+			resp_headers delete
+		}
+	}
+}
+
+(sunucu) {
+	root * /app/public
+	encode zstd gzip
+
+	# Sunucu yazılımı ve sürümü dışarıya söylenmez.
+	header {
+		-Server
+		-X-Powered-By
+	}
+
+	log {
+		output stdout
+		import gunluk
+	}
+	# Başlıklar atıldığı için kötüye kullanım incelemesine yarayan tek alan.
+	log_append user_agent {http.request.header.User-Agent}
+}
+
+# Nokta ile başlayan hiçbir dosya (.env, .git, .htaccess) sunulmaz.
+(gizli_dosyalar) {
+	@gizli path */.*
+	respond @gizli 404
+}
+
+# Yüklenen dosyalar (profil fotoğrafları) yalnızca dosya olarak sunulur;
+# bu yolda PHP hiçbir koşulda çalıştırılmaz.
+(yuklenen_dosyalar) {
+	handle /storage/* {
+		header {
+			X-Content-Type-Options nosniff
+			Content-Security-Policy "default-src 'none'; sandbox"
+			Cache-Control "private, max-age=86400"
+		}
+		file_server
+	}
+}
+
+# Hangi adres istenirse istensin yalnızca index.php çalışır. php_server
+# kullanılmaz: o, public altındaki her .php dosyasını çalıştırır.
+(laravel) {
+	rewrite * /index.php
+	php
+}

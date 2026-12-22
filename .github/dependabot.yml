@@ -16,6 +16,17 @@ updates:
       composer-minor:
         update-types: [minor, patch]
 
+  # Blade arayüzünün derleme araçları ve tarayıcıya giden paketleri (Alpine).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+
   - package-ecosystem: npm
     directory: /finance-master-frontend
     schedule:

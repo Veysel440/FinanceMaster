@@ -8,6 +8,10 @@
 # yayın bağlantı noktasıdır (FINANCEMASTER_PORT); depo kökündeki yerel
 # geliştirme .env'i kapsayıcılara karışmaz.
 #
+# Arayüz (Blade) ve API aynı kapsayıcıdadır. Next.js arayüzü isteğe bağlıdır:
+# compose.next.yaml. Eski kurulumu yükseltirken `web` kapsayıcısını kaldırmak
+# için bir kez --remove-orphans eklenir (docs/canliya-alma.md).
+#
 # MySQL kök parolası rastgele üretilir ve yalnızca kapsayıcının içinden
 # (localhost) geçerlidir; uygulama kapsayıcıları onu hiç görmez.
 
@@ -38,15 +42,11 @@ services:
       RUN_MIGRATIONS: "true"
     ports:
       - "${FINANCEMASTER_PORT:-8080}:8080"
-    depends_on:
-      mysql:
-        condition: service_healthy
-      web:
-        condition: service_started
 
   worker:
     <<: *app
-    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--sleep=3"]
+    # Bekleme: e-posta sunucusu kısa süre erişilemezse üç deneme aynı dakikada tükenmesin.
+    command: ["php", "artisan", "queue:work", "--tries=3", "--backoff=60,600", "--max-time=3600", "--sleep=3"]
     healthcheck:
       disable: true
     depends_on:
@@ -65,19 +65,6 @@ services:
     depends_on:
       app:
         condition: service_healthy
-
-  web:
-    build:
-      context: ./finance-master-frontend
-      args:
-        # Gizlilik bildiriminde gösterilecek iletişim adresi; derleme anında
-        # koda gömülür: PRIVACY_CONTACT_EMAIL=... docker compose build web
-        NEXT_PUBLIC_PRIVACY_CONTACT: ${PRIVACY_CONTACT_EMAIL:-}
-    image: financemaster-web:latest
-    restart: unless-stopped
-    init: true
-    security_opt:
-      - no-new-privileges:true
 
   mysql:
     image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378

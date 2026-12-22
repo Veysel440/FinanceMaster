@@ -14,18 +14,21 @@ export DB_USERNAME="${DB_USERNAME:-${MYSQL_USER:-}}"
 export DB_PASSWORD="${DB_PASSWORD:-${MYSQL_PASSWORD:-}}"
 [ -n "$DB_PASSWORD" ] || fail "Veritabanı parolası tanımlı değil (MYSQL_PASSWORD)."
 
-[ -n "${APP_KEY:-}" ] || fail "APP_KEY tanımlı değil. Üretmek için: docker compose run --rm --no-deps app php artisan key:generate --show"
+[ -n "${APP_KEY:-}" ] || fail "APP_KEY tanımlı değil. Üretmek için: docker compose run --rm --no-deps --entrypoint php app artisan key:generate --show"
 
 if [ "${APP_ENV:-production}" = "production" ] && [ "${APP_DEBUG:-false}" = "true" ]; then
     fail "Üretimde APP_DEBUG=true kullanılamaz (hata ayrıntıları dışarı sızar)."
 fi
 
 # Ayarlar, rotalar ve olaylar önbelleğe alınır. Ortam değişkenleri bu anda
-# okunur; değiştiğinde kapsayıcıyı yeniden başlatmak yeter. (Uygulamanın kendi
-# Blade görünümü olmadığından `optimize` yerine tek tek çalıştırılır.)
+# okunur; değiştiğinde kapsayıcıyı yeniden başlatmak yeter.
 php artisan config:cache --no-interaction >/dev/null
 php artisan route:cache --no-interaction >/dev/null
 php artisan event:cache --no-interaction >/dev/null
+# Derlenmiş görünümler storage biriminde değil kapsayıcının içindedir
+# (VIEW_COMPILED_PATH): birim güncellemede eski sürümün görünümlerini taşır,
+# ayrıca app, worker ve scheduler birbirininkini silerdi.
+php artisan view:cache --no-interaction >/dev/null
 
 if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
     attempt=1

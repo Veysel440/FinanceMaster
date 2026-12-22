@@ -1,0 +1,31 @@
+import ortak.caddy
+
+# Next.js arayüzüyle çalışan kurulum (compose.next.yaml): API Laravel'e, geri
+# kalanı `web` hizmetine gider. Tarayıcı yine tek kökenle konuşur.
+{
+	frankenphp
+	admin off
+	auto_https off
+	log {
+		import gunluk
+	}
+}
+
+{$SERVER_NAME::8080} {
+	import sunucu
+
+	route {
+		import gizli_dosyalar
+		import yuklenen_dosyalar
+
+		# API, Sanctum CSRF çerezi, sağlık denetimi.
+		@laravel path /api/* /sanctum/* /up
+		handle @laravel {
+			import laravel
+		}
+
+		handle {
+			reverse_proxy {$FRONTEND_UPSTREAM:web:3000}
+		}
+	}
+}

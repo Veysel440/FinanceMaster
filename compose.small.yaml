@@ -25,10 +25,4 @@ services:
 
   worker:
     # İş başına bellek 128 MB'ı aşarsa kuyruk işçisi kendini yeniden başlatır.
-    command: !override ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--sleep=3", "--memory=128"]
-
-  web:
-    environment:
-      # Next.js sunucusu küçük bir yığınla da çalışır; sınır, belleğin
-      # tamamını alıp diğer kapsayıcıları takasa itmesini önler.
-      NODE_OPTIONS: --max-old-space-size=160
+    command: !override ["php", "artisan", "queue:work", "--tries=3", "--backoff=60,600", "--max-time=3600", "--sleep=3", "--memory=128"]
