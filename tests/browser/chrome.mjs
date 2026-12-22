@@ -97,12 +97,12 @@ class Page {
         }
     }
 
-    /** `action` bir sayfa yüklemesi başlatır; yükleme bitince döner. */
-    async #load(action) {
+    /** `action` bir sayfa yüklemesi başlatır; yükleme bitince döner. `requests`: sunucuya giden istek (form: gönderim ve yönlendirme). */
+    async #load(action, requests = 1) {
         // Uygulama kullanıcı başına dakikada 120 istek kabul eder; test hızlı bilgisayarda bunu aşmasın.
         const wait = (this.#times.at(-100) ?? 0) + 60000 - Date.now();
         if (wait > 0) await new Promise((resolve) => { setTimeout(resolve, wait); });
-        this.#times.push(Date.now());
+        this.#times.push(...Array(requests).fill(Date.now()));
         let timer;
         const done = new Promise((resolve, reject) => {
             this.#loaded = resolve;
@@ -152,7 +152,7 @@ class Page {
             const bad = [...el.elements].find((i) => i.willValidate && !i.checkValidity());
             if (bad) throw new Error(`Geçersiz alan: ${bad.name} — ${bad.validationMessage}`);
             el.requestSubmit(el.querySelector('button:not([type="button"])'));
-        }, form, values));
+        }, form, values), 2);
     }
 
     async key(key, shift = false) {

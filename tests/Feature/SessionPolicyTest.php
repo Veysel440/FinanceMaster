@@ -26,6 +26,7 @@ class SessionPolicyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         Notification::fake();
         config(['session.driver' => 'database']); // Canlıdaki sürücü; öteki oturumlar yalnızca burada silinebilir.
         $this->user = User::factory()->create(['password' => self::PASSWORD]);

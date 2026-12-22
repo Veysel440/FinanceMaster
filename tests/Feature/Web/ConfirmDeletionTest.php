@@ -31,6 +31,7 @@ class ConfirmDeletionTest extends TestCase
 
     public function test_someone_elses_record_is_not_found_before_any_confirmation(): void
     {
+        $this->withoutVite();
         $debt = app(PersonalDebts::class)->create(User::factory()->create()->id, ['person' => 'Elif', 'direction' => 'lent', 'amount_minor' => 1000, 'currency' => 'TRY', 'opened_on' => '2026-11-01', 'due_on' => null, 'note' => null], null);
 
         $this->actingAs(User::factory()->create())->delete('/debts/'.$debt->id)->assertNotFound();

@@ -199,9 +199,12 @@ test('kritik akışlar', { timeout: 300000 }, async (t) => {
         await page.key('Tab');
         assert.equal(await page.run(() => document.activeElement.getAttribute('href')?.startsWith('#')), true, 'ilk odak içeriğe geç bağlantısı');
         await page.resize(390);
+        // Yavaş çizim: menü geç görünse de odak içine girmeli.
+        await page.run(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => setTimeout(() => raf(f), 100); });
         await page.run(() => { const b = [...document.querySelectorAll('button[aria-expanded]')].find((e) => e.offsetParent); b.focus(); b.click(); });
         await settle();
         assert.equal(await page.run(() => [...document.querySelectorAll('button[aria-expanded="true"]')].length), 1);
+        assert.equal(await page.run(() => document.activeElement.closest('#mobil-menu') !== null), true, 'odak menüye girer');
         assert.equal(await page.run(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
         await page.resize(360, 560);
         assert.equal(await page.run(() => document.querySelector('#mobil-menu').getBoundingClientRect().top >= 0), true, 'menü kısa ekrana sığar');

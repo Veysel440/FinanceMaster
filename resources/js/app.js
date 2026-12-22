@@ -54,7 +54,8 @@ Alpine.data('mobileMenu', () => ({
     isOpen: false,
     open() {
         this.isOpen = true;
-        this.$nextTick(() => this.$refs.closeButton?.focus());
+        // x-show menüyü bir sonraki karede görünür yapar; gizliyken odak alamaz ve arkadaki sayfada kalırdı.
+        this.$nextTick(() => requestAnimationFrame(() => this.$refs.closeButton?.focus()));
     },
     close() {
         if (!this.isOpen) return; // Escape dinleyicisi menü kapalıyken de çalışır; odağı çalmasın.

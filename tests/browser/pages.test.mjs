@@ -8,8 +8,8 @@ import { launch } from './chrome.mjs';
 
 const base = process.env.BASE_URL ?? 'http://localhost:8000';
 const PAGES = [
-    '/', '/transactions', '/transactions/yeni', '/accounts', '/budgets', '/goals', '/recurring', '/calendar', '/cashflow',
-    '/net-worth', '/scenarios', '/reports', '/inflation', '/debts', '/debts/fazladan', '/debts/kredi/yeni', '/portfolio', '/rates',
+    '/', '/transactions', '/transactions/yeni', '/accounts', '/budgets', '/goals', '/recurring', '/subscriptions', '/calendar', '/cashflow',
+    '/net-worth', '/scenarios', '/reports', '/year-review', '/inflation', '/debts', '/debts/fazladan', '/debts/kredi/yeni', '/portfolio', '/rates',
     '/settings', '/notifications', '/profile', '/sms', '/import', '/cards', '/cards/dene', '/rules', '/categories', '/gizlilik',
 ];
 let browser;

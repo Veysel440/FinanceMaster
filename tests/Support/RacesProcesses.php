@@ -96,9 +96,13 @@ trait RacesProcesses
         // MariaDB kilit beklemelerini başka tabloda gösterir ve tabloyu ancak son
         // okumadan 0,1 sn geçtiyse yeniler: daha sık sorulursa hep eskisi görünür.
         $mariadb = str_contains((string) DB::scalar('SELECT VERSION()'), 'MariaDB');
+        // Yalnız bu testin veritabanı: aynı sunucuda koşan başka testin beklemesi sayılmaz.
         $waits = $mariadb
-            ? 'SELECT COUNT(DISTINCT requesting_trx_id) FROM information_schema.INNODB_LOCK_WAITS'
-            : 'SELECT COUNT(DISTINCT requesting_engine_transaction_id) FROM performance_schema.data_lock_waits';
+            ? 'SELECT COUNT(DISTINCT w.requesting_trx_id) FROM information_schema.INNODB_LOCK_WAITS w
+                JOIN information_schema.INNODB_TRX t ON t.trx_id = w.requesting_trx_id
+                JOIN information_schema.PROCESSLIST p ON p.ID = t.trx_mysql_thread_id WHERE p.DB = DATABASE()'
+            : 'SELECT COUNT(DISTINCT w.requesting_engine_transaction_id) FROM performance_schema.data_lock_waits w
+                JOIN performance_schema.threads t ON t.THREAD_ID = w.requesting_thread_id WHERE t.PROCESSLIST_DB = DATABASE()';
         $deadline = microtime(true) + 20;
         do {
             foreach ($processes as $p) {

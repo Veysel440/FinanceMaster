@@ -35,7 +35,9 @@ function audit(locale) {
     const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
     for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) out.push(`yinelenen id ${id}`);
     const missing = document.body.innerText.match(/\b[a-z]{3,}(\.[a-zA-Z]{2,}){2,}\b/g)?.filter((t) => !/www|http|\.com|\.tr/.test(t));
-    if (/\{\d+\}|\|\s*\[/.test(document.body.textContent.replace(/<script[\s\S]*?<\/script>/g, ''))) out.push('ham çoğul metni');
+    const body = document.body.cloneNode(true);
+    for (const el of body.querySelectorAll('script')) el.remove();
+    if (/\{\d+\}|\|\s*\[/.test(body.textContent)) out.push('ham çoğul metni');
     if (missing) out.push(`çevrilmemiş anahtar ${missing.join(', ')}`);
     return out;
 }
