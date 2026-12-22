@@ -88,6 +88,7 @@ return [
         'every' => [
             'weekly' => 'Her hafta',
             'monthly' => 'Her ay',
+            'yearly' => 'Her yıl',
         ],
         'meta' => ':count kez, son :date',
         'approx' => 'yaklaşık',

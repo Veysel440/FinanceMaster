@@ -273,6 +273,13 @@ değişen kural işlem yazmaz; günü gelen fatura gerçek tutarını bekler. Tu
 girer ya da eşleşen ekstre/SMS satırı tamamlar. Takvim ve nakit akışı son üç ödemenin
 ortalamasını kullanır. Banka ödemeyi kuralın gününden önce çekerse de ikinci kayıt yazılmaz.
 
+**Abonelikler** ([ADR 0055](docs/adr/0055-abonelikler.md)). `/subscriptions` düzenli
+giderlerin aylık ve yıllık yükünü, fiyat geçmişini ve zamları gösterir; yeni fiyat kurala
+tek tıkla yazılır. Yılda bir gelen ödemeler `/recurring` sayfasında önerilir.
+
+**Yıl özeti** ([ADR 0056](docs/adr/0056-yil-ozeti.md)). `/year-review` seçilen yılı önceki
+yılla kıyaslar: gelir, gider, aylar, kategoriler, en büyük harcamalar.
+
 **Ekstre şablonları ve PDF** ([ADR 0020](docs/adr/0020-ekstre-sablonlari-ve-pdf.md)).
 Önizleme kart ekstresini PDF olarak da okur (biçim içerikten anlaşılır).
 PDF'teki metin parçaları konumlarından satır ve sütunlara dizilir; iki

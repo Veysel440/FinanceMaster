@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  * - en büyük tutar en küçüğün iki katını geçmiyor (faturalar değişebilir,
  *   ama düzensiz harcama seri sayılmaz),
  * - seri sürüyor: son kayıt bir dönemden fazla gecikmemiş.
+ * Yıllık ödeme (yearly, ADR 0055) yalnızca sayfada, tek kullanıcı için aranır.
  * Aynı hesapta aynı açıklamalı ya da aynı kategoride benzer tutarlı bir kural
  * zaten varsa öneri yapılmaz.
  */
@@ -31,6 +32,9 @@ class RecurringDetector
 
     /** Sıklık => [en kısa aralık, en uzun aralık, tek seferlik sapma payı] (gün). */
     private const PERIODS = ['weekly' => [6, 8, 2], 'monthly' => [26, 35, 9]];
+
+    /** Yıllık ödemede iki kayıt arası (gün). */
+    private const YEARLY = [350, 380];
 
     /**
      * @return list<array{key: string, description: string, account_id: int, account: string, category_id: int, category: string, type: string, amount_minor: int, currency: string, amount_varies: bool, frequency: string, occurrences: int, last_date: string, next_date: string}>
@@ -166,6 +170,61 @@ class RecurringDetector
             usort($list, fn ($a, $b) => [$a['type'] !== 'expense', -$monthly($a)] <=> [$b['type'] !== 'expense', -$monthly($b)]);
         }
         unset($list);
+
+        return $found;
+    }
+
+    /**
+     * Yılda bir yinelenen giderler (alan adı, sigorta, yıllık üyelik): aynı hesapta aynı
+     * açıklamayla, aralarında bir yıl olan iki ya da üç kayıt. Zam için üç kata kadar artış kabul edilir.
+     *
+     * @return list<array{key: string, description: string, account_id: int, account: string, category_id: int, category: string, type: string, amount_minor: int, currency: string, amount_varies: bool, frequency: string, occurrences: int, last_date: string, next_date: string}>
+     */
+    public function yearly(int $userId, ?CarbonImmutable $today = null): array
+    {
+        $today = ($today ?? BusinessDate::today())->startOfDay();
+        [$min, $max] = self::YEARLY;
+        $accounts = DB::table('accounts')->where('user_id', $userId)->whereNull('archived_at')->pluck('name', 'id');
+        $own = fn () => DB::table('transactions')->where('user_id', $userId)->where('type', 'expense')->whereIn('account_id', $accounts->keys())
+            ->whereBetween('date', [$today->subDays(3 * $max)->toDateString(), $today->toDateString()]);
+        $names = $own()->whereNotNull('description')->where('description', '!=', '')
+            ->groupBy('account_id', 'description')
+            ->havingRaw('COUNT(*) BETWEEN 2 AND 3 AND MIN(date) <= ? AND MAX(date) >= ?', [$today->subDays($min)->toDateString(), $today->subDays($max)->toDateString()])
+            ->pluck('description')->unique();
+        if ($names->isEmpty()) {
+            return [];
+        }
+        $groups = $own()->whereIn('description', $names)->orderBy('date')->orderBy('id')
+            ->get(['account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id'])
+            ->groupBy(fn ($t) => $t->account_id.'|'.CategorySuggester::normalize($t->description));
+        $rules = DB::table('recurring_rules')->where('user_id', $userId)->where('type', 'expense')->get(['account_id', 'category_id', 'amount_minor', 'description'])->groupBy('account_id');
+        $categories = DB::table('categories')->whereIn('id', $groups->flatten(1)->pluck('category_id')->unique())->pluck('name', 'id');
+
+        $found = [];
+        foreach ($groups as $key => $series) {
+            $last = $series->last();
+            $text = explode('|', (string) $key, 2)[1];
+            $amounts = $series->map(fn ($t) => (int) $t->amount_minor)->all();
+            if ($text === '' || count($series) < 2 || min($amounts) <= 0 || max($amounts) > 3 * min($amounts)
+                || $series->contains(fn ($t) => $t->recurring_rule_id !== null || $t->installment_plan_id !== null || $t->loan_id !== null)
+                || $series->sliding(2)->contains(function ($pair) use ($min, $max) {
+                    $gap = self::days($pair->last()->date) - self::days($pair->first()->date);
+
+                    return $gap < $min || $gap > $max;
+                })
+                || $this->covered($rules[$last->account_id] ?? [], $last, $text, (int) $last->amount_minor)) {
+                continue;
+            }
+            $next = CarbonImmutable::parse($last->date)->addYearNoOverflow();
+            $found[] = [
+                'key' => self::key((int) $last->account_id, 'expense', $text), 'description' => (string) $last->description,
+                'account_id' => (int) $last->account_id, 'account' => (string) $accounts[$last->account_id],
+                'category_id' => (int) $last->category_id, 'category' => (string) ($categories[$last->category_id] ?? ''),
+                'type' => 'expense', 'amount_minor' => (int) $last->amount_minor, 'currency' => $last->currency, 'amount_varies' => false,
+                'frequency' => 'yearly', 'occurrences' => count($series), 'last_date' => $last->date,
+                'next_date' => ($next->lessThan($today) ? $today : $next)->toDateString(),
+            ];
+        }
 
         return $found;
     }

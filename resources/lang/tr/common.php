@@ -12,6 +12,8 @@ return [
         'cashflow' => 'Nakit akışı',
         'scenarios' => 'Senaryolar',
         'recurring' => 'Düzenli',
+        'subscriptions' => 'Abonelikler',
+        'yearReview' => 'Yıl özeti',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',
         'portfolio' => 'Portföy',

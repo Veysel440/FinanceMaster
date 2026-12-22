@@ -88,6 +88,7 @@ return [
         'every' => [
             'weekly' => 'Every week',
             'monthly' => 'Every month',
+            'yearly' => 'Every year',
         ],
         'meta' => ':count times, last on :date',
         'approx' => 'about',

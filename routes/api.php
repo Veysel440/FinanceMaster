@@ -23,7 +23,9 @@ use App\Http\Controllers\Api\Planning\PlanningController;
 use App\Http\Controllers\Api\Portfolio\PortfolioController;
 use App\Http\Controllers\Api\Reconciliation\ReconciliationController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
+use App\Http\Controllers\Api\Recurring\SubscriptionController;
 use App\Http\Controllers\Api\Report\ReportController;
+use App\Http\Controllers\Api\Report\YearReviewController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
 use App\Http\Controllers\Api\Scenario\ScenarioController;
 use App\Http\Controllers\Api\Sms\SmsController;
@@ -117,6 +119,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::apiResource('accounts', AccountController::class)->names('api.accounts')->except('store');
     Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('api.accounts.restore');
     Route::apiResource('transfers', TransferController::class)->names('api.transfers')->only(['index', 'destroy']);
+    Route::get('subscriptions', [SubscriptionController::class, 'index'])->middleware('throttle:60,1,subscriptions');
+    Route::get('year-review', YearReviewController::class)->middleware('throttle:60,1,year-review');
     Route::get('recurring-rules/pending', [RecurringRuleController::class, 'pending']);
     Route::post('recurring-rules/{id}/occurrences/{date}/skip', [RecurringRuleController::class, 'skip'])
         ->whereNumber('id')->where('date', '\d{4}-\d{2}-\d{2}');

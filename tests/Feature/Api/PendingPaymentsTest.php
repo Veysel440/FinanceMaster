@@ -193,6 +193,15 @@ class PendingPaymentsTest extends TestCase
         $this->assertSame(['same_day'], array_column($this->preview([['2026-03-17', 'ENERJISA ISTANBUL', '1890.45']]), 'duplicate_reason'));
     }
 
+    public function test_a_short_generic_name_is_matched_as_a_whole(): void
+    {
+        $this->rule('2026-03-15', name: 'Su faturası');
+        $this->assertSame(['—', '—', '2026-03-15'], $this->expected([['2026-03-16', 'DOGALGAZ FATURASI', '90.00'], ['2026-03-16', 'SUPERMARKET', '90.00'], ['2026-03-16', 'SU FATURASI ISKI', '90.00']]));
+        RecurringRule::query()->delete();
+        $this->rule('2026-03-15', name: 'Fatura');
+        $this->assertSame(['—'], $this->expected([['2026-03-16', 'ELEKTRIK FATURA', '90.00']]));
+    }
+
     public function test_a_charge_before_the_rule_day_is_not_written_again(): void
     {
         $rule = $this->rule('2026-03-22', false, 'Netflix', '199.00');

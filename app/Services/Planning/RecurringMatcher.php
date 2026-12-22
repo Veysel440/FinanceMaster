@@ -88,7 +88,11 @@ final class RecurringMatcher
     private static function sameName(array $a, array $b): bool
     {
         if ($a['words'] === [] || $b['words'] === []) {
-            return $a['text'] !== '' && $a['text'] === $b['text'];
+            // "Su faturası" gibi yalnız kısa ve genel sözcüklü ad bütün olarak aranır ("su faturasi iski"); tek sözcük ("fatura") yetmez.
+            $phrase = fn (string $needle, string $text): bool => str_contains($needle, ' ') && str_contains(" {$text} ", " {$needle} ");
+
+            return ($a['text'] !== '' && $a['text'] === $b['text'])
+                || ($a['words'] === [] && $phrase($a['text'], $b['text'])) || ($b['words'] === [] && $phrase($b['text'], $a['text']));
         }
         // Bankalar adı birleşik ya da ekli yazabilir; kısa sözcükte rastlantı olur.
         $within = fn (array $words, string $text): bool => array_any($words, fn (string $w) => strlen($w) >= 6 && str_contains($text, $w));

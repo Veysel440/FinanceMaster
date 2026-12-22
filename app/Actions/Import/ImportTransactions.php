@@ -75,13 +75,13 @@ class ImportTransactions
             $currency = Currency::from($account->currency);
             $this->assertOwnCategories($userId, $rows);
 
-            $now = now();
             $values = array_map(fn (array $row) => $this->values($userId, $account->id, $currency, $row), $rows);
             if ($asOf !== null && $this->addedSince($account->id, $asOf, $values)) {
                 throw new DomainConflict('import_stale', __('import.stale'));
             }
             $this->correctRecurring($userId, $account->id, $recurringUpdates);
             $settled = $this->settle($userId, $account->id, $values);
+            $now = now(); // Kapanan tekrardan sonra: zam uyarısı ödemenin kuraldan yeni olmasına bakar.
             $snapshots = [];
             $spending = [];
             foreach (array_chunk($values, 500) as $chunk) {

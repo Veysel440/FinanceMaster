@@ -1704,6 +1704,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Süren gider kuralları, yıllık yükleri ve fiyat geçmişi (ADR 0055). Zamlı fiyatı kurala
+         *     yazmak için `PUT recurring-rules/{id}` ile `amount` gönderilir. Durdurulan kural toplama girmez
+         */
+        get: operations["subscription.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions": {
         parameters: {
             query?: never;
@@ -2016,6 +2036,26 @@ export interface paths {
         get: operations["user.settings"];
         /** Ayarları güncelle */
         put: operations["user.updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/year-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bir yılın özeti (ADR 0056), tek para biriminde. Süren yıl bugüne kadardır ve geçen yılın
+         *     aynı günleriyle kıyaslanır
+         */
+        get: operations["report.yearReview"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3314,14 +3354,14 @@ export interface components {
             category: string;
             /** @enum {string} */
             type: "income" | "expense";
-            /** @description Son üç kaydın ortanca tutarı. */
+            /** @description Son üç kaydın ortanca tutarı; yıllık ödemede son tutar. */
             amount: string;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
             /** @description Tutar kayıttan kayda %10'dan fazla değişiyor (ör. fatura). */
             amount_varies: boolean;
             /** @enum {string} */
-            frequency: "weekly" | "monthly";
+            frequency: "weekly" | "monthly" | "yearly";
             /** @description Bulunan kayıt sayısı. */
             occurrences: number;
             last_date: string;
@@ -3924,6 +3964,24 @@ export interface components {
             date: string;
             description?: string | null;
         };
+        /** SubscriptionResource */
+        SubscriptionResource: {
+            rule: components["schemas"]["RecurringRuleResource"];
+            /** @description Aylık ortalama yük. */
+            monthly: string;
+            yearly: string;
+            /** @description Ödenen fiyatlar ve ilk görüldükleri gün, yeniden eskiye; en çok altı. */
+            prices: {
+                date: string;
+                amount: string;
+            }[];
+            /** @description Son ödeme kuraldaki tutardan yüksek (zam). */
+            raised: {
+                amount: string;
+                date: string;
+                yearly_extra: string;
+            } | null;
+        };
         /** SuggestionResource */
         SuggestionResource: {
             /**
@@ -4290,6 +4348,57 @@ export interface components {
             deletion_scheduled_for: string | null;
             /** Format: date-time */
             created_at: string | null;
+        };
+        /** YearReviewResource */
+        YearReviewResource: {
+            /** @description Y-m-d. */
+            from: string;
+            to: string;
+            compared_from: string;
+            compared_to: string;
+            income: string;
+            expense: string;
+            net: string;
+            previous_income: string;
+            previous_expense: string;
+            /** @description Yüzde; gelir yoksa null. */
+            saving_rate: number | null;
+            /** @description Kurala bağlı giderler: abonelik, fatura, kira. */
+            recurring_expense: string;
+            /** @description Büyükten küçüğe; `share` ve `change` yüzde. */
+            categories: {
+                category_id: number | null;
+                name: string;
+                amount: string;
+                share: number;
+                change: number | null;
+            }[];
+            months: {
+                month: string;
+                income: string;
+                expense: string;
+            }[];
+            /** @description En çok para kalan ay. */
+            best_month: {
+                month: string;
+                income: string;
+                expense: string;
+            } | null;
+            /** @description En çok harcanan ay. */
+            costliest_month: {
+                month: string;
+                income: string;
+                expense: string;
+            } | null;
+            biggest_expenses: {
+                transaction_id: number;
+                date: string;
+                description: string | null;
+                category: string | null;
+                amount: string;
+            }[];
+            /** @description Başka para birimindeki kayıt sayısı; bu özete girmez. */
+            other_currency_count: string;
         };
         /**
          * ApiError
@@ -9851,6 +9960,45 @@ export interface operations {
             };
         };
     };
+    "subscription.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionResource"][];
+                        meta: {
+                            /** @description Para birimi başına toplam. */
+                            totals: {
+                                currency: string;
+                                monthly: string;
+                                yearly: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "transactions.index": {
         parameters: {
             query?: {
@@ -11047,6 +11195,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "report.yearReview": {
+        parameters: {
+            query?: {
+                /** @description Verilmezse bu yıl. */
+                year?: number;
+                /** @description Verilmezse kullanıcının ana para birimi. */
+                currency?: "TRY" | "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["YearReviewResource"];
+                        meta: {
+                            year: number;
+                            currency: string;
+                            /** @description Kaydı olan yıllar. */
+                            years: number[];
+                        };
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];

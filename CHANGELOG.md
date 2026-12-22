@@ -31,6 +31,20 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   (tahmin); `recurring`, `recurring_updates` (ekstre), `action: correct` (SMS). Yeni istek
   alanları isteğe bağlıdır.
 
+### Abonelikler ve faturalar
+- Tutarı her ay değişen faturalar gerçek tutarını bekler; tutarı kullanıcı girer ya da
+  ekstre ve SMS tamamlar ([ADR 0054](docs/adr/0054-bekleyen-odemeler.md)).
+- Yeni sayfa: düzenli giderlerin aylık ve yıllık yükü, fiyat geçmişi, zam uyarısı ve yeni
+  fiyatı kurala tek tıkla yazma. Yılda bir gelen ödemeler de önerilir
+  ([ADR 0055](docs/adr/0055-abonelikler.md)).
+- API: `amount_varies`, `expected`, `recurring_rule_id`, `recurring_occurrence_on`,
+  `recurring-rules/pending`, `occurrences/{gün}/pay|skip`, `subscriptions`. Öneride
+  `frequency` artık `yearly` da olabilir.
+
+### Yıl özeti
+- Yeni sayfa ve API: seçilen yılın geliri, gideri, öne çıkan ayları, kategorileri ve en
+  büyük harcamaları, önceki yılla kıyaslı ([ADR 0056](docs/adr/0056-yil-ozeti.md)).
+
 ### Güvenlik ve gizlilik
 - Değişti: Şifre değişince ve iki adımlı doğrulama açılıp kapanınca web'de de API'de de
   öteki cihazların oturumu kapanır, işlemi yapan cihaz açık kalır

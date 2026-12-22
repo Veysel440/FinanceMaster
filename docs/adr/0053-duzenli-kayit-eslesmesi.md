@@ -17,7 +17,7 @@ oluyordu.
    karşılar. Sıra: işyeri ve tutar aynı (±5 gün); işyeri aynı, tutar farklı (±5 gün,
    en çok üç kat); yalnızca tutar aynı (±3 gün).
 2. İşyeri adı sadeleştirilmiş sözcüklerle karşılaştırılır; "fatura", "ödeme" gibi
-   genel sözcükler sayılmaz. Kullanıcının adlandırma kuralı da hesaba katılır.
+   genel sözcükler sayılmaz; yalnız bunlardan oluşan ad ("Su faturası") bütün olarak aranır. Kullanıcının adlandırma kuralı da hesaba katılır.
 3. Tutar aynıysa satır tekrar sayılır; yalnızca tutara dayanıyorsa ayrıca `uncertain`
    olur.
 4. Tutar farklıysa uygulama karar vermez. Kullanıcı kaydın tutarını düzeltir, satırı

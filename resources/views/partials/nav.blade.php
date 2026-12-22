@@ -11,6 +11,7 @@
         ['/cashflow', 'cashflow', 'chart-spline'],
         ['/scenarios', 'scenarios', 'flask-conical'],
         ['/recurring', 'recurring', 'repeat'],
+        ['/subscriptions', 'subscriptions', 'calendar-sync'],
         ['/accounts', 'accounts', 'landmark'],
         ['/cards', 'cards', 'credit-card'],
         ['/debts', 'debts', 'hand-coins'],
@@ -19,6 +20,7 @@
         ['/budgets', 'budgets', 'wallet'],
         ['/goals', 'goals', 'piggy-bank'],
         ['/reports', 'reports', 'chart-column'],
+        ['/year-review', 'yearReview', 'calendar-range'],
         ['/inflation', 'inflation', 'trending-up'],
         ['/rates', 'rates', 'coins'],
     ];

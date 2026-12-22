@@ -9296,6 +9296,83 @@
                 }
             }
         },
+        "/subscriptions": {
+            "get": {
+                "operationId": "subscription.index",
+                "summary": "Süren gider kuralları, yıllık yükleri ve fiyat geçmişi (ADR 0055). Zamlı fiyatı kurala\nyazmak için `PUT recurring-rules/{id}` ile `amount` gönderilir. Durdurulan kural toplama girmez",
+                "tags": [
+                    "Subscription"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/SubscriptionResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "totals": {
+                                                    "type": "array",
+                                                    "description": "Para birimi başına toplam.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "monthly": {
+                                                                "type": "string"
+                                                            },
+                                                            "yearly": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "currency",
+                                                            "monthly",
+                                                            "yearly"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "totals"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/transactions": {
             "post": {
                 "operationId": "transactions.store",
@@ -11355,6 +11432,103 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/year-review": {
+            "get": {
+                "operationId": "report.yearReview",
+                "summary": "Bir yılın özeti (ADR 0056), tek para biriminde. Süren yıl bugüne kadardır ve geçen yılın\naynı günleriyle kıyaslanır",
+                "tags": [
+                    "YearReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "description": "Verilmezse bu yıl.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2000,
+                            "maximum": 2026
+                        }
+                    },
+                    {
+                        "name": "currency",
+                        "in": "query",
+                        "description": "Verilmezse kullanıcının ana para birimi.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "TRY",
+                                "USD",
+                                "EUR"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/YearReviewResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "year": {
+                                                    "type": "integer"
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "years": {
+                                                    "type": "array",
+                                                    "description": "Kaydı olan yıllar.",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "year",
+                                                "currency",
+                                                "years"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -15796,7 +15970,7 @@
                     },
                     "amount": {
                         "type": "string",
-                        "description": "Son üç kaydın ortanca tutarı."
+                        "description": "Son üç kaydın ortanca tutarı; yıllık ödemede son tutar."
                     },
                     "currency": {
                         "type": "string",
@@ -15814,7 +15988,8 @@
                         "type": "string",
                         "enum": [
                             "weekly",
-                            "monthly"
+                            "monthly",
+                            "yearly"
                         ]
                     },
                     "occurrences": {
@@ -17747,6 +17922,71 @@
                 ],
                 "title": "StoreTransferRequest"
             },
+            "SubscriptionResource": {
+                "type": "object",
+                "properties": {
+                    "rule": {
+                        "$ref": "#/components/schemas/RecurringRuleResource"
+                    },
+                    "monthly": {
+                        "type": "string",
+                        "description": "Aylık ortalama yük."
+                    },
+                    "yearly": {
+                        "type": "string"
+                    },
+                    "prices": {
+                        "type": "array",
+                        "description": "Ödenen fiyatlar ve ilk görüldükleri gün, yeniden eskiye; en çok altı.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "date": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "date",
+                                "amount"
+                            ]
+                        }
+                    },
+                    "raised": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Son ödeme kuraldaki tutardan yüksek (zam).",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "date": {
+                                "type": "string"
+                            },
+                            "yearly_extra": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "amount",
+                            "date",
+                            "yearly_extra"
+                        ]
+                    }
+                },
+                "required": [
+                    "rule",
+                    "monthly",
+                    "yearly",
+                    "prices",
+                    "raised"
+                ],
+                "title": "SubscriptionResource"
+            },
             "SuggestionResource": {
                 "type": "object",
                 "properties": {
@@ -18878,6 +19118,215 @@
                     "created_at"
                 ],
                 "title": "UserResource"
+            },
+            "YearReviewResource": {
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "description": "Y-m-d."
+                    },
+                    "to": {
+                        "type": "string"
+                    },
+                    "compared_from": {
+                        "type": "string"
+                    },
+                    "compared_to": {
+                        "type": "string"
+                    },
+                    "income": {
+                        "type": "string"
+                    },
+                    "expense": {
+                        "type": "string"
+                    },
+                    "net": {
+                        "type": "string"
+                    },
+                    "previous_income": {
+                        "type": "string"
+                    },
+                    "previous_expense": {
+                        "type": "string"
+                    },
+                    "saving_rate": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yüzde; gelir yoksa null."
+                    },
+                    "recurring_expense": {
+                        "type": "string",
+                        "description": "Kurala bağlı giderler: abonelik, fatura, kira."
+                    },
+                    "categories": {
+                        "type": "array",
+                        "description": "Büyükten küçüğe; `share` ve `change` yüzde.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "share": {
+                                    "type": "integer"
+                                },
+                                "change": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "name",
+                                "amount",
+                                "share",
+                                "change"
+                            ]
+                        }
+                    },
+                    "months": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "month": {
+                                    "type": "string"
+                                },
+                                "income": {
+                                    "type": "string"
+                                },
+                                "expense": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "month",
+                                "income",
+                                "expense"
+                            ]
+                        }
+                    },
+                    "best_month": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "En çok para kalan ay.",
+                        "properties": {
+                            "month": {
+                                "type": "string"
+                            },
+                            "income": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "month",
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "costliest_month": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "En çok harcanan ay.",
+                        "properties": {
+                            "month": {
+                                "type": "string"
+                            },
+                            "income": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "month",
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "biggest_expenses": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "transaction_id": {
+                                    "type": "integer"
+                                },
+                                "date": {
+                                    "type": "string"
+                                },
+                                "description": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "category": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "transaction_id",
+                                "date",
+                                "description",
+                                "category",
+                                "amount"
+                            ]
+                        }
+                    },
+                    "other_currency_count": {
+                        "type": "string",
+                        "description": "Başka para birimindeki kayıt sayısı; bu özete girmez."
+                    }
+                },
+                "required": [
+                    "from",
+                    "to",
+                    "compared_from",
+                    "compared_to",
+                    "income",
+                    "expense",
+                    "net",
+                    "previous_income",
+                    "previous_expense",
+                    "saving_rate",
+                    "recurring_expense",
+                    "categories",
+                    "months",
+                    "best_month",
+                    "costliest_month",
+                    "biggest_expenses",
+                    "other_currency_count"
+                ],
+                "title": "YearReviewResource"
             },
             "ApiError": {
                 "type": "object",

@@ -68,7 +68,8 @@
         "hint": "Some of your manual entries repeat on a schedule. Add them and future occurrences are recorded automatically; a hidden suggestion won't come back.",
         "every": {
             "weekly": "Every week",
-            "monthly": "Every month"
+            "monthly": "Every month",
+            "yearly": "Every year"
         },
         "meta": "{count} times, last on {date}",
         "approx": "about",

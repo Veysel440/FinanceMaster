@@ -69,5 +69,7 @@ yeni kayda bağlantı verilir.
 | [0052](0052-hesap-modeli.md) | Hesap modeli bireysel kalır; ortak defter ve kiracı yok | Kabul edildi |
 | [0053](0053-duzenli-kayit-eslesmesi.md) | Düzenli kuralın yazdığı kayıt ekstre ve SMS satırıyla eşleşir; tutar farklıysa kullanıcı karar verir | Kabul edildi |
 | [0054](0054-bekleyen-odemeler.md) | Tutarı değişen fatura gerçek tutarını bekler; ekstre ve SMS bekleyeni ya da sıradaki tekrarı kapatır | Kabul edildi |
+| [0055](0055-abonelikler.md) | Abonelikler sayfası: yıllık yük, fiyat geçmişi, zam uyarısı ve yıllık öneri | Kabul edildi |
+| [0056](0056-yil-ozeti.md) | Yıl özeti: yalnız okuyan, raporlarla aynı sayıları kullanan yıllık görünüm | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

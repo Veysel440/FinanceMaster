@@ -68,7 +68,8 @@
         "hint": "Elle girdiğiniz kayıtlarda düzenli tekrar eden ödemeler ve gelirler var. Eklerseniz sonraki tekrarlar kendiliğinden yazılır; gizlediğiniz öneri bir daha gelmez.",
         "every": {
             "weekly": "Her hafta",
-            "monthly": "Her ay"
+            "monthly": "Her ay",
+            "yearly": "Her yıl"
         },
         "meta": "{count} kez, son {date}",
         "approx": "yaklaşık",

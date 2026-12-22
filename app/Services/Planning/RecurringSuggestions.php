@@ -30,7 +30,7 @@ class RecurringSuggestions
      */
     public function open(int $userId): array
     {
-        $found = $this->detector->detect($userId);
+        $found = [...$this->detector->detect($userId), ...$this->detector->yearly($userId)];
         if ($found === []) {
             return [];
         }

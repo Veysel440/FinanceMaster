@@ -12,6 +12,8 @@ return [
         'cashflow' => 'Cash flow',
         'scenarios' => 'Scenarios',
         'recurring' => 'Recurring',
+        'subscriptions' => 'Subscriptions',
+        'yearReview' => 'Year in review',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',
         'portfolio' => 'Portfolio',

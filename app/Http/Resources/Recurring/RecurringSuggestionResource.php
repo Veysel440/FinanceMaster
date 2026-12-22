@@ -27,13 +27,13 @@ class RecurringSuggestionResource extends JsonResource
             'category' => (string) $r['category'],
             /** @var 'income'|'expense' */
             'type' => $r['type'],
-            /** Son üç kaydın ortanca tutarı. */
+            /** Son üç kaydın ortanca tutarı; yıllık ödemede son tutar. */
             'amount' => Money::ofMinor($r['amount_minor'], Currency::from($r['currency']))->toDecimal(),
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $r['currency'],
             /** Tutar kayıttan kayda %10'dan fazla değişiyor (ör. fatura). */
             'amount_varies' => (bool) $r['amount_varies'],
-            /** @var 'weekly'|'monthly' */
+            /** @var 'weekly'|'monthly'|'yearly' */
             'frequency' => $r['frequency'],
             /** Bulunan kayıt sayısı. */
             'occurrences' => (int) $r['occurrences'],

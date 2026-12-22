@@ -31,9 +31,11 @@ use App\Http\Controllers\Web\RuleController;
 use App\Http\Controllers\Web\ScenarioController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
+use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Controllers\Web\WelcomeController;
+use App\Http\Controllers\Web\YearReviewController;
 use App\Http\Middleware\ResolveLocale;
 use App\Http\Middleware\RestrictDemoWeb;
 use App\Http\Middleware\SubmitOnce;
@@ -164,6 +166,10 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-accept')->name('recurring.suggestions.accept');
     Route::post('recurring/oneri/{key}/gizle', [RecurringController::class, 'dismiss'])
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
+
+    Route::get('subscriptions', [SubscriptionController::class, 'index'])->middleware('throttle:60,1,web-subscriptions')->name('subscriptions.index');
+    Route::post('subscriptions/{recurring_rule}/fiyat', [SubscriptionController::class, 'applyPrice'])->whereNumber('recurring_rule')->name('subscriptions.price');
+    Route::get('year-review', YearReviewController::class)->middleware('throttle:60,1,web-year-review')->name('year-review.index');
 
     Route::get('calendar', CalendarController::class)->name('calendar.index');
     Route::get('cashflow', CashflowController::class)->middleware('throttle:60,1,web-cashflow')->name('cashflow.index');
