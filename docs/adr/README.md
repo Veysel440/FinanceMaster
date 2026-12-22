@@ -67,5 +67,6 @@ yeni kayda bağlantı verilir.
 | [0050](0050-gizlilik-sinirlari.md) | Tutarlar gizlilik modunda HTML'e, hiçbir zaman günlüğe yazılmaz; dışa aktarma tek okuma görüntüsünden | Kabul edildi |
 | [0051](0051-modullerin-apisi.md) | Borç, portföy, net varlık, senaryo, mutabakat ve bütçe kurallarının API'si; kural tek yerde | Kabul edildi |
 | [0052](0052-hesap-modeli.md) | Hesap modeli bireysel kalır; ortak defter ve kiracı yok | Kabul edildi |
+| [0053](0053-duzenli-kayit-eslesmesi.md) | Düzenli kuralın yazdığı kayıt ekstre ve SMS satırıyla eşleşir; tutar farklıysa kullanıcı karar verir | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

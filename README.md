@@ -263,6 +263,11 @@ başına 4096 bayt, 50 sütun; metin olmayan dosya reddedilir, ilk 2000 veri
 satırından sonrası okunmaz (`truncated`). Kapanmamış tırnak gibi bozuk
 dosyalar işlemciyi meşgul etmeden 422 ile döner.
 
+**Düzenli kayıtla eşleşme** ([ADR 0053](docs/adr/0053-duzenli-kayit-eslesmesi.md)).
+Düzenli kuralın yazdığı kayıt, ekstrede ya da SMS'te birkaç gün farkla veya zamlı
+tutarla gelirse tanınır. Tutar aynıysa satır tekrar sayılır; farklıysa kullanıcı
+kaydın tutarını düzeltir, ayrı işlem olarak ekler ya da atlar.
+
 **Ekstre şablonları ve PDF** ([ADR 0020](docs/adr/0020-ekstre-sablonlari-ve-pdf.md)).
 Önizleme kart ekstresini PDF olarak da okur (biçim içerikten anlaşılır).
 PDF'teki metin parçaları konumlarından satır ve sütunlara dizilir; iki

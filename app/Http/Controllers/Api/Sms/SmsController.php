@@ -47,7 +47,7 @@ class SmsController extends Controller
 
         return response()->json([
             'message' => 'SMS kayıtları yazıldı.',
-            /** @var array{recorded: int, installments: int, reversed: int} */
+            /** @var array{recorded: int, installments: int, reversed: int, corrected: int} */
             'data' => $result,
         ], 201);
     }

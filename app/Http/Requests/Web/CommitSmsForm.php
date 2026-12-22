@@ -32,7 +32,11 @@ class CommitSmsForm extends CommitSmsRequest
             if (! is_array($row) || ! filter_var($row['include'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
                 continue;
             }
-            $action = $row['action'] ?? 'record';
+            // Düzenli kayıtla eşleşen SMS'te seçim zorunludur: varsayılan yok, seçilmezse kural hatası döner.
+            $action = $row['action'] ?? (isset($row['transaction_id']) ? null : 'record');
+            if ($action === 'skip') {
+                continue;
+            }
             $item = [
                 'message' => $row['message'] ?? null,
                 'action' => $action,
@@ -40,6 +44,9 @@ class CommitSmsForm extends CommitSmsRequest
                 'category_id' => ($row['category_id'] ?? '') === '' ? null : $row['category_id'],
                 'date' => $row['date'] ?? null,
             ];
+            if ($action === 'correct') {
+                $item['transaction_id'] = $row['transaction_id'] ?? null;
+            }
             if ($action === 'reverse') {
                 if (($row['reversal_of'] ?? '') !== '') {
                     $item['reversal_of'] = $row['reversal_of'];

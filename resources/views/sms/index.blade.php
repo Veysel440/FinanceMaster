@@ -79,14 +79,29 @@
                                 @endif
                             @endif
                         @else
-                            <input type="hidden" name="sms[{{ $i }}][action]" value="{{ $item['action'] ?? 'record' }}">
-                            <label class="mt-3 flex items-center gap-2 text-sm font-medium text-ink">
-                                <input type="hidden" name="sms[{{ $i }}][include]" value="0">
-                                <input type="checkbox" name="sms[{{ $i }}][include]" value="1" class="size-4 accent-[var(--color-accent)]" @checked($include)>
-                                {{ __('sms.items.include') }}
-                            </label>
+                            @if ($rec = $item['recurring'])
+                                <input type="hidden" name="sms[{{ $i }}][include]" value="1">
+                                <input type="hidden" name="sms[{{ $i }}][transaction_id]" value="{{ $rec['transaction_id'] }}">
+                                <fieldset class="mt-3">
+                                    <legend class="text-sm font-medium text-ink">{{ __('sms.items.recurring.found', ['description' => $rec['description'] ?? __('import.rows.noDescription'), 'date' => \Carbon\CarbonImmutable::parse($rec['date'])->locale($locale)->translatedFormat('j M Y'), 'recorded' => $fmt($rec['amount'], $item['currency']), 'bank' => $fmt($item['amount'], $item['currency'])]) }}</legend>
+                                    @foreach (['correct', 'record', 'skip'] as $choice)
+                                        <label class="mt-1 flex items-center gap-2 text-sm text-ink">
+                                            <input type="radio" name="sms[{{ $i }}][action]" value="{{ $choice }}" required class="accent-[var(--color-accent)]" @checked($val('action', '') === $choice)>
+                                            {{ __('sms.items.recurring.'.$choice) }}
+                                        </label>
+                                    @endforeach
+                                    @if ($m = $err('action') ?: $err('transaction_id'))<p class="mt-1 text-xs text-danger">{{ $m }}</p>@endif
+                                </fieldset>
+                            @else
+                                <input type="hidden" name="sms[{{ $i }}][action]" value="{{ $item['action'] ?? 'record' }}">
+                                <label class="mt-3 flex items-center gap-2 text-sm font-medium text-ink">
+                                    <input type="hidden" name="sms[{{ $i }}][include]" value="0">
+                                    <input type="checkbox" name="sms[{{ $i }}][include]" value="1" class="size-4 accent-[var(--color-accent)]" @checked($include)>
+                                    {{ __('sms.items.include') }}
+                                </label>
+                            @endif
 
-                            @if ($item['possible_duplicate'])<p class="mt-2 text-sm text-accent">{{ __('sms.items.possibleDuplicate') }}</p>@endif
+                            @if ($item['possible_duplicate'] && ! $item['recurring'])<p class="mt-2 text-sm text-accent">{{ __('sms.items.possibleDuplicate') }}</p>@endif
                             @if ($low)<p class="mt-1 text-xs text-accent">{{ __('sms.items.lowConfidence') }}</p>@endif
                             @if ($item['missing'] !== [])
                                 <p class="mt-1 text-xs text-accent">{{ __('sms.items.missing', ['fields' => collect($item['missing'])->map(fn ($f) => __('sms.items.fields.'.$f))->join(', ')]) }}</p>

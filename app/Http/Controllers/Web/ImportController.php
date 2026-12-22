@@ -95,7 +95,7 @@ class ImportController extends Controller
         return ['as_of' => $asOf, 'rows' => array_map(fn (array $r) => [
             'line' => (int) $r['line'], 'date' => $r['date'], 'description' => $r['description'], 'type' => $r['type'],
             'amount' => $r['amount'], 'error' => $r['error'], 'duplicate' => (bool) $r['duplicate'],
-            'duplicate_reason' => $r['duplicate_reason'], 'uncertain' => $r['uncertain'], 'installment' => $r['installment'],
+            'duplicate_reason' => $r['duplicate_reason'], 'uncertain' => $r['uncertain'], 'recurring' => $r['recurring'], 'installment' => $r['installment'],
             'category_id' => $r['category_id'] === null ? null : (int) $r['category_id'],
             'rule' => $r['rule_id'] !== null, 'original_description' => $r['original_description'],
         ], $preview->annotate($account, $rows))];
@@ -108,6 +108,8 @@ class ImportController extends Controller
             'token' => ['required', 'string', 'size:40'],
             'flip' => ['sometimes', 'array', 'max:2000'],
             'flip.*' => ['integer', 'min:0'],
+            'recurring' => ['sometimes', 'array', 'max:2000'],
+            'recurring.*' => ['nullable', 'in:correct,add,skip'],
             'group' => ['sometimes', 'array', 'max:'.ImportGroups::MAX_GROUPS],
             'group.*' => ['nullable', 'integer'],
             'default_category' => ['nullable', 'integer'],
@@ -122,9 +124,27 @@ class ImportController extends Controller
 
                 $groupDefault = array_column(ImportGroups::groups($draft['rows']), 'category_id', 'key');
                 $choice = array_map(fn ($v) => $v === null ? null : (int) $v, array_intersect_key($validated['group'] ?? [], $groupDefault));
+                // Düzenli kayıtla farklı tutarda eşleşen satırda seçim zorunludur; tutar ve kayıt taslaktan okunur.
+                $flip = array_map('intval', $validated['flip'] ?? []);
+                $updates = [];
+                $unanswered = 0;
+                foreach (array_filter($draft['rows'], fn (array $r) => ($r['recurring'] ?? null) !== null) as $row) {
+                    $answer = $validated['recurring'][$row['line']] ?? null;
+                    $flip = array_values(array_diff($flip, [$row['line']]));
+                    match ($answer) {
+                        'correct' => $updates[] = ['transaction_id' => (int) $row['recurring']['transaction_id'], 'amount' => (string) $row['amount']],
+                        'add' => $flip[] = (int) $row['line'],
+                        'skip' => null,
+                        default => $unanswered++,
+                    };
+                }
+                if ($unanswered > 0) {
+                    return redirect()->to(route('import.index').'#onizleme')->withInput()
+                        ->withErrors(['form' => trans_choice('web.import.recurringUnanswered', $unanswered, ['count' => $unanswered])]);
+                }
                 $plan = ImportGroups::plan(
                     $draft['rows'],
-                    array_map('intval', $validated['flip'] ?? []),
+                    $flip,
                     $choice,
                     $groupDefault,
                     isset($validated['default_category']) ? (int) $validated['default_category'] : null,
@@ -134,7 +154,7 @@ class ImportController extends Controller
                     return redirect()->to(route('import.index').'#onizleme')->withInput()
                         ->withErrors(['form' => trans_choice('import.summary.missingCategory', $plan['missing'], ['count' => $plan['missing']])]);
                 }
-                if ($plan['rows'] === []) {
+                if ($plan['rows'] === [] && $updates === []) {
                     return redirect()->to(route('import.index').'#onizleme')->withInput()
                         ->withErrors(['form' => trans_choice('import.summary.selected', 0, ['count' => 0])]);
                 }
@@ -145,20 +165,21 @@ class ImportController extends Controller
                     : null;
 
                 try {
-                    $count = $import->handle($userId, (int) $draft['account_id'], $plan['rows'], $template, $draft['as_of'] ?? null);
+                    $count = $import->handle($userId, (int) $draft['account_id'], $plan['rows'], $template, $draft['as_of'] ?? null, $updates);
                 } catch (DomainConflict $e) {
                     // Aynı kayıtlar bu arada eklenmiş: satırlar yeniden işaretlenir, seçimi kullanıcı yeniden onaylar.
                     $rows = array_map(fn (array $r) => [...$r, 'description' => $r['original_description'] ?? $r['description']], $draft['rows']);
                     ImportDraft::put($userId, [...$draft, ...$this->annotated($preview, Account::findOrFail($draft['account_id']), $rows)]);
 
                     return redirect()->to(route('import.index').'#onizleme')->withErrors(['form' => $e->getMessage()]);
-                } catch (ValidationException) {
-                    return redirect()->to(route('import.index').'#onizleme')->withInput()->withErrors(['form' => __('import.summary.failed')]);
+                } catch (ValidationException $e) {
+                    // Bölünmüş kaydın payları yeni tutara sığmıyorsa nedeni söylenir.
+                    return redirect()->to(route('import.index').'#onizleme')->withInput()->withErrors(['form' => $e->errors()['amount'][0] ?? __('import.summary.failed')]);
                 }
 
                 ImportDraft::forget($userId);
 
-                return redirect()->route('transactions.index')->with('status', trans_choice('import.summary.done', $count, ['count' => $count]));
+                return redirect()->route('transactions.index')->with('status', trim(trans_choice('import.summary.done', $count, ['count' => $count]).' '.trans_choice('sms.summary.corrected', count($updates), ['count' => count($updates)])));
             });
         } catch (LockTimeoutException) {
             return redirect()->route('import.index')->withErrors(['form' => __('web.import.busy')]);

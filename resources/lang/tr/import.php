@@ -66,6 +66,7 @@ return [
         'smsDuplicateHint' => 'Bu harcama SMS ile girilmiş (bir gün farkla); varsayılan olarak atlanır.',
         'transferDuplicate' => 'Transfer olarak var',
         'transferDuplicateHint' => 'Bu satır hesaplarınız arasındaki bir transfer (aynı gün ve tutar); işlem olarak yazılırsa iki kez sayılır, varsayılan olarak atlanır.',
+        'recurringDuplicate' => 'Düzenli kayıt olarak var',
         'installment' => ':number/:count taksit',
     ],
     'summary' => [

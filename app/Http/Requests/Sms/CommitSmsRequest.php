@@ -30,10 +30,12 @@ class CommitSmsRequest extends FormRequest
             'items' => ['required', 'array', 'min:1', 'max:'.PreviewSmsRequest::MAX_MESSAGES],
             /** SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */
             'items.*.message' => ['required', 'string', 'max:'.SmsText::MAX_LENGTH],
-            /** record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil. */
-            'items.*.action' => ['required', 'in:record,installment,reverse'],
+            /** record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt. */
+            'items.*.action' => ['required', 'in:record,installment,reverse,correct'],
+            /** Tutarı düzeltilecek kayıt (önizlemedeki `recurring.transaction_id`). */
+            'items.*.transaction_id' => ['required_if:items.*.action,correct', 'nullable', 'integer', 'min:1', 'distinct'],
             'items.*.account_id' => ['required', 'integer', $this->ownActiveAccount()],
-            'items.*.category_id' => ['required_unless:items.*.action,reverse', 'nullable', 'integer', Rule::exists('categories', 'id')->where(function ($query) {
+            'items.*.category_id' => ['required_unless:items.*.action,reverse,correct', 'nullable', 'integer', Rule::exists('categories', 'id')->where(function ($query) {
                 $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
             })],
             'items.*.date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$latest],

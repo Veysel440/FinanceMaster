@@ -628,6 +628,8 @@ export interface paths {
         put?: never;
         /**
          * Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir.
+         *     Düzenli kuralın yazdığı kayıt bankada farklı tutardaysa (`recurring`), `recurring_updates` ile
+         *     yeni işlem yazmak yerine o kaydın tutarı düzeltilir.
          *     `template` verilirse kullanılan sütun eşlemesi öğrenilir. `as_of` verilir ve
          *     önizlemeden sonra hesaba aynı satırlardan biri eklenmişse 409 `import_stale`
          *     döner, hiçbir şey yazılmaz; dosya yeniden önizlenmelidir
@@ -2193,10 +2195,12 @@ export interface components {
                 /** @description SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */
                 message: string;
                 /**
-                 * @description record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil.
+                 * @description record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt.
                  * @enum {string}
                  */
-                action: "record" | "installment" | "reverse";
+                action: "record" | "installment" | "reverse" | "correct";
+                /** @description Tutarı düzeltilecek kayıt (önizlemedeki `recurring.transaction_id`). */
+                transaction_id?: number | null;
                 account_id: number;
                 category_id?: number | null;
                 /** Format: date */
@@ -2478,12 +2482,19 @@ export interface components {
             /** @description Hesapta bu kayıt zaten var (varsayılan olarak atlanır). */
             duplicate: boolean;
             /**
-             * @description Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).
+             * @description Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; SMS ile girilmiş kayıt (±1 gün); ya da düzenli kuralın yazdığı kayıt (±5 gün).
              * @enum {string|null}
              */
-            duplicate_reason: "same_day" | "transfer" | "installment" | "sms" | null;
+            duplicate_reason: "same_day" | "transfer" | "installment" | "sms" | "recurring" | null;
             /** @description Hangi satırın zaten kayıtlı olduğu kesin değil; kullanıcı ayrıca bakmalı (ADR 0046). */
             uncertain: boolean;
+            /** @description Düzenli kuralın yazdığı kayıt bankada farklı tutarla geldi (ör. zam). Kullanıcı seçer: kaydın tutarını düzelt (`recurring_updates`), ayrı işlem olarak yaz (`rows`) ya da atla. */
+            recurring: {
+                transaction_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+            } | null;
             /** @description Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             installment: {
                 number: number;
@@ -3464,8 +3475,15 @@ export interface components {
             /** @description SMS'te tarih yoktu ya da geçersizdi; bugün varsayıldı. */
             date_guessed: boolean;
             installment_count: number | null;
-            /** @description Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt var. */
+            /** @description Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt ya da düzenli kuralın yazdığı, bu SMS'e uyan kayıt var. */
             possible_duplicate: boolean;
+            /** @description Düzenli kuralın yazdığı kayıt SMS'te farklı tutarla geldi (ör. zam). Kullanıcı seçer: tutarı düzelt (`action: correct`) ya da ayrı işlem yaz (`record`). */
+            recurring: {
+                transaction_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+            } | null;
             /** @description İptal edilen harcama. */
             reversal_of: {
                 transaction_id: number;
@@ -3578,8 +3596,8 @@ export interface components {
         /** StoreImportRequest */
         StoreImportRequest: {
             account_id: number;
-            /** @description Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
-            rows: {
+            /** @description Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. `recurring_updates` doluysa boş olabilir. */
+            rows?: {
                 /** Format: date */
                 date: string;
                 /** @enum {string} */
@@ -3587,6 +3605,13 @@ export interface components {
                 amount: number;
                 description?: string | null;
                 category_id: number;
+            }[];
+            /** @description Önizlemede `recurring` dolu gelen satırlardan, kaydın tutarını bankadakiyle düzeltmek istenenler; bu satırlar `rows` içinde gönderilmez. */
+            recurring_updates?: {
+                /** @description Önizlemedeki `recurring.transaction_id`. */
+                transaction_id: number;
+                /** @description Bankadaki tutar. */
+                amount: number;
             }[];
             /** @description Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar. */
             as_of?: string | null;
@@ -6508,6 +6533,7 @@ export interface operations {
                         message: string;
                         data: {
                             imported: number;
+                            updated: number;
                         };
                     };
                 };
@@ -9514,6 +9540,7 @@ export interface operations {
                             recorded: number;
                             installments: number;
                             reversed: number;
+                            corrected: number;
                         };
                     };
                 };

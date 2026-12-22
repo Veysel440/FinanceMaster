@@ -70,7 +70,7 @@ class SmsController extends Controller
             return $this->redraw($request, ['form' => [__('sms.summary.failed')]]);
         }
 
-        return redirect()->route('transactions.index')->with('status', __('sms.summary.done', $result));
+        return redirect()->route('transactions.index')->with('status', trim(__('sms.summary.done', $result).' '.trans_choice('sms.summary.corrected', $result['corrected'], ['count' => $result['corrected']])));
     }
 
     public function destroyPattern(Request $request, int $pattern): RedirectResponse

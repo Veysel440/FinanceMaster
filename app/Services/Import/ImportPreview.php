@@ -8,8 +8,10 @@ use App\Models\Account;
 use App\Models\InstallmentPlan;
 use App\Models\LoanPayment;
 use App\Models\Transaction;
+use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Services\Categorization\CategorySuggester;
+use App\Services\Planning\RecurringMatcher;
 use App\Services\Rules\TransactionRules;
 
 /**
@@ -40,6 +42,9 @@ use App\Services\Rules\TransactionRules;
  *   (ADR 0018, 0020): taksit plandan yazılır ya da yazılacaktır, ekstreden
  *   ikinci kez girmemeli. Tarih bakılmaz; banka taksidi kesim gününde,
  *   uygulama vadesinde yazabilir.
+ * - Düzenli kural (ADR 0053): kuralın yazdığı kayıt bankada başka gün ya da
+ *   zamlı tutarla görünebilir. Başka yolla eşleşmeyen satır en son bu kayıtlarla
+ *   karşılaştırılır; tutar farklıysa kayıt `recurring` ile döner, kullanıcıya sorulur.
  * - Kategori: önce kullanıcının kuralları (ADR 0019; uyan kural açıklamayı
  *   da temizleyebilir), kural yoksa CategorySuggester (aynı açıklama, yoksa
  *   ilk kelime).
@@ -67,7 +72,7 @@ class ImportPreview
 
     /**
      * @param  list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
-     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|null, uncertain: bool, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
+     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
      */
     public function annotate(Account $account, array $rows): array
     {
@@ -117,12 +122,28 @@ class ImportPreview
             }
         }
 
-        return array_map(function (array $row, int $i) use ($reasons, $uncertain, $history, $rules, $account, $currency) {
-            $reason = $reasons[$i] ?? null;
-            $base = [...$row, 'duplicate' => $reason !== null, 'duplicate_reason' => $reason, 'uncertain' => isset($uncertain[$i])];
+        $matchedRules = array_map(fn (array $row) => $row['error'] !== null ? null
+            : $rules->match($row['description'], $row['type'], $account->id, $row['amount'] === null ? null : Money::of($row['amount'], $currency)), $rows);
+        $recurring = [];
+        foreach ($this->matchRecurring($account->id, $rows, $records, $reasons, $matchedRules) as $i => $match) {
+            $record = $records[$match['record']];
+            $reasons[$i] = 'recurring';
+            if ($match['uncertain']) {
+                $uncertain[$i] = true;
+            }
+            if (! $match['same_amount'] && $record['recurring'] !== null) {
+                $recurring[$i] = [
+                    'transaction_id' => $record['recurring']['id'], 'date' => $record['date'], 'description' => $record['recurring']['description'],
+                    'amount' => Money::ofMinor($record['recurring']['minor'], $currency)->toDecimal(),
+                ];
+            }
+        }
 
-            $amount = $row['amount'] === null ? null : Money::of($row['amount'], $currency);
-            $rule = $row['error'] === null ? $rules->match($row['description'], $row['type'], $account->id, $amount) : null;
+        return array_map(function (array $row, int $i) use ($reasons, $uncertain, $recurring, $matchedRules, $history) {
+            $reason = $reasons[$i] ?? null;
+            $base = [...$row, 'duplicate' => $reason !== null, 'duplicate_reason' => $reason, 'uncertain' => isset($uncertain[$i]), 'recurring' => $recurring[$i] ?? null];
+
+            $rule = $matchedRules[$i];
             if ($rule !== null) {
                 return [
                     ...$base,
@@ -139,6 +160,43 @@ class ImportPreview
 
             return [...$base, 'category_id' => $category, 'rule_id' => null, 'original_description' => null];
         }, $rows, array_keys($rows));
+    }
+
+    /**
+     * Eşleşmemiş satırlar ile düzenli kuralın yazdığı, eşleşmemiş kayıtlar.
+     *
+     * @param  array<int, array{date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
+     * @param  array<int, array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool, recurring: array{id: int, minor: int, description: string|null}|null}>  $records
+     * @param  array<int, string>  $reasons
+     * @param  array<int, TransactionRule|null>  $rules
+     * @return array<int, array{record: int, same_amount: bool, uncertain: bool}>
+     */
+    private function matchRecurring(int $accountId, array $rows, array $records, array $reasons, array $rules): array
+    {
+        $written = [];
+        foreach ($records as $r => $record) {
+            if ($record['recurring'] !== null) {
+                $written[$r] = [
+                    'account_id' => $accountId, 'type' => explode('|', $record['pool'])[0], 'date' => $record['date'],
+                    'minor' => $record['recurring']['minor'], 'text' => $record['recurring']['description'],
+                ];
+            }
+        }
+        if ($written === []) {
+            return [];
+        }
+        $lines = [];
+        foreach ($rows as $i => $row) {
+            if ($row['error'] === null && ! isset($reasons[$i])) {
+                $lines[$i] = [
+                    'account_id' => $accountId, 'type' => (string) $row['type'], 'date' => (string) $row['date'], 'minor' => Money::parseMinor((string) $row['amount']),
+                    // Bankanın kısaltması ("NFLX 123") kullanıcının kuralıyla adlandırılmış olabilir.
+                    'texts' => [$row['description'], ($rules[$i] ?? null)?->rename_to],
+                ];
+            }
+        }
+
+        return RecurringMatcher::match($lines, $written);
     }
 
     /** @param  array{installment: array{number: int, count: int}|null, amount: string|null}  $row */
@@ -177,7 +235,7 @@ class ImportPreview
      * İkisi de ödemeyi listeden düşürür.
      *
      * @param  array<int, array{total: string, principal: string, interest: string, text: string}>  $payments
-     * @param  list<array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool}>  $records
+     * @param  list<array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool, recurring: array{id: int, minor: int, description: string|null}|null}>  $records
      * @param  array<string, list<int>>  $lines
      * @param  array<int, string>  $reasons
      * @param  array<int, true>  $uncertain
@@ -191,7 +249,7 @@ class ImportPreview
             $inParts = isset($lines[$payment['principal']], $lines[$payment['interest']]);
             if (count($lines[$key] ?? []) > ($whole[$key] ?? 0) + ($inParts ? $recorded[$key] ?? 0 : 0)) {
                 $whole[$key] = ($whole[$key] ?? 0) + 1;
-                $records[] = ['key' => $key, 'pool' => '', 'date' => '', 'text' => $payment['text'], 'reason' => 'transfer', 'sms' => false];
+                $records[] = ['key' => $key, 'pool' => '', 'date' => '', 'text' => $payment['text'], 'reason' => 'transfer', 'sms' => false, 'recurring' => null];
                 unset($payments[$p]);
             }
         }
@@ -242,7 +300,7 @@ class ImportPreview
      * sırayla eşleşir; kayıt yetmeyip farklı açıklamalı satır kalırsa hangisinin
      * eski olduğu bilinmez, hepsi belirsizdir.
      *
-     * @param  array<int, array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool}>  $records
+     * @param  array<int, array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool, recurring: array{id: int, minor: int, description: string|null}|null}>  $records
      * @param  list<array{description: string|null}>  $rows
      * @param  array<string, list<int>>  $lines
      * @param  array<int, string>  $reasons
@@ -291,7 +349,7 @@ class ImportPreview
      * ödemeleri ayrı döner, çünkü iki kaydı birlikte tek ödemedir.
      *
      * @param  list<array{date: string|null, error: string|null}>  $rows
-     * @return array{0: list<array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool}>, 1: list<array{total: string, principal: string, interest: string, text: string}>}
+     * @return array{0: list<array{key: string, pool: string, date: string, text: string, reason: 'same_day'|'transfer', sms: bool, recurring: array{id: int, minor: int, description: string|null}|null}>, 1: list<array{total: string, principal: string, interest: string, text: string}>}
      */
     private function existing(Account $account, array $rows): array
     {
@@ -300,8 +358,8 @@ class ImportPreview
             return [[], []];
         }
         $range = [
-            date('Y-m-d', (int) strtotime(min($dates).' -1 day')),
-            date('Y-m-d', (int) strtotime(max($dates).' +1 day')),
+            date('Y-m-d', (int) strtotime(min($dates).' -'.RecurringMatcher::DAYS.' days')),
+            date('Y-m-d', (int) strtotime(max($dates).' +'.RecurringMatcher::DAYS.' days')),
         ];
         $currency = Currency::from($account->currency);
         $decimal = fn (int $minor): string => Money::ofMinor($minor, $currency)->toDecimal();
@@ -330,6 +388,8 @@ class ImportPreview
             $list[] = [
                 'key' => $this->key($date, $type, $amount), 'pool' => $type.'|'.$amount, 'date' => $date,
                 'text' => CategorySuggester::normalize($row->description), 'reason' => $reason, 'sms' => $isSms,
+                'recurring' => ($row->source ?? null) === Transaction::SOURCE_RECURRING
+                    ? ['id' => (int) $row->id, 'minor' => (int) $row->amount_minor, 'description' => $row->description] : null,
             ];
         };
         foreach (Transaction::where('account_id', $account->id)->whereBetween('date', $range)->orderBy('id')

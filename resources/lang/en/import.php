@@ -66,6 +66,7 @@ return [
         'smsDuplicateHint' => 'This purchase was recorded from an SMS (one day apart); skipped by default.',
         'transferDuplicate' => 'A transfer',
         'transferDuplicateHint' => 'This line is a transfer between your accounts (same day and amount); recording it would count it twice, so it is skipped by default.',
+        'recurringDuplicate' => 'Recorded by a recurring rule',
         'installment' => 'instalment :number/:count',
     ],
     'summary' => [

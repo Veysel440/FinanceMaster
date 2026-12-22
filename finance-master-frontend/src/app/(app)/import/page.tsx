@@ -358,6 +358,8 @@ export default function ImportPage() {
                                                                     <span title={t("rows.transferDuplicateHint")}><Tag tone="accent">{t("rows.transferDuplicate")}</Tag></span>
                                                                 ) : r.duplicate_reason === "sms" ? (
                                                                     <span title={t("rows.smsDuplicateHint")}><Tag tone="accent">{t("rows.smsDuplicate")}</Tag></span>
+                                                                ) : r.duplicate_reason === "recurring" ? (
+                                                                    <span title={t("rows.recurringDuplicateHint")}><Tag tone="accent">{t("rows.recurringDuplicate")}</Tag></span>
                                                                 ) : (
                                                                     <span title={t("rows.duplicateHint")}><Tag tone="accent">{t("rows.duplicate")}</Tag></span>
                                                                 ))}

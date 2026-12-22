@@ -46,6 +46,7 @@ return [
     ],
     'sms' => [
         'duplicate' => 'This SMS has already been saved.',
+        'noRecurring' => 'The recurring record to correct was not found in this account.',
     ],
     'transfer' => [
         'accounts' => 'The accounts must be active and belong to you.',

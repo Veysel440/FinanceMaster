@@ -13,6 +13,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Düzeltildi: Ekstrede aynı gün iki aynı harcama varsa ve biri kayıtlıysa ikincisi de
   tekrar sayılıyordu; kredi ödemesi satırları yanlış eşleşebiliyordu. Kesin olmayan
   satır artık kullanıcıya sorulur ([ADR 0046](docs/adr/0046-ekstre-eslesmesi.md)).
+- Düzeltildi: Düzenli kuralın yazdığı ödeme bankadan başka gün ya da zamlı tutarla gelince
+  gider iki kez yazılıyordu. Ekstre ve SMS artık bu kaydı tanır; tutar farklıysa kaydı
+  düzeltmek, ayrı eklemek ya da atlamak sorulur ([ADR 0053](docs/adr/0053-duzenli-kayit-eslesmesi.md)).
 - Düzeltildi: Nakit akışı kayıtsız ayı sıfır harcama sayıyordu; hesabı olmayan para
   birimindeki borçları ve arşivli hesaptaki krediyi göstermiyordu
   ([ADR 0047](docs/adr/0047-nakit-akisi-verisi.md)).
@@ -22,7 +25,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   genel bakış ile bütçeler sayfası aynı limiti kullanır.
 - API: `moves_money`, `needs_accounts` (birikim); `as_of`, `uncertain`, 409
   `import_stale` (ekstre); `has_account`, `history_months`, `expected_expense`
-  (tahmin). Yeni istek alanları isteğe bağlıdır.
+  (tahmin); `recurring`, `recurring_updates` (ekstre), `action: correct` (SMS). Yeni istek
+  alanları isteğe bağlıdır.
 
 ### Güvenlik ve gizlilik
 - Değişti: Şifre değişince ve iki adımlı doğrulama açılıp kapanınca web'de de API'de de

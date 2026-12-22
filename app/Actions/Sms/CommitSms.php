@@ -5,6 +5,7 @@ namespace App\Actions\Sms;
 use App\Actions\Installments\SaveInstallmentPlan;
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\UpdateTransaction;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -37,6 +38,7 @@ use Illuminate\Validation\ValidationException;
  * - record: işlem (kaynak: sms).
  * - installment: kredi kartında taksit planı (ADR 0018).
  * - reverse: provizyon iptali; eşleşen harcama silinir.
+ * - correct: düzenli kuralın yazdığı kaydın tutarı SMS'tekiyle düzeltilir (ADR 0053).
  *
  * Aynı işlemde SMS'in izi yazılır (aynı SMS ikinci kez kaydedilemez) ve
  * kalıp öğrenilir. İşlem geri alınırsa ikisi de yazılmaz.
@@ -49,11 +51,12 @@ class CommitSms
         private CreateTransaction $create,
         private DeleteTransaction $delete,
         private SaveInstallmentPlan $plans,
+        private UpdateTransaction $update,
     ) {}
 
     /**
      * @param  list<array<string, mixed>>  $items  CommitSmsRequest'in doğruladığı kalemler.
-     * @return array{recorded: int, installments: int, reversed: int}
+     * @return array{recorded: int, installments: int, reversed: int, corrected: int}
      */
     public function handle(int $userId, array $items, ?CarbonImmutable $today = null): array
     {
@@ -77,7 +80,7 @@ class CommitSms
                 $known = $patterns->map(fn (SmsPattern $p) => ['class' => $p->class, 'roles' => (array) $p->roles])->all();
                 $fingerprints = array_values(array_unique(array_column($prepared, 'fingerprint')));
 
-                $result = ['recorded' => 0, 'installments' => 0, 'reversed' => 0];
+                $result = ['recorded' => 0, 'installments' => 0, 'reversed' => 0, 'corrected' => 0];
                 $receipts = [];
                 $deleted = [];
                 $now = now();
@@ -107,6 +110,10 @@ class CommitSms
                         case 'installment':
                             $receipt['installment_plan_id'] = $this->installment($k, $userId, $account, $parse, $item, $today)->id;
                             $result['installments']++;
+                            break;
+                        case 'correct':
+                            $receipt['transaction_id'] = $this->correct($k, $userId, $account, $parse, $item)->id;
+                            $result['corrected']++;
                             break;
                         default:
                             $receipt['transaction_id'] = $this->record($k, $userId, $account, $parse, $item)->id;
@@ -216,6 +223,18 @@ class CommitSms
             'purchase_date' => (string) $item['date'],
             'description' => $this->description($parse, $item),
         ], $today);
+    }
+
+    /** @param  array<string, mixed>  $item */
+    private function correct(int $k, int $userId, Account $account, SmsParse $parse, array $item): Transaction
+    {
+        $transaction = Transaction::whereKey((int) $item['transaction_id'])->where('user_id', $userId)->where('account_id', $account->id)
+            ->where('source', Transaction::SOURCE_RECURRING)->where('type', $this->type($k, $parse, $item))->first();
+        if ($transaction === null) {
+            $this->fail($k, 'transaction_id', __('errors.sms.noRecurring'));
+        }
+
+        return $this->update->handle($transaction, ['amount' => $this->money($k, $account, $parse, $item)->toDecimal()]);
     }
 
     /** @param  array<string, mixed>  $item */

@@ -3,6 +3,7 @@
 namespace App\Actions\Import;
 
 use App\Actions\Transactions\RecordsTransactionEffects;
+use App\Actions\Transactions\UpdateTransaction;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Exceptions\DomainConflict;
@@ -32,6 +33,9 @@ use LogicException;
  * - etkilenen her bütçe bir kez, kimlik sırasıyla kilitlenerek eşik
  *   kararından geçer: tek içe aktarma bütçe başına tek bildirim üretir ve
  *   eşzamanlı iki içe aktarma kilitleri aynı sırada aldığı için kilitlenmez.
+ *
+ * Düzenli kuralın yazdığı kayıt bankada farklı tutarla geldiyse (ADR 0053) ve
+ * kullanıcı onayladıysa yeni işlem yazılmaz, o kaydın tutarı aynı işlemde düzeltilir.
  */
 class ImportTransactions
 {
@@ -42,20 +46,22 @@ class ImportTransactions
         private AuditLogger $audit,
         private BudgetService $budgets,
         private FinancialLogger $log,
+        private UpdateTransaction $update,
     ) {}
 
     /**
      * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int}>  $rows
      * @param  array{headers: list<string|null>, mapping: array<string, mixed>, name?: string|null}|null  $template
      * @param  string|null  $asOf  Önizlemedeki son işlem ve transfer (ImportPreview::asOf). Verilirse sonradan eklenmiş aynı kayıt aranır.
-     * @return int Yazılan işlem sayısı.
+     * @param  list<array{transaction_id: int, amount: string}>  $recurringUpdates  Düzenli kuralın yazdığı kayıtların bankadaki tutarı.
+     * @return int Yazılan yeni işlem sayısı.
      *
      * @throws ValidationException Hesap ya da kategori kullanıcıya ait değilse.
      * @throws DomainConflict Önizlemeden sonra aynı satırlardan biri hesaba eklenmişse (`import_stale`).
      */
-    public function handle(int $userId, int $accountId, array $rows, ?array $template = null, ?string $asOf = null): int
+    public function handle(int $userId, int $accountId, array $rows, ?array $template = null, ?string $asOf = null, array $recurringUpdates = []): int
     {
-        [$count, $currency, $alertIds] = DB::transaction(function () use ($userId, $accountId, $rows, $template, $asOf) {
+        [$count, $currency, $alertIds] = DB::transaction(function () use ($userId, $accountId, $rows, $template, $asOf, $recurringUpdates) {
             // Hesap kilitliyken ona başka işlem eklenemez (yabancı anahtar kilidi bekler):
             // aynı dosyanın iki kopyası sıraya girer, ikincisi ilkinin yazdıklarını görür.
             $account = Account::whereKey($accountId)->where('user_id', $userId)->whereNull('archived_at')
@@ -71,6 +77,7 @@ class ImportTransactions
             if ($asOf !== null && $this->addedSince($account->id, $asOf, $values)) {
                 throw new DomainConflict('import_stale', __('import.stale'));
             }
+            $this->correctRecurring($userId, $account->id, $recurringUpdates);
             $snapshots = [];
             $spending = [];
             foreach (array_chunk($values, 500) as $chunk) {
@@ -103,6 +110,20 @@ class ImportTransactions
         $this->log->transactionsImported($userId, $accountId, $count, $currency->value);
 
         return $count;
+    }
+
+    /** @param  list<array{transaction_id: int, amount: string}>  $updates */
+    private function correctRecurring(int $userId, int $accountId, array $updates): void
+    {
+        $amounts = array_column($updates, 'amount', 'transaction_id');
+        $transactions = Transaction::whereIn('id', array_keys($amounts))->where('user_id', $userId)->where('account_id', $accountId)
+            ->where('source', Transaction::SOURCE_RECURRING)->orderBy('id')->get();
+        if ($transactions->count() !== count($updates)) {
+            throw ValidationException::withMessages(['recurring_updates' => __('validation.exists', ['attribute' => 'transaction_id'])]);
+        }
+        foreach ($transactions as $transaction) {
+            $this->update->handle($transaction, ['amount' => (string) $amounts[$transaction->id]]);
+        }
     }
 
     /**

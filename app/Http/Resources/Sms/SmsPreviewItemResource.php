@@ -74,8 +74,10 @@ class SmsPreviewItemResource extends JsonResource
             'date_guessed' => (bool) ($r['date_guessed'] ?? false),
             /** @var int|null */
             'installment_count' => $r['installment_count'] ?? null,
-            /** Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt var. */
+            /** Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt ya da düzenli kuralın yazdığı, bu SMS'e uyan kayıt var. */
             'possible_duplicate' => (bool) ($r['possible_duplicate'] ?? false),
+            /** @var array{transaction_id: int, date: string, description: string|null, amount: string}|null Düzenli kuralın yazdığı kayıt SMS'te farklı tutarla geldi (ör. zam). Kullanıcı seçer: tutarı düzelt (`action: correct`) ya da ayrı işlem yaz (`record`). */
+            'recurring' => $r['recurring'] ?? null,
             /** @var array{transaction_id: int, date: string, description: string|null, amount: string}|null İptal edilen harcama. */
             'reversal_of' => $r['reversal_of'] ?? null,
             /** @var int|null İptal taksitli alışverişe ait: bu taksit planı (`reason: reversal_installment`). */

@@ -46,6 +46,7 @@ return [
     ],
     'sms' => [
         'duplicate' => 'Bu SMS zaten kaydedildi.',
+        'noRecurring' => 'Tutarı düzeltilecek düzenli kayıt bu hesapta bulunamadı.',
     ],
     'transfer' => [
         'accounts' => 'Hesaplar aktif ve senin olmalı.',
