@@ -58,5 +58,13 @@ yeni kayda bağlantı verilir.
 | [0041](0041-devreden-butceler.md) | Devreden bütçeler: yalnızca kural saklanır, devir her seferinde hesaplanır; boş dönem zinciri keser | Kabul edildi |
 | [0042](0042-taksit-denemesi.md) | Taksit denemesi: kayıt oluşmaz, para son ödeme gününde çıkar, vade farkı aylık orana çevrilir | Kabul edildi |
 | [0043](0043-borc-ve-krediler.md) | Borç, alacak ve krediler: oran taksitten bulunur, yalnızca faiz giderdir, kalan taksitler plana kendiliğinden girer | Kabul edildi |
+| [0044](0044-docker-blade-arayuzu.md) | Docker'da Blade arayüzü: tek kapsayıcı, yalnızca `index.php` çalışır, günlükte sorgu yok; Next.js ayrı katman | Kabul edildi |
+| [0045](0045-otomatik-birikim-niyeti.md) | Otomatik birikimin para taşıma niyeti açıkça saklanır; bağı olan hesap silinmez, arşivlenir | Kabul edildi |
+| [0046](0046-ekstre-eslesmesi.md) | Ekstre eşleşmesi bire birdir; belirsiz satırı kullanıcı seçer, eskimiş önizleme yazılmaz | Kabul edildi |
+| [0047](0047-nakit-akisi-verisi.md) | Nakit akışı: kayıtsız ay ortalamaya girmez, hesabı olmayan birimin borcu ayrı görünür | Kabul edildi |
+| [0048](0048-fiyat-tazeligi.md) | Fiyatın tazeliği kaynağa son ulaşma anıdır; yenilenemeyen fiyatla hesap "yaklaşık" gösterilir | Kabul edildi |
+| [0049](0049-oturum-kurali.md) | Güvenlik değişikliğinde oturum kuralı: web ve API'de aynı, öteki cihazlar kapanır | Kabul edildi |
+| [0050](0050-gizlilik-sinirlari.md) | Tutarlar gizlilik modunda HTML'e, hiçbir zaman günlüğe yazılmaz; dışa aktarma tek okuma görüntüsünden | Kabul edildi |
+| [0051](0051-modullerin-apisi.md) | Borç, portföy, net varlık, senaryo, mutabakat ve bütçe kurallarının API'si; kural tek yerde | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

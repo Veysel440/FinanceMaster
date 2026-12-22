@@ -45,7 +45,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 ## 3. Güven sınırları
 
 ```
- Tarayıcı (Next.js SPA)            Laravel API                    Veritabanı / E-posta
+ Tarayıcı (Blade ya da SPA)        Laravel                        Veritabanı / E-posta
  ┌──────────────────────┐  HTTPS   ┌─────────────────────────┐    ┌───────────────┐
  │ HttpOnly oturum      │ ───────► │ CORS → güvenlik başlığı │──► │ MySQL         │
  │ çerezi + XSRF-TOKEN  │  ①       │ → kimlik → hız sınırı   │ ③  │ (para, oturum,│
@@ -166,7 +166,9 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **I** Bağlantıdaki belirtecin Referer ile sızması | API `Referrer-Policy: no-referrer`; e-posta doğrulama ve şifre yenileme sayfaları `no-referrer` + belirteci adres çubuğundan siler | ADR 0011, ADR 0013 |
 | **I** HTTPS'ten HTTP'ye düşürme | HTTPS isteklerinde HSTS (1 yıl) | `SecurityHeadersTest::test_hsts_is_sent_only_over_https` |
 | **D** Alt dizindeki kurulumun alan adının öteki alt alanlarını bir yıl HTTPS'e bağlaması | Alt dizinde HSTS `includeSubDomains` içermez | `HostingModeTest::test_hsts_does_not_bind_sibling_subdomains_from_a_subdirectory` |
-| **T** XSS | React metni kaçışlar; `dangerouslySetInnerHTML` kullanılmaz; API yalnızca JSON döner ve `default-src 'none'` CSP'si taşır | kod incelemesi |
+| **T** XSS | Blade `{{ }}` ve React metni kaçışlar; `dangerouslySetInnerHTML` kullanılmaz; API yalnızca JSON döner ve `default-src 'none'` CSP'si taşır | kod incelemesi |
+| **I** Tutar, açıklama ya da sorgu değerinin uygulama günlüğüne düşmesi | Finans günlüğü yalnızca kimlik ve alan adı yazar; veritabanı hatası değersiz SQL ve hata koduyla, adres sorgusuz yazılır | `LogPrivacyTest` |
+| **T** Onaysız kalıcı silme (JavaScript çalışmazsa) | Kredi, borç ve varlık silmede sunucu ayrı onay sayfası gösterir | `ConfirmDeletionTest` |
 | **I** Paylaş menüsünden gelen SMS'in adres çubuğuna, geçmişe ya da önbelleğe düşmesi | Service worker yalnızca aynı kökenden `POST /paylas`'ı karşılar, metni IndexedDB'ye yazıp 303 ile `/sms?shared=1`'e yönlendirir; kayıt bir kez okunup silinir, 10 dk'dan eskisi kullanılmaz; Cache Storage kullanılmaz | ADR 0021, `scripts/sms-share.test.mjs` (7 test) |
 | **T** Başka sitenin paylaşım adresine form göndermesi | En fazla önizleme kutusu dolar; kayıt oturum ve kullanıcının onayını ister | ADR 0021 |
 | **T** XSS sızsa bile betiğin çalışması | Ön yüzde istek başına nonce'lu CSP: `script-src 'nonce-…' 'strict-dynamic'`, üretimde `eval` yok, satır içi olay işleyicileri engelli; `object-src`/`base-uri`/`frame-ancestors` kapalı (ADR 0017) | `scripts/csp.test.mjs` (10 test), CI'da `scripts/check-csp.mjs` (next start + Docker) |
@@ -272,13 +274,11 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      CDN'de önbelleklenemez.
    - Öneri: stil özniteliklerini sınıflara taşıyıp `style-src` için de
      nonce; ihlal raporlama (`report-to`).
-4. **Günlüklerde kişisel finansal veri.**
-   - Durum: API günlüğü istek gövdelerini (işlem açıklamaları, tutarlar)
-     14 gün, kimlik günlüğü giriş ve kayıt olaylarındaki e-posta adresini
-     30 gün saklar; parola, kod ve belirteçler gizlidir. Hesap silindiğinde
-     bu dosyalar temizlenmez, süreleri dolunca döner (ADR 0015).
-   - Öneri: gövdeyi yalnızca hata yanıtlarında ya da alan beyaz listesiyle
-     yazmak; günlük dosyalarına erişimi kısıtlamak.
+4. **Kimlik günlüğünde e-posta adresi.**
+   - Durum: tutar, açıklama ve istek gövdesi günlüğe yazılmaz (ADR 0050).
+     Kimlik günlüğü giriş ve kayıt olaylarındaki e-posta adresini 30 gün
+     saklar; hesap silinince temizlenmez, süresi dolunca döner (ADR 0015).
+   - Öneri: günlük dosyalarına erişimi kısıtlamak.
 5. **Denetim kaydı yalnızca uygulama katmanında eklenebilir-yalnız (append-only).**
    - Öneri: ayrı, yalnızca-ekleme yetkili veritabanı kullanıcısı ya da
      harici günlük hedefi.
