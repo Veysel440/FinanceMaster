@@ -20,27 +20,27 @@ lisans değişmedi. Hukuki görüş içermez.
 | Yönetim paneli ve destek aracı | Yok | – |
 | İzleme | Sağlık adresi, zamanlayıcı ve kuyruk uyarısı var; merkezî ölçüm ve izleme yok | `finance:ops:check` |
 
+## Verilen karar
+
+Hesap modeli bireysel kalır: bir hesap bir kişidir, abonelik kişiye bağlanır
+([ADR 0052](adr/0052-hesap-modeli.md)). Bugünkü `user_id` yeterlidir.
+
 ## Karar verilmesi gerekenler
 
-1. **Hesap modeli.** Bireysel abonelikte bugünkü `user_id` yeterlidir ve kiracı
-   paketi gereksizdir. Aile ya da ekip satılacaksa araya bir "defter" (sahip +
-   üyeler) girer ve bütün finansal tablolara eklenir. Sonradan eklemesi en pahalı
-   karar budur; satıştan önce verilmelidir.
-2. **Açık kaynak lisansı.** Kod MIT'tir. Ticari sürümün kapsamı ve marka ayrı bir karardır.
-3. **Verinin yeri ve saklama süresi.** Barındırma ülkesi, yedek süresi ve alt
+1. **Açık kaynak lisansı.** Kod MIT'tir. Ticari sürümün kapsamı ve marka ayrı bir karardır.
+2. **Verinin yeri ve saklama süresi.** Barındırma ülkesi, yedek süresi ve alt
    işleyenler gizlilik bildirimini belirler.
 
 ## Yol haritası
 
 | Sıra | İş | Neden | Bağımlılık |
 |------|----|-------|------------|
-| 1 | Hesap modeli kararı ve ADR | Sonraki her tablo buna bağlı | Ürün kararı |
-| 2 | Sürekli çalışan kuyruk işçisi, merkezî hata ve ölçüm izleme | Kullanıcı bildirmeden arızayı görmek | Barındırma seçimi |
-| 3 | Fotoğraf ve yedeği nesne deposuna alma | Birden çok sunucu, sunucu kaybı | Barındırma seçimi |
-| 4 | Yönetici rolü: en az yetki, iki adımlı doğrulama zorunlu, her eylem denetim kaydında, tutarlar varsayılan gizli | Destek verebilmek | 1 |
-| 5 | Plan ve hak katmanı: tek `Entitlements` noktası, bugünkü özelliklerin tamamı ücretsiz planda | Sınırların koda dağılmaması | 1 |
-| 6 | Ödeme sağlayıcısı, imzalı ve tekrar güvenli webhook, fatura | Gelir | 5, hukuk ve muhasebe |
-| 7 | Yük testi ve kapasite hedefi, geri yükleme süresi hedefi | Hizmet taahhüdü | 2, 3 |
+| 1 | Sürekli çalışan kuyruk işçisi, merkezî hata ve ölçüm izleme | Kullanıcı bildirmeden arızayı görmek | Barındırma seçimi |
+| 2 | Fotoğraf ve yedeği nesne deposuna alma | Birden çok sunucu, sunucu kaybı | Barındırma seçimi |
+| 3 | Yönetici rolü: en az yetki, iki adımlı doğrulama zorunlu, her eylem denetim kaydında, tutarlar varsayılan gizli | Destek verebilmek | – |
+| 4 | Plan ve hak katmanı: tek `Entitlements` noktası, bugünkü özelliklerin tamamı ücretsiz planda | Sınırların koda dağılmaması | – |
+| 5 | Ödeme sağlayıcısı, imzalı ve tekrar güvenli webhook, fatura | Gelir | 4, hukuk ve muhasebe |
+| 6 | Yük testi ve kapasite hedefi, geri yükleme süresi hedefi | Hizmet taahhüdü | 1, 2 |
 
 Redis bugün zorunlu değildir. Veritabanındaki önbellek, oturum ve kuyruk ölçülen
 bir darboğaz olduğunda eklenir; kod Laravel arayüzlerini kullandığı için yalnızca ayar değişir.
