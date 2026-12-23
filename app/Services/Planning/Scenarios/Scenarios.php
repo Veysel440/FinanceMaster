@@ -2,11 +2,14 @@
 
 namespace App\Services\Planning\Scenarios;
 
+use App\Models\EmergencyFundSetting;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Models\User;
+use App\Services\Categorization\CategorySuggester;
 use App\Services\Planning\CashflowForecast;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,12 +24,20 @@ use Illuminate\Validation\ValidationException;
  */
 class Scenarios
 {
-    public const TEMPLATES = ['blank', 'purchase', 'loan', 'job_loss', 'raise'];
+    public const TEMPLATES = ['blank', 'purchase', 'loan', 'job_loss', 'raise', 'salary_cut', 'rent_increase', 'new_subscription', 'cancel_subscription', 'cut_spending', 'save_more', 'emergency_fund'];
 
-    /** İşten ayrılma şablonunun süresi: acil durum fonu önerilerinin üst ucu. */
-    private const JOB_LOSS_MONTHS = 6;
+    /** Şablonun oluşturulurken alabildiği değerler; formda yalnızca bunlar görünür. */
+    public const TEMPLATE_FIELDS = [
+        'purchase' => ['amount'], 'loan' => ['amount', 'months'], 'job_loss' => ['months'], 'raise' => ['percent'], 'salary_cut' => ['percent'],
+        'rent_increase' => ['rule', 'percent'], 'new_subscription' => ['amount'], 'cancel_subscription' => ['rule'], 'cut_spending' => ['percent'],
+        'save_more' => ['amount'], 'emergency_fund' => ['amount'],
+    ];
 
-    private const RAISE_PERCENT = 25;
+    /** Verilmeyen değerin yerine geçen; form bu değerlerle açılır. */
+    public const TEMPLATE_DEFAULTS = ['job_loss' => 3, 'raise' => 20, 'salary_cut' => 20, 'rent_increase' => 25, 'cut_spending' => 10];
+
+    /** Kira şablonunun kural verilmediğinde aradığı adlar. */
+    private const RENT_WORDS = ['kira', 'rent'];
 
     public function __construct(private CashflowForecast $forecast) {}
 
@@ -47,29 +58,82 @@ class Scenarios
             $f = $forecasts[$s->currency] ?? null;
             $s->comparison = $f === null ? null : [
                 'has_account' => $f['has_account'],
+                'forecast' => $f,
                 'plan' => [...ScenarioSimulator::outlook($f['points']), 'end_minor' => $f['end_minor']['expected'], 'points' => $f['points']],
                 'result' => ScenarioSimulator::run($f, $s->adjustments, $today),
             ];
         });
     }
 
-    /** Yeni senaryo; şablon, en büyük düzenli geliri kullanarak ilk değişikliği ekleyebilir. */
-    public function create(int $userId, string $name, string $currency, string $template): Scenario
+    /**
+     * Yeni senaryo; şablon ilk değişikliği de ekler. Gelir şablonları en büyük
+     * düzenli geliri kullanır. Gereken tutar ya da kural yoksa değişiklik eklenmez.
+     *
+     * @param  array{amount_minor?: int|null, percent?: int|null, months?: int|null, recurring_rule_id?: int|null}  $options
+     */
+    public function create(int $userId, string $name, string $currency, string $template, array $options = []): Scenario
     {
-        return $this->insideLimit($userId, function () use ($userId, $name, $currency, $template) {
+        return $this->insideLimit($userId, function () use ($userId, $name, $currency, $template, $options) {
             $scenario = Scenario::create(['user_id' => $userId, 'name' => $name, 'currency' => $currency]);
-            $first = match ($template) {
-                'job_loss' => ['kind' => ChangeKind::RuleStop, 'months' => self::JOB_LOSS_MONTHS],
-                'raise' => ['kind' => ChangeKind::RulePercent, 'percent' => self::RAISE_PERCENT],
-                default => null,
-            };
-            $salary = $first === null ? null : $this->usableRules($userId, $currency)->where('type', 'income')->orderByDesc('amount_minor')->orderBy('id')->first();
-            if ($salary !== null) {
-                $scenario->adjustments()->create([...$first, 'recurring_rule_id' => $salary->id, 'starts_on' => $salary->next_run_on]);
+            $change = $this->firstChange($userId, $currency, $template, $options);
+            if ($change !== null) {
+                $scenario->adjustments()->create($change);
             }
 
             return $scenario;
         });
+    }
+
+    /** Şablonun ilk değişikliği eklenemediyse (tutar ya da kural verilmedi) formun açılacağı tür. */
+    public static function templateKind(string $template): ?ChangeKind
+    {
+        return match ($template) {
+            'purchase' => ChangeKind::OnceOut,
+            'loan', 'new_subscription' => ChangeKind::MonthlyOut,
+            'job_loss', 'cancel_subscription' => ChangeKind::RuleStop,
+            'raise', 'salary_cut', 'rent_increase' => ChangeKind::RulePercent,
+            'cut_spending' => ChangeKind::Spending,
+            'save_more', 'emergency_fund' => ChangeKind::MonthlySave,
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array{amount_minor?: int|null, percent?: int|null, months?: int|null, recurring_rule_id?: int|null}  $options
+     * @return array<string, mixed>|null
+     */
+    private function firstChange(int $userId, string $currency, string $template, array $options): ?array
+    {
+        $kind = self::templateKind($template);
+        if ($kind === null) {
+            return null;
+        }
+        $default = self::TEMPLATE_DEFAULTS[$template] ?? null;
+        $change = ['kind' => $kind, 'label' => $template === 'emergency_fund' ? __('scenarios.template.emergency_fund.name') : null, 'starts_on' => BusinessDate::today()];
+        if ($kind->needsAmount()) {
+            $amount = $options['amount_minor'] ?? ($template === 'emergency_fund' ? EmergencyFundSetting::where('user_id', $userId)->where('currency', $currency)->value('monthly_minor') : null);
+
+            return $amount ? [...$change, 'amount_minor' => (int) $amount, 'months' => $kind->isOnce() ? null : ($options['months'] ?? null)] : null;
+        }
+        if ($kind->needsPercent()) {
+            $percent = $options['percent'] ?? $default;
+            $change['percent'] = in_array($template, ['salary_cut', 'cut_spending'], true) ? -min(100, $percent) : $percent;
+        }
+        if ($kind->needsRule()) {
+            $rules = $this->usableRules($userId, $currency)->with('category:id,name')->orderByDesc('amount_minor')->orderBy('id');
+            $rule = match (true) {
+                isset($options['recurring_rule_id']) => $rules->whereKey($options['recurring_rule_id'])->first(),
+                in_array($template, ['job_loss', 'raise', 'salary_cut'], true) => $rules->where('type', 'income')->first(),
+                $template === 'rent_increase' => $rules->where('type', 'expense')->get()->first(fn (RecurringRule $r) => array_intersect(explode(' ', CategorySuggester::normalize($r->description.' '.$r->category?->name)), self::RENT_WORDS) !== []),
+                default => null,
+            };
+            if ($rule === null) {
+                return null;
+            }
+            $change = [...$change, 'recurring_rule_id' => $rule->id, 'starts_on' => $rule->next_run_on];
+        }
+
+        return [...$change, 'months' => $options['months'] ?? ($template === 'job_loss' ? $default : null)];
     }
 
     public function copy(Scenario $scenario): Scenario

@@ -41,6 +41,8 @@ class ScenarioResource extends JsonResource
             'result' => $r === null ? null : $side($r['result']),
             /** Dönem sonunda senaryo − plan; değişikliklerin `effect` toplamına eşittir. */
             'difference' => $r === null ? null : Money::decimal($r['result']['diff_minor'], $c),
+            /** Yalnızca tek senaryo yanıtlarında: hedeflere ve acil durum fonuna etkisi. */
+            'impact' => $this->when($this->impact !== null, fn () => new ScenarioImpactResource([...$this->impact, 'currency' => $c])),
         ];
     }
 }

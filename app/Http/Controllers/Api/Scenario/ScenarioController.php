@@ -10,6 +10,7 @@ use App\Http\Requests\Scenario\StoreScenarioRequest;
 use App\Http\Resources\Scenario\ScenarioResource;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
+use App\Services\Planning\Scenarios\ScenarioImpact;
 use App\Services\Planning\Scenarios\Scenarios;
 use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,7 @@ class ScenarioController extends Controller
 {
     private const MONTHS = 12;
 
-    public function __construct(private Scenarios $scenarios) {}
+    public function __construct(private Scenarios $scenarios, private ScenarioImpact $impact) {}
 
     /** Senaryolar, en yenisi önce; her biri kendi birimindeki mevcut planla karşılaştırılır. */
     public function index(ScenarioRangeRequest $request): JsonResponse
@@ -48,10 +49,11 @@ class ScenarioController extends Controller
             $data['name'] ?? __('scenarios.template.'.$template.'.name'),
             (string) $data['currency'],
             $template,
+            $request->options(),
         );
 
         return response()->json([
-            'message' => 'Senaryo eklendi.',
+            'message' => __('Senaryo eklendi.'),
             'data' => $this->resource($scenario),
         ], 201);
     }
@@ -84,7 +86,7 @@ class ScenarioController extends Controller
         $model->update($request->validated());
 
         return response()->json([
-            'message' => 'Senaryonun adı değişti.',
+            'message' => __('Senaryonun adı değişti.'),
             'data' => $this->resource($model),
         ]);
     }
@@ -99,7 +101,7 @@ class ScenarioController extends Controller
         Gate::authorize('view', $model);
 
         return response()->json([
-            'message' => 'Senaryo kopyalandı.',
+            'message' => __('Senaryo kopyalandı.'),
             'data' => $this->resource($this->scenarios->copy($model)),
         ], 201);
     }
@@ -114,7 +116,7 @@ class ScenarioController extends Controller
 
         $model->delete();
 
-        return response()->json(['message' => 'Senaryo silindi.']);
+        return response()->json(['message' => __('Senaryo silindi.')]);
     }
 
     /**
@@ -132,7 +134,7 @@ class ScenarioController extends Controller
         $this->scenarios->addChange($model, $request->columns());
 
         return response()->json([
-            'message' => 'Değişiklik eklendi.',
+            'message' => __('Değişiklik eklendi.'),
             'data' => $this->resource($model),
         ], 201);
     }
@@ -150,7 +152,7 @@ class ScenarioController extends Controller
         $row->update($request->columns());
 
         return response()->json([
-            'message' => 'Değişiklik güncellendi.',
+            'message' => __('Değişiklik güncellendi.'),
             'data' => $this->resource($model),
         ]);
     }
@@ -167,7 +169,7 @@ class ScenarioController extends Controller
         $row->delete();
 
         return response()->json([
-            'message' => 'Değişiklik silindi.',
+            'message' => __('Değişiklik silindi.'),
             'data' => $this->resource($model),
         ]);
     }
@@ -176,6 +178,7 @@ class ScenarioController extends Controller
     {
         $scenario->load('adjustments');
         $this->scenarios->compare((int) $scenario->user_id, $scenario->newCollection([$scenario]), $months, BusinessDate::today());
+        $scenario->impact = $this->impact->for($scenario, $months, BusinessDate::today());
 
         return new ScenarioResource($scenario);
     }
