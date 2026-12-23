@@ -142,7 +142,7 @@ final class GoalAutosaver
         }
 
         $amount = min($remaining, $plan->mode === GoalAutosave::PERCENT
-            ? intdiv($this->incomeBefore($plan, $currency) * (int) $plan->percent_bp, 10000)
+            ? $this->percentOfIncome($plan, $currency)
             : (int) $plan->amount_minor);
         if ($amount <= 0) {
             return [GoalAutosave::NOTHING, 0, null];
@@ -176,6 +176,12 @@ final class GoalAutosaver
         return $usable->count() === 2
             ? [$usable->firstWhere('id', $plan->from_account_id), $usable->firstWhere('id', $plan->to_account_id)]
             : null;
+    }
+
+    /** Yüzdeli planın sıradaki çalışmada ayıracağı tutar. */
+    public function percentOfIncome(GoalAutosave $plan, Currency $currency): int
+    {
+        return intdiv($this->incomeBefore($plan, $currency) * (int) $plan->percent_bp, 10000);
     }
 
     /** Çalışma ayından önceki takvim ayının geliri (kart hesapları hariç: iade gelir değildir). */
