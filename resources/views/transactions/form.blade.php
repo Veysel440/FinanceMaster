@@ -88,6 +88,19 @@
 
             @include('transactions._splits')
 
+            @php($expenseClass = \App\View\OldInput::text('expense_class', $tx?->expense_class))
+            <details @if ($expenseClass !== '' || $errors->has('expense_class')) open @endif>
+                <summary class="cursor-pointer text-sm text-ink-2">{{ __('expenses.formSummary') }}</summary>
+                <div class="mt-2">
+                    <x-ui.select name="expense_class" :label="__('expenses.formLabel')" :hint="__('expenses.formHint')">
+                        <option value="">{{ __('expenses.formDefault') }}</option>
+                        @foreach (\App\Domain\Expense\ExpenseClass::cases() as $class)
+                            <option value="{{ $class->value }}" @selected($expenseClass === $class->value)>{{ __('expenses.classes.'.$class->value) }}</option>
+                        @endforeach
+                    </x-ui.select>
+                </div>
+            </details>
+
             <x-ui.field name="description" :label="__('transactions.form.description').' '.__('transactions.form.optional')" :value="$tx?->description" maxlength="255" :placeholder="__('transactions.form.descriptionPlaceholder')" />
 
             <div class="flex flex-wrap items-center gap-3 border-t border-rule pt-4">

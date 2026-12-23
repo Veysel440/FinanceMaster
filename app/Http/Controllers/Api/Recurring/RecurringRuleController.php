@@ -56,11 +56,11 @@ class RecurringRuleController extends Controller
     {
         $rule = $suggestions->accept($request->user()->id, $key);
         if ($rule === null) {
-            return response()->json(['message' => 'Öneri artık geçerli değil.'], 404);
+            return response()->json(['message' => __('Öneri artık geçerli değil.')], 404);
         }
 
         return response()->json([
-            'message' => 'Düzenli işlem eklendi.',
+            'message' => __('Düzenli işlem eklendi.'),
             'data' => new RecurringRuleResource($rule->load('account', 'category')),
         ], 201);
     }
@@ -69,10 +69,10 @@ class RecurringRuleController extends Controller
     public function dismiss(Request $request, string $key, RecurringSuggestions $suggestions): JsonResponse
     {
         if (! $suggestions->dismiss($request->user()->id, $key)) {
-            return response()->json(['message' => 'Öneri artık geçerli değil.'], 404);
+            return response()->json(['message' => __('Öneri artık geçerli değil.')], 404);
         }
 
-        return response()->json(['message' => 'Öneri gizlendi.']);
+        return response()->json(['message' => __('Öneri gizlendi.')]);
     }
 
     /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır. */
@@ -81,7 +81,7 @@ class RecurringRuleController extends Controller
         $rule = $save->create($request->user()->id, $request->validated());
 
         return response()->json([
-            'message' => 'Düzenli işlem eklendi.',
+            'message' => __('Düzenli işlem eklendi.'),
             'data' => new RecurringRuleResource($rule->load('account', 'category')),
         ], 201);
     }
@@ -108,7 +108,7 @@ class RecurringRuleController extends Controller
         $rule = $save->update($rule, $request->validated());
 
         return response()->json([
-            'message' => 'Düzenli işlem güncellendi.',
+            'message' => __('Düzenli işlem güncellendi.'),
             'data' => new RecurringRuleResource($rule->load('account', 'category')),
         ]);
     }
@@ -124,7 +124,7 @@ class RecurringRuleController extends Controller
 
         $save->delete($rule);
 
-        return response()->json(['message' => 'Düzenli işlem silindi.']);
+        return response()->json(['message' => __('Düzenli işlem silindi.')]);
     }
 
     /** Günü gelmiş, gerçek tutarı beklenen faturalar (`amount_varies` kuralları); en eskisi önce. */
@@ -147,7 +147,7 @@ class RecurringRuleController extends Controller
         $transaction = $settle->pay($rule->user_id, $rule->id, $date, (string) $request->validated('amount'), $request->validated('date') ?? $date);
 
         return response()->json([
-            'message' => 'Ödeme kaydedildi.',
+            'message' => __('Ödeme kaydedildi.'),
             'data' => new TransactionResource($transaction),
         ], 201);
     }
@@ -162,7 +162,7 @@ class RecurringRuleController extends Controller
         Gate::authorize('update', $rule);
         $settle->skip($rule->user_id, $rule->id, $date);
 
-        return response()->json(['message' => 'Tekrar atlandı.']);
+        return response()->json(['message' => __('Tekrar atlandı.')]);
     }
 
     /** Başkasına ait kural da "bulunamadı" döner; varlığı sızdırılmaz. */

@@ -10,6 +10,9 @@ use App\Models\Budget;
 use App\Models\BudgetPeriodStart;
 use App\Models\BudgetRollover;
 use App\Models\Category;
+use App\Models\EmergencyFundSetting;
+use App\Models\FinancialHealthSnapshot;
+use App\Models\FinancialInsight;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
@@ -30,6 +33,8 @@ use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
+use App\Models\SpendingPlanSetting;
+use App\Models\SubscriptionDetail;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Models\User;
@@ -405,6 +410,66 @@ class DataExporter
                 'pending' => $r->pending->map(fn ($p) => ['transaction_id' => $p->transaction_id, 'transfer_id' => $p->transfer_id])->all(),
                 'completed_at' => $this->time($r->completed_at),
             ]),
+            // Harcama planı tercihleri ve plana giren hesaplar (ADR 0059).
+            'spending_plan_settings' => $this->map(SpendingPlanSetting::where('user_id', $id), fn (SpendingPlanSetting $s) => [
+                'currency' => $s->currency,
+                'source' => $s->source,
+                'payday' => $s->payday?->toDateString(),
+                'recurring_rule_id' => $s->recurring_rule_id,
+                'period_days' => $s->period_days,
+                'reserve' => $s->reserve_minor === null ? null : Money::ofMinor($s->reserve_minor, Currency::from($s->currency))->toDecimal(),
+                'savings' => $s->savings_minor === null ? null : Money::ofMinor($s->savings_minor, Currency::from($s->currency))->toDecimal(),
+            ]),
+            'subscription_details' => $this->map(SubscriptionDetail::where('user_id', $id), fn (SubscriptionDetail $d) => [
+                'recurring_rule_id' => $d->recurring_rule_id,
+                'usage' => $d->usage,
+                'importance' => $d->importance,
+                'trial_ends_on' => $d->trial_ends_on?->toDateString(),
+                'alternative_amount_minor' => $d->alternative_minor,
+                'alternative_period' => $d->alternative_period,
+                'cancelled_on' => $d->cancelled_on?->toDateString(),
+                'restarted_on' => $d->restarted_on?->toDateString(),
+            ]),
+            'financial_insights' => $this->map(FinancialInsight::where('user_id', $id), fn (FinancialInsight $i) => [
+                'type' => $i->type->value,
+                'period' => $i->period,
+                'severity' => $i->severity,
+                'amount' => $i->amount_minor === null ? null : Money::ofMinor($i->amount_minor, Currency::from($i->currency))->toDecimal(),
+                'currency' => $i->currency,
+                'status' => $i->status(),
+                'created_at' => $this->time($i->created_at),
+            ]),
+            // Aylık finansal sağlık kayıtları (ADR 0061).
+            'financial_health_snapshots' => $this->map(FinancialHealthSnapshot::where('user_id', $id), fn (FinancialHealthSnapshot $s) => [
+                'month' => $s->month->format('Y-m'),
+                'currency' => $s->currency,
+                'version' => $s->version,
+                'score' => $s->score,
+                'coverage' => $s->coverage,
+                'components' => $s->components,
+            ]),
+            'emergency_fund_settings' => $this->map(EmergencyFundSetting::where('user_id', $id), fn (EmergencyFundSetting $s) => [
+                'currency' => $s->currency,
+                'target_months' => $s->target_months,
+                ...array_map(fn (?int $minor) => $minor === null ? null : Money::ofMinor($minor, Currency::from($s->currency))->toDecimal(), [
+                    'monthly_expense' => $s->expense_minor, 'monthly_contribution' => $s->monthly_minor, 'other_savings' => $s->extra_minor,
+                ]),
+                'assets' => $s->assets ?? [],
+                'goal_id' => $s->goal_id,
+            ]),
+            'planning_accounts' => $this->rows(
+                DB::table('planning_accounts')->where('user_id', $id)->orderBy('id')->select(['account_id', 'purpose']),
+                fn (object $a) => ['account_id' => (int) $a->account_id, 'purpose' => $a->purpose],
+            ),
+            // Kategori → gider sınıfı seçimleri (ADR 0058).
+            'category_expense_classes' => $this->rows(
+                DB::table('category_expense_classes')->where('user_id', $id)->orderBy('id')->select(['category_id', 'expense_class']),
+                fn (object $c) => [
+                    'category_id' => (int) $c->category_id,
+                    'category' => $this->categoryNames[$c->category_id] ?? null,
+                    'expense_class' => $c->expense_class,
+                ],
+            ),
             // Kategori → TÜFE grubu seçimleri (ADR 0028).
             'category_cpi_groups' => $this->rows(
                 DB::table('category_cpi_groups')->where('user_id', $id)->orderBy('id')->select(['category_id', 'cpi_group', 'updated_at']),
@@ -472,6 +537,7 @@ class DataExporter
             'spending_alerts' => $user->spending_alerts,
             'recurring_suggestions' => $user->recurring_suggestions,
             'inflation_notifications' => $user->inflation_notifications,
+            'muted_insights' => $user->muted_insights ?? [],
             'has_profile_photo' => $user->profile_photo !== null,
             'profile_photo' => $this->photo($user->profile_photo),
             'two_factor_enabled' => $user->hasTwoFactorEnabled(),
@@ -520,7 +586,7 @@ class DataExporter
     private function transactionRows(int $userId): iterable
     {
         $chunks = DB::table('transactions')->where('user_id', $userId)
-            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'created_at'])
+            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'created_at'])
             ->lazyById(self::CHUNK)->chunk(self::CHUNK);
         foreach ($chunks as $chunk) {
             $splits = DB::table('transaction_splits')->whereIn('transaction_id', $chunk->pluck('id'))->orderBy('id')
@@ -536,6 +602,7 @@ class DataExporter
                     'account' => $this->accountNames[$t->account_id] ?? null,
                     'category_id' => $t->category_id,
                     'category' => $this->categoryNames[$t->category_id] ?? null,
+                    'expense_class' => $t->expense_class,
                     'splits' => array_map(fn (object $s) => [
                         'category_id' => $s->category_id,
                         'category' => $this->categoryNames[$s->category_id] ?? null,

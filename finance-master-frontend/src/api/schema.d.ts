@@ -293,6 +293,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/budget-rollovers/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Kategorinin devir kuralını, bütçesi silinmiş olsa da kaldırır */
+        delete: operations["budget-rollovers.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/budgets/{budget}/rollover": {
         parameters: {
             query?: never;
@@ -448,6 +465,123 @@ export interface paths {
         put: operations["categories.update"];
         post?: never;
         delete: operations["categories.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emergency-fund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fonun zorunlu giderleri kaç ay karşıladığı. `status` `needs_expense` ise
+         *     zorunlu gider bilinmiyor: kategoriler sınıflandırılmalı ya da
+         *     `monthly_expense` girilmeli; o zamana kadar `figures` null'dır
+         */
+        get: operations["emergencyFund.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emergency-fund/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Fon tercihlerini değiştirir ve yeni durumu döner. Gönderilmeyen alan değişmez */
+        put: operations["emergencyFund.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expense-classifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ana para birimindeki giderlerin zorunlu/isteğe bağlı ve sabit/değişken
+         *     toplamları, önceki eşit dönemle kıyası ve kategorilerin sınıfları.
+         *     Sınıf verilmemiş gider `unclassified` altındadır; `suggested` yalnızca öneridir
+         */
+        get: operations["expenseClassification.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories/{category}/classification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Kategorinin gider sınıfını seçer; yalnızca bu kullanıcıyı etkiler, geçmiş
+         *     tutarlar değişmez. `expense_class: null` seçimi siler
+         */
+        put: operations["expenseClassification.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ana para birimindeki puan. Uygulama içi bir özettir; resmî kredi notu ya
+         *     da finansal tavsiye değildir. Hesaplanamayan bileşenin `score` alanı
+         *     null'dır; veri kapsamı yetersizse toplam `score` da null'dır
+         */
+        get: operations["financialHealth.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-health/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aylık kayıtlar, eskiden yeniye, en çok 24 ay. Kayıt tutulmaya başlamadan önceki aylar yoktur */
+        get: operations["financialHealth.history"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -741,6 +875,124 @@ export interface paths {
          */
         put: operations["inflation.updateCategory"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Koşulu süren içgörüler, en önemlisi önce. Günün ilk isteğinde yeniden
+         *     hesaplanır. Metinler istek dilindedir; rakamlar kayıtlara dayanan tahminlerdir
+         */
+        get: operations["insight.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["insight.preferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/{insight}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["insight.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/{insight}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["insight.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/{insight}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gizlenen içgörü aynı dönemde yeniden çıkmaz */
+        post: operations["insight.dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/{insight}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["insight.snooze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/{insight}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gizlemeyi ya da ertelemeyi geri alır */
+        post: operations["insight.restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1494,7 +1746,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kategoriye göre gider dağılımı (büyükten küçüğe) */
+        /**
+         * Kategoriye göre gider dağılımı (büyükten küçüğe). `amounts` kesin ondalık metindir;
+         *     `data` yalnızca grafik içindir, toplanmamalıdır
+         */
         get: operations["report.categoryBreakdown"];
         put?: never;
         post?: never;
@@ -1511,6 +1766,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Aylık gelir ve gider (YYYY-MM). `income_amounts` ve `expense_amounts` kesin ondalık
+         *     metindir; `income` ve `expense` yalnızca grafik içindir
+         */
         get: operations["report.trend"];
         put?: never;
         post?: never;
@@ -1527,7 +1786,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bir ayın günlük gider toplamları; yalnızca hareketli günler, anahtar YYYY-MM-DD */
+        /**
+         * Bir ayın günlük gider toplamları; yalnızca hareketli günler, anahtar YYYY-MM-DD.
+         *     `amounts` kesin ondalık metindir; `days` yalnızca grafik içindir
+         */
         get: operations["report.daily"];
         put?: never;
         post?: never;
@@ -1704,6 +1966,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spending-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sonraki gelire kadar harcanabilecek tutar. `status` `needs_period` ise
+         *     gelir günü bilinmiyor: `PUT /spending-plan/settings` ile süre seçilmeli.
+         *     Rakamlar tahmindir; planlanan ödemeler henüz gerçekleşmemiştir
+         */
+        get: operations["spendingPlan.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spending-plan/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Plan tercihlerini değiştirir ve yeni planı döner. Gönderilmeyen alan değişmez */
+        put: operations["spendingPlan.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscriptions": {
         parameters: {
             query?: never;
@@ -1718,6 +2018,89 @@ export interface paths {
         get: operations["subscription.index"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aylık ve yıllık yük, gelire oran, dağılım, yenilemeler, iptaller ve fatura eşleşmeleri (ADR 0063) */
+        get: operations["subscription.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{recurring_rule}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["subscription.updateDetail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{recurring_rule}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kuralı durdurur ve iptal gününü yazar. Uygulama sağlayıcıda iptal işlemi yapmaz */
+        post: operations["subscription.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{recurring_rule}/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["subscription.restart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{recurring_rule}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Elle yazılmış gideri bekleyen faturanın ödemesi yapar; işlemin tutarı ve günü değişmez */
+        post: operations["subscription.link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2279,9 +2662,20 @@ export interface components {
         /**
          * ChangeKind
          * @description Senaryodaki bir değişikliğin türü ve hangi alanları taşıdığı.
+         *     | |
+         *     |---|
+         *     | `once_out` <br/>  |
+         *     | `once_in` <br/>  |
+         *     | `monthly_out` <br/>  |
+         *     | `monthly_in` <br/>  |
+         *     | `monthly_save` <br/> Harcanabilir paradan ayrılan aylık birikim (ADR 0064). |
+         *     | `rule_amount` <br/>  |
+         *     | `rule_percent` <br/>  |
+         *     | `rule_stop` <br/>  |
+         *     | `spending` <br/>  |
          * @enum {string}
          */
-        ChangeKind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
+        ChangeKind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "monthly_save" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
         /** CommitSmsRequest */
         CommitSmsRequest: {
             /** @description Önizlemede onaylanan kalemler; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
@@ -2347,6 +2741,94 @@ export interface components {
          * @enum {string}
          */
         Currency: "TRY" | "USD" | "EUR";
+        /** EmergencyFundFiguresResource */
+        EmergencyFundFiguresResource: {
+            /** @description Zorunlu yaşam gideri ve kredi taksitlerinin toplamı. */
+            monthly_need: string;
+            target: string;
+            missing: string;
+            percent: number;
+            covered_months: number;
+            /** @description Tam aylara ek gün (ay 30 gün). */
+            covered_days: number;
+            monthly_contribution: string;
+            /** @enum {string} */
+            contribution_source: "manual" | "autosave";
+            /** @description Bu katkıyla hedefe varılacağı tahmini gün; katkı yoksa null. */
+            reached_on: string | null;
+        };
+        /** EmergencyFundResource */
+        EmergencyFundResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @enum {string} */
+            status: "ok" | "needs_expense";
+            settings: {
+                target_months: number;
+                monthly_expense: string | null;
+                monthly_contribution: string | null;
+                other_savings: string | null;
+                account_ids: number[];
+                assets: string[];
+                /** @description Kullanıcının açtığı bağlı hedef. */
+                goal_id: number | null;
+            };
+            /** @description Hemen kullanılabilecek birikim: seçilen hesaplar, portföy varlıkları ve elle yazılan tutar. */
+            fund: string;
+            /** @description Fonun bir bölümü piyasa fiyatına bağlı; tutar yaklaşıktır. */
+            approximate: boolean;
+            expense: {
+                /** @description Aylık zorunlu yaşam gideri (kredi hariç). */
+                monthly: string | null;
+                /** @enum {string} */
+                source: "manual" | "records" | "missing";
+                /** @description Ortalaması alınan kayıtlı tam ay sayısı. */
+                months: number;
+                /** @description Bu aylarda sınıfı seçilmemiş giderin payı; yüksekse zorunlu gider eksik olabilir. */
+                unclassified_percent: number;
+            };
+            loan_installments: string;
+            figures: components["schemas"]["EmergencyFundFiguresResource"] | null;
+        };
+        /** ExpenseClassificationResource */
+        ExpenseClassificationResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            period: {
+                from: string;
+                to: string;
+                previous_from: string;
+                previous_to: string;
+            };
+            income: string;
+            expense: string;
+            /** @description Dönemde ödenen kredi anaparası: gider değildir, nakit yükümlülüğüdür. */
+            loan_principal: string;
+            /**
+             * @description Anahtarlar: mandatory, optional, fixed, variable, unclassified. Yüzdeler tam sayıdır;
+             *     gider ya da gelir yoksa null.
+             */
+            groups: {
+                [key: string]: {
+                    amount: string;
+                    previous_amount: string;
+                    expense_percent: number | null;
+                    income_percent: number | null;
+                    change_percent: number | null;
+                };
+            };
+            /** @description Dört sınıf ve unclassified. */
+            classes: {
+                [key: string]: string;
+            };
+            categories: {
+                category_id: number;
+                category: string;
+                expense_class: string | null;
+                suggested: string | null;
+                amount: string;
+            }[];
+        };
         /**
          * ExtraLoanPaymentRequest
          * @description Ara ödeme: kalan borç aynı oranla yeniden planlanır.
@@ -2364,6 +2846,47 @@ export interface components {
              * @enum {string}
              */
             effect: "shorter" | "lighter";
+        };
+        /** FinancialHealthResource */
+        FinancialHealthResource: {
+            /** @description Puanlama kuralının sürümü; farklı sürümler karşılaştırılmaz. */
+            version: number;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description 0–100; veri yetersizse null. */
+            score: number | null;
+            /** @description Hesaplanabilen bileşenlerin ağırlık toplamı (%). */
+            coverage_percent: number;
+            /** @description Gelir düzensizse aylar tek tek değil, uzun dönemin toplamı değerlendirilir. */
+            irregular_income: boolean;
+            /** @description Değerlendirilen kayıtlı tam ay sayısı. */
+            months: number;
+            /** @description Altı ay önceki kayda göre fark. */
+            change_6_months: number | null;
+            change_12_months: number | null;
+            components: {
+                /** @enum {string} */
+                key: "cash_flow" | "debt_load" | "emergency_fund" | "savings_rate" | "budget_discipline" | "payment_regularity";
+                weight: number;
+                /** @description 0–100; veri yoksa null. */
+                score: number | null;
+                /**
+                 * @description Neden hesaplanamadı.
+                 * @enum {string|null}
+                 */
+                missing_reason: "no_records" | "no_income" | "no_expense_class" | "no_budget" | "few_payments" | null;
+                /** @description Puanın dayandığı sayılar. */
+                figures: {
+                    name: string;
+                    value: string;
+                }[];
+            }[];
+            /** @description Güçlü bileşenler. */
+            strengths: string[];
+            /** @description Riskli bileşenler. */
+            risks: string[];
+            /** @description Puana en çok katacak bileşenler, sırayla. */
+            suggestions: string[];
         };
         /** ForecastItemResource */
         ForecastItemResource: {
@@ -2513,6 +3036,18 @@ export interface components {
             /** @description Bu hızla yetişir mi; tamamlanmış hedefte null. */
             on_track: boolean | null;
             autosave: components["schemas"]["GoalAutosaveResource"] | null;
+        };
+        /** HealthSnapshotResource */
+        HealthSnapshotResource: {
+            month: string;
+            version: number;
+            /** @description O ay veri yetersizse null. */
+            score: number | null;
+            coverage_percent: number;
+            /** @description Bileşen puanları. */
+            components: {
+                [key: string]: number | null;
+            };
         };
         /** ImportPreviewResource */
         ImportPreviewResource: {
@@ -2753,6 +3288,34 @@ export interface components {
                 budgets: components["schemas"]["InflationBudgetResource"][];
             } | null;
         };
+        /** InsightResource */
+        InsightResource: {
+            id: number;
+            /** @description Kural adı ("category_increase" gibi). */
+            type: string;
+            /** @enum {string} */
+            group: "spending" | "income" | "payments" | "planning" | "subscriptions" | "savings";
+            /** @enum {string} */
+            severity: "info" | "low" | "medium" | "high";
+            /** @description Ay ("2026-11"), hafta ("2026-W47"), çeyrek ("2026-Q4") ya da yıl. */
+            period: string;
+            title: string;
+            description: string;
+            /** @description Hesabın dayanağı. */
+            basis: string;
+            action: {
+                label: string;
+                path: string;
+            };
+            /** @description İçgörünün ana tutarı; işareti yönünü gösterir. */
+            amount: string | null;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @enum {string} */
+            status: "new" | "read" | "snoozed" | "dismissed" | "resolved";
+            snoozed_until: string | null;
+            created_at: string | null;
+        };
         /** InstallmentPlanResource */
         InstallmentPlanResource: {
             id: number;
@@ -2854,6 +3417,16 @@ export interface components {
          * @enum {string}
          */
         ItemKind: "home" | "vehicle" | "investment" | "other_asset" | "loan" | "other_debt";
+        /** LinkPaymentRequest */
+        LinkPaymentRequest: {
+            /**
+             * Format: date
+             * @description Bekleyen faturanın günü.
+             */
+            due_on: string;
+            /** @description Elle yazılmış gider; kuralla aynı hesapta ve en çok beş gün uzakta. */
+            transaction_id: number;
+        };
         /** LoanInstallmentResource */
         LoanInstallmentResource: {
             number: number;
@@ -3457,16 +4030,16 @@ export interface components {
             /** @description Açıklama; isteğe bağlı. */
             label?: string | null;
             /** @description Senaryonun biriminde (once_*, monthly_*, rule_amount). */
-            amount: number;
+            amount?: number;
             /**
              * @description Yüzdenin yönü (rule_percent, spending).
              * @enum {string}
              */
-            direction: "up" | "down";
+            direction?: "up" | "down";
             /** @description Artı tam sayı; artışta en çok 500, azalışta 100 (rule_percent, spending). */
-            percent: number;
+            percent?: number;
             /** @description Senaryoyla aynı birimdeki düzenli işlem (rule_*). */
-            recurring_rule_id: number;
+            recurring_rule_id?: number;
             /**
              * Format: date
              * @description Bugünden en çok 24 ay sonrasına.
@@ -3479,7 +4052,7 @@ export interface components {
         ScenarioChangeResource: {
             id: number;
             /** @enum {string} */
-            kind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
+            kind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "monthly_save" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
             label: string | null;
             amount: string | null;
             /**
@@ -3500,6 +4073,29 @@ export interface components {
             max_amount: string | null;
             /** @description Bakiyeyi eksiye düşürmeden ödenebileceği ilk gün; yalnızca once_out türünde, dönem içinde böyle bir gün varsa. */
             earliest_on: string | null;
+        };
+        /** ScenarioImpactResource */
+        ScenarioImpactResource: {
+            /** @description Aylık ortalama fark (senaryo − plan). */
+            monthly_difference: string;
+            /** @description Senaryoda ayrılan birikimin toplamı. */
+            saved: string;
+            monthly_left_before: string;
+            monthly_left_after: string;
+            /** @description Etkin hedefler; yoksa null. */
+            goals: {
+                count: number;
+                monthly_needed: string;
+                enough_before: boolean;
+                enough_after: boolean;
+            } | null;
+            /** @description Acil durum fonu; zorunlu gider bilinmiyorsa ay sayısı null. */
+            emergency_fund: {
+                before: string;
+                after: string;
+                months_before: number | null;
+                months_after: number | null;
+            };
         };
         /** ScenarioOutlookResource */
         ScenarioOutlookResource: {
@@ -3534,6 +4130,8 @@ export interface components {
             result: components["schemas"]["ScenarioOutlookResource"] | null;
             /** @description Dönem sonunda senaryo − plan; değişikliklerin `effect` toplamına eşittir. */
             difference: string | null;
+            /** @description Yalnızca tek senaryo yanıtlarında: hedeflere ve acil durum fonuna etkisi. */
+            impact?: components["schemas"]["ScenarioImpactResource"];
         };
         /** SmsPatternResource */
         SmsPatternResource: {
@@ -3639,6 +4237,97 @@ export interface components {
             } | null;
             /** @description Öğrenilmiş kalıpla okundu. */
             from_pattern: boolean;
+        };
+        /** SnoozeInsightRequest */
+        SnoozeInsightRequest: {
+            /**
+             * @description Kaç gün görünmesin.
+             * @enum {integer}
+             */
+            days: "7" | "30";
+        };
+        /** SpendingPlanFiguresResource */
+        SpendingPlanFiguresResource: {
+            /** @enum {string} */
+            source: "date" | "rule" | "detected" | "period";
+            /** @description Sonraki gelir günü; sabit sürede null. */
+            payday: string | null;
+            from: string;
+            /** @description Planın son günü: gelir gününden önceki gün. */
+            to: string;
+            days_left: number;
+            /** @description Harcama hesaplarındaki bugünkü para (kart limiti sayılmaz). */
+            cash: string;
+            expected_income: string;
+            /** @description Dönemdeki ödemeler; `estimated_bills` tutarı kesinleşmemiş faturalardır. */
+            payments: {
+                bills: string;
+                estimated_bills: string;
+                loans: string;
+                cards: string;
+                debts: string;
+                other: string;
+            };
+            planned_savings: string;
+            reserve: string;
+            /** @description Serbest tutar: para + gelir − ödemeler − birikim − güvenlik payı. Eksi olabilir. */
+            free: string;
+            /** @description Dönem boyunca her gün harcanabilecek tutar; hiçbir gün güvenlik payının altına inilmez. */
+            daily_limit: string;
+            weekly_limit: string;
+            /** @description Limiti dönem sonundan önce belirleyen ödeme günü. */
+            limited_by: string | null;
+            /** @description Alışılmış harcama sürerken bugün bir kereliğine eklenebilecek tutar; geçmiş yoksa null. */
+            extra_today: string | null;
+            /** @description Son aylardaki günlük harcama; geçmiş yoksa null. */
+            usual_daily: string | null;
+            spent_today: string;
+            /** @description Alışılmış harcama sürerse beklenen en düşük bakiye. */
+            lowest: {
+                date: string;
+                balance: string;
+            };
+            /** @description Bakiyenin güvenlik payının altına indiği ilk gün. */
+            critical_on: string | null;
+            estimated_bill_count: number;
+            history_months: number;
+            reliability: {
+                /** @enum {string} */
+                level: "high" | "medium" | "low";
+                reasons: ("no_history" | "short_history" | "payday_guess" | "estimated_bills" | "card_day")[];
+            };
+            items: components["schemas"]["SpendingPlanItemResource"][];
+        };
+        /** SpendingPlanItemResource */
+        SpendingPlanItemResource: {
+            date: string;
+            /** @enum {string} */
+            kind: "income" | "bill" | "estimated" | "loan" | "card" | "debt" | "saving" | "other";
+            title: string;
+            /** @enum {string} */
+            type: "income" | "expense";
+            amount: string;
+            /** @description Tutar kesinleşmedi. */
+            estimated: boolean;
+            ref_id: number | null;
+        };
+        /** SpendingPlanResource */
+        SpendingPlanResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @enum {string} */
+            status: "ok" | "needs_period" | "no_account";
+            settings: {
+                /** @enum {string} */
+                source: "auto" | "date" | "rule" | "period";
+                payday: string | null;
+                recurring_rule_id: number | null;
+                period_days: number | null;
+                reserve: string | null;
+                savings: string | null;
+                account_ids: number[];
+            };
+            plan: components["schemas"]["SpendingPlanFiguresResource"] | null;
         };
         /**
          * StartReconciliationRequest
@@ -3908,17 +4597,29 @@ export interface components {
             /** @description Boşsa şablonun adı, kullanıcının dilinde. */
             name?: string | null;
             /**
-             * @description job_loss ve raise, en büyük düzenli geliri kullanan ilk değişikliği de ekler.
+             * @description Şablon ilk değişikliği de ekler; gelir şablonları en büyük düzenli geliri kullanır.
              * @enum {string}
              */
-            template: "blank" | "purchase" | "loan" | "job_loss" | "raise";
+            template: "blank" | "purchase" | "loan" | "job_loss" | "raise" | "salary_cut" | "rent_increase" | "new_subscription" | "cancel_subscription" | "cut_spending" | "save_more" | "emergency_fund";
             /** @description Açık hesaplardan birinin para birimi. */
             currency: components["schemas"]["Currency"];
+            /** @description Tutar isteyen şablonlarda; verilmezse değişiklik eklenmez. */
+            amount?: number | null;
+            /** @description Yüzde isteyen şablonlarda; yönünü şablon belirler. */
+            percent?: number | null;
+            months?: number | null;
+            /** @description Kural isteyen şablonlarda (rent_increase, cancel_subscription). */
+            recurring_rule_id?: number | null;
         };
         /** StoreTransactionRequest */
         StoreTransactionRequest: {
             account_id?: number | null;
             category_id: number;
+            /**
+             * @description Yalnızca bu işlemin gider sınıfı; boşsa kategorinin sınıfı geçerlidir.
+             * @enum {string|null}
+             */
+            expense_class?: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
             /** @enum {string} */
             type: "income" | "expense";
             amount: number;
@@ -3971,6 +4672,23 @@ export interface components {
             date: string;
             description?: string | null;
         };
+        /** SubscriptionDetailResource */
+        SubscriptionDetailResource: {
+            rule_id: number;
+            paused: boolean;
+            /** @enum {string|null} */
+            usage: "often" | "sometimes" | "unused" | "unsure" | null;
+            /** @enum {string|null} */
+            importance: "high" | "medium" | "low" | null;
+            trial_ends_on: string | null;
+            /** @description Elle yazılan başka fiyat. */
+            alternative_amount: string | null;
+            /** @enum {string|null} */
+            alternative_period: "monthly" | "yearly" | null;
+            /** @description Kullanıcının iptal bildirdiği gün. */
+            cancelled_on: string | null;
+            restarted_on: string | null;
+        };
         /** SubscriptionResource */
         SubscriptionResource: {
             rule: components["schemas"]["RecurringRuleResource"];
@@ -3988,6 +4706,64 @@ export interface components {
                 date: string;
                 yearly_extra: string;
             } | null;
+        };
+        /** SubscriptionSummaryResource */
+        SubscriptionSummaryResource: {
+            /** @description Birim başına; `cancelled_yearly` beklenen, `realised_saving` gerçekleşen tasarruftur. */
+            totals: {
+                currency: string;
+                count: number;
+                monthly: string;
+                yearly: string;
+                income_percent: number | null;
+                unused_yearly: string;
+                cancelled_yearly: string;
+                realised_saving: string;
+                categories: {
+                    name: string;
+                    yearly: string;
+                    percent: number;
+                }[];
+            }[];
+            /** @description Önümüzdeki 30 gün. */
+            renewals: {
+                rule_id: number;
+                date: string;
+                amount: string;
+                currency: string;
+                estimated: boolean;
+            }[];
+            /** @description Kullanıcının işaretlediği abonelikler. */
+            details: components["schemas"]["SubscriptionDetailResource"][];
+            /** @description Artı fark, yazılan fiyatın daha ucuz olduğunu gösterir. */
+            alternatives: {
+                rule_id: number;
+                yearly: string;
+                alternative_yearly: string;
+                difference: string;
+                currency: string;
+            }[];
+            cancelled: {
+                rule_id: number;
+                cancelled_on: string;
+                expected_yearly: string;
+                realised_saving: string;
+                currency: string;
+                later_charges: {
+                    transaction_id: number;
+                    date: string;
+                    amount: string;
+                }[];
+            }[];
+            /** @description Bekleyen faturayla aynı görünen elle yazılmış giderler; onay ister. */
+            matches: {
+                rule_id: number;
+                due_on: string;
+                transaction_id: number;
+                date: string;
+                amount: string;
+                currency: string;
+            }[];
         };
         /** SuggestionResource */
         SuggestionResource: {
@@ -4013,6 +4789,11 @@ export interface components {
             account: string;
             category: string | null;
             category_id: number;
+            /**
+             * @description Yalnızca bu işleme verilen gider sınıfı; boşsa kategorinin sınıfı geçerlidir.
+             * @enum {string|null}
+             */
+            expense_class: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
             /** @enum {string} */
             type: "income" | "expense";
             /** @description Ondalık metin ("150.50"), hesabın para biriminde. */
@@ -4148,6 +4929,14 @@ export interface components {
         UpdateCategoryRequest: {
             name: string;
         };
+        /** UpdateClassificationRequest */
+        UpdateClassificationRequest: {
+            /**
+             * @description Kategorinin gider sınıfı; null seçimi siler (sınıflandırılmamış).
+             * @enum {string|null}
+             */
+            expense_class: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
+        };
         /**
          * UpdateDebtRequest
          * @description Gönderilmeyen alan değişmez. Tutar, gün ve hesap değişmez; yanlışsa kayıt silinip yeniden yazılır.
@@ -4161,6 +4950,26 @@ export interface components {
             due_on?: string | null;
             note?: string | null;
         };
+        /**
+         * UpdateEmergencyFundRequest
+         * @description Acil durum fonu tercihleri. Gönderilmeyen alan değişmez.
+         */
+        UpdateEmergencyFundRequest: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Fonun kaç aylık gideri karşılaması isteniyor? */
+            target_months?: number;
+            /** @description Aylık zorunlu gider; null ise kayıtlardan hesaplanır. */
+            monthly_expense?: number | null;
+            /** @description Her ay eklenecek tutar; null ise otomatik birikim planlarından. */
+            monthly_contribution?: number | null;
+            /** @description Uygulamada hesabı olmayan, hemen kullanılabilecek birikim. */
+            other_savings?: number | null;
+            /** @description Fonun durduğu hesaplar; boş liste varsayılana (birikim hesapları) döner. */
+            account_ids?: number[];
+            /** @description Fona sayılacak portföy varlıkları (yalnızca TRY); fiyatları yaklaşıktır. */
+            assets?: string[];
+        };
         /** UpdateGoalRequest */
         UpdateGoalRequest: {
             title?: string;
@@ -4169,6 +4978,11 @@ export interface components {
             current_amount?: string;
             /** Format: date-time */
             end_date?: string;
+        };
+        /** UpdateInsightPreferencesRequest */
+        UpdateInsightPreferencesRequest: {
+            /** @description Gösterilmeyecek içgörü grupları; boş liste hepsini açar. */
+            muted: ("spending" | "income" | "payments" | "planning" | "subscriptions" | "savings")[];
         };
         /**
          * UpdateLoanRequest
@@ -4279,10 +5093,60 @@ export interface components {
             recurring_suggestions?: boolean;
             inflation_notifications?: boolean;
         };
+        /**
+         * UpdateSpendingPlanRequest
+         * @description Harcama planı tercihleri. Gönderilmeyen alan değişmez.
+         */
+        UpdateSpendingPlanRequest: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /**
+             * @description Sonraki gelir günü nereden gelir: kendiliğinden, elle tarih, seçilen düzenli gelir, sabit süre.
+             * @enum {string}
+             */
+            source?: "auto" | "date" | "rule" | "period";
+            /** Format: date */
+            payday?: string | null;
+            recurring_rule_id?: number | null;
+            period_days?: number | null;
+            /** @description Hesapta her zaman kalması istenen en düşük tutar. */
+            reserve?: number | null;
+            /** @description Otomatik birikim planı dışında, bu dönemde ayrılacak tutar. */
+            savings?: number | null;
+            /** @description Harcamaların yapıldığı hesaplar; boş liste varsayılana (banka ve nakit) döner. */
+            account_ids?: number[];
+        };
+        /**
+         * UpdateSubscriptionDetailRequest
+         * @description Aboneliğe verilen işaretler (ADR 0063). Gönderilmeyen alan değişmez; null siler.
+         */
+        UpdateSubscriptionDetailRequest: {
+            /**
+             * @description Ne kadar kullanılıyor.
+             * @enum {string|null}
+             */
+            usage?: "often" | "sometimes" | "unused" | "unsure" | null;
+            /** @enum {string|null} */
+            importance?: "high" | "medium" | "low" | null;
+            /**
+             * Format: date
+             * @description Ücretsiz denemenin son günü.
+             */
+            trial_ends_on?: string | null;
+            /** @description Elle yazılan başka fiyat (yıllık paket gibi), kuralın biriminde. */
+            alternative_amount?: number | null;
+            /** @enum {string} */
+            alternative_period?: "monthly" | "yearly";
+        };
         /** UpdateTransactionRequest */
         UpdateTransactionRequest: {
             account_id?: number;
             category_id: number;
+            /**
+             * @description Yalnızca bu işlemin gider sınıfı; null siler, gönderilmezse korunur.
+             * @enum {string|null}
+             */
+            expense_class?: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
             /** @enum {string} */
             type: "income" | "expense";
             amount: number;
@@ -4527,8 +5391,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hesap eklendi.";
+                        message: string;
                         data: components["schemas"]["AccountResource"];
                     };
                 };
@@ -4611,8 +5474,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hesap güncellendi.";
+                        message: string;
                         data: components["schemas"]["AccountResource"];
                     };
                 };
@@ -4657,8 +5519,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        message: "Hesapta hareket olduğu için silinmedi, arşivlendi." | "Hesap silindi.";
+                        message: string;
                         /** @enum {string} */
                         result: "archived" | "deleted";
                     };
@@ -4703,8 +5564,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hesap geri açıldı.";
+                        message: string;
                         data: components["schemas"]["AccountResource"];
                     };
                 };
@@ -4790,8 +5650,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hesabın ve bütün verilerin silindi.";
+                        message: string;
                         data: {
                             deleted: boolean;
                             deletion_scheduled_for: null;
@@ -4805,8 +5664,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hesabın silinmek üzere işaretlendi. Bu tarihe kadar iptal edebilirsin.";
+                        message: string;
                         data: {
                             deleted: boolean;
                             deletion_scheduled_for: string;
@@ -4842,8 +5700,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        message: "Hesap silme iptal edildi." | "Bekleyen bir silme isteği yok.";
+                        message: string;
                         data: {
                             cancelled: boolean;
                         };
@@ -5144,8 +6001,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Çıkış yapıldı.";
+                        message: string;
                     };
                 };
             };
@@ -5164,7 +6020,7 @@ export interface operations {
     "auditLog.index": {
         parameters: {
             query?: {
-                subject_type?: "transaction" | "transfer" | "account" | "budget" | "goal" | null;
+                subject_type?: "account" | "budget" | "debt_payment" | "goal" | "goal_autosave" | "goal_autosave_run" | "goal_contribution" | "installment_plan" | "loan" | "net_worth_item" | "net_worth_value" | "personal_debt" | "portfolio_trade" | "recurring_rule" | "transaction" | "transaction_rule" | "transfer" | "user" | null;
                 subject_id?: number | null;
             };
             header?: never;
@@ -5252,8 +6108,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Bütçe başarıyla eklendi.";
+                        message: string;
                         data: components["schemas"]["BudgetResource"];
                     };
                 };
@@ -5336,8 +6191,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Bütçe güncellendi.";
+                        message: string;
                         data: components["schemas"]["BudgetResource"];
                     };
                 };
@@ -5382,8 +6236,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Bütçe silindi.";
+                        message: string;
                     };
                 };
             };
@@ -5463,8 +6316,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Dönem başlangıcı kaydedildi.";
+                        message: string;
                         data: components["schemas"]["BudgetPeriodResource"];
                     };
                 };
@@ -5514,6 +6366,48 @@ export interface operations {
             };
         };
     };
+    "budget-rollovers.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "budgets.rollover.update": {
         parameters: {
             query?: never;
@@ -5535,8 +6429,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Devir kuralı kaydedildi.";
+                        message: string;
                         data: components["schemas"]["BudgetRolloverResource"];
                         budget: components["schemas"]["BudgetResource"];
                     };
@@ -5582,8 +6475,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Devir kuralı kaldırıldı.";
+                        message: string;
                         budget: components["schemas"]["BudgetResource"];
                     };
                 };
@@ -5664,8 +6556,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Taksitli alışveriş eklendi.";
+                        message: string;
                         data: components["schemas"]["InstallmentPlanResource"];
                     };
                 };
@@ -5782,8 +6673,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Taksitli alışveriş silindi.";
+                        message: string;
                     };
                 };
             };
@@ -5825,8 +6715,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kalan taksitler kapatıldı.";
+                        message: string;
                         data: components["schemas"]["InstallmentPlanResource"];
                     };
                 };
@@ -5869,8 +6758,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kalan taksitler iptal edildi.";
+                        message: string;
                         data: components["schemas"]["InstallmentPlanResource"];
                     };
                 };
@@ -5988,8 +6876,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kategori başarıyla eklendi.";
+                        message: string;
                         data: components["schemas"]["CategoryResource"];
                     };
                 };
@@ -6072,8 +6959,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kategori güncellendi.";
+                        message: string;
                         data: components["schemas"]["CategoryResource"];
                     };
                 };
@@ -6118,8 +7004,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kategori silindi.";
+                        message: string;
                     };
                 };
             };
@@ -6143,6 +7028,228 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "emergencyFund.show": {
+        parameters: {
+            query?: {
+                /** @description Verilmezse kullanıcının ana para birimi. */
+                currency?: "TRY" | "USD" | "EUR" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EmergencyFundResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "emergencyFund.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEmergencyFundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EmergencyFundResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "expenseClassification.index": {
+        parameters: {
+            query?: {
+                /** @description Dönem: bu hafta, bu ay (varsayılan) ya da bu yıl; bugüne kadar. */
+                period?: "week" | "month" | "year" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ExpenseClassificationResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "expenseClassification.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClassificationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            category_id: number;
+                            /** @enum {string|null} */
+                            expense_class: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "financialHealth.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FinancialHealthResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "financialHealth.history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `HealthSnapshotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HealthSnapshotResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -6218,8 +7325,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Katkı eklendi.";
+                        message: string;
                         data: components["schemas"]["GoalContributionResource"];
                         goal: components["schemas"]["GoalResource"];
                     };
@@ -6266,8 +7372,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Otomatik birikim geri alındı.";
+                        message: string;
                         data: components["schemas"]["GoalAutosaveRunResource"];
                         goal: components["schemas"]["GoalResource"];
                     };
@@ -6347,8 +7452,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hedef başarıyla eklendi.";
+                        message: string;
                         data: components["schemas"]["GoalResource"];
                     };
                 };
@@ -6431,8 +7535,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hedef başarıyla güncellendi.";
+                        message: string;
                         data: components["schemas"]["GoalResource"];
                     };
                 };
@@ -6477,8 +7580,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        message: "Hedefin birikim geçmişi olduğu için silinmedi, arşivlendi." | "Hedef başarıyla silindi.";
+                        message: string;
                         /** @enum {string} */
                         result: "archived" | "deleted";
                     };
@@ -6524,8 +7626,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Katkı silindi.";
+                        message: string;
                         goal: components["schemas"]["GoalResource"];
                     };
                 };
@@ -6573,8 +7674,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Otomatik birikim kaydedildi.";
+                        message: string;
                         data: components["schemas"]["GoalResource"];
                     };
                 };
@@ -6619,8 +7719,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Otomatik birikim kaldırıldı.";
+                        message: string;
                         data: components["schemas"]["GoalResource"];
                     };
                 };
@@ -6707,8 +7806,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Hedef arşivden çıkarıldı.";
+                        message: string;
                         data: components["schemas"]["GoalResource"];
                     };
                 };
@@ -6967,6 +8065,305 @@ export interface operations {
             };
         };
     };
+    "insight.index": {
+        parameters: {
+            query?: {
+                /** @description Varsayılan: open. */
+                status?: "open" | "snoozed" | "dismissed" | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightResource"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            /** @description Kapatılan gruplar. */
+                            muted: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "insight.preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInsightPreferencesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            muted: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "insight.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "insight.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "insight.dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "insight.snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnoozeInsightRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "insight.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "card.installmentTrial": {
         parameters: {
             query?: never;
@@ -7057,8 +8454,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kredi eklendi.";
+                        message: string;
                         data: components["schemas"]["LoanResource"];
                     };
                 };
@@ -7098,8 +8494,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Ara ödeme yazıldı.";
+                        message: string;
                         data: components["schemas"]["LoanResource"];
                     };
                 };
@@ -7148,8 +8543,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kredi kapatıldı.";
+                        message: string;
                         data: components["schemas"]["LoanResource"];
                     };
                 };
@@ -7194,8 +8588,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Son ödeme geri alındı.";
+                        message: string;
                         data: components["schemas"]["LoanResource"];
                     };
                 };
@@ -7287,8 +8680,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kredi güncellendi.";
+                        message: string;
                         data: components["schemas"]["LoanResource"];
                     };
                 };
@@ -7333,8 +8725,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kredi silindi.";
+                        message: string;
                     };
                 };
             };
@@ -7442,8 +8833,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kalem eklendi.";
+                        message: string;
                         data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
                     };
                 };
@@ -7565,8 +8955,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kalem güncellendi.";
+                        message: string;
                         data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
                     };
                 };
@@ -7611,8 +9000,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kalem silindi.";
+                        message: string;
                     };
                 };
             };
@@ -7659,8 +9047,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Değer kaydedildi.";
+                        message: string;
                         data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
                     };
                 };
@@ -7706,8 +9093,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Değer silindi.";
+                        message: string;
                         data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
                     };
                 };
@@ -7787,8 +9173,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Tüm bildirimler okundu olarak işaretlendi.";
+                        message: string;
                     };
                 };
             };
@@ -7821,8 +9206,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Bildirim okundu olarak işaretlendi.";
+                        message: string;
                     };
                 };
             };
@@ -7860,8 +9244,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi.";
+                        message: string;
                     };
                 };
             };
@@ -7902,8 +9285,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Şifren yenilendi. Yeni şifrenle giriş yapabilirsin.";
+                        message: string;
                     };
                 };
             };
@@ -7972,8 +9354,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Borç kaydı eklendi.";
+                        message: string;
                         data: components["schemas"]["PersonalDebtResource"];
                     };
                 };
@@ -8013,8 +9394,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Ödeme yazıldı.";
+                        message: string;
                         data: components["schemas"]["PersonalDebtResource"];
                     };
                 };
@@ -8106,8 +9486,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Borç kaydı güncellendi.";
+                        message: string;
                         data: components["schemas"]["PersonalDebtResource"];
                     };
                 };
@@ -8152,8 +9531,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Borç kaydı silindi.";
+                        message: string;
                     };
                 };
             };
@@ -8198,8 +9576,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Ödeme silindi.";
+                        message: string;
                         data: components["schemas"]["PersonalDebtResource"];
                     };
                 };
@@ -8363,8 +9740,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        message: "Satış eklendi." | "Alış eklendi.";
+                        message: string;
                         data: components["schemas"]["PortfolioTradeResource"];
                         suggested_price: {
                             price: string;
@@ -8482,8 +9858,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Portföy kaydı güncellendi.";
+                        message: string;
                         data: components["schemas"]["PortfolioTradeResource"];
                         suggested_price: {
                             price: string;
@@ -8532,8 +9907,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Portföy kaydı silindi.";
+                        message: string;
                     };
                 };
             };
@@ -8581,8 +9955,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Mutabakat tamamlandı.";
+                        message: string;
                         data: components["schemas"]["ReconciliationStateResource"];
                     };
                 };
@@ -8674,8 +10047,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        message: "Bakiyeler tutuyor, mutabakat tamamlandı." | "Bakiyeler tutmuyor.";
+                        message: string;
                         data: components["schemas"]["ReconciliationStateResource"];
                     };
                 };
@@ -8770,8 +10142,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Mutabakat silindi.";
+                        message: string;
                         data: components["schemas"]["ReconciliationStateResource"];
                     };
                 };
@@ -8848,8 +10219,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Düzenli işlem eklendi.";
+                        message: string;
                         data: components["schemas"]["RecurringRuleResource"];
                     };
                 };
@@ -8890,8 +10260,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Ödeme kaydedildi.";
+                        message: string;
                         data: components["schemas"]["TransactionResource"];
                     };
                 };
@@ -8936,8 +10305,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Düzenli işlem eklendi.";
+                        message: string;
                         data: components["schemas"]["RecurringRuleResource"];
                     };
                 };
@@ -9012,8 +10380,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Tekrar atlandı.";
+                        message: string;
                     };
                 };
             };
@@ -9087,8 +10454,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Öneri gizlendi.";
+                        message: string;
                     };
                 };
             };
@@ -9176,8 +10542,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Düzenli işlem güncellendi.";
+                        message: string;
                         data: components["schemas"]["RecurringRuleResource"];
                     };
                 };
@@ -9222,8 +10587,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Düzenli işlem silindi.";
+                        message: string;
                     };
                 };
             };
@@ -9310,6 +10674,9 @@ export interface operations {
                         data: {
                             labels: string[];
                             data: number[];
+                            amounts: string[];
+                            /** @enum {string} */
+                            currency: "TRY" | "USD" | "EUR";
                         };
                     };
                 };
@@ -9352,6 +10719,10 @@ export interface operations {
                             labels: string[];
                             income: number[];
                             expense: number[];
+                            income_amounts: string[];
+                            expense_amounts: string[];
+                            /** @enum {string} */
+                            currency: "TRY" | "USD" | "EUR";
                         };
                     };
                 };
@@ -9395,6 +10766,11 @@ export interface operations {
                             days: {
                                 [key: string]: number;
                             };
+                            amounts: {
+                                [key: string]: string;
+                            };
+                            /** @enum {string} */
+                            currency: "TRY" | "USD" | "EUR";
                         };
                     };
                 };
@@ -9471,8 +10847,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Senaryo eklendi.";
+                        message: string;
                         data: components["schemas"]["ScenarioResource"];
                     };
                 };
@@ -9508,8 +10883,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Senaryo kopyalandı.";
+                        message: string;
                         data: components["schemas"]["ScenarioResource"];
                     };
                 };
@@ -9557,8 +10931,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Değişiklik eklendi.";
+                        message: string;
                         data: components["schemas"]["ScenarioResource"];
                     };
                 };
@@ -9657,8 +11030,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Senaryonun adı değişti.";
+                        message: string;
                         data: components["schemas"]["ScenarioResource"];
                     };
                 };
@@ -9703,8 +11075,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Senaryo silindi.";
+                        message: string;
                     };
                 };
             };
@@ -9752,8 +11123,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Değişiklik güncellendi.";
+                        message: string;
                         data: components["schemas"]["ScenarioResource"];
                     };
                 };
@@ -9799,8 +11169,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Değişiklik silindi.";
+                        message: string;
                         data: components["schemas"]["ScenarioResource"];
                     };
                 };
@@ -9885,8 +11254,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "SMS kayıtları yazıldı.";
+                        message: string;
                         data: {
                             recorded: number;
                             installments: number;
@@ -9972,6 +11340,78 @@ export interface operations {
             };
         };
     };
+    "spendingPlan.show": {
+        parameters: {
+            query?: {
+                /** @description Verilmezse kullanıcının ana para birimi. */
+                currency?: "TRY" | "USD" | "EUR" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SpendingPlanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "spendingPlan.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSpendingPlanRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SpendingPlanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "subscription.index": {
         parameters: {
             query?: never;
@@ -10000,6 +11440,217 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "subscription.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionSummaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "subscription.updateDetail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring_rule: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateSubscriptionDetailRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "subscription.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring_rule: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "subscription.restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring_rule: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "subscription.link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring_rule: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkPaymentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -10079,8 +11730,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "İşlem başarıyla eklendi.";
+                        message: string;
                         data: components["schemas"]["TransactionResource"];
                     };
                 };
@@ -10163,8 +11813,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "İşlem güncellendi.";
+                        message: string;
                         data: components["schemas"]["TransactionResource"];
                     };
                 };
@@ -10209,8 +11858,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "İşlem silindi.";
+                        message: string;
                     };
                 };
             };
@@ -10351,8 +11999,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kural eklendi.";
+                        message: string;
                         data: components["schemas"]["TransactionRuleResource"] & Record<string, never>;
                     };
                 };
@@ -10434,8 +12081,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kural güncellendi.";
+                        message: string;
                         data: components["schemas"]["TransactionRuleResource"] & Record<string, never>;
                     };
                 };
@@ -10480,8 +12126,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kural silindi.";
+                        message: string;
                     };
                 };
             };
@@ -10610,8 +12255,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Transfer yapıldı.";
+                        message: string;
                         data: components["schemas"]["TransferResource"];
                     };
                 };
@@ -10647,8 +12291,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Transfer silindi.";
+                        message: string;
                     };
                 };
             };
@@ -10735,8 +12378,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "İki adımlı doğrulama kapatıldı.";
+                        message: string;
                     };
                 };
             };
@@ -10774,8 +12416,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "İki adımlı doğrulama açıldı.";
+                        message: string;
                         data: {
                             recovery_codes: string[];
                         };
@@ -10816,8 +12457,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Kurtarma kodları yenilendi.";
+                        message: string;
                         data: {
                             recovery_codes: string[];
                         };
@@ -10856,8 +12496,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "E-posta adresiniz güncellendi.";
+                        message: string;
                     };
                 };
             };
@@ -10923,14 +12562,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Profil güncellendi.";
+                        message: string;
                         data: {
                             email_change_pending: boolean;
                         };
                     } | {
-                        /** @constant */
-                        message: "Profil güncellendi. Yeni e-posta adresine doğrulama bağlantısı gönderildi.";
+                        message: string;
                         data: {
                             email_change_pending: boolean;
                         };
@@ -10975,8 +12612,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "E-posta değişikliği iptal edildi.";
+                        message: string;
                     };
                 };
             };
@@ -11011,8 +12647,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Şifren değiştirildi.";
+                        message: string;
                     };
                 };
             };
@@ -11058,8 +12693,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Profil fotoğrafı güncellendi.";
+                        message: string;
                     };
                 };
             };
@@ -11101,8 +12735,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Profil fotoğrafı silindi.";
+                        message: string;
                     };
                 };
             };
@@ -11195,8 +12828,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Ayarlar güncellendi.";
+                        message: string;
                     };
                 };
             };

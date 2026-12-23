@@ -249,6 +249,9 @@ class DashboardPageTest extends TestCase
         // Taban ölçümde de bir bütçe olsun: kategori ön yüklemesi bütçe varken bir kez çalışır.
         Budget::create(['user_id' => $this->user->id, 'category_id' => $this->market->id, 'amount' => '50', 'month' => '2026-12-01']);
         $this->entry();
+        // İki kayıtlı ay: finansal sağlık taksitleri ancak o zaman bir kez okur.
+        $this->entry(['date' => '2026-11-05']);
+        $this->entry(['date' => '2026-10-05']);
         $few = $count();
         for ($i = 1; $i <= 10; $i++) {
             $category = Category::factory()->create(['user_id' => $this->user->id]);

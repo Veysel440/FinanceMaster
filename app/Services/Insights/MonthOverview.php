@@ -6,7 +6,9 @@ use App\Domain\Budget\BudgetPeriod;
 use App\Domain\Budget\BudgetPeriods;
 use App\Domain\Money\Currency;
 use App\Interface\BudgetRepositoryInterface;
+use App\Models\Account;
 use App\Models\Budget;
+use App\Models\Category;
 use App\Models\Transaction;
 use App\Services\Budget\BudgetCalendar;
 use App\Services\Budget\Rollovers;
@@ -26,6 +28,8 @@ use Illuminate\Support\Facades\DB;
  * sıralaması, günlük harita ve bütçe harcamaları bu küçük satır kümesinden
  * tek geçişte türetilir. Son 12 ay ikinci, bütçeler ve son kayıtlar ayrı
  * sabit sorgulardır; sorgu sayısı veri miktarından bağımsızdır.
+ *
+ * @phpstan-import-type Bucket from SpendingProfile
  */
 final class MonthOverview
 {
@@ -39,6 +43,7 @@ final class MonthOverview
     public function __construct(private BudgetCalendar $calendar, private BudgetRepositoryInterface $budgets, private Rollovers $rollovers) {}
 
     /**
+     * @param  array<string, Bucket>|null  $months  SpendingProfile::months sonucu; okunduysa son 12 ay ondan gelir.
      * @return array{
      *     month: CarbonImmutable, today: CarbonImmutable, currency: string,
      *     income: int, expense: int, net: int, savingRate: int|null,
@@ -53,7 +58,7 @@ final class MonthOverview
      *     hasAny: bool
      * }
      */
-    public function for(int $userId, string $currency): array
+    public function for(int $userId, string $currency, ?array $months = null): array
     {
         $today = BusinessDate::today();
         $month = $today->startOfMonth();
@@ -137,11 +142,25 @@ final class MonthOverview
             'days' => $this->days($month, $monthEnd, $today, $byDay),
             'budgets' => $this->budgets($userId, $month, $spentBy, $period, $periods),
             'budgetPeriod' => $period,
-            'trend' => $this->trend($userId, $currency, $month, $today),
-            'recent' => Transaction::with('category:id,name', 'account:id,name')->withCount('splits')
-                ->where('user_id', $userId)->latest('date')->latest('id')->limit(self::RECENT)->get(),
+            'trend' => $this->trend($userId, $currency, $month, $today, $months),
+            'recent' => $this->recent($userId),
             'hasAny' => $rows->isNotEmpty() || Transaction::where('user_id', $userId)->exists(),
         ];
+    }
+
+    /** @return Collection<int, Transaction> */
+    private function recent(int $userId): Collection
+    {
+        $active = Account::activeOf($userId)->keyBy('id');
+        $recent = Category::attachTo($userId, Transaction::withCount('splits')->where('user_id', $userId)->latest('date')->latest('id')->limit(self::RECENT)->get());
+        foreach ($recent as $transaction) {
+            if (isset($active[$transaction->account_id])) {
+                $transaction->setRelation('account', $active[$transaction->account_id]);
+            }
+        }
+
+        // Yalnızca arşivlenmiş hesaplar için sorgu atılır.
+        return $recent->loadMissing('account:id,name');
     }
 
     /**
@@ -196,10 +215,8 @@ final class MonthOverview
      */
     private function budgets(int $userId, CarbonImmutable $month, array $spentBy, ?BudgetPeriod $period, BudgetPeriods $periods): array
     {
-        $budgets = Budget::with('category:id,name')
-            ->where('user_id', $userId)
-            ->whereDate('month', $period === null ? $month->toDateString() : $period->month.'-01')
-            ->get();
+        $wanted = $period === null ? $month->format('Y-m') : $period->month;
+        $budgets = Category::attachTo($userId, Budget::recentOf($userId)->filter(fn (Budget $b) => $b->period() === $wanted));
         $spent = $period === null ? null : $this->budgets->getSpentMinorForBudgets($userId, $budgets);
         $carries = $budgets->isEmpty() ? [] : $this->rollovers->carries($userId, $budgets, $periods);
 
@@ -230,12 +247,13 @@ final class MonthOverview
      * Bugüne kadar, bu ay dahil son 12 ay; hareketsiz aylar sıfırla doldurulur ki çubuklar
      * zaman ekseninde boşluksuz dursun.
      *
+     * @param  array<string, Bucket>|null  $months
      * @return list<array{month: CarbonImmutable, income: int, expense: int}>
      */
-    private function trend(int $userId, string $currency, CarbonImmutable $month, CarbonImmutable $today): array
+    private function trend(int $userId, string $currency, CarbonImmutable $month, CarbonImmutable $today, ?array $months): array
     {
         $first = $month->subMonths(self::TREND_MONTHS - 1);
-        $rows = Transaction::where('user_id', $userId)
+        $rows = $months !== null ? collect($months)->map(fn (array $b) => (object) $b) : Transaction::where('user_id', $userId)
             ->where('currency', $currency)
             ->whereBetween('date', [$first->toDateString(), $today->toDateString()])
             ->selectRaw($this->yearMonth().' as ym')

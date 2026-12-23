@@ -15,7 +15,7 @@ final class ParserBusy extends ServiceUnavailableHttpException
     {
         parent::__construct(
             (int) config('imports.retry_after_seconds', 5),
-            'Şu anda çok sayıda dosya işleniyor. Birkaç saniye sonra yeniden deneyin.',
+            __('Şu anda çok sayıda dosya işleniyor. Birkaç saniye sonra yeniden deneyin.'),
         );
     }
 }

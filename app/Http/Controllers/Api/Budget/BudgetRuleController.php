@@ -48,7 +48,7 @@ class BudgetRuleController extends Controller
         $change->move($userId, $month, $request->validated('starts_on'));
 
         return response()->json([
-            'message' => 'Dönem başlangıcı kaydedildi.',
+            'message' => __('Dönem başlangıcı kaydedildi.'),
             'data' => $this->periodResource($userId, $month),
         ]);
     }
@@ -76,7 +76,7 @@ class BudgetRuleController extends Controller
         $change->set($model, $request->rollover());
 
         return response()->json([
-            'message' => 'Devir kuralı kaydedildi.',
+            'message' => __('Devir kuralı kaydedildi.'),
             'data' => new BudgetRolloverResource($rollovers->rules((int) $model->user_id, [(int) $model->category_id])->firstOrFail()),
             'budget' => $this->budgetResource($model),
         ]);
@@ -96,9 +96,19 @@ class BudgetRuleController extends Controller
         }
 
         return response()->json([
-            'message' => 'Devir kuralı kaldırıldı.',
+            'message' => __('Devir kuralı kaldırıldı.'),
             'budget' => $this->budgetResource($model),
         ]);
+    }
+
+    /** Kategorinin devir kuralını, bütçesi silinmiş olsa da kaldırır. */
+    public function destroyRollover(Request $request, int $category, ChangeBudgetRollover $change): JsonResponse
+    {
+        if (! $change->remove((int) $request->user()->id, $category)) {
+            return $this->notFound('Devir kuralı bulunamadı.');
+        }
+
+        return response()->json(['message' => __('Devir kuralı kaldırıldı.')]);
     }
 
     private function budgetResource(Budget $budget): BudgetResource

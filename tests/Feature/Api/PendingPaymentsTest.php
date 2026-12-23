@@ -265,7 +265,7 @@ class PendingPaymentsTest extends TestCase
         $this->actingAs($this->user)->post($url('2026-03-15').'/atla')->assertSessionHasNoErrors();
         $this->actingAs(User::factory()->create())->post($url('2026-04-15').'/atla')->assertNotFound();
         $this->assertSame([[], 1], [$this->waiting(), Transaction::count()]);
-        $this->actingAs($this->user)->get('/recurring')->assertOk()->assertDontSee('id="bekleyenler"', false);
+        $this->actingAs($this->user)->get('/recurring')->assertOk()->assertSee(__('recurring.pending.none'))->assertDontSee(__('recurring.pending.title'));
     }
 
     public function test_the_import_page_links_unless_unchecked(): void

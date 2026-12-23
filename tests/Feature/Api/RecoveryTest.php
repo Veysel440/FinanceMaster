@@ -86,7 +86,8 @@ class RecoveryTest extends TestCase
 
     public function test_alert_is_marked_failed_when_attempts_run_out(): void
     {
-        Log::spy();
+        // Yavaş sorgu kaydı kanal ister; yüklü makinede sahte günlük null dönmesin.
+        Log::spy()->shouldReceive('channel')->andReturnSelf();
         Notification::shouldReceive('sendNow')->once()->andThrow(new RuntimeException('SMTP kapalı'));
         $alert = $this->alert(['attempts' => BudgetAlertRelay::MAX_ATTEMPTS - 1]);
 

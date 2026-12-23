@@ -208,4 +208,18 @@ class BudgetRulesApiTest extends TestCase
         $this->spend('500', '2026-11-02');
         $this->assertSame(['1000.00', '-1500.00', '-500.00', '0.00', '-500.00', '100.00', 'exceeded'], $status($read()));
     }
+
+    public function test_rule_of_a_deleted_budget_is_removed_by_category(): void
+    {
+        $budget = $this->budget();
+        $url = '/api/v1/budget-rollovers/'.$this->clothes->id;
+        $this->deleteJson($url)->assertUnauthorized();
+        $this->actingAs($this->user)->putJson("/api/v1/budgets/{$budget->id}/rollover", $this->rule())->assertOk();
+        $this->deleteJson("/api/v1/budgets/{$budget->id}")->assertOk();
+        $this->actingAs(User::factory()->create())->deleteJson($url)->assertNotFound()->assertJsonPath('code', 'not_found');
+
+        $this->actingAs($this->user)->deleteJson($url)->assertOk();
+        $this->assertSame(0, BudgetRollover::count());
+        $this->deleteJson($url)->assertNotFound();
+    }
 }

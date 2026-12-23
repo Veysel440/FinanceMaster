@@ -8,7 +8,6 @@ use App\Domain\Card\StatementCycle;
 use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
-use App\Services\Planning\CashflowForecast;
 use App\Services\Planning\Scenarios\ScenarioSimulator;
 use Carbon\CarbonImmutable;
 
@@ -16,7 +15,7 @@ use Carbon\CarbonImmutable;
  * "Bunu taksitle alırsam ne olur?" (ADR 0042). Hiçbir şey kaydetmez.
  *
  * Taksit günleri ve tutarları gerçek planla aynı koddan (InstallmentSchedule),
- * bakiye çizgisi nakit akışı tahmininden gelir; CashTiming kart ödemelerini
+ * bakiye çizgisi nakit akışı tahmininden gelir; CashLine kart ödemelerini
  * son ödeme gününe taşır. Seçenekler aynı çizginin üstünde denenir: tahmin
  * bir kez çıkarılır.
  *
@@ -35,10 +34,7 @@ class InstallmentTrial
     /** Alışveriş en çok bu kadar ay sonrası için denenir. */
     public const MAX_MONTHS_AHEAD = 6;
 
-    public function __construct(
-        private CardOverview $overview,
-        private CashflowForecast $forecast,
-    ) {}
+    public function __construct(private CashLine $cashLine) {}
 
     /**
      * @return array{
@@ -58,11 +54,9 @@ class InstallmentTrial
         $today = $today->startOfDay();
         $userId = (int) $card->user_id;
         $currency = $card->opening_balance->currency;
-        $cards = array_filter($this->overview->forUser($userId, $today)['cards'], fn (array $c) => $c['currency'] === $currency->value);
+        ['cards' => $cards, 'timing' => $timing, 'points' => $points] = $this->cashLine->build($userId, $currency->value, (int) $today->diffInDays($today->addMonthsNoOverflow(self::CASH_MONTHS)), $today);
         $available = array_column($cards, 'available_minor', 'account_id')[$card->id] ?? null;
 
-        $timing = new CashTiming($today);
-        $points = $this->cashLine($userId, $cards, $currency->value, $timing, $today);
         $base = ScenarioSimulator::outlook($points);
         $current = $this->currentLoad(array_column($cards, 'account_id'), $today->format('Y-m'));
 
@@ -91,42 +85,6 @@ class InstallmentTrial
                 'basis_points' => ImpliedRate::monthlyBasisPoints($cashPrice, new InstallmentSchedule(Money::ofMinor($total, $currency), $count, $purchase, null)),
             ],
         ];
-    }
-
-    /**
-     * Nakit akışı tahmini; kart borçları ve kart kalemleri son ödeme gününde çıkar.
-     *
-     * @param  array<int, array<string, mixed>>  $cards
-     * @return Points
-     */
-    private function cashLine(int $userId, array $cards, string $currency, CashTiming $timing, CarbonImmutable $today): array
-    {
-        $days = (int) $today->diffInDays($today->addMonthsNoOverflow(self::CASH_MONTHS));
-        $forecast = array_column($this->forecast->forecast($userId, $days, $today), null, 'currency')[$currency];
-
-        $cycles = [];
-        foreach ($cards as $c) {
-            if ($c['last_statement'] === null) {
-                continue;
-            }
-            $cycles[$c['account_id']] = new StatementCycle($c['statement_day'], $c['payment_due_days']);
-            // Bugünkü borç: son ekstreden kalan onun, gerisi açık dönemin son ödeme gününde.
-            $statement = min($c['debt_minor'], $c['last_statement']['remaining_minor']);
-            $timing->defer($statement, 0, max(0, $c['last_statement']['days_left']));
-            $timing->defer($c['debt_minor'] - $statement, 0, $timing->dueDay($cycles[$c['account_id']], $today));
-        }
-
-        $dayOf = array_flip(array_column($forecast['points'], 'date'));
-        $dates = [];
-        foreach ($forecast['items'] as $item) {
-            $cycle = $cycles[$item['account_id'] ?? 0] ?? null;
-            if ($cycle !== null) {
-                $date = $dates[$item['date']] ??= CarbonImmutable::parse($item['date']);
-                $timing->defer($item['type'] === 'expense' ? $item['amount_minor'] : -$item['amount_minor'], $dayOf[$item['date']], $timing->dueDay($cycle, $date));
-            }
-        }
-
-        return $timing->apply($forecast['points']);
     }
 
     /**

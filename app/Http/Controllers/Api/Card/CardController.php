@@ -62,7 +62,7 @@ class CardController extends Controller
         $plan = $save->create($request->user()->id, $request->validated());
 
         return response()->json([
-            'message' => 'Taksitli alışveriş eklendi.',
+            'message' => __('Taksitli alışveriş eklendi.'),
             'data' => new InstallmentPlanResource($plan->load('account', 'category')),
         ], 201);
     }
@@ -88,7 +88,7 @@ class CardController extends Controller
         $plan = $save->close($plan);
 
         return response()->json([
-            'message' => 'Kalan taksitler kapatıldı.',
+            'message' => __('Kalan taksitler kapatıldı.'),
             'data' => new InstallmentPlanResource($plan->load('account', 'category')),
         ]);
     }
@@ -104,7 +104,7 @@ class CardController extends Controller
         $plan = $save->cancel($plan);
 
         return response()->json([
-            'message' => 'Kalan taksitler iptal edildi.',
+            'message' => __('Kalan taksitler iptal edildi.'),
             'data' => new InstallmentPlanResource($plan->load('account', 'category')),
         ]);
     }
@@ -119,7 +119,7 @@ class CardController extends Controller
 
         $save->delete($plan);
 
-        return response()->json(['message' => 'Taksitli alışveriş silindi.']);
+        return response()->json(['message' => __('Taksitli alışveriş silindi.')]);
     }
 
     /** Başkasına ait plan da "bulunamadı" döner; varlığı sızdırılmaz. */

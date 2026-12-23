@@ -75,4 +75,24 @@ class AuditLogTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.action', 'transaction.created');
     }
+
+    /** Kayıt yazan kodda yeni bir tür eklenince süzgeç geride kalmasın. */
+    public function test_filter_accepts_every_recorded_subject_type(): void
+    {
+        $written = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $source = (string) file_get_contents((string) $file);
+            preg_match_all("/(?:audit->(?:created|createdMany|updated|deleted)\(\s*|audit->record\('[^']+',\s*|'subject_type' => )'([a-z_]+)'/", $source, $found);
+            $written = [...$written, ...$found[1]];
+        }
+        $written = array_values(array_unique($written));
+        sort($written);
+        $this->assertSame(AuditLog::SUBJECTS, $written);
+
+        $user = User::factory()->create();
+        AuditLog::create(['user_id' => $user->id, 'action' => 'loan.created', 'subject_type' => 'loan', 'subject_id' => 7]);
+        AuditLog::create(['user_id' => $user->id, 'action' => 'goal.created', 'subject_type' => 'goal', 'subject_id' => 7]);
+        $this->actingAs($user)->getJson('/api/v1/audit-log?subject_type=loan&subject_id=7')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.action', 'loan.created');
+        $this->getJson('/api/v1/audit-log?subject_type=password&subject_id=7')->assertUnprocessable();
+    }
 }

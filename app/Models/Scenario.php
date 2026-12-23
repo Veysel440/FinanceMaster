@@ -23,9 +23,16 @@ class Scenario extends Model
     /**
      * Mevcut planla karşılaştırma (Scenarios::compare). Veritabanına yazılmaz.
      *
-     * @var array{has_account: bool, plan: array<string, mixed>, result: array<string, mixed>}|null
+     * @var array{has_account: bool, forecast: array<string, mixed>, plan: array<string, mixed>, result: array<string, mixed>}|null
      */
     public ?array $comparison = null;
+
+    /**
+     * Hedeflere ve acil durum fonuna etkisi (ScenarioImpact). Veritabanına yazılmaz.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $impact = null;
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo

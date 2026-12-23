@@ -23,10 +23,20 @@ class ChangeBudgetRollover
     /** @return bool Kural değişti mi? */
     public function set(Budget $budget, ?RolloverRule $rule): bool
     {
-        return DB::transaction(function () use ($budget, $rule) {
-            $userId = (int) $budget->user_id;
+        return $this->write((int) $budget->user_id, (int) $budget->category_id, (string) $budget->currency, $rule);
+    }
+
+    /** Kategorinin bütçesi kalmamış olsa da kuralı kaldırır. */
+    public function remove(int $userId, int $categoryId): bool
+    {
+        return $this->write($userId, $categoryId, null, null);
+    }
+
+    private function write(int $userId, int $categoryId, ?string $currency, ?RolloverRule $rule): bool
+    {
+        return DB::transaction(function () use ($userId, $categoryId, $currency, $rule) {
             $user = User::whereKey($userId)->lockForUpdate()->firstOrFail();
-            $row = BudgetRollover::where('user_id', $userId)->where('category_id', $budget->category_id)->first();
+            $row = BudgetRollover::where('user_id', $userId)->where('category_id', $categoryId)->first();
             $before = $row === null ? [] : $this->describe($row);
 
             if ($rule === null) {
@@ -36,8 +46,8 @@ class ChangeBudgetRollover
                 $row ??= new BudgetRollover;
                 $row->forceFill([
                     'user_id' => $userId,
-                    'category_id' => $budget->category_id,
-                    'currency' => $budget->currency,
+                    'category_id' => $categoryId,
+                    'currency' => $currency,
                     'mode' => $rule->mode,
                     'cap_minor' => $rule->cap,
                     'starts_month' => $rule->starts.'-01',
@@ -48,7 +58,7 @@ class ChangeBudgetRollover
                 return false;
             }
 
-            $this->rollovers->forgetAlerts($userId, [(int) $budget->category_id], $this->calendar->for($userId));
+            $this->rollovers->forgetAlerts($userId, [$categoryId], $this->calendar->for($userId));
             $this->audit->record('budget.rollover', 'user', $user, $before, $after, $userId);
 
             return true;

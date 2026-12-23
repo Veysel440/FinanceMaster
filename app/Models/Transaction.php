@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property Money $amount
  * @property string $currency ISO 4217 kodu; hesabın para birimi.
+ * @property string|null $expense_class Yalnızca bu işlem için kategorinin gider sınıfını ezer (ADR 0058).
  * @property string $source Kaydın kaynağı (SOURCES); istekten alınmaz, kodda verilir.
  */
 class Transaction extends Model
@@ -42,7 +43,7 @@ class Transaction extends Model
     public const SOURCES = [self::SOURCE_MANUAL, self::SOURCE_IMPORT, self::SOURCE_SMS, self::SOURCE_RECURRING, self::SOURCE_INSTALLMENT, self::SOURCE_LOAN];
 
     protected $fillable = [
-        'user_id', 'account_id', 'category_id', 'type', 'amount', 'date', 'description', 'source',
+        'user_id', 'account_id', 'category_id', 'expense_class', 'type', 'amount', 'date', 'description', 'source',
         'recurring_rule_id', 'recurring_occurrence_on',
         'installment_plan_id', 'installment_number', 'loan_id',
     ];
@@ -70,6 +71,11 @@ class Transaction extends Model
         });
 
         static::saving(function (Transaction $transaction) {
+            // Gider sınıfı gelirde anlamsızdır; türü değişen işlemde kalmasın.
+            if ($transaction->type === 'income' && ($transaction->getAttributes()['expense_class'] ?? null) !== null) {
+                $transaction->expense_class = null;
+            }
+
             if ($transaction->getAttribute('account_id') === null) {
                 $transaction->account_id = app(AccountService::class)->defaultFor($transaction->user_id)->id;
             }

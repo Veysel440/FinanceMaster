@@ -60,17 +60,17 @@ class ApiExceptionRenderer
     {
         return match (true) {
             $e instanceof ValidationException => [422, 'validation_failed', $e->getMessage(), $e->errors()],
-            $e instanceof AuthenticationException => [401, 'unauthenticated', 'Oturum açman gerekiyor.', null],
+            $e instanceof AuthenticationException => [401, 'unauthenticated', __('Oturum açman gerekiyor.'), null],
             $e instanceof AuthorizationException,
-            $e instanceof AccessDeniedHttpException => [403, 'forbidden', $this->messageOr($e, 'Bu işlem için yetkin yok.'), null],
+            $e instanceof AccessDeniedHttpException => [403, 'forbidden', $this->messageOr($e, __('Bu işlem için yetkin yok.')), null],
             $e instanceof ModelNotFoundException,
             $e instanceof NotFoundHttpException => [404, 'not_found', $this->notFoundMessage($e), null],
-            $e instanceof MethodNotAllowedHttpException => [405, 'method_not_allowed', 'Bu adres bu yöntemi desteklemiyor.', null],
-            $e instanceof TokenMismatchException => [419, 'csrf_mismatch', 'Oturum süresi doldu; sayfayı yenileyip tekrar dene.', null],
-            $e instanceof ThrottleRequestsException => [429, 'too_many_requests', 'Çok fazla istek gönderildi; biraz bekleyip tekrar dene.', null],
+            $e instanceof MethodNotAllowedHttpException => [405, 'method_not_allowed', __('Bu adres bu yöntemi desteklemiyor.'), null],
+            $e instanceof TokenMismatchException => [419, 'csrf_mismatch', __('Oturum süresi doldu; sayfayı yenileyip tekrar dene.'), null],
+            $e instanceof ThrottleRequestsException => [429, 'too_many_requests', __('Çok fazla istek gönderildi; biraz bekleyip tekrar dene.'), null],
             $e instanceof DomainConflict => [409, $e->errorCode, $e->getMessage(), null],
-            $e instanceof HttpExceptionInterface => [$e->getStatusCode(), $this->codeForStatus($e->getStatusCode()), $this->messageOr($e, 'İstek işlenemedi.'), null],
-            default => [500, 'server_error', 'Beklenmeyen bir hata oluştu.', null],
+            $e instanceof HttpExceptionInterface => [$e->getStatusCode(), $this->codeForStatus($e->getStatusCode()), $this->messageOr($e, __('İstek işlenemedi.')), null],
+            default => [500, 'server_error', __('Beklenmeyen bir hata oluştu.'), null],
         };
     }
 
@@ -85,7 +85,7 @@ class ApiExceptionRenderer
     private function notFoundMessage(Throwable $e): string
     {
         // Rota bulunamadı / model bulunamadı mesajları iç ayrıntı içerir; dışarıya sade mesaj verilir.
-        return 'Kayıt bulunamadı.';
+        return __('Kayıt bulunamadı.');
     }
 
     private function codeForStatus(int $status): string

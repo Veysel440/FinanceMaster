@@ -35,6 +35,8 @@ class SaveScenarioChangeRequest extends FormRequest
     public function rules(): array
     {
         $only = fn (callable $test) => 'exclude_unless:kind,'.implode(',', ChangeKind::where($test));
+        // Yalın "required" OpenAPI'de alanı her türde zorunlu gösterirdi.
+        $needed = fn (callable $test) => 'required_if:kind,'.implode(',', ChangeKind::where($test));
         $today = BusinessDate::today();
         $existing = $this->existing();
         // Eski bir değişiklik düzeltilirken geçmişte kalmış başlangıcı korunabilir.
@@ -45,17 +47,17 @@ class SaveScenarioChangeRequest extends FormRequest
             /** Açıklama; isteğe bağlı. */
             'label' => ['nullable', 'string', 'max:120'],
             /** Senaryonun biriminde (once_*, monthly_*, rule_amount). */
-            'amount' => [$only(fn (ChangeKind $k) => $k->needsAmount()), ...$this->positiveAmount()],
+            'amount' => [$only(fn (ChangeKind $k) => $k->needsAmount()), $needed(fn (ChangeKind $k) => $k->needsAmount()), ...array_slice($this->positiveAmount(), 1)],
             /** Yüzdenin yönü (rule_percent, spending). */
-            'direction' => [$only(fn (ChangeKind $k) => $k->needsPercent()), 'required', 'in:up,down'],
+            'direction' => [$only(fn (ChangeKind $k) => $k->needsPercent()), $needed(fn (ChangeKind $k) => $k->needsPercent()), 'in:up,down'],
             /** Artı tam sayı; artışta en çok 500, azalışta 100 (rule_percent, spending). */
             'percent' => [
-                $only(fn (ChangeKind $k) => $k->needsPercent()), 'required', 'integer', 'min:1',
+                $only(fn (ChangeKind $k) => $k->needsPercent()), $needed(fn (ChangeKind $k) => $k->needsPercent()), 'integer', 'min:1',
                 'max:'.($this->input('direction') === 'down' ? 100 : self::MAX_INCREASE),
             ],
             /** Senaryoyla aynı birimdeki düzenli işlem (rule_*). */
             'recurring_rule_id' => [
-                $only(fn (ChangeKind $k) => $k->needsRule()), 'required', 'integer',
+                $only(fn (ChangeKind $k) => $k->needsRule()), $needed(fn (ChangeKind $k) => $k->needsRule()), 'integer',
                 Rule::exists(RecurringRule::class, 'id')->where('user_id', $this->user()->id)->where('currency', $this->scenarioCurrency()),
             ],
             /** Bugünden en çok 24 ay sonrasına. */
@@ -67,6 +69,12 @@ class SaveScenarioChangeRequest extends FormRequest
             /** Kaç ay sürer; verilmezse dönem boyunca (once_* dışında). */
             'months' => [$only(fn (ChangeKind $k) => ! $k->isOnce()), 'nullable', 'integer', 'min:1', 'max:120'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['required_if' => __('validation.required')];
     }
 
     public function attributes(): array

@@ -46,7 +46,7 @@ class SmsController extends Controller
         $result = $commit->handle($request->user()->id, $items);
 
         return response()->json([
-            'message' => 'SMS kayıtları yazıldı.',
+            'message' => __('SMS kayıtları yazıldı.'),
             /** @var array{recorded: int, installments: int, reversed: int, corrected: int} */
             'data' => $result,
         ], 201);

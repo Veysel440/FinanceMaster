@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Transaction;
 
+use App\Domain\Expense\ExpenseClass;
 use App\Http\Requests\Concerns\MoneyRules;
 use App\Http\Requests\Concerns\SplitRules;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,6 +28,8 @@ class StoreTransactionRequest extends FormRequest
                         ->orWhere('is_default', true);
                 }),
             ],
+            /** Yalnızca bu işlemin gider sınıfı; boşsa kategorinin sınıfı geçerlidir. */
+            'expense_class' => ['nullable', 'string', Rule::in(ExpenseClass::values())],
             'type' => 'required|in:income,expense',
             'amount' => $this->positiveAmount(),
             'date' => 'required|date',

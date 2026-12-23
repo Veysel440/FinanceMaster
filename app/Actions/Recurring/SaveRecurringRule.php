@@ -4,6 +4,7 @@ namespace App\Actions\Recurring;
 
 use App\Models\Account;
 use App\Models\RecurringRule;
+use App\Models\SubscriptionDetail;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\BusinessDate;
@@ -72,6 +73,8 @@ class SaveRecurringRule
             } elseif ($paused === false && $rule->isPaused()) {
                 $rule->paused_at = null;
                 $this->skipMissed($rule);
+                // İptal edilmiş abonelik yeniden başladı (ADR 0063).
+                SubscriptionDetail::where('recurring_rule_id', $rule->id)->whereNotNull('cancelled_on')->update(['cancelled_on' => null, 'restarted_on' => BusinessDate::todayString()]);
             }
 
             // Zam uyarısı kuralın son düzenlenme anına bakar (ADR 0055); yalnız iptal günü değişince uyarı kaybolmasın.

@@ -11,6 +11,8 @@
     $date = fn (string $d) => \Carbon\CarbonImmutable::parse($d)->locale($locale)->translatedFormat('j M Y');
     $tones = ['ok' => 'good', 'tight' => 'accent', 'short' => 'bad'];
     $own = (string) auth()->user()->currency;
+    $chosen = \App\View\OldInput::text('template', $template);
+    $shows = fn (string $field) => in_array($field, Scenarios::TEMPLATE_FIELDS[$chosen] ?? [], true);
 @endphp
 <x-layouts.app :title="__('scenarios.title')">
     <x-ui.page-header :title="__('scenarios.title')" :note="__('scenarios.note')" />
@@ -91,15 +93,32 @@
                     <a href="{{ route('accounts.index') }}#hesap-baslik" class="font-medium underline">{{ __('cashflow.empty.action') }}</a>
                 </x-ui.alert>
             @else
-                <form method="POST" action="{{ route('scenarios.store') }}" class="space-y-4" aria-labelledby="yeni-senaryo-baslik">
+                <form method="POST" action="{{ route('scenarios.store') }}" class="space-y-4" aria-labelledby="yeni-senaryo-baslik" x-data="scenarioForm">
                     @csrf
                     <x-form-once />
                     <h2 id="yeni-senaryo-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('scenarios.form.title') }}</h2>
-                    <x-ui.select name="template" :label="__('scenarios.form.template')" :hint="__('scenarios.form.templateHint')">
+                    <x-ui.select name="template" :label="__('scenarios.form.template')" :hint="__('scenarios.form.templateHint')" x-ref="kind" x-on:change="sync">
                         @foreach (Scenarios::TEMPLATES as $t)
-                            <option value="{{ $t }}" @selected(old('template', 'purchase') === $t)>{{ __('scenarios.template.'.$t.'.label') }}</option>
+                            <option value="{{ $t }}" data-fields="{{ implode(' ', Scenarios::TEMPLATE_FIELDS[$t] ?? []) }}" @selected($chosen === $t)>{{ __('scenarios.template.'.$t.'.label') }}</option>
                         @endforeach
                     </x-ui.select>
+                    <div x-show="hasRule" @unless ($shows('rule')) x-cloak @endunless>
+                        <x-ui.select name="recurring_rule_id" :label="__('scenarios.change.rule')" :hint="__('scenarios.form.optionalHint')">
+                            <option value="">{{ __('scenarios.change.rulePlaceholder') }}</option>
+                            @foreach ($rules as $rule)
+                                <option value="{{ $rule->id }}" @selected(\App\View\OldInput::text('recurring_rule_id', $ruleId) === (string) $rule->id)>{{ $rule->description ?: ($rule->category->name ?? '—') }} · {{ MoneyFormatter::format($rule->amount->minor, $rule->currency, $locale, $masked) }}</option>
+                            @endforeach
+                        </x-ui.select>
+                    </div>
+                    <div x-show="hasAmount" @unless ($shows('amount')) x-cloak @endunless>
+                        <x-ui.field name="amount" :label="__('web.transactions.amount')" inputmode="decimal" autocomplete="off" :hint="__('scenarios.form.optionalHint')" />
+                    </div>
+                    <div x-show="hasPercent" @unless ($shows('percent')) x-cloak @endunless>
+                        <x-ui.field name="percent" type="number" :label="__('scenarios.change.percent')" min="1" max="500" inputmode="numeric" :hint="__('scenarios.form.percentHint')" />
+                    </div>
+                    <div x-show="hasMonths" @unless ($shows('months')) x-cloak @endunless>
+                        <x-ui.field name="months" type="number" :label="__('scenarios.change.months')" min="1" max="120" inputmode="numeric" :hint="__('scenarios.form.monthsHint')" />
+                    </div>
                     <x-ui.field name="name" :label="__('scenarios.form.name')" maxlength="80" autocomplete="off" />
                     @if ($currencies->count() > 1)
                         <x-ui.select name="currency" :label="__('scenarios.form.currency')">

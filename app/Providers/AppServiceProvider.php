@@ -15,6 +15,7 @@ use App\Services\Import\Pdf\SandboxedPdfExtractor;
 use App\Services\Ops\OpsAlerter;
 use App\Services\Ops\ScheduleMonitor;
 use App\Support\ProcessSupport;
+use App\Support\SharedReads;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskFailed;
@@ -56,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
                 ? (new InlineSchedule(config('app.schedule_timezone', config('app.timezone'))))->useCache(config('cache.schedule_store'))
                 : $app->make(ConsoleKernel::class)->resolveConsoleSchedule();
         });
+
+        // Bir istekte ya da kuyruk işinde tek örnek (ADR 0065).
+        $this->app->scoped(SharedReads::class);
 
         // Yedekleme araçları (testlerde sahteleriyle değiştirilir).
         $this->app->bind(DatabaseBackupDriver::class, MysqlBackupDriver::class);

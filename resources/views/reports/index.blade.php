@@ -97,6 +97,8 @@
         <p class="mt-3 text-xs text-ink-3">{{ trans_choice('web.reports.otherCurrency', $report['otherCurrency'], ['count' => $report['otherCurrency']]) }}</p>
     @endif
 
+    <p class="mt-3 text-sm"><a href="{{ route('expense-classes.index') }}" class="text-accent underline-offset-2 hover:underline">{{ __('expenses.link') }}</a></p>
+
     <div class="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-2">
         <x-ui.sheet :title="__('reports.byCategory')">
             @if ($report['categories'] === [])

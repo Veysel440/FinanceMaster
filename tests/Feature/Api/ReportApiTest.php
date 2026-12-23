@@ -126,4 +126,24 @@ class ReportApiTest extends TestCase
 
         $this->actingAs($user)->getJson('/api/v1/reports/daily?month=11-2026')->assertUnprocessable();
     }
+
+    /** Eski sayı alanları çizim içindir; kesin tutar metin alanındadır. */
+    public function test_reports_carry_exact_amount_texts_next_to_the_old_numbers(): void
+    {
+        $user = User::factory()->create(['currency' => 'TRY']);
+        $category = Category::factory()->create(['user_id' => $user->id, 'name' => 'Market']);
+        $today = now()->format('Y-m-d');
+        foreach ([['expense', '0.10'], ['expense', '0.20'], ['expense', '90000000000.07'], ['income', '1250.50']] as [$type, $amount]) {
+            Transaction::factory()->create(['user_id' => $user->id, 'category_id' => $category->id, 'type' => $type, 'amount' => $amount, 'date' => $today]);
+        }
+        $this->actingAs($user);
+
+        $this->getJson('/api/v1/reports/category-breakdown?period=monthly')->assertOk()
+            ->assertJsonPath('data.amounts', ['90000000000.37'])->assertJsonPath('data.currency', 'TRY')->assertJsonPath('data.data', [90000000000.37]);
+        $this->getJson('/api/v1/reports/daily')->assertOk()
+            ->assertJsonPath('data.amounts', [$today => '90000000000.37'])->assertJsonPath('data.currency', 'TRY');
+        $this->getJson('/api/v1/reports/trend?period=monthly')->assertOk()
+            ->assertJsonPath('data.income_amounts', ['1250.50'])->assertJsonPath('data.expense_amounts', ['90000000000.37'])
+            ->assertJsonPath('data.income', [1250.5])->assertJsonPath('data.currency', 'TRY');
+    }
 }
