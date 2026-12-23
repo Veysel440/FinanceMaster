@@ -103,7 +103,7 @@ class CreateTransfer
 
         if ($from->currency !== $to->currency) {
             throw ValidationException::withMessages([
-                'to_account_id' => "Farklı para birimindeki hesaplar arasında transfer yapılamaz ({$from->currency} → {$to->currency}).",
+                'to_account_id' => __('Farklı para birimindeki hesaplar arasında transfer yapılamaz (:from → :to).', ['from' => $from->currency, 'to' => $to->currency]),
             ]);
         }
     }

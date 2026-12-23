@@ -32,7 +32,7 @@ class BudgetController extends Controller
         $budget->status = $this->budgetService->statusFor($budget);
 
         return response()->json([
-            'message' => 'Bütçe başarıyla eklendi.',
+            'message' => __('Bütçe başarıyla eklendi.'),
             'data' => new BudgetResource($budget),
         ], 201);
     }
@@ -63,7 +63,7 @@ class BudgetController extends Controller
         $budget->status = $this->budgetService->statusFor($budget);
 
         return response()->json([
-            'message' => 'Bütçe güncellendi.',
+            'message' => __('Bütçe güncellendi.'),
             'data' => new BudgetResource($budget),
         ]);
     }
@@ -78,6 +78,6 @@ class BudgetController extends Controller
 
         $this->budgetService->deleteBudget($budget);
 
-        return response()->json(['message' => 'Bütçe silindi.']);
+        return response()->json(['message' => __('Bütçe silindi.')]);
     }
 }

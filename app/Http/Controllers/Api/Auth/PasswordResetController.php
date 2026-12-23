@@ -28,7 +28,7 @@ class PasswordResetController extends Controller
         $this->authLogger->passwordResetRequested();
 
         return response()->json([
-            'message' => 'Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi.',
+            'message' => __('Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi.'),
         ]);
     }
 
@@ -48,7 +48,7 @@ class PasswordResetController extends Controller
         $this->authLogger->passwordReset($user->id);
 
         return response()->json([
-            'message' => 'Şifren yenilendi. Yeni şifrenle giriş yapabilirsin.',
+            'message' => __('Şifren yenilendi. Yeni şifrenle giriş yapabilirsin.'),
         ]);
     }
 }

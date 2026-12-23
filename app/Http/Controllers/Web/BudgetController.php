@@ -11,6 +11,7 @@ use App\Http\Requests\Web\UpdateBudgetPeriodForm;
 use App\Http\Requests\Web\UpdateBudgetRolloverForm;
 use App\Interface\BudgetRepositoryInterface;
 use App\Models\Budget;
+use App\Models\BudgetRollover;
 use App\Services\Budget\BudgetCalendar;
 use App\Services\Budget\PaydayDetector;
 use App\Services\Budget\PeriodTotals;
@@ -58,6 +59,7 @@ class BudgetController extends Controller
             ->whereDate('month', $month->toDateString())
             ->get();
         $spent = $this->repository->getSpentMinorForBudgets($userId, $items);
+        $upcoming = $period->month === $current->month ? $this->repository->getSpentMinorForBudgets($userId, $items, $today->toDateString()) : [];
         $carries = $this->rollovers->carries($userId, $items, $periods, $spent);
         $collator = new Collator(app()->getLocale());
         $rows = $items
@@ -67,7 +69,7 @@ class BudgetController extends Controller
                 'currency' => $b->amount->currency->value,
                 'carry' => $carries[$b->id] ?? null,
                 // Sınıra önceki dönemlerden devreden eklenir (ADR 0041).
-                'pace' => BudgetPace::of($spent[$b->id] ?? 0, $b->amount->minor + ($carries[$b->id]->minor ?? 0), $period->start, $today, $period->end),
+                'pace' => BudgetPace::of($spent[$b->id] ?? 0, $b->amount->minor + ($carries[$b->id]->minor ?? 0), $period->start, $today, $period->end, $upcoming[$b->id] ?? 0),
             ])
             ->sort(fn ($a, $b) => $b['pace']['percent'] <=> $a['pace']['percent'] ?: $collator->compare($a['name'], $b['name']))
             ->values();
@@ -96,6 +98,8 @@ class BudgetController extends Controller
             'copyable' => $copyable,
             'editing' => $editing,
             'rollover' => $editing === null ? null : $this->rollovers->rules($userId, [(int) $editing->category_id])->first(),
+            // Bu dönemde bütçesi olmayan kategoride kural kalmış olabilir; buradan kaldırılır.
+            'idleRules' => BudgetRollover::with('category:id,name')->where('user_id', $userId)->whereNotIn('category_id', $budgeted)->orderBy('category_id')->get(),
             'categories' => $categories,
             'currency' => $currency,
             'periods' => $periods,
@@ -183,6 +187,14 @@ class BudgetController extends Controller
 
         return redirect()->route('budgets.index', ['ay' => $model->month->format('Y-m')])
             ->with('status', __($changed ? 'budgets.rollover.saved' : 'web.settings.unchanged'));
+    }
+
+    /** Bütçesi silinmiş kategorideki devir kuralını kaldırır. */
+    public function removeRollover(Request $request, int $category, ChangeBudgetRollover $change): RedirectResponse
+    {
+        abort_unless($change->remove((int) $request->user()->id, $category), 404);
+
+        return back()->with('status', __('budgets.rollover.removed'));
     }
 
     /**

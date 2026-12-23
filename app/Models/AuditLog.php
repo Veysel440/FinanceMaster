@@ -14,6 +14,13 @@ class AuditLog extends Model
 {
     public const UPDATED_AT = null;
 
+    /** Kayıt tutulan türler; API süzgeci bunları kabul eder (AuditLogTest yazılan her türü burada arar). */
+    public const SUBJECTS = [
+        'account', 'budget', 'debt_payment', 'goal', 'goal_autosave', 'goal_autosave_run', 'goal_contribution',
+        'installment_plan', 'loan', 'net_worth_item', 'net_worth_value', 'personal_debt', 'portfolio_trade',
+        'recurring_rule', 'transaction', 'transaction_rule', 'transfer', 'user',
+    ];
+
     protected $fillable = [
         'user_id', 'action', 'subject_type', 'subject_id', 'before', 'after', 'request_id', 'ip',
     ];

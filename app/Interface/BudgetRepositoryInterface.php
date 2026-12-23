@@ -35,7 +35,7 @@ interface BudgetRepositoryInterface
      * @param  iterable<Budget>  $budgets
      * @return array<int, int> bütçe kimliği => harcanan alt birim
      */
-    public function getSpentMinorForBudgets(int $userId, iterable $budgets): array;
+    public function getSpentMinorForBudgets(int $userId, iterable $budgets, ?string $after = null): array;
 
     public function existsForMonth(int $userId, int $categoryId, string $month, ?int $ignoreId = null): bool;
 }

@@ -48,7 +48,7 @@ class ChangeEmail
         $key = 'email-change-to:'.hash('sha256', mb_strtolower(trim($newEmail)));
         if (RateLimiter::increment($key, 86400) > self::LINKS_PER_ADDRESS) {
             throw ValidationException::withMessages([
-                'email' => 'Bu adrese kısa sürede çok sayıda doğrulama bağlantısı gönderildi. Daha sonra yeniden deneyin.',
+                'email' => __('Bu adrese kısa sürede çok sayıda doğrulama bağlantısı gönderildi. Daha sonra yeniden deneyin.'),
             ]);
         }
 
@@ -92,13 +92,13 @@ class ChangeEmail
             $user = User::where('email_change_token', $hash)->lockForUpdate()->first();
 
             if ($user === null || $user->pending_email === null) {
-                return [null, null, 'Bağlantı geçersiz ya da daha önce kullanılmış.'];
+                return [null, null, __('Bağlantı geçersiz ya da daha önce kullanılmış.')];
             }
 
             if ($user->email_change_expires_at === null || $user->email_change_expires_at->isPast()) {
                 $this->clear($user);
 
-                return [null, null, 'Bağlantının süresi dolmuş. Değişikliği yeniden isteyin.'];
+                return [null, null, __('Bağlantının süresi dolmuş. Değişikliği yeniden isteyin.')];
             }
 
             $newEmail = $user->pending_email;
@@ -106,7 +106,7 @@ class ChangeEmail
             if (User::where('email', $newEmail)->whereKeyNot($user->id)->lockForUpdate()->exists()) {
                 $this->clear($user);
 
-                return [null, null, 'Bu e-posta adresi artık başka bir hesapta kullanılıyor.'];
+                return [null, null, __('Bu e-posta adresi artık başka bir hesapta kullanılıyor.')];
             }
 
             $oldEmail = $user->email;

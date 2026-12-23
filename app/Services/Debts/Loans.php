@@ -37,7 +37,7 @@ final class Loans
 
     public const LIGHTER = 'lighter';
 
-    private const ATTEMPTS = 3;
+    public const ATTEMPTS = 3;
 
     public function __construct(
         private DebtCash $cash,

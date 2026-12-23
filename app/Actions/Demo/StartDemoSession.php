@@ -38,7 +38,7 @@ class StartDemoSession
             ->where('demo_claimed_at', '>=', now()->subHours((int) config('demo.ttl_hours')))
             ->count();
         if ($active >= (int) config('demo.max_active')) {
-            throw new HttpException(503, 'Demo şu anda dolu. Lütfen biraz sonra yeniden deneyin.');
+            throw new HttpException(503, __('Demo şu anda dolu. Lütfen biraz sonra yeniden deneyin.'));
         }
 
         return DB::transaction(function () use ($ip, $locale) {

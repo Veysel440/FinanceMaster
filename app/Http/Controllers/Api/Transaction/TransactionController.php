@@ -48,7 +48,7 @@ class TransactionController extends Controller
         $transaction = $create->handle($request->user()->id, $request->validated());
 
         return response()->json([
-            'message' => 'İşlem başarıyla eklendi.',
+            'message' => __('İşlem başarıyla eklendi.'),
             'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category')),
         ], 201);
     }
@@ -75,7 +75,7 @@ class TransactionController extends Controller
         $update->handle($transaction, $request->validated());
 
         return response()->json([
-            'message' => 'İşlem güncellendi.',
+            'message' => __('İşlem güncellendi.'),
             'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category')),
         ]);
     }
@@ -95,6 +95,6 @@ class TransactionController extends Controller
 
         $delete->handle($transaction);
 
-        return response()->json(['message' => 'İşlem silindi.']);
+        return response()->json(['message' => __('İşlem silindi.')]);
     }
 }

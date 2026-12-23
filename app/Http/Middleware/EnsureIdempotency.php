@@ -42,7 +42,7 @@ class EnsureIdempotency
         }
 
         if (! preg_match('/^[\x21-\x7E]{1,255}$/', $key)) {
-            return $this->error(422, 'idempotency_key_invalid', 'Idempotency-Key 1-255 karakterlik, boşluksuz ASCII olmalı.');
+            return $this->error(422, 'idempotency_key_invalid', __('Idempotency-Key 1-255 karakterlik, boşluksuz ASCII olmalı.'));
         }
 
         $hash = hash('sha256', $request->method().' '.$request->path().' '.json_encode($request->all()));
@@ -114,15 +114,15 @@ class EnsureIdempotency
 
         if (! $existing) {
             // Yarış: diğer istek başarısız olup anahtarı az önce bıraktı.
-            return $this->error(409, 'idempotency_in_progress', 'Aynı anahtarlı istek işleniyor; biraz sonra tekrar dene.');
+            return $this->error(409, 'idempotency_in_progress', __('Aynı anahtarlı istek işleniyor; biraz sonra tekrar dene.'));
         }
 
         if (! hash_equals($existing->request_hash, $hash)) {
-            return $this->error(422, 'idempotency_key_reused', 'Bu Idempotency-Key farklı bir istekle kullanılmış.');
+            return $this->error(422, 'idempotency_key_reused', __('Bu Idempotency-Key farklı bir istekle kullanılmış.'));
         }
 
         if ($existing->completed_at === null) {
-            return $this->error(409, 'idempotency_in_progress', 'Aynı anahtarlı istek işleniyor; biraz sonra tekrar dene.');
+            return $this->error(409, 'idempotency_in_progress', __('Aynı anahtarlı istek işleniyor; biraz sonra tekrar dene.'));
         }
 
         return response((string) $existing->response_body, (int) $existing->status_code)

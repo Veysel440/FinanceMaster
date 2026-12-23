@@ -82,7 +82,7 @@ class ApiAuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         // Doğrulamadan önce: kapalıyken adresin kayıtlı olup olmadığı da sızmaz.
-        abort_unless(config('accounts.registration_enabled'), 403, 'Yeni hesap açma bu sunucuda kapalı.');
+        abort_unless(config('accounts.registration_enabled'), 403, __('Yeni hesap açma bu sunucuda kapalı.'));
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -153,7 +153,7 @@ class ApiAuthController extends Controller
             $demo->purge($user, deleteUser: true);
         }
 
-        return response()->json(['message' => 'Çıkış yapıldı.']);
+        return response()->json(['message' => __('Çıkış yapıldı.')]);
     }
 
     private function authenticatedResponse(Request $request, User $user, string $tokenName, int $status = 200): JsonResponse
