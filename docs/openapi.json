@@ -37,8 +37,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hesap eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/AccountResource"
@@ -223,8 +222,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hesap güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/AccountResource"
@@ -294,11 +292,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "enum": [
-                                                "Hesapta hareket olduğu için silinmedi, arşivlendi.",
-                                                "Hesap silindi."
-                                            ]
+                                            "type": "string"
                                         },
                                         "result": {
                                             "type": "string",
@@ -371,8 +365,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hesap geri açıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/AccountResource"
@@ -523,8 +516,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hesabın silinmek üzere işaretlendi. Bu tarihe kadar iptal edebilirsin."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "type": "object",
@@ -558,8 +550,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hesabın ve bütün verilerin silindi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "type": "object",
@@ -618,11 +609,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "enum": [
-                                                "Hesap silme iptal edildi.",
-                                                "Bekleyen bir silme isteği yok."
-                                            ]
+                                            "type": "string"
                                         },
                                         "data": {
                                             "type": "object",
@@ -1217,8 +1204,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Çıkış yapıldı."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -1261,11 +1247,24 @@
                                 "null"
                             ],
                             "enum": [
-                                "transaction",
-                                "transfer",
                                 "account",
                                 "budget",
+                                "debt_payment",
                                 "goal",
+                                "goal_autosave",
+                                "goal_autosave_run",
+                                "goal_contribution",
+                                "installment_plan",
+                                "loan",
+                                "net_worth_item",
+                                "net_worth_value",
+                                "personal_debt",
+                                "portfolio_trade",
+                                "recurring_rule",
+                                "transaction",
+                                "transaction_rule",
+                                "transfer",
+                                "user",
                                 null
                             ]
                         }
@@ -1413,8 +1412,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Bütçe başarıyla eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/BudgetResource"
@@ -1547,8 +1545,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Bütçe güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/BudgetResource"
@@ -1617,8 +1614,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Bütçe silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -1743,8 +1739,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Dönem başlangıcı kaydedildi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/BudgetPeriodResource"
@@ -1825,6 +1820,68 @@
                 }
             }
         },
+        "/budget-rollovers/{category}": {
+            "delete": {
+                "operationId": "budget-rollovers.destroy",
+                "summary": "Kategorinin devir kuralını, bütçesi silinmiş olsa da kaldırır",
+                "tags": [
+                    "BudgetRule"
+                ],
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/budgets/{budget}/rollover": {
             "put": {
                 "operationId": "budgets.rollover.update",
@@ -1861,8 +1918,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Devir kuralı kaydedildi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/BudgetRolloverResource"
@@ -1936,8 +1992,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Devir kuralı kaldırıldı."
+                                            "type": "string"
                                         },
                                         "budget": {
                                             "$ref": "#/components/schemas/BudgetResource"
@@ -2006,8 +2061,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Taksitli alışveriş eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/InstallmentPlanResource"
@@ -2283,8 +2337,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Taksitli alışveriş silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -2346,8 +2399,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kalan taksitler kapatıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/InstallmentPlanResource"
@@ -2413,8 +2465,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kalan taksitler iptal edildi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/InstallmentPlanResource"
@@ -2611,8 +2662,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kategori başarıyla eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/CategoryResource"
@@ -2745,8 +2795,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kategori güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/CategoryResource"
@@ -2815,8 +2864,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kategori silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -2865,6 +2913,379 @@
                 }
             }
         },
+        "/emergency-fund": {
+            "get": {
+                "operationId": "emergencyFund.show",
+                "summary": "Fonun zorunlu giderleri kaç ay karşıladığı. `status` `needs_expense` ise\nzorunlu gider bilinmiyor: kategoriler sınıflandırılmalı ya da\n`monthly_expense` girilmeli; o zamana kadar `figures` null'dır",
+                "tags": [
+                    "EmergencyFund"
+                ],
+                "parameters": [
+                    {
+                        "name": "currency",
+                        "in": "query",
+                        "description": "Verilmezse kullanıcının ana para birimi.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "TRY",
+                                "USD",
+                                "EUR",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/EmergencyFundResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/emergency-fund/settings": {
+            "put": {
+                "operationId": "emergencyFund.update",
+                "summary": "Fon tercihlerini değiştirir ve yeni durumu döner. Gönderilmeyen alan değişmez",
+                "tags": [
+                    "EmergencyFund"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateEmergencyFundRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/EmergencyFundResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/expense-classifications": {
+            "get": {
+                "operationId": "expenseClassification.index",
+                "summary": "Ana para birimindeki giderlerin zorunlu/isteğe bağlı ve sabit/değişken\ntoplamları, önceki eşit dönemle kıyası ve kategorilerin sınıfları.\nSınıf verilmemiş gider `unclassified` altındadır; `suggested` yalnızca öneridir",
+                "tags": [
+                    "ExpenseClassification"
+                ],
+                "parameters": [
+                    {
+                        "name": "period",
+                        "in": "query",
+                        "description": "Dönem: bu hafta, bu ay (varsayılan) ya da bu yıl; bugüne kadar.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "week",
+                                "month",
+                                "year",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ExpenseClassificationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/categories/{category}/classification": {
+            "put": {
+                "operationId": "expenseClassification.update",
+                "summary": "Kategorinin gider sınıfını seçer; yalnızca bu kullanıcıyı etkiler, geçmiş\ntutarlar değişmez. `expense_class: null` seçimi siler",
+                "tags": [
+                    "ExpenseClassification"
+                ],
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateClassificationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "category_id": {
+                                                    "type": "integer"
+                                                },
+                                                "expense_class": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "mandatory_fixed",
+                                                        "mandatory_variable",
+                                                        "optional_fixed",
+                                                        "optional_variable",
+                                                        null
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "category_id",
+                                                "expense_class"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/financial-health": {
+            "get": {
+                "operationId": "financialHealth.show",
+                "summary": "Ana para birimindeki puan. Uygulama içi bir özettir; resmî kredi notu ya\nda finansal tavsiye değildir. Hesaplanamayan bileşenin `score` alanı\nnull'dır; veri kapsamı yetersizse toplam `score` da null'dır",
+                "tags": [
+                    "FinancialHealth"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FinancialHealthResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/financial-health/history": {
+            "get": {
+                "operationId": "financialHealth.history",
+                "summary": "Aylık kayıtlar, eskiden yeniye, en çok 24 ay. Kayıt tutulmaya başlamadan önceki aylar yoktur",
+                "tags": [
+                    "FinancialHealth"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `HealthSnapshotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/HealthSnapshotResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/goals/{id}/contributions": {
             "post": {
                 "operationId": "goals.contributions.store",
@@ -2901,8 +3322,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Katkı eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalContributionResource"
@@ -3052,8 +3472,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Otomatik birikim geri alındı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalAutosaveRunResource"
@@ -3178,8 +3597,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hedef başarıyla eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalResource"
@@ -3311,8 +3729,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hedef başarıyla güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalResource"
@@ -3382,11 +3799,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "enum": [
-                                                "Hedefin birikim geçmişi olduğu için silinmedi, arşivlendi.",
-                                                "Hedef başarıyla silindi."
-                                            ]
+                                            "type": "string"
                                         },
                                         "result": {
                                             "type": "string",
@@ -3467,8 +3880,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Katkı silindi."
+                                            "type": "string"
                                         },
                                         "goal": {
                                             "$ref": "#/components/schemas/GoalResource"
@@ -3547,8 +3959,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Otomatik birikim kaydedildi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalResource"
@@ -3618,8 +4029,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Otomatik birikim kaldırıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalResource"
@@ -3756,8 +4166,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Hedef arşivden çıkarıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/GoalResource"
@@ -4161,6 +4570,508 @@
                 }
             }
         },
+        "/insights": {
+            "get": {
+                "operationId": "insight.index",
+                "summary": "Koşulu süren içgörüler, en önemlisi önce. Günün ilk isteğinde yeniden\nhesaplanır. Metinler istek dilindedir; rakamlar kayıtlara dayanan tahminlerdir",
+                "tags": [
+                    "Insight"
+                ],
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Varsayılan: open.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "open",
+                                "snoozed",
+                                "dismissed",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InsightResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "muted": {
+                                                    "type": "array",
+                                                    "description": "Kapatılan gruplar.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "per_page",
+                                                "total",
+                                                "muted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/insights/preferences": {
+            "put": {
+                "operationId": "insight.preferences",
+                "tags": [
+                    "Insight"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateInsightPreferencesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "muted": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "muted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/insights/{insight}": {
+            "get": {
+                "operationId": "insight.show",
+                "tags": [
+                    "Insight"
+                ],
+                "parameters": [
+                    {
+                        "name": "insight",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InsightResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/insights/{insight}/read": {
+            "post": {
+                "operationId": "insight.read",
+                "tags": [
+                    "Insight"
+                ],
+                "parameters": [
+                    {
+                        "name": "insight",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InsightResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/insights/{insight}/dismiss": {
+            "post": {
+                "operationId": "insight.dismiss",
+                "summary": "Gizlenen içgörü aynı dönemde yeniden çıkmaz",
+                "tags": [
+                    "Insight"
+                ],
+                "parameters": [
+                    {
+                        "name": "insight",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InsightResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/insights/{insight}/snooze": {
+            "post": {
+                "operationId": "insight.snooze",
+                "tags": [
+                    "Insight"
+                ],
+                "parameters": [
+                    {
+                        "name": "insight",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SnoozeInsightRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InsightResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/insights/{insight}/restore": {
+            "post": {
+                "operationId": "insight.restore",
+                "summary": "Gizlemeyi ya da ertelemeyi geri alır",
+                "tags": [
+                    "Insight"
+                ],
+                "parameters": [
+                    {
+                        "name": "insight",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InsightResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/installment-plans/trial": {
             "post": {
                 "operationId": "card.installmentTrial",
@@ -4245,8 +5156,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kredi eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/LoanResource"
@@ -4376,8 +5286,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Ara ödeme yazıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/LoanResource"
@@ -4459,8 +5368,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kredi kapatıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/LoanResource"
@@ -4532,8 +5440,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Son ödeme geri alındı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/LoanResource"
@@ -4677,8 +5584,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kredi güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/LoanResource"
@@ -4748,8 +5654,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kredi silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -4862,8 +5767,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kalem eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "allOf": [
@@ -5133,8 +6037,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kalem güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "allOf": [
@@ -5214,8 +6117,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kalem silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -5290,8 +6192,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Değer kaydedildi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "allOf": [
@@ -5381,8 +6282,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Değer silindi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "allOf": [
@@ -5523,8 +6423,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Tüm bildirimler okundu olarak işaretlendi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -5575,8 +6474,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Bildirim okundu olarak işaretlendi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -5638,8 +6536,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -5716,8 +6613,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Şifren yenilendi. Yeni şifrenle giriş yapabilirsin."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -5769,8 +6665,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Borç kaydı eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/PersonalDebtResource"
@@ -5900,8 +6795,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Ödeme yazıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/PersonalDebtResource"
@@ -6044,8 +6938,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Borç kaydı güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/PersonalDebtResource"
@@ -6115,8 +7008,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Borç kaydı silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -6192,8 +7084,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Ödeme silindi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/PersonalDebtResource"
@@ -6398,11 +7289,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "enum": [
-                                                "Satış eklendi.",
-                                                "Alış eklendi."
-                                            ]
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/PortfolioTradeResource"
@@ -6686,8 +7573,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Portföy kaydı güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/PortfolioTradeResource"
@@ -6776,8 +7662,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Portföy kaydı silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -6855,8 +7740,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Mutabakat tamamlandı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ReconciliationStateResource"
@@ -7001,11 +7885,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "enum": [
-                                                "Bakiyeler tutuyor, mutabakat tamamlandı.",
-                                                "Bakiyeler tutmuyor."
-                                            ]
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ReconciliationStateResource"
@@ -7177,8 +8057,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Mutabakat silindi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ReconciliationStateResource"
@@ -7247,8 +8126,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Düzenli işlem eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/RecurringRuleResource"
@@ -7371,8 +8249,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Ödeme kaydedildi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/TransactionResource"
@@ -7444,8 +8321,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Düzenli işlem eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/RecurringRuleResource"
@@ -7564,8 +8440,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Tekrar atlandı."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -7675,8 +8550,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Öneri gizlendi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -7806,8 +8680,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Düzenli işlem güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/RecurringRuleResource"
@@ -7877,8 +8750,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Düzenli işlem silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -8019,7 +8891,7 @@
         "/reports/category-breakdown": {
             "get": {
                 "operationId": "report.categoryBreakdown",
-                "summary": "Kategoriye göre gider dağılımı (büyükten küçüğe)",
+                "summary": "Kategoriye göre gider dağılımı (büyükten küçüğe). `amounts` kesin ondalık metindir;\n`data` yalnızca grafik içindir, toplanmamalıdır",
                 "tags": [
                     "Report"
                 ],
@@ -8097,11 +8969,27 @@
                                                     "items": {
                                                         "type": "number"
                                                     }
+                                                },
+                                                "amounts": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "currency": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "TRY",
+                                                        "USD",
+                                                        "EUR"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "labels",
-                                                "data"
+                                                "data",
+                                                "amounts",
+                                                "currency"
                                             ]
                                         }
                                     },
@@ -8137,6 +9025,7 @@
         "/reports/trend": {
             "get": {
                 "operationId": "report.trend",
+                "summary": "Aylık gelir ve gider (YYYY-MM). `income_amounts` ve `expense_amounts` kesin ondalık\nmetindir; `income` ve `expense` yalnızca grafik içindir",
                 "tags": [
                     "Report"
                 ],
@@ -8220,12 +9109,35 @@
                                                     "items": {
                                                         "type": "number"
                                                     }
+                                                },
+                                                "income_amounts": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "expense_amounts": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "currency": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "TRY",
+                                                        "USD",
+                                                        "EUR"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "labels",
                                                 "income",
-                                                "expense"
+                                                "expense",
+                                                "income_amounts",
+                                                "expense_amounts",
+                                                "currency"
                                             ]
                                         }
                                     },
@@ -8261,7 +9173,7 @@
         "/reports/daily": {
             "get": {
                 "operationId": "report.daily",
-                "summary": "Bir ayın günlük gider toplamları; yalnızca hareketli günler, anahtar YYYY-MM-DD",
+                "summary": "Bir ayın günlük gider toplamları; yalnızca hareketli günler, anahtar YYYY-MM-DD.\n`amounts` kesin ondalık metindir; `days` yalnızca grafik içindir",
                 "tags": [
                     "Report"
                 ],
@@ -8336,11 +9248,27 @@
                                                     "additionalProperties": {
                                                         "type": "number"
                                                     }
+                                                },
+                                                "amounts": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "currency": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "TRY",
+                                                        "USD",
+                                                        "EUR"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "month",
-                                                "days"
+                                                "days",
+                                                "amounts",
+                                                "currency"
                                             ]
                                         }
                                     },
@@ -8399,8 +9327,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Senaryo eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ScenarioResource"
@@ -8535,8 +9462,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Senaryo kopyalandı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ScenarioResource"
@@ -8615,8 +9541,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Değişiklik eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ScenarioResource"
@@ -8786,8 +9711,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Senaryonun adı değişti."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ScenarioResource"
@@ -8856,8 +9780,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Senaryo silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -8940,8 +9863,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Değişiklik güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ScenarioResource"
@@ -9018,8 +9940,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Değişiklik silindi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/ScenarioResource"
@@ -9157,8 +10078,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "SMS kayıtları yazıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "type": "object",
@@ -9296,6 +10216,128 @@
                 }
             }
         },
+        "/spending-plan": {
+            "get": {
+                "operationId": "spendingPlan.show",
+                "summary": "Sonraki gelire kadar harcanabilecek tutar. `status` `needs_period` ise\ngelir günü bilinmiyor: `PUT /spending-plan/settings` ile süre seçilmeli.\nRakamlar tahmindir; planlanan ödemeler henüz gerçekleşmemiştir",
+                "tags": [
+                    "SpendingPlan"
+                ],
+                "parameters": [
+                    {
+                        "name": "currency",
+                        "in": "query",
+                        "description": "Verilmezse kullanıcının ana para birimi.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "TRY",
+                                "USD",
+                                "EUR",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SpendingPlanResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/spending-plan/settings": {
+            "put": {
+                "operationId": "spendingPlan.update",
+                "summary": "Plan tercihlerini değiştirir ve yeni planı döner. Gönderilmeyen alan değişmez",
+                "tags": [
+                    "SpendingPlan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSpendingPlanRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SpendingPlanResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/subscriptions": {
             "get": {
                 "operationId": "subscription.index",
@@ -9373,6 +10415,325 @@
                 }
             }
         },
+        "/subscriptions/summary": {
+            "get": {
+                "operationId": "subscription.summary",
+                "summary": "Aylık ve yıllık yük, gelire oran, dağılım, yenilemeler, iptaller ve fatura eşleşmeleri (ADR 0063)",
+                "tags": [
+                    "Subscription"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubscriptionSummaryResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/subscriptions/{recurring_rule}/details": {
+            "put": {
+                "operationId": "subscription.updateDetail",
+                "tags": [
+                    "Subscription"
+                ],
+                "parameters": [
+                    {
+                        "name": "recurring_rule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSubscriptionDetailRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubscriptionDetailResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/subscriptions/{recurring_rule}/cancel": {
+            "post": {
+                "operationId": "subscription.cancel",
+                "summary": "Kuralı durdurur ve iptal gününü yazar. Uygulama sağlayıcıda iptal işlemi yapmaz",
+                "tags": [
+                    "Subscription"
+                ],
+                "parameters": [
+                    {
+                        "name": "recurring_rule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubscriptionDetailResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/subscriptions/{recurring_rule}/restart": {
+            "post": {
+                "operationId": "subscription.restart",
+                "tags": [
+                    "Subscription"
+                ],
+                "parameters": [
+                    {
+                        "name": "recurring_rule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubscriptionDetailResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/subscriptions/{recurring_rule}/link": {
+            "post": {
+                "operationId": "subscription.link",
+                "summary": "Elle yazılmış gideri bekleyen faturanın ödemesi yapar; işlemin tutarı ve günü değişmez",
+                "tags": [
+                    "Subscription"
+                ],
+                "parameters": [
+                    {
+                        "name": "recurring_rule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkPaymentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SubscriptionDetailResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/transactions": {
             "post": {
                 "operationId": "transactions.store",
@@ -9399,8 +10760,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "İşlem başarıyla eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/TransactionResource"
@@ -9679,8 +11039,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "İşlem güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/TransactionResource"
@@ -9749,8 +11108,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "İşlem silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -10027,8 +11385,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kural eklendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "allOf": [
@@ -10179,8 +11536,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kural güncellendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "allOf": [
@@ -10261,8 +11617,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kural silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -10401,8 +11756,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Transfer yapıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/TransferResource"
@@ -10530,8 +11884,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Transfer silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -10680,8 +12033,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "İki adımlı doğrulama kapatıldı."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -10745,8 +12097,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "İki adımlı doğrulama açıldı."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "type": "object",
@@ -10824,8 +12175,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Kurtarma kodları yenilendi."
+                                            "type": "string"
                                         },
                                         "data": {
                                             "type": "object",
@@ -10895,8 +12245,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "E-posta adresiniz güncellendi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -10990,8 +12339,7 @@
                                             "type": "object",
                                             "properties": {
                                                 "message": {
-                                                    "type": "string",
-                                                    "const": "Profil güncellendi."
+                                                    "type": "string"
                                                 },
                                                 "data": {
                                                     "type": "object",
@@ -11014,8 +12362,7 @@
                                             "type": "object",
                                             "properties": {
                                                 "message": {
-                                                    "type": "string",
-                                                    "const": "Profil güncellendi. Yeni e-posta adresine doğrulama bağlantısı gönderildi."
+                                                    "type": "string"
                                                 },
                                                 "data": {
                                                     "type": "object",
@@ -11087,8 +12434,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "E-posta değişikliği iptal edildi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -11150,8 +12496,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Şifren değiştirildi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -11219,8 +12564,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Profil fotoğrafı güncellendi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -11276,8 +12620,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Profil fotoğrafı silindi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -11426,8 +12769,7 @@
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "const": "Ayarlar güncellendi."
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -12304,12 +13646,13 @@
             },
             "ChangeKind": {
                 "type": "string",
-                "description": "Senaryodaki bir değişikliğin türü ve hangi alanları taşıdığı.\n",
+                "description": "Senaryodaki bir değişikliğin türü ve hangi alanları taşıdığı.\n| |\n|---|\n| `once_out` <br/>  |\n| `once_in` <br/>  |\n| `monthly_out` <br/>  |\n| `monthly_in` <br/>  |\n| `monthly_save` <br/> Harcanabilir paradan ayrılan aylık birikim (ADR 0064). |\n| `rule_amount` <br/>  |\n| `rule_percent` <br/>  |\n| `rule_stop` <br/>  |\n| `spending` <br/>  |",
                 "enum": [
                     "once_out",
                     "once_in",
                     "monthly_out",
                     "monthly_in",
+                    "monthly_save",
                     "rule_amount",
                     "rule_percent",
                     "rule_stop",
@@ -12523,6 +13866,340 @@
                 ],
                 "title": "Currency"
             },
+            "EmergencyFundFiguresResource": {
+                "type": "object",
+                "properties": {
+                    "monthly_need": {
+                        "type": "string",
+                        "description": "Zorunlu yaşam gideri ve kredi taksitlerinin toplamı."
+                    },
+                    "target": {
+                        "type": "string"
+                    },
+                    "missing": {
+                        "type": "string"
+                    },
+                    "percent": {
+                        "type": "integer"
+                    },
+                    "covered_months": {
+                        "type": "integer"
+                    },
+                    "covered_days": {
+                        "type": "integer",
+                        "description": "Tam aylara ek gün (ay 30 gün)."
+                    },
+                    "monthly_contribution": {
+                        "type": "string"
+                    },
+                    "contribution_source": {
+                        "type": "string",
+                        "enum": [
+                            "manual",
+                            "autosave"
+                        ]
+                    },
+                    "reached_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bu katkıyla hedefe varılacağı tahmini gün; katkı yoksa null."
+                    }
+                },
+                "required": [
+                    "monthly_need",
+                    "target",
+                    "missing",
+                    "percent",
+                    "covered_months",
+                    "covered_days",
+                    "monthly_contribution",
+                    "contribution_source",
+                    "reached_on"
+                ],
+                "title": "EmergencyFundFiguresResource"
+            },
+            "EmergencyFundResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ok",
+                            "needs_expense"
+                        ]
+                    },
+                    "settings": {
+                        "type": "object",
+                        "properties": {
+                            "target_months": {
+                                "type": "integer"
+                            },
+                            "monthly_expense": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "monthly_contribution": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "other_savings": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "account_ids": {
+                                "type": "array",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            },
+                            "assets": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "goal_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Kullanıcının açtığı bağlı hedef."
+                            }
+                        },
+                        "required": [
+                            "target_months",
+                            "monthly_expense",
+                            "monthly_contribution",
+                            "other_savings",
+                            "account_ids",
+                            "assets",
+                            "goal_id"
+                        ]
+                    },
+                    "fund": {
+                        "type": "string",
+                        "description": "Hemen kullanılabilecek birikim: seçilen hesaplar, portföy varlıkları ve elle yazılan tutar."
+                    },
+                    "approximate": {
+                        "type": "boolean",
+                        "description": "Fonun bir bölümü piyasa fiyatına bağlı; tutar yaklaşıktır."
+                    },
+                    "expense": {
+                        "type": "object",
+                        "properties": {
+                            "monthly": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Aylık zorunlu yaşam gideri (kredi hariç)."
+                            },
+                            "source": {
+                                "type": "string",
+                                "enum": [
+                                    "manual",
+                                    "records",
+                                    "missing"
+                                ]
+                            },
+                            "months": {
+                                "type": "integer",
+                                "description": "Ortalaması alınan kayıtlı tam ay sayısı."
+                            },
+                            "unclassified_percent": {
+                                "type": "integer",
+                                "description": "Bu aylarda sınıfı seçilmemiş giderin payı; yüksekse zorunlu gider eksik olabilir."
+                            }
+                        },
+                        "required": [
+                            "monthly",
+                            "source",
+                            "months",
+                            "unclassified_percent"
+                        ]
+                    },
+                    "loan_installments": {
+                        "type": "string"
+                    },
+                    "figures": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EmergencyFundFiguresResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "currency",
+                    "status",
+                    "settings",
+                    "fund",
+                    "approximate",
+                    "expense",
+                    "loan_installments",
+                    "figures"
+                ],
+                "title": "EmergencyFundResource"
+            },
+            "ExpenseClassificationResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "period": {
+                        "type": "object",
+                        "properties": {
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            },
+                            "previous_from": {
+                                "type": "string"
+                            },
+                            "previous_to": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "from",
+                            "to",
+                            "previous_from",
+                            "previous_to"
+                        ]
+                    },
+                    "income": {
+                        "type": "string"
+                    },
+                    "expense": {
+                        "type": "string"
+                    },
+                    "loan_principal": {
+                        "type": "string",
+                        "description": "Dönemde ödenen kredi anaparası: gider değildir, nakit yükümlülüğüdür."
+                    },
+                    "groups": {
+                        "type": "object",
+                        "description": "Anahtarlar: mandatory, optional, fixed, variable, unclassified. Yüzdeler tam sayıdır;\ngider ya da gelir yoksa null.",
+                        "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "previous_amount": {
+                                    "type": "string"
+                                },
+                                "expense_percent": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "income_percent": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "change_percent": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "amount",
+                                "previous_amount",
+                                "expense_percent",
+                                "income_percent",
+                                "change_percent"
+                            ]
+                        }
+                    },
+                    "classes": {
+                        "type": "object",
+                        "description": "Dört sınıf ve unclassified.",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": "integer"
+                                },
+                                "category": {
+                                    "type": "string"
+                                },
+                                "expense_class": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "suggested": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "category",
+                                "expense_class",
+                                "suggested",
+                                "amount"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "currency",
+                    "period",
+                    "income",
+                    "expense",
+                    "loan_principal",
+                    "groups",
+                    "classes",
+                    "categories"
+                ],
+                "title": "ExpenseClassificationResource"
+            },
             "ExtraLoanPaymentRequest": {
                 "type": "object",
                 "description": "Ara ödeme: kalan borç aynı oranla yeniden planlanır.",
@@ -12553,6 +14230,161 @@
                     "effect"
                 ],
                 "title": "ExtraLoanPaymentRequest"
+            },
+            "FinancialHealthResource": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "description": "Puanlama kuralının sürümü; farklı sürümler karşılaştırılmaz."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "score": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "0–100; veri yetersizse null."
+                    },
+                    "coverage_percent": {
+                        "type": "integer",
+                        "description": "Hesaplanabilen bileşenlerin ağırlık toplamı (%)."
+                    },
+                    "irregular_income": {
+                        "type": "boolean",
+                        "description": "Gelir düzensizse aylar tek tek değil, uzun dönemin toplamı değerlendirilir."
+                    },
+                    "months": {
+                        "type": "integer",
+                        "description": "Değerlendirilen kayıtlı tam ay sayısı."
+                    },
+                    "change_6_months": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Altı ay önceki kayda göre fark."
+                    },
+                    "change_12_months": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "components": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "enum": [
+                                        "cash_flow",
+                                        "debt_load",
+                                        "emergency_fund",
+                                        "savings_rate",
+                                        "budget_discipline",
+                                        "payment_regularity"
+                                    ]
+                                },
+                                "weight": {
+                                    "type": "integer"
+                                },
+                                "score": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "0–100; veri yoksa null."
+                                },
+                                "missing_reason": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Neden hesaplanamadı.",
+                                    "enum": [
+                                        "no_records",
+                                        "no_income",
+                                        "no_expense_class",
+                                        "no_budget",
+                                        "few_payments",
+                                        null
+                                    ]
+                                },
+                                "figures": {
+                                    "type": "array",
+                                    "description": "Puanın dayandığı sayılar.",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "value": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "name",
+                                            "value"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "key",
+                                "weight",
+                                "score",
+                                "missing_reason",
+                                "figures"
+                            ]
+                        }
+                    },
+                    "strengths": {
+                        "type": "array",
+                        "description": "Güçlü bileşenler.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "risks": {
+                        "type": "array",
+                        "description": "Riskli bileşenler.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "suggestions": {
+                        "type": "array",
+                        "description": "Puana en çok katacak bileşenler, sırayla.",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "version",
+                    "currency",
+                    "score",
+                    "coverage_percent",
+                    "irregular_income",
+                    "months",
+                    "change_6_months",
+                    "change_12_months",
+                    "components",
+                    "strengths",
+                    "risks",
+                    "suggestions"
+                ],
+                "title": "FinancialHealthResource"
             },
             "ForecastItemResource": {
                 "type": "object",
@@ -13064,6 +14896,45 @@
                     "autosave"
                 ],
                 "title": "GoalResource"
+            },
+            "HealthSnapshotResource": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "score": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "O ay veri yetersizse null."
+                    },
+                    "coverage_percent": {
+                        "type": "integer"
+                    },
+                    "components": {
+                        "type": "object",
+                        "description": "Bileşen puanları.",
+                        "additionalProperties": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "month",
+                    "version",
+                    "score",
+                    "coverage_percent",
+                    "components"
+                ],
+                "title": "HealthSnapshotResource"
             },
             "ImportPreviewResource": {
                 "type": "object",
@@ -13958,6 +15829,121 @@
                 ],
                 "title": "InflationResource"
             },
+            "InsightResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "type": "string",
+                        "description": "Kural adı (\"category_increase\" gibi)."
+                    },
+                    "group": {
+                        "type": "string",
+                        "enum": [
+                            "spending",
+                            "income",
+                            "payments",
+                            "planning",
+                            "subscriptions",
+                            "savings"
+                        ]
+                    },
+                    "severity": {
+                        "type": "string",
+                        "enum": [
+                            "info",
+                            "low",
+                            "medium",
+                            "high"
+                        ]
+                    },
+                    "period": {
+                        "type": "string",
+                        "description": "Ay (\"2026-11\"), hafta (\"2026-W47\"), çeyrek (\"2026-Q4\") ya da yıl."
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "basis": {
+                        "type": "string",
+                        "description": "Hesabın dayanağı."
+                    },
+                    "action": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "path": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "path"
+                        ]
+                    },
+                    "amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "İçgörünün ana tutarı; işareti yönünü gösterir."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "read",
+                            "snoozed",
+                            "dismissed",
+                            "resolved"
+                        ]
+                    },
+                    "snoozed_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "group",
+                    "severity",
+                    "period",
+                    "title",
+                    "description",
+                    "basis",
+                    "action",
+                    "amount",
+                    "currency",
+                    "status",
+                    "snoozed_until",
+                    "created_at"
+                ],
+                "title": "InsightResource"
+            },
             "InstallmentPlanResource": {
                 "type": "object",
                 "properties": {
@@ -14302,6 +16288,26 @@
                     "other_debt"
                 ],
                 "title": "ItemKind"
+            },
+            "LinkPaymentRequest": {
+                "type": "object",
+                "properties": {
+                    "due_on": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Bekleyen faturanın günü."
+                    },
+                    "transaction_id": {
+                        "type": "integer",
+                        "description": "Elle yazılmış gider; kuralla aynı hesapta ve en çok beş gün uzakta.",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "due_on",
+                    "transaction_id"
+                ],
+                "title": "LinkPaymentRequest"
             },
             "LoanInstallmentResource": {
                 "type": "object",
@@ -16277,10 +18283,6 @@
                 },
                 "required": [
                     "kind",
-                    "amount",
-                    "direction",
-                    "percent",
-                    "recurring_rule_id",
                     "starts_on"
                 ],
                 "title": "SaveScenarioChangeRequest"
@@ -16298,6 +18300,7 @@
                             "once_in",
                             "monthly_out",
                             "monthly_in",
+                            "monthly_save",
                             "rule_amount",
                             "rule_percent",
                             "rule_stop",
@@ -16389,6 +18392,91 @@
                     "earliest_on"
                 ],
                 "title": "ScenarioChangeResource"
+            },
+            "ScenarioImpactResource": {
+                "type": "object",
+                "properties": {
+                    "monthly_difference": {
+                        "type": "string",
+                        "description": "Aylık ortalama fark (senaryo − plan)."
+                    },
+                    "saved": {
+                        "type": "string",
+                        "description": "Senaryoda ayrılan birikimin toplamı."
+                    },
+                    "monthly_left_before": {
+                        "type": "string"
+                    },
+                    "monthly_left_after": {
+                        "type": "string"
+                    },
+                    "goals": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Etkin hedefler; yoksa null.",
+                        "properties": {
+                            "count": {
+                                "type": "integer"
+                            },
+                            "monthly_needed": {
+                                "type": "string"
+                            },
+                            "enough_before": {
+                                "type": "boolean"
+                            },
+                            "enough_after": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "count",
+                            "monthly_needed",
+                            "enough_before",
+                            "enough_after"
+                        ]
+                    },
+                    "emergency_fund": {
+                        "type": "object",
+                        "description": "Acil durum fonu; zorunlu gider bilinmiyorsa ay sayısı null.",
+                        "properties": {
+                            "before": {
+                                "type": "string"
+                            },
+                            "after": {
+                                "type": "string"
+                            },
+                            "months_before": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "months_after": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "before",
+                            "after",
+                            "months_before",
+                            "months_after"
+                        ]
+                    }
+                },
+                "required": [
+                    "monthly_difference",
+                    "saved",
+                    "monthly_left_before",
+                    "monthly_left_after",
+                    "goals",
+                    "emergency_fund"
+                ],
+                "title": "ScenarioImpactResource"
             },
             "ScenarioOutlookResource": {
                 "type": "object",
@@ -16501,6 +18589,10 @@
                             "null"
                         ],
                         "description": "Dönem sonunda senaryo − plan; değişikliklerin `effect` toplamına eşittir."
+                    },
+                    "impact": {
+                        "description": "Yalnızca tek senaryo yanıtlarında: hedeflere ve acil durum fonuna etkisi.",
+                        "$ref": "#/components/schemas/ScenarioImpactResource"
                     }
                 },
                 "required": [
@@ -16957,6 +19049,376 @@
                     "from_pattern"
                 ],
                 "title": "SmsPreviewItemResource"
+            },
+            "SnoozeInsightRequest": {
+                "type": "object",
+                "properties": {
+                    "days": {
+                        "type": "integer",
+                        "description": "Kaç gün görünmesin.",
+                        "enum": [
+                            "7",
+                            "30"
+                        ]
+                    }
+                },
+                "required": [
+                    "days"
+                ],
+                "title": "SnoozeInsightRequest"
+            },
+            "SpendingPlanFiguresResource": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "date",
+                            "rule",
+                            "detected",
+                            "period"
+                        ]
+                    },
+                    "payday": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Sonraki gelir günü; sabit sürede null."
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": "string",
+                        "description": "Planın son günü: gelir gününden önceki gün."
+                    },
+                    "days_left": {
+                        "type": "integer"
+                    },
+                    "cash": {
+                        "type": "string",
+                        "description": "Harcama hesaplarındaki bugünkü para (kart limiti sayılmaz)."
+                    },
+                    "expected_income": {
+                        "type": "string"
+                    },
+                    "payments": {
+                        "type": "object",
+                        "description": "Dönemdeki ödemeler; `estimated_bills` tutarı kesinleşmemiş faturalardır.",
+                        "properties": {
+                            "bills": {
+                                "type": "string"
+                            },
+                            "estimated_bills": {
+                                "type": "string"
+                            },
+                            "loans": {
+                                "type": "string"
+                            },
+                            "cards": {
+                                "type": "string"
+                            },
+                            "debts": {
+                                "type": "string"
+                            },
+                            "other": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "bills",
+                            "estimated_bills",
+                            "loans",
+                            "cards",
+                            "debts",
+                            "other"
+                        ]
+                    },
+                    "planned_savings": {
+                        "type": "string"
+                    },
+                    "reserve": {
+                        "type": "string"
+                    },
+                    "free": {
+                        "type": "string",
+                        "description": "Serbest tutar: para + gelir − ödemeler − birikim − güvenlik payı. Eksi olabilir."
+                    },
+                    "daily_limit": {
+                        "type": "string",
+                        "description": "Dönem boyunca her gün harcanabilecek tutar; hiçbir gün güvenlik payının altına inilmez."
+                    },
+                    "weekly_limit": {
+                        "type": "string"
+                    },
+                    "limited_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Limiti dönem sonundan önce belirleyen ödeme günü."
+                    },
+                    "extra_today": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Alışılmış harcama sürerken bugün bir kereliğine eklenebilecek tutar; geçmiş yoksa null."
+                    },
+                    "usual_daily": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Son aylardaki günlük harcama; geçmiş yoksa null."
+                    },
+                    "spent_today": {
+                        "type": "string"
+                    },
+                    "lowest": {
+                        "type": "object",
+                        "description": "Alışılmış harcama sürerse beklenen en düşük bakiye.",
+                        "properties": {
+                            "date": {
+                                "type": "string"
+                            },
+                            "balance": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "date",
+                            "balance"
+                        ]
+                    },
+                    "critical_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bakiyenin güvenlik payının altına indiği ilk gün."
+                    },
+                    "estimated_bill_count": {
+                        "type": "integer"
+                    },
+                    "history_months": {
+                        "type": "integer"
+                    },
+                    "reliability": {
+                        "type": "object",
+                        "properties": {
+                            "level": {
+                                "type": "string",
+                                "enum": [
+                                    "high",
+                                    "medium",
+                                    "low"
+                                ]
+                            },
+                            "reasons": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "no_history",
+                                        "short_history",
+                                        "payday_guess",
+                                        "estimated_bills",
+                                        "card_day"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "level",
+                            "reasons"
+                        ]
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SpendingPlanItemResource"
+                        }
+                    }
+                },
+                "required": [
+                    "source",
+                    "payday",
+                    "from",
+                    "to",
+                    "days_left",
+                    "cash",
+                    "expected_income",
+                    "payments",
+                    "planned_savings",
+                    "reserve",
+                    "free",
+                    "daily_limit",
+                    "weekly_limit",
+                    "limited_by",
+                    "extra_today",
+                    "usual_daily",
+                    "spent_today",
+                    "lowest",
+                    "critical_on",
+                    "estimated_bill_count",
+                    "history_months",
+                    "reliability",
+                    "items"
+                ],
+                "title": "SpendingPlanFiguresResource"
+            },
+            "SpendingPlanItemResource": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "income",
+                            "bill",
+                            "estimated",
+                            "loan",
+                            "card",
+                            "debt",
+                            "saving",
+                            "other"
+                        ]
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "amount": {
+                        "type": "string"
+                    },
+                    "estimated": {
+                        "type": "boolean",
+                        "description": "Tutar kesinleşmedi."
+                    },
+                    "ref_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "date",
+                    "kind",
+                    "title",
+                    "type",
+                    "amount",
+                    "estimated",
+                    "ref_id"
+                ],
+                "title": "SpendingPlanItemResource"
+            },
+            "SpendingPlanResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ok",
+                            "needs_period",
+                            "no_account"
+                        ]
+                    },
+                    "settings": {
+                        "type": "object",
+                        "properties": {
+                            "source": {
+                                "type": "string",
+                                "enum": [
+                                    "auto",
+                                    "date",
+                                    "rule",
+                                    "period"
+                                ]
+                            },
+                            "payday": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "recurring_rule_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "period_days": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "reserve": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "savings": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "account_ids": {
+                                "type": "array",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "required": [
+                            "source",
+                            "payday",
+                            "recurring_rule_id",
+                            "period_days",
+                            "reserve",
+                            "savings",
+                            "account_ids"
+                        ]
+                    },
+                    "plan": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SpendingPlanFiguresResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "currency",
+                    "status",
+                    "settings",
+                    "plan"
+                ],
+                "title": "SpendingPlanResource"
             },
             "StartReconciliationRequest": {
                 "type": "object",
@@ -17717,18 +20179,58 @@
                     },
                     "template": {
                         "type": "string",
-                        "description": "job_loss ve raise, en büyük düzenli geliri kullanan ilk değişikliği de ekler.",
+                        "description": "Şablon ilk değişikliği de ekler; gelir şablonları en büyük düzenli geliri kullanır.",
                         "enum": [
                             "blank",
                             "purchase",
                             "loan",
                             "job_loss",
-                            "raise"
+                            "raise",
+                            "salary_cut",
+                            "rent_increase",
+                            "new_subscription",
+                            "cancel_subscription",
+                            "cut_spending",
+                            "save_more",
+                            "emergency_fund"
                         ]
                     },
                     "currency": {
                         "description": "Açık hesaplardan birinin para birimi.",
                         "$ref": "#/components/schemas/Currency"
+                    },
+                    "amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Tutar isteyen şablonlarda; verilmezse değişiklik eklenmez.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "percent": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yüzde isteyen şablonlarda; yönünü şablon belirler.",
+                        "minimum": 1,
+                        "maximum": 500
+                    },
+                    "months": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 120
+                    },
+                    "recurring_rule_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Kural isteyen şablonlarda (rent_increase, cancel_subscription)."
                     }
                 },
                 "required": [
@@ -17748,6 +20250,20 @@
                     },
                     "category_id": {
                         "type": "integer"
+                    },
+                    "expense_class": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca bu işlemin gider sınıfı; boşsa kategorinin sınıfı geçerlidir.",
+                        "enum": [
+                            "mandatory_fixed",
+                            "mandatory_variable",
+                            "optional_fixed",
+                            "optional_variable",
+                            null
+                        ]
                     },
                     "type": {
                         "type": "string",
@@ -17939,6 +20455,91 @@
                 ],
                 "title": "StoreTransferRequest"
             },
+            "SubscriptionDetailResource": {
+                "type": "object",
+                "properties": {
+                    "rule_id": {
+                        "type": "integer"
+                    },
+                    "paused": {
+                        "type": "boolean"
+                    },
+                    "usage": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "often",
+                            "sometimes",
+                            "unused",
+                            "unsure",
+                            null
+                        ]
+                    },
+                    "importance": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "high",
+                            "medium",
+                            "low",
+                            null
+                        ]
+                    },
+                    "trial_ends_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "alternative_amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Elle yazılan başka fiyat."
+                    },
+                    "alternative_period": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "monthly",
+                            "yearly",
+                            null
+                        ]
+                    },
+                    "cancelled_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kullanıcının iptal bildirdiği gün."
+                    },
+                    "restarted_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "rule_id",
+                    "paused",
+                    "usage",
+                    "importance",
+                    "trial_ends_on",
+                    "alternative_amount",
+                    "alternative_period",
+                    "cancelled_on",
+                    "restarted_on"
+                ],
+                "title": "SubscriptionDetailResource"
+            },
             "SubscriptionResource": {
                 "type": "object",
                 "properties": {
@@ -18003,6 +20604,246 @@
                     "raised"
                 ],
                 "title": "SubscriptionResource"
+            },
+            "SubscriptionSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "totals": {
+                        "type": "array",
+                        "description": "Birim başına; `cancelled_yearly` beklenen, `realised_saving` gerçekleşen tasarruftur.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "currency": {
+                                    "type": "string"
+                                },
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "monthly": {
+                                    "type": "string"
+                                },
+                                "yearly": {
+                                    "type": "string"
+                                },
+                                "income_percent": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "unused_yearly": {
+                                    "type": "string"
+                                },
+                                "cancelled_yearly": {
+                                    "type": "string"
+                                },
+                                "realised_saving": {
+                                    "type": "string"
+                                },
+                                "categories": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "yearly": {
+                                                "type": "string"
+                                            },
+                                            "percent": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "name",
+                                            "yearly",
+                                            "percent"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "currency",
+                                "count",
+                                "monthly",
+                                "yearly",
+                                "income_percent",
+                                "unused_yearly",
+                                "cancelled_yearly",
+                                "realised_saving",
+                                "categories"
+                            ]
+                        }
+                    },
+                    "renewals": {
+                        "type": "array",
+                        "description": "Önümüzdeki 30 gün.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "rule_id": {
+                                    "type": "integer"
+                                },
+                                "date": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "currency": {
+                                    "type": "string"
+                                },
+                                "estimated": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "rule_id",
+                                "date",
+                                "amount",
+                                "currency",
+                                "estimated"
+                            ]
+                        }
+                    },
+                    "details": {
+                        "type": "array",
+                        "description": "Kullanıcının işaretlediği abonelikler.",
+                        "items": {
+                            "$ref": "#/components/schemas/SubscriptionDetailResource"
+                        }
+                    },
+                    "alternatives": {
+                        "type": "array",
+                        "description": "Artı fark, yazılan fiyatın daha ucuz olduğunu gösterir.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "rule_id": {
+                                    "type": "integer"
+                                },
+                                "yearly": {
+                                    "type": "string"
+                                },
+                                "alternative_yearly": {
+                                    "type": "string"
+                                },
+                                "difference": {
+                                    "type": "string"
+                                },
+                                "currency": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "rule_id",
+                                "yearly",
+                                "alternative_yearly",
+                                "difference",
+                                "currency"
+                            ]
+                        }
+                    },
+                    "cancelled": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "rule_id": {
+                                    "type": "integer"
+                                },
+                                "cancelled_on": {
+                                    "type": "string"
+                                },
+                                "expected_yearly": {
+                                    "type": "string"
+                                },
+                                "realised_saving": {
+                                    "type": "string"
+                                },
+                                "currency": {
+                                    "type": "string"
+                                },
+                                "later_charges": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "transaction_id": {
+                                                "type": "integer"
+                                            },
+                                            "date": {
+                                                "type": "string"
+                                            },
+                                            "amount": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "transaction_id",
+                                            "date",
+                                            "amount"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "rule_id",
+                                "cancelled_on",
+                                "expected_yearly",
+                                "realised_saving",
+                                "currency",
+                                "later_charges"
+                            ]
+                        }
+                    },
+                    "matches": {
+                        "type": "array",
+                        "description": "Bekleyen faturayla aynı görünen elle yazılmış giderler; onay ister.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "rule_id": {
+                                    "type": "integer"
+                                },
+                                "due_on": {
+                                    "type": "string"
+                                },
+                                "transaction_id": {
+                                    "type": "integer"
+                                },
+                                "date": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "currency": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "rule_id",
+                                "due_on",
+                                "transaction_id",
+                                "date",
+                                "amount",
+                                "currency"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "totals",
+                    "renewals",
+                    "details",
+                    "alternatives",
+                    "cancelled",
+                    "matches"
+                ],
+                "title": "SubscriptionSummaryResource"
             },
             "SuggestionResource": {
                 "type": "object",
@@ -18073,6 +20914,20 @@
                     },
                     "category_id": {
                         "type": "integer"
+                    },
+                    "expense_class": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca bu işleme verilen gider sınıfı; boşsa kategorinin sınıfı geçerlidir.",
+                        "enum": [
+                            "mandatory_fixed",
+                            "mandatory_variable",
+                            "optional_fixed",
+                            "optional_variable",
+                            null
+                        ]
                     },
                     "type": {
                         "type": "string",
@@ -18156,6 +21011,7 @@
                     "account",
                     "category",
                     "category_id",
+                    "expense_class",
                     "type",
                     "amount",
                     "currency",
@@ -18558,6 +21414,29 @@
                 ],
                 "title": "UpdateCategoryRequest"
             },
+            "UpdateClassificationRequest": {
+                "type": "object",
+                "properties": {
+                    "expense_class": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kategorinin gider sınıfı; null seçimi siler (sınıflandırılmamış).",
+                        "enum": [
+                            "mandatory_fixed",
+                            "mandatory_variable",
+                            "optional_fixed",
+                            "optional_variable",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "expense_class"
+                ],
+                "title": "UpdateClassificationRequest"
+            },
             "UpdateDebtRequest": {
                 "type": "object",
                 "description": "Gönderilmeyen alan değişmez. Tutar, gün ve hesap değişmez; yanlışsa kayıt silinip yeniden yazılır.",
@@ -18584,6 +21463,75 @@
                 },
                 "title": "UpdateDebtRequest"
             },
+            "UpdateEmergencyFundRequest": {
+                "type": "object",
+                "description": "Acil durum fonu tercihleri. Gönderilmeyen alan değişmez.",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "target_months": {
+                        "type": "integer",
+                        "description": "Fonun kaç aylık gideri karşılaması isteniyor?",
+                        "minimum": 1,
+                        "maximum": 36
+                    },
+                    "monthly_expense": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Aylık zorunlu gider; null ise kayıtlardan hesaplanır.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "monthly_contribution": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Her ay eklenecek tutar; null ise otomatik birikim planlarından.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "other_savings": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Uygulamada hesabı olmayan, hemen kullanılabilecek birikim.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "account_ids": {
+                        "type": "array",
+                        "description": "Fonun durduğu hesaplar; boş liste varsayılana (birikim hesapları) döner.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 100,
+                        "uniqueItems": true
+                    },
+                    "assets": {
+                        "type": "array",
+                        "description": "Fona sayılacak portföy varlıkları (yalnızca TRY); fiyatları yaklaşıktır.",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 20,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "currency"
+                ],
+                "title": "UpdateEmergencyFundRequest"
+            },
             "UpdateGoalRequest": {
                 "type": "object",
                 "properties": {
@@ -18606,6 +21554,32 @@
                     }
                 },
                 "title": "UpdateGoalRequest"
+            },
+            "UpdateInsightPreferencesRequest": {
+                "type": "object",
+                "properties": {
+                    "muted": {
+                        "type": "array",
+                        "description": "Gösterilmeyecek içgörü grupları; boş liste hepsini açar.",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "spending",
+                                "income",
+                                "payments",
+                                "planning",
+                                "subscriptions",
+                                "savings"
+                            ]
+                        },
+                        "maxItems": 6,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "muted"
+                ],
+                "title": "UpdateInsightPreferencesRequest"
             },
             "UpdateLoanRequest": {
                 "type": "object",
@@ -18873,6 +21847,139 @@
                 ],
                 "title": "UpdateSettingsRequest"
             },
+            "UpdateSpendingPlanRequest": {
+                "type": "object",
+                "description": "Harcama planı tercihleri. Gönderilmeyen alan değişmez.",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "Sonraki gelir günü nereden gelir: kendiliğinden, elle tarih, seçilen düzenli gelir, sabit süre.",
+                        "enum": [
+                            "auto",
+                            "date",
+                            "rule",
+                            "period"
+                        ]
+                    },
+                    "payday": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "recurring_rule_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "period_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 92
+                    },
+                    "reserve": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Hesapta her zaman kalması istenen en düşük tutar.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "savings": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Otomatik birikim planı dışında, bu dönemde ayrılacak tutar.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "account_ids": {
+                        "type": "array",
+                        "description": "Harcamaların yapıldığı hesaplar; boş liste varsayılana (banka ve nakit) döner.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 100,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "currency"
+                ],
+                "title": "UpdateSpendingPlanRequest"
+            },
+            "UpdateSubscriptionDetailRequest": {
+                "type": "object",
+                "description": "Aboneliğe verilen işaretler (ADR 0063). Gönderilmeyen alan değişmez; null siler.",
+                "properties": {
+                    "usage": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Ne kadar kullanılıyor.",
+                        "enum": [
+                            "often",
+                            "sometimes",
+                            "unused",
+                            "unsure",
+                            null
+                        ]
+                    },
+                    "importance": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "high",
+                            "medium",
+                            "low",
+                            null
+                        ]
+                    },
+                    "trial_ends_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Ücretsiz denemenin son günü."
+                    },
+                    "alternative_amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Elle yazılan başka fiyat (yıllık paket gibi), kuralın biriminde.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "alternative_period": {
+                        "type": "string",
+                        "enum": [
+                            "monthly",
+                            "yearly"
+                        ]
+                    }
+                },
+                "title": "UpdateSubscriptionDetailRequest"
+            },
             "UpdateTransactionRequest": {
                 "type": "object",
                 "properties": {
@@ -18881,6 +21988,20 @@
                     },
                     "category_id": {
                         "type": "integer"
+                    },
+                    "expense_class": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yalnızca bu işlemin gider sınıfı; null siler, gönderilmezse korunur.",
+                        "enum": [
+                            "mandatory_fixed",
+                            "mandatory_variable",
+                            "optional_fixed",
+                            "optional_variable",
+                            null
+                        ]
                     },
                     "type": {
                         "type": "string",

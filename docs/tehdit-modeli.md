@@ -156,6 +156,16 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **D** Bir ucun hız sınırının başka bir uca taşması (meşru kullanıcının kilitlenmesi) | Her sayısal sınırın kendi öneki var (`throttle:N,M,önek`); önek yoksa Laravel sayacı yalnızca IP'ye ya da kullanıcıya bağlar | `RateLimitIsolationTest` (öneksiz sınır bulursa kalır) |
 | **D** E-posta gönderimini spam aracına çevirmek | E-posta değişikliği parola ister ve `throttle:10,1`; şifre sıfırlama IP başına 5/dk, adres başına 5/saat, hesap başına 60 sn'de bir; demo hesaplarına e-posta gitmez, demo adres değiştiremez | `DemoModeTest`, `PasswordResetTest` |
 
+### 4.4.1 Planlama, finansal sağlık ve içgörüler (ADR 0058–0065)
+
+| Tehdit | Önlem | Kanıt |
+|--------|-------|-------|
+| **E** Başkasının içgörüsünü okumak, aboneliğini işaretlemek ya da faturasını kendi işlemine bağlamak | Kayıt yalnızca oturumdaki kullanıcıyla aranır (404), politika denetler; eşleştirmede kural ve işlem aynı kullanıcıya, hesap ve birime ait olmalıdır | `FinancialInsightsTest`, `SubscriptionCenterTest::test_api_summary_actions_and_isolation` |
+| **T** Senaryo şablonunda başkasının düzenli kuralını göstermek | Kural sahiplik ve türle doğrulanır | `ScenarioTemplatesTest::test_invalid_template_values_are_rejected` |
+| **I** Puan, süre ve içgörü metninin gizlilik modunda sızması | Metin gösterilirken üretilir, maskeli üretimde sayı yazılmaz; kayıtta metin yoktur | `PrivacyLeakTest`, `DashboardTodayTest` |
+| **I** Yeni tabloların silmede ya da dışa aktarmada unutulması | Testler şemadaki bütün tabloları dolaşır | `AccountEraserTest`, `DataExportTest` |
+| **D** Ağır hesapların tekrar tekrar istenmesi | Her uçta ayrı hız sınırı; içgörü günde bir kez hesaplanır; sorgu sayısı kayıt sayısıyla büyümez | `RateLimitIsolationTest`, `DashboardTodayTest` |
+
 ### 4.5 Tarayıcı tarafı
 
 | Tehdit | Önlem | Kanıt |

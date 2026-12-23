@@ -1,6 +1,47 @@
 # Başarım
 
-Tarih: 2026-12-22. Önce: `cd11c3b`. Sonra: bu denetimin çalışma ağacı.
+## Planlama ve finansal durum modülleri
+
+Tarih: 2026-12-23. "Önce" `c2fef1e`, "ilk hâli" ADR 0058–0065'in eniyileme öncesi, "son" bu sürümdür.
+Yöntem ve veri aşağıdaki denetimle aynıdır: 100.000 işlem, sırayla değişen beş tur, turda yedi istek.
+Süre beş turun ortancası, ayraçtaki en düşük ve en yüksek turdur. Bilgisayarda bazı turlarda başka
+kapsayıcılar da çalışıyordu; süreler bu yüzden oynaktır. Sorgu sayısı ve bellek her turda aynıdır.
+
+| Sayfa | Önce | İlk hâli | Son | Sorgu | Bellek |
+|-------|------|----------|-----|-------|--------|
+| Genel bakış | 269 ms (250–406) | 579 ms (494–698) | 438 ms (282–713) | 29 → 78 → 36 | 2,0 → 3,7 MB |
+| Bütçeler | 236 ms (153–290) | – | 292 ms (191–475) | 11 → 14 | 3,5 MB |
+| Nakit akışı | 172 ms (148–233) | – | 174 ms (122–279) | 15 → 14 | 0,8 → 1,2 MB |
+| Net varlık | 178 ms (159–253) | – | 224 ms (157–271) | 19 | 1,7 MB |
+| Abonelikler | 35 ms (29–68) | 134 ms (92–161) | 153 ms (76–162) | 6 → 12 | 0,7 → 1,3 MB |
+| Düzenli işlemler | 1.572 ms (1.023–1.643) | 799 ms (622–1.029) | 808 ms (400–1.651) | 14 | 59 → 10,9 MB |
+| Harcama planı | – | 273 ms (203–344) | 257 ms (137–350) | 33 → 22 | 1,3 MB |
+| Acil durum fonu | – | 217 ms (185–308) | 216 ms (118–271) | 14 | 1,8 MB |
+| Finansal sağlık | – | 388 ms (212–440) | 349 ms (208–391) | 29 → 25 | 3,1 MB |
+| İçgörüler (sayfa) | – | – | 45 ms (22–54) | 3 | 0,6 MB |
+| İçgörü hesabı (günde bir) | – | 1.424 ms (926–2.481) | 1.080 ms (938–1.511) | 81 → 65 | 13,1 MB |
+
+Genel bakış ikinci bir beş turda da ölçüldü: 303, 743 ve 457 ms (en sakin turlar 214, 519 ve 298 ms).
+
+**Hedefler:** 40 sorgunun altı tutuldu. 300 ms tutmadı; yalnızca en sakin turlarda altına iniyor. Sayfa
+artık harcama limitini, sıradaki ödemeyi, sağlık puanını, fonu ve içgörüyü de gösterir ve eskisinden yavaştır.
+
+Ne değişti:
+
+- Hesap, kural, kredi, borç, bütçe, kategori ve planlı kalemler bir hesap boyunca bir kez okunur
+  (`SharedReads`, ADR 0065). İstek ya da kullanıcı arasında önbellek yoktur.
+- Aylık özet dizinden okunur: `expense_class` ve `loan_id` kapsayan dizine eklendi, tek sorgu 69 ms'den 39 ms'ye indi.
+- Yıllık öneri `GROUP_CONCAT` ile bütün geçmişi sıralatmıyor.
+- Fon, kullanmadığı kredi faizini çözmüyor; bütçe ve borç günleri metin olarak karşılaştırılıyor.
+
+Kalan darboğaz: sürenin yarısı veritabanıdır. Aylık özet (~40 ms) ve bakiye toplamı (~28 ms) kayıt
+sayısıyla uzar; kalanı sorgu başına birkaç milisaniyelik gidiş dönüştür (Docker, Windows). Bakiye ya da
+özet önbelleği süreyi düşürürdü, ama az önce girilen işlemin görünmemesi riskini getirirdi; yapılmadı.
+Sayfaların çıktısı eniyileme öncesiyle karşılaştırıldı: 32 sayfada fark yok.
+
+# Önceki denetim
+
+Tarih: 2026-12-22. Önce: `cd11c3b`. Sonra: o denetimin çalışma ağacı.
 
 ## Yöntem
 
