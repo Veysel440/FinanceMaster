@@ -4,38 +4,22 @@
     Mobilde: üstte ince başlık, altta sekme çubuğu ve ortada "Yeni kayıt" düğmesi.
 --}}
 @php
-    $primary = [
-        ['/', 'overview', 'book-open'],
-        ['/transactions', 'transactions', 'receipt-text'],
-        ['/calendar', 'calendar', 'calendar-days'],
-        ['/cashflow', 'cashflow', 'chart-spline'],
-        ['/scenarios', 'scenarios', 'flask-conical'],
-        ['/recurring', 'recurring', 'repeat'],
-        ['/subscriptions', 'subscriptions', 'calendar-sync'],
-        ['/accounts', 'accounts', 'landmark'],
-        ['/cards', 'cards', 'credit-card'],
-        ['/debts', 'debts', 'hand-coins'],
-        ['/net-worth', 'netWorth', 'scale'],
-        ['/portfolio', 'portfolio', 'gem'],
-        ['/budgets', 'budgets', 'wallet'],
-        ['/goals', 'goals', 'piggy-bank'],
-        ['/reports', 'reports', 'chart-column'],
-        ['/year-review', 'yearReview', 'calendar-range'],
-        ['/inflation', 'inflation', 'trending-up'],
-        ['/rates', 'rates', 'coins'],
+    // Bölüm => [adres, metin anahtarı, simge]. Etkin sayfanın bölümü açık gelir.
+    $sections = [
+        'general' => [['/', 'overview', 'book-open'], ['/financial-health', 'financialHealth', 'heart-pulse'], ['/insights', 'insights', 'lightbulb']],
+        'money' => [['/transactions', 'transactions', 'receipt-text'], ['/accounts', 'accounts', 'landmark'], ['/cards', 'cards', 'credit-card'], ['/debts', 'debts', 'hand-coins'], ['/calendar', 'calendar', 'calendar-days']],
+        'planning' => [['/spending-plan', 'spendingPlan', 'calculator'], ['/budgets', 'budgets', 'wallet'], ['/goals', 'goals', 'piggy-bank'], ['/emergency-fund', 'emergencyFund', 'life-buoy'], ['/cashflow', 'cashflow', 'chart-spline'], ['/scenarios', 'scenarios', 'flask-conical']],
+        'regular' => [['/recurring', 'recurring', 'repeat'], ['/subscriptions', 'subscriptions', 'calendar-sync'], ['/recurring#bekleyenler', 'pendingBills', 'file-clock']],
+        'assets' => [['/net-worth', 'netWorth', 'scale'], ['/portfolio', 'portfolio', 'gem'], ['/rates', 'rates', 'coins']],
+        'analysis' => [['/reports', 'reports', 'chart-column'], ['/year-review', 'yearReview', 'calendar-range'], ['/inflation', 'inflation', 'trending-up']],
+        'tools' => [['/import', 'import', 'file-up'], ['/sms', 'sms', 'message-square-text'], ['/categories', 'categories', 'tags'], ['/rules', 'rules', 'wand-sparkles']],
+        'settings' => [['/notifications', 'notifications', 'bell'], ['/profile', 'profile', 'user-round'], ['/settings', 'settings', 'settings']],
     ];
-    $secondary = [
-        ['/categories', 'categories', 'tags'],
-        ['/import', 'import', 'file-up'],
-        ['/sms', 'sms', 'message-square-text'],
-        ['/rules', 'rules', 'wand-sparkles'],
-        ['/notifications', 'notifications', 'bell'],
-        ['/settings', 'settings', 'settings'],
-    ];
-    $bottomBar = ['/', '/transactions', '/budgets'];
     $path = '/'.ltrim(request()->path(), '/');
     $isCurrent = fn (string $href) => $href === '/' ? $path === '/' : ($path === $href || str_starts_with($path, $href.'/'));
     $user = auth()->user();
+    // Genel bakışta para hareketleri de açıktır; ilk bölüm hep açık gelir.
+    $isOpen = fn (string $section) => $section === 'general' || ($section === 'money' && $path === '/') || collect($sections[$section])->contains(fn (array $l) => $isCurrent($l[0]));
 @endphp
 
 {{-- Geniş ekran: sol ray --}}
@@ -53,26 +37,30 @@
         <kbd class="ml-auto rounded-[2px] border border-accent-ink/40 px-1 text-[0.65rem] font-normal opacity-80" aria-hidden="true">N</kbd>
     </a>
 
-    @foreach ([$primary, $secondary] as $group)
-        @if (! $loop->first)
-            <div class="my-4 mr-4 border-t border-cloth-ink/15"></div>
-        @endif
-        <ul @class(['space-y-0.5', 'mt-6' => $loop->first])>
-            @foreach ($group as [$href, $key, $icon])
-                @php($current = $isCurrent($href))
-                <li>
-                    <a href="{{ url($href) }}" @if ($current) aria-current="page" @endif @class([
-                        'relative flex items-center gap-3 rounded-l-[4px] py-2 pr-4 pl-3 text-[0.95rem] transition-colors duration-150',
-                        'bg-paper font-semibold text-ink' => $current,
-                        'text-cloth-muted hover:bg-cloth-2 hover:text-cloth-ink' => ! $current,
-                    ])>
-                        <x-icon :name="$icon" @class(['text-accent' => $current]) />
-                        {{ __('common.nav.'.$key) }}
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    @endforeach
+    <div class="mt-5 space-y-1">
+        @foreach ($sections as $section => $links)
+            <details class="group" @if ($isOpen($section)) open @endif>
+                <summary class="mr-4 flex cursor-pointer list-none items-center justify-between rounded-[3px] py-1.5 pr-2 pl-3 text-xs font-semibold tracking-wide text-cloth-muted uppercase hover:text-cloth-ink [&::-webkit-details-marker]:hidden">
+                    {{ __('common.nav.section.'.$section) }}<x-icon name="chevron-down" :size="14" class="group-open:rotate-180" />
+                </summary>
+                <ul class="mb-2 space-y-0.5">
+                    @foreach ($links as [$href, $key, $icon])
+                        @php($current = $isCurrent($href))
+                        <li>
+                            <a href="{{ url($href) }}" @if ($current) aria-current="page" @endif @class([
+                                'relative flex items-center gap-3 rounded-l-[4px] py-1.5 pr-4 pl-3 text-[0.95rem] transition-colors duration-150',
+                                'bg-paper font-semibold text-ink' => $current,
+                                'text-cloth-muted hover:bg-cloth-2 hover:text-cloth-ink' => ! $current,
+                            ])>
+                                <x-icon :name="$icon" @class(['text-accent' => $current]) />
+                                {{ __('common.nav.'.$key) }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        @endforeach
+    </div>
 
     <div class="mt-auto space-y-4 pt-6 pr-4">
         <div class="flex items-center justify-between gap-2">
@@ -150,16 +138,25 @@
                     <span class="sr-only">{{ __('common.nav.close') }}</span>
                 </button>
             </div>
-            <ul class="grid grid-cols-2 gap-1">
-                @foreach ([...array_filter($primary, fn ($l) => ! in_array($l[0], $bottomBar, true)), ...$secondary, ['/profile', 'profile', 'user-round']] as [$href, $key, $icon])
-                    <li>
-                        <a href="{{ url($href) }}" @if ($isCurrent($href)) aria-current="page" @endif @class(['flex items-center gap-3 rounded-[4px] px-3 py-3', 'bg-paper font-semibold text-ink' => $isCurrent($href), 'hover:bg-cloth-2' => ! $isCurrent($href)])>
-                            <x-icon :name="$icon" @class(['text-accent' => $isCurrent($href), 'text-cloth-muted' => ! $isCurrent($href)]) />
-                            {{ __('common.nav.'.$key) }}
-                        </a>
-                    </li>
+            <div class="space-y-1">
+                @foreach ($sections as $section => $links)
+                    <details class="group" @if ($isOpen($section)) open @endif>
+                        <summary class="flex cursor-pointer list-none items-center justify-between rounded-[4px] px-3 py-2.5 text-sm font-semibold text-cloth-ink hover:bg-cloth-2 [&::-webkit-details-marker]:hidden">
+                            {{ __('common.nav.section.'.$section) }}<x-icon name="chevron-down" :size="16" class="text-cloth-muted group-open:rotate-180" />
+                        </summary>
+                        <ul class="grid grid-cols-2 gap-1 pb-2">
+                            @foreach ($links as [$href, $key, $icon])
+                                <li>
+                                    <a href="{{ url($href) }}" @if (str_contains($href, '#')) x-on:click="close" @endif @if ($isCurrent($href)) aria-current="page" @endif @class(['flex items-center gap-3 rounded-[4px] px-3 py-3', 'bg-paper font-semibold text-ink' => $isCurrent($href), 'hover:bg-cloth-2' => ! $isCurrent($href)])>
+                                        <x-icon :name="$icon" @class(['text-accent' => $isCurrent($href), 'text-cloth-muted' => ! $isCurrent($href)]) />
+                                        {{ __('common.nav.'.$key) }}
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
                 @endforeach
-            </ul>
+            </div>
             <div class="mt-4 flex items-center justify-between border-t border-cloth-ink/15 pt-4">
                 <x-theme-switch />
                 <form method="POST" action="{{ route('logout') }}">

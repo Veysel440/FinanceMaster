@@ -41,6 +41,10 @@
         </aside>
     @endunless
 
+    @if ($today)
+        @include('partials.today')
+    @endif
+
     {{-- Ayın hikâyesi: çift çizgili net ve tek cümle --}}
     <section aria-label="{{ __('dashboard.summary.ariaLabel') }}" class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
         <div>
