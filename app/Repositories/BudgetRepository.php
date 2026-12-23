@@ -8,6 +8,8 @@ use App\Models\Budget;
 use App\Models\Transaction;
 use App\Services\Budget\BudgetCalendar;
 use App\Services\Splits\SplitMoves;
+use App\Support\SharedReads;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -67,7 +69,24 @@ class BudgetRepository implements BudgetRepositoryInterface
         return (int) $sum + (int) $moved;
     }
 
-    public function getSpentMinorForBudgets(int $userId, iterable $budgets): array
+    public function getSpentMinorForBudgets(int $userId, iterable $budgets, ?string $after = null): array
+    {
+        if ($after !== null || ! SharedReads::active()) {
+            return $this->sumSpent($userId, $budgets, $after);
+        }
+        // Ortak okumada son dönemlerin bütün bütçeleri bir kez toplanır; daha eskisi ayrıca.
+        $known = SharedReads::get('spent:'.$userId, fn () => $this->sumSpent($userId, Budget::recentOf($userId), null));
+        $budgets = collect($budgets);
+        $known += $this->sumSpent($userId, $budgets->reject(fn (Budget $b) => isset($known[$b->id])), null);
+
+        return array_intersect_key($known, array_flip($budgets->pluck('id')->all()));
+    }
+
+    /**
+     * @param  iterable<Budget>  $budgets
+     * @return array<int, int>
+     */
+    private function sumSpent(int $userId, iterable $budgets, ?string $after): array
     {
         $result = [];
         $categories = $currencies = [];
@@ -76,7 +95,7 @@ class BudgetRepository implements BudgetRepositoryInterface
             $result[$budget->id] = 0;
             $categories[$budget->category_id] = true;
             $currencies[$budget->amount->currency->value] = true;
-            $month = $budget->month->format('Y-m');
+            $month = $budget->period();
             $from = $from === null || $month < $from ? $month : $from;
             $to = $to === null || $month > $to ? $month : $to;
         }
@@ -85,6 +104,10 @@ class BudgetRepository implements BudgetRepositoryInterface
         }
         $periods = $this->calendar->for($userId);
         $range = [$periods->of($from)->start->toDateString(), $periods->of($to)->end->toDateString()];
+
+        if ($after !== null) {
+            $range[0] = max($range[0], CarbonImmutable::parse($after)->addDay()->toDateString());
+        }
 
         // Kategori, para birimi ve dönem başına toplam; dönem sınırı PHP'de çizilir ki
         // sorgu veritabanına özgü tarih işlevlerine bağlı kalmasın. Para birimi süzgeci
@@ -114,7 +137,7 @@ class BudgetRepository implements BudgetRepositoryInterface
         }
 
         foreach ($budgets as $budget) {
-            $key = $budget->category_id.'|'.$budget->amount->currency->value.'|'.$budget->month->format('Y-m');
+            $key = $budget->category_id.'|'.$budget->amount->currency->value.'|'.$budget->period();
             $result[$budget->id] = $sums[$key] ?? 0;
         }
 

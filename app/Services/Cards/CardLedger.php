@@ -2,8 +2,10 @@
 
 namespace App\Services\Cards;
 
+use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\Transfer;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 
 /**
@@ -21,6 +23,18 @@ final class CardLedger
      * @param  array<int, array{days: list<string>, sums: list<int>}>  $paid
      */
     private function __construct(private array $spent, private array $paid) {}
+
+    /** Ortak okumada yüklenen süre: ödeme düzeninin baktığı altı ay, bir ekstre dönemi ve son ödeme payı. */
+    private const SHARED_DAYS = 300;
+
+    /** Kullanıcının arşivlenmemiş bütün kartları; ortak okumada bir kez, en geniş süreyle okunur. */
+    public static function forUser(int $userId, CarbonImmutable $from, CarbonImmutable $today): self
+    {
+        $load = fn (CarbonImmutable $first) => self::load(Account::activeOf($userId)->where('type', Account::CREDIT_CARD)->modelKeys(), $first, $today);
+        $wide = $today->subDays(self::SHARED_DAYS);
+
+        return SharedReads::active() && $from >= $wide ? SharedReads::get('cards:'.$userId.':'.$today->toDateString(), fn () => $load($wide)) : $load($from);
+    }
 
     /** @param  list<int>  $accountIds */
     public static function load(array $accountIds, CarbonImmutable $from, CarbonImmutable $to): self

@@ -38,7 +38,7 @@ class CardOverview
     {
         $today = ($today ?? BusinessDate::today())->startOfDay();
         // Bakiye yalnızca kartlar için hesaplanır.
-        $cards = Account::where('user_id', $userId)->active()->where('type', Account::CREDIT_CARD)->orderBy('id')->get();
+        $cards = Account::activeOf($userId)->where('type', Account::CREDIT_CARD)->values();
         $this->accounts->attachBalances($cards);
         $until = $today->startOfMonth()->addMonths(self::SCHEDULE_MONTHS)->subDay();
 
@@ -50,14 +50,9 @@ class CardOverview
                 $from = $from->min($cycle->periodStart($cycle->lastClosing($today)));
             }
         }
-        $ledger = CardLedger::load($cards->modelKeys(), $from, $today);
+        $ledger = CardLedger::forUser($userId, $from, $today);
 
-        $plans = InstallmentPlan::with('category')
-            ->where('user_id', $userId)
-            ->whereIn('account_id', $cards->modelKeys())
-            ->where('status', InstallmentPlan::ACTIVE)
-            ->get()
-            ->groupBy('account_id');
+        $plans = InstallmentPlan::activeOf($userId)->whereIn('account_id', $cards->modelKeys())->groupBy('account_id');
 
         $result = [];
         $totals = [];
@@ -90,6 +85,8 @@ class CardOverview
                 'name' => $card->name,
                 'currency' => $currency->value,
                 'debt_minor' => $debt->minor,
+                // Fazla ödenmiş kart: borç yok, bakiye artıda.
+                'credit_minor' => max(0, $balance->minor),
                 'pending_installments_minor' => $pending->minor,
                 'limit_minor' => $limit?->minor,
                 // Taksitler bankada limiti alışveriş anında bloke eder.
