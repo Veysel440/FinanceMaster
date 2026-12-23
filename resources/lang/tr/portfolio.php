@@ -9,6 +9,7 @@ return [
         'text' => 'İlk alışını yaz; değeri, maliyeti ve kârı burada görünür. Hediye gelen altını da yazabilirsin: hesap seçmezsen hiçbir hesabın değişmez.',
     ],
     'result' => [
+        'stale' => ':assets için fiyat şu an yenilenemiyor. Değer ve kâr yaklaşıktır, son bilinen fiyatla hesaplandı.',
         'value' => 'Bugünkü değer',
         'note' => 'Bugün bozdursan eline geçecek tutar (alış fiyatıyla).',
         'cost' => 'Maliyet',
@@ -50,6 +51,11 @@ return [
         'edit' => ':date tarihli kaydı düzenle',
     ],
     'unit' => ['gram' => 'gr', 'piece' => 'adet'],
+    'quote' => [
+        'current' => 'Alış :buy, satış :sell. Kaynak: :source, piyasa saati :market, son kontrol :fetched.',
+        'stale' => 'Fiyat şu an yenilenemiyor. Son bilinen: alış :buy, satış :sell (:source, :market). Birim fiyatı kendin yaz.',
+        'none' => 'Bu varlığın güncel fiyatı yok; birim fiyatı kendin yaz.',
+    ],
     'form' => [
         'title' => 'Alış ya da satış ekle',
         'side' => 'İşlem',
@@ -81,6 +87,7 @@ return [
         'confirmDelete' => 'Bu kayıt silinsin mi? Hesaba bağlıysa hesap bakiyesi de eski hâline döner.',
     ],
     'toast' => [
+        'price' => 'Birim fiyat :price olarak yazıldı (:date fiyatı); farklıysa kaydı düzelt.',
         'buy' => 'Alış kaydedildi.',
         'sell' => 'Satış kaydedildi.',
         'updated' => 'Kayıt güncellendi.',
@@ -89,6 +96,7 @@ return [
     'transfer' => ['buy' => ':asset alışı', 'sell' => ':asset satışı'],
     'error' => [
         'oversold' => ':date günü :sold satılmış görünüyor ama o gün elinde :held var.',
+        'stalePrice' => 'Fiyat şu an yenilenemiyor; birim fiyatı yaz.',
         'noPrice' => 'O gün için kayıtlı fiyat yok; birim fiyatı yaz.',
         'number' => 'Sayı olarak yaz; virgülden sonra en fazla dört basamak.',
         'whole' => 'Bu altın adetle alınır; tam sayı yaz.',

@@ -6,6 +6,100 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Finansal doğruluk
+- Düzeltildi: Hesabı silinen otomatik birikim planı sessizce yalnız katkı yazan plana
+  dönüşüyordu. Artık durur ve bildirir. Bağı olan hesap silinmez, arşivlenir
+  ([ADR 0045](docs/adr/0045-otomatik-birikim-niyeti.md)).
+- Düzeltildi: Ekstrede aynı gün iki aynı harcama varsa ve biri kayıtlıysa ikincisi de
+  tekrar sayılıyordu; kredi ödemesi satırları yanlış eşleşebiliyordu. Kesin olmayan
+  satır artık kullanıcıya sorulur ([ADR 0046](docs/adr/0046-ekstre-eslesmesi.md)).
+- Düzeltildi: Düzenli kuralın yazdığı ödeme bankadan başka gün ya da zamlı tutarla gelince
+  gider iki kez yazılıyordu. Ekstre ve SMS artık bu kaydı tanır; tutar farklıysa kaydı
+  düzeltmek, ayrı eklemek ya da atlamak sorulur ([ADR 0053](docs/adr/0053-duzenli-kayit-eslesmesi.md)).
+- Düzeltildi: Banka ödemeyi kuralın gününden önce çekince kural aynı ödemeyi ikinci kez
+  yazıyordu. Ekstre ve SMS satırı artık sıradaki tekrarı kapatır
+  ([ADR 0054](docs/adr/0054-bekleyen-odemeler.md)).
+- Düzeltildi: Nakit akışı kayıtsız ayı sıfır harcama sayıyordu; hesabı olmayan para
+  birimindeki borçları ve arşivli hesaptaki krediyi göstermiyordu
+  ([ADR 0047](docs/adr/0047-nakit-akisi-verisi.md)).
+- Düzeltildi: Yenilenemeyen altın ve döviz fiyatı bugünün fiyatı gibi kullanılıyordu.
+  Değer artık "yaklaşık" diye işaretlenir ([ADR 0048](docs/adr/0048-fiyat-tazeligi.md)).
+- Düzeltildi: Limiti aşılan devreden bütçede kullanılabilir tutar yanlış görünüyordu;
+  genel bakış ile bütçeler sayfası aynı limiti kullanır.
+- API: `moves_money`, `needs_accounts` (birikim); `as_of`, `uncertain`, 409
+  `import_stale` (ekstre); `has_account`, `history_months`, `expected_expense`
+  (tahmin); `recurring`, `recurring_updates` (ekstre), `action: correct` (SMS). Yeni istek
+  alanları isteğe bağlıdır.
+
+### Abonelikler ve faturalar
+- Tutarı her ay değişen faturalar gerçek tutarını bekler; tutarı kullanıcı girer ya da
+  ekstre ve SMS tamamlar ([ADR 0054](docs/adr/0054-bekleyen-odemeler.md)).
+- Yeni sayfa: düzenli giderlerin aylık ve yıllık yükü, fiyat geçmişi, zam uyarısı ve yeni
+  fiyatı kurala tek tıkla yazma. Yılda bir gelen ödemeler de önerilir
+  ([ADR 0055](docs/adr/0055-abonelikler.md)).
+- Aboneliğe iptal için son gün yazılabilir (ücretsiz deneme, yenileme). Ödeme
+  hatırlatmasıyla önceden haber verilir, takvimde görünür; "İptal ettim" kuralı durdurur
+  ([ADR 0057](docs/adr/0057-iptal-gunu.md)).
+- API: `cancel_by`, takvimde `cancel_by` olayı, `amount_varies`, `expected`, `recurring_rule_id`, `recurring_occurrence_on`,
+  `recurring-rules/pending`, `occurrences/{gün}/pay|skip`, `subscriptions`. Öneride
+  `frequency` artık `yearly` da olabilir.
+
+### Yıl özeti
+- Yeni sayfa ve API: seçilen yılın geliri, gideri, öne çıkan ayları, kategorileri ve en
+  büyük harcamaları, önceki yılla kıyaslı ([ADR 0056](docs/adr/0056-yil-ozeti.md)).
+
+### Güvenlik ve gizlilik
+- Değişti: Şifre değişince ve iki adımlı doğrulama açılıp kapanınca web'de de API'de de
+  öteki cihazların oturumu kapanır, işlemi yapan cihaz açık kalır
+  ([ADR 0049](docs/adr/0049-oturum-kurali.md)).
+- Gizlilik modu: bildirimlerdeki (eskiden kaydedilenler dahil), durum iletilerindeki ve
+  SMS önizlemesindeki tutarlar sayfaya yazılmaz; düzenli işlem önerisi tutarı önceden
+  doldurmaz ([ADR 0050](docs/adr/0050-gizlilik-sinirlari.md)).
+- Uygulama günlüğüne tutar, açıklama, SQL değeri ve adres sorgusu yazılmaz.
+- Dışa aktarma tek okuma görüntüsünden yapılır; dosya sürümü 2'dir, birikim planlarını ve
+  kredi planını da içerir.
+- Kredi, borç ve varlık silmede JavaScript çalışmıyorsa ayrı bir onay sayfası açılır.
+- Gizlilik bildirimi uygulamanın gerçekten yaptığıyla eşleştirildi.
+
+### API: yalnızca web'de olan modüller
+- Eklendi: krediler, kişilerle borç, portföy, piyasa fiyatları, taksit denemesi, net
+  varlık, senaryolar, mutabakat, bütçe dönemi ve devir kuralları
+  ([ADR 0051](docs/adr/0051-modullerin-apisi.md)). Mevcut uçlar değişmedi.
+- Düzeltildi: `+5`, `.5` ve `5.` biçimindeki tutar 500 hatası veriyordu; senaryo küçük
+  harfli para birimini (`try`) kabul edip sonra okunamıyordu.
+
+### Arayüz ve erişilebilirlik
+- Düzeltildi: Telefonda menü kısa ekrandan taşıyordu; odak artık menüde kalır ve
+  kapanınca düğmeye döner. İşlem açıklaması telefonda iki satıra kadar görünür.
+- Düzeltildi: İngilizce arayüzde dört metin ham çoğul biçimiyle görünüyordu.
+- İkincil metin ve vurgu renginin tonu, karşıtlık AA sınırını geçecek kadar koyulaştı.
+- Next.js: bütçe ve genel bakış para birimlerini toplamaz, devri ve gerçek dönemi
+  gösterir; gizlilik modunda bildirim tutarları gizlenir.
+- Testler: kritik akışlar ve bütün sayfalar gerçek tarayıcıda denenir; testler adında
+  `test` olmayan veritabanında başlamaz.
+
+### Docker'da Blade arayüzü
+- Değişti: Docker kurulumu güncel Blade arayüzünü sunar; ayrı `web` kapsayıcısı yoktur.
+  Next.js arayüzü `compose.next.yaml` ile eklenir
+  ([ADR 0044](docs/adr/0044-docker-blade-arayuzu.md)).
+- Yükseltme: bir kez `docker compose up -d --build --wait --remove-orphans`. Adresler ve
+  veriler değişmez. Gizlilik adresi artık `.env.docker`'daki `PRIVACY_CONTACT` ile verilir.
+- Güvenlik: Web sunucusu günlüğüne sorgu değerleri ve istek başlıkları yazılmaz; yalnızca
+  `index.php` çalışır.
+- Düzeltildi: `APP_KEY` üretmek için belgelenen Docker komutu çalışmıyordu.
+- CI: arayüz varlıkları ayrı işte derlenir ve denetlenir; Docker işi iki arayüzü de dener.
+
+### İşletim ve başarım
+- Aylık özet ayın 1'inde gönderilemezse ayın 7'sine kadar tamamlanır; aynı özet iki kez
+  gitmez. O ay kaydolan kullanıcıya önceki ayın özeti gönderilmez.
+- Kuyruk işçisi denemeler arasında bekler (`--backoff=60,600`): e-posta sunucusu kısa süre
+  kapalıyken bildirim kaybolmaz. İşçiyi kendi başlatanlar komutu güncellemelidir.
+- `finance:ops:check`, üretimde e-postanın günlüğe yazıldığı kurulumu bildirir.
+- Ekstre kaydı ve dışa aktarma belirgin biçimde hızlandı; genel bakış, eklenen bakiye ve
+  tahmin için daha çok sorgu yapar ([ölçümler](docs/performance-report.md)).
+- İş kuralı hataları İngilizce arayüzde İngilizce görünür (`resources/lang/*/errors.php`).
+- `.env.example`: `FRONTEND_URL` Blade arayüzünün adresidir (`localhost:8000`).
+
 ### Borçlar
 - Eklendi: Borçlar sayfası. Kredinin kalan borcu, bitişi, taksitlerin anapara ve
   faiz payı; kişilere verilen ve alınan borçlar, parça parça geri ödemeler

@@ -13,10 +13,12 @@ use App\Models\Category;
 use App\Models\SmsPattern;
 use App\Services\Sms\SmsPreview;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +35,8 @@ use Illuminate\View\View;
  */
 class SmsController extends Controller
 {
+    private const SEALED = 'gizli:';
+
     public function index(Request $request): View
     {
         return $this->page($request);
@@ -66,7 +70,7 @@ class SmsController extends Controller
             return $this->redraw($request, ['form' => [__('sms.summary.failed')]]);
         }
 
-        return redirect()->route('transactions.index')->with('status', __('sms.summary.done', $result));
+        return redirect()->route('transactions.index')->with('status', trim(__('sms.summary.done', $result).' '.trans_choice('sms.summary.corrected', $result['corrected'], ['count' => $result['corrected']])));
     }
 
     public function destroyPattern(Request $request, int $pattern): RedirectResponse
@@ -118,6 +122,24 @@ class SmsController extends Controller
         ])->with('errors', (new ViewErrorBag)->put('default', $bag));
 
         return response($view, 422);
+    }
+
+    /** Gizlilik modunda SMS metni formda şifreli taşınır; tutar sayfa kaynağında da görünmez. */
+    public static function seal(string $message): string
+    {
+        return self::SEALED.Crypt::encryptString($message);
+    }
+
+    public static function unseal(mixed $message): mixed
+    {
+        if (! is_string($message) || ! str_starts_with($message, self::SEALED)) {
+            return $message;
+        }
+        try {
+            return Crypt::decryptString(substr($message, strlen(self::SEALED)));
+        } catch (DecryptException) {
+            return null; // Değiştirilmiş alan: boş ileti gibi doğrulamadan geçmez.
+        }
     }
 
     /**

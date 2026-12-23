@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Tek komutla işletim sağlığı: gecikmiş zamanlanmış görevler, başarısız
- * kuyruk işleri, takılmış bütçe uyarıları, yedek tazeliği. Sorun varsa
+ * kuyruk işleri, takılmış bütçe uyarıları, yedek tazeliği, e-posta ayarı. Sorun varsa
  * sıfırdan farklı çıkış kodu döner; dış izleme (sunucudaki cron, uptime
  * servisi) bu kodu izler. Zamanlayıcı da saatte bir --alert ile çalıştırır.
  */
@@ -46,6 +46,10 @@ class CheckOperations extends Command
 
         if (config('backup.enabled') && ($backup = $backups->problem()) !== null) {
             $problems[] = 'Yedek: '.$backup;
+        }
+
+        if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array'], true)) {
+            $problems[] = 'E-posta gönderilmiyor (MAIL_MAILER='.config('mail.default').'): şifre sıfırlama, e-posta onayı ve uyarılar kullanıcıya ulaşmaz.';
         }
 
         if ($problems === []) {

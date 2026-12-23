@@ -23,6 +23,9 @@ class MoneyTest extends TestCase
             'negatif' => ['-12.30', -1230],
             'sıfır' => ['0', 0],
             'boşluklu' => [' 9.99 ', 999],
+            'artı işaretli' => ['+5', 500],
+            'tam kısmı yazılmamış' => ['-.5', -50],
+            'ondalığı yazılmamış' => ['5.', 500],
         ];
     }
 
@@ -40,6 +43,8 @@ class MoneyTest extends TestCase
             'virgül' => ['10,50'],
             'harf' => ['abc'],
             'boş' => [''],
+            'yalnızca nokta' => ['.'],
+            'yalnızca işaret' => ['-'],
             'bilimsel' => ['1e3'],
         ];
     }

@@ -12,6 +12,8 @@ return [
         'cashflow' => 'Nakit akışı',
         'scenarios' => 'Senaryolar',
         'recurring' => 'Düzenli',
+        'subscriptions' => 'Abonelikler',
+        'yearReview' => 'Yıl özeti',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',
         'portfolio' => 'Portföy',
@@ -106,4 +108,10 @@ return [
         'show' => 'Tutarları göster',
     ],
     'skipLink' => 'İçeriğe geç',
+    'confirmDeletion' => [
+        'title' => 'Silme onayı',
+        'text' => 'Bu kayıt, geçmişi ve hesaplardaki hareketleriyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+        'submit' => 'Kalıcı olarak sil',
+        'cancel' => 'Vazgeç',
+    ],
 ];

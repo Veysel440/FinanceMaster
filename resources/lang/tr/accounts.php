@@ -86,6 +86,10 @@ return [
         'accountRestored' => ':name geri açıldı.',
         'accountRestoreFailed' => 'Hesap geri açılamadı.',
     ],
+    'error' => [
+        'typeInstallments' => 'Etkin taksiti olan kartın türü değiştirilemez.',
+        'typeLoan' => 'Süren kredisi olan hesap kredi kartına çevrilemez. Önce kredinin hesabını değiştir.',
+    ],
     'archived' => [
         'title' => 'Arşivdeki hesaplar',
         'note' => 'Hareketi olduğu için silinmeyip arşivlenen hesaplar. Geri açınca bağlı tekrarlar ve taksitler kaldığı yerden sürer.',

@@ -1,0 +1,30 @@
+# Next.js arayüzü (finance-master-frontend), Blade arayüzünün yerine (ADR 0044).
+#
+#   docker compose -f compose.yaml -f compose.next.yaml up -d --build
+#
+# compose.public.yaml ve compose.small.yaml ile birlikte de kullanılır. Blade'e
+# dönmek için bu dosya çıkarılır ve bir kez --remove-orphans eklenir.
+
+services:
+  app:
+    command: ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile.next"]
+    depends_on:
+      web:
+        condition: service_started
+
+  web:
+    build:
+      context: ./finance-master-frontend
+      args:
+        # Gizlilik bildiriminde gösterilecek iletişim adresi; derleme anında
+        # koda gömülür: PRIVACY_CONTACT_EMAIL=... docker compose build web
+        NEXT_PUBLIC_PRIVACY_CONTACT: ${PRIVACY_CONTACT_EMAIL:-}
+    image: financemaster-web:latest
+    restart: unless-stopped
+    init: true
+    environment:
+      # Next.js sunucusu küçük bir yığınla da çalışır; sınır, küçük sunucuda
+      # belleğin tamamını alıp diğer kapsayıcıları takasa itmesini önler.
+      NODE_OPTIONS: --max-old-space-size=${WEB_HEAP_MB:-160}
+    security_opt:
+      - no-new-privileges:true

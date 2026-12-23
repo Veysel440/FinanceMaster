@@ -54,20 +54,39 @@ Alpine.data('mobileMenu', () => ({
     isOpen: false,
     open() {
         this.isOpen = true;
-        this.$nextTick(() => this.$refs.closeButton?.focus());
+        // x-show menüyü bir sonraki karede görünür yapar; gizliyken odak alamaz ve arkadaki sayfada kalırdı.
+        this.$nextTick(() => requestAnimationFrame(() => this.$refs.closeButton?.focus()));
     },
     close() {
+        if (!this.isOpen) return; // Escape dinleyicisi menü kapalıyken de çalışır; odağı çalmasın.
         this.isOpen = false;
+        this.$nextTick(() => this.$refs.openButton?.focus());
+    },
+    // Menü açıkken Tab arkadaki sayfaya geçmez, başa ya da sona döner.
+    trap(event) {
+        const items = [...this.$refs.dialog.querySelectorAll('a[href], button')].filter((el) => el.offsetParent !== null);
+        const edge = event.shiftKey ? items[0] : items.at(-1);
+        if (document.activeElement === edge) {
+            event.preventDefault();
+            (event.shiftKey ? items.at(-1) : items[0]).focus();
+        }
     },
 }));
 
 // Geri alınamayan işlemler için onay: <form x-data="confirmSubmit" data-confirm="…" x-on:submit="check">.
-// JavaScript kapalıysa form onaysız gönderilir; sunucu yine yetki ve kullanım denetler.
+// JavaScript kapalıysa sunucu yetki ve kullanım denetler; geri alınamayan silmelerde
+// `_confirmed` gelmediği için ayrı bir onay sayfası gösterir (confirm-deletion).
 Alpine.data('confirmSubmit', () => ({
     check(event) {
         if (!window.confirm(this.$el.dataset.confirm || '')) {
             event.preventDefault();
+            return;
         }
+        const confirmed = document.createElement('input');
+        confirmed.type = 'hidden';
+        confirmed.name = '_confirmed';
+        confirmed.value = '1';
+        this.$el.append(confirmed);
     },
 }));
 
@@ -111,7 +130,9 @@ Alpine.data('tradeForm', () => ({
         if (!chosen || !quantity || !price || !date) return;
         const side = this.$root.querySelector('input[name="side"]:checked');
         quantity.placeholder = chosen.dataset.unit || '';
-        price.placeholder = (date.value === date.dataset.today && side && chosen.dataset[side.value]) || '';
+        const today = date.value === date.dataset.today;
+        price.placeholder = (today && side && chosen.dataset[side.value]) || '';
+        if (this.$refs.quote) this.$refs.quote.textContent = today ? chosen.dataset.quote : '';
     },
 }));
 

@@ -17,7 +17,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * Yalnızca hatırlatılacak bir şeyi olabilecek kullanıcılar seçilir:
  * hatırlatmayı açmış, gerçek (demo olmayan, silinmeyi beklemeyen) ve kesim
  * günü tanımlı bir kartı ya da en uzun pencerede (7 gün) tekrarı gelen,
- * kart dışı bir hesaptan tekrarlayan gideri, kredi taksiti, elden borcu ya da
+ * tekrarlayan gideri ya da iptal günü yaklaşan aboneliği, kredi taksiti, elden borcu ya da
  * alacağı olanlar.
  */
 class SendPaymentReminders extends Command
@@ -41,7 +41,8 @@ class SendPaymentReminders extends Command
             ->where('recurring_rules.type', 'expense')
             ->whereNull('recurring_rules.paused_at')
             ->whereNotNull('recurring_rules.next_run_on')
-            ->whereDate('recurring_rules.next_run_on', '<=', $horizon);
+            ->where(fn (QueryBuilder $w) => $w->whereDate('recurring_rules.next_run_on', '<=', $horizon)
+                ->orWhereBetween('recurring_rules.cancel_by', [$today->toDateString(), $horizon]));
 
         $loans = fn (QueryBuilder $q) => $q->selectRaw('1')->from('loans')
             ->whereColumn('loans.user_id', 'users.id')

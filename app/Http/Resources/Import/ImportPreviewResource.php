@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Ekstre önizlemesi.
  *
- * @property array{source: 'csv'|'pdf'|'xlsx', headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, truncated: bool, currency: string, rows: list<array<string, mixed>>, template: array{source: string, id: int|null, name: string|null}, statement: array{total_due: string|null, previous: string|null, rows_net: string, difference: string|null}|null} $resource
+ * @property array{source: 'csv'|'pdf'|'xlsx', headers: list<string>, mapping: array{date_column: int|null, description_column: int|null, amount_column: int|null, debit_column: int|null, credit_column: int|null, invert: bool}, date_format: string|null, truncated: bool, currency: string, as_of: int, rows: list<array<string, mixed>>, template: array{source: string, id: int|null, name: string|null}, statement: array{total_due: string|null, previous: string|null, rows_net: string, difference: string|null}|null} $resource
  */
 class ImportPreviewResource extends JsonResource
 {
@@ -45,6 +45,8 @@ class ImportPreviewResource extends JsonResource
             'date_format' => $this->resource['date_format'] === null ? null : (string) $this->resource['date_format'],
             /** Dosya satır sınırını aştı; yalnızca ilk satırlar gösterildi. */
             'truncated' => (bool) $this->resource['truncated'],
+            /** Kaydederken geri gönderilir: önizlemeden sonra eklenen aynı kayıtlar 409 `import_stale` verir. */
+            'as_of' => (string) $this->resource['as_of'],
             /** Hesabın para birimi. */
             'currency' => (string) $this->resource['currency'],
             /**

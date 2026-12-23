@@ -49,15 +49,16 @@ final class RecurringOutlook
                 $out[$cur][$slot]['count']++;
             }
 
-            $interval = max(1, (int) $rule->interval);
-            $out[$cur]['monthly'][$type] += match ($rule->frequency) {
-                'weekly' => intdiv($amount * 52, 12 * $interval),
-                'yearly' => intdiv($amount, 12 * $interval),
-                default => intdiv($amount, $interval),
-            };
+            $out[$cur]['monthly'][$type] += intdiv(self::yearly($rule, $amount), 12);
         }
         ksort($out);
 
         return $out;
+    }
+
+    /** Tutarın kuralın sıklığıyla yıllık karşılığı (aşağı yuvarlanır). */
+    public static function yearly(RecurringRule $rule, int $amount): int
+    {
+        return intdiv($amount * (['weekly' => 52, 'yearly' => 1][$rule->frequency] ?? 12), max(1, (int) $rule->interval));
     }
 }

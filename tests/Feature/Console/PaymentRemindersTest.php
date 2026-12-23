@@ -135,6 +135,41 @@ class PaymentRemindersTest extends TestCase
         $this->assertSame(2, DB::table('payment_reminders')->count());
     }
 
+    public function test_the_last_day_to_cancel_is_reminded_once_even_for_card_subscriptions(): void
+    {
+        $trial = $this->rule(['account_id' => $this->card->id, 'description' => 'Dizi', 'amount' => Money::of('199', Currency::TRY), 'start_date' => '2026-04-20', 'cancel_by' => '2026-03-27']);
+        // Pencerenin dışında, geçmiş, durdurulmuş ve arşivli hesaptaki hatırlatılmaz.
+        $archived = Account::factory()->create(['user_id' => $this->user->id, 'archived_at' => now()]);
+        foreach ([['cancel_by' => '2026-03-28'], ['cancel_by' => '2026-03-19'], ['cancel_by' => '2026-03-25', 'paused_at' => now()], ['cancel_by' => '2026-03-25', 'account_id' => $archived->id]] as $other) {
+            $this->rule(['start_date' => '2026-04-20', ...$other]);
+        }
+
+        $this->sendReminders();
+        $this->sendReminders();
+        Notification::assertSentToTimes($this->user, PaymentReminderNotification::class, 1);
+        $this->assertSame([['cancel_by', $trial->id, '2026-03-27', 19900]], array_map(fn ($i) => [$i['kind'], $i['ref_id'], $i['due_on'], $i['amount_minor']], $this->remindedItems()));
+        Notification::assertSentTo($this->user, PaymentReminderNotification::class, function (PaymentReminderNotification $n) {
+            $mail = $n->toMail($this->user);
+
+            return $mail->subject === 'İptal için son gün: Dizi' && $n->toArray($this->user)['title'] === 'İptal günü yaklaşıyor'
+                && in_array('• Dizi: iptal için son gün 27.03.2026 (7 gün sonra); iptal etmezsen 199,00 TRY ödenecek', $mail->introLines, true);
+        });
+
+        // Tarih ertelenince yeniden hatırlatılır.
+        $trial->update(['cancel_by' => '2026-03-26']);
+        $this->sendReminders();
+        Notification::assertSentToTimes($this->user, PaymentReminderNotification::class, 2);
+    }
+
+    public function test_payments_and_cancellations_share_one_summary(): void
+    {
+        $this->rule(['cancel_by' => '2026-03-21']);
+        $this->sendReminders();
+        $this->assertSame(['cancel_by', 'recurring'], array_column($this->remindedItems(), 'kind'));
+        Notification::assertSentTo($this->user, PaymentReminderNotification::class, fn (PaymentReminderNotification $n) => $n->toMail($this->user)->subject === 'Yaklaşan ödemeler (2)'
+            && str_starts_with($n->toArray($this->user)['body'], '2 hatırlatman var. İlki: Kira: iptal için son gün yarın; iptal etmezsen 12.500,00 TRY ödenecek'));
+    }
+
     public function test_paid_statements_and_charges_inside_the_card_are_not_reminded(): void
     {
         $this->spend($this->card, '1000', '2026-03-10');

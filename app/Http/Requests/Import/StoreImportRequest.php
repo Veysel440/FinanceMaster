@@ -24,8 +24,8 @@ class StoreImportRequest extends FormRequest
     {
         return [
             'account_id' => ['required', 'integer', $this->ownActiveAccount()],
-            /** Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
-            'rows' => ['required', 'array', 'min:1', 'max:'.StatementParser::MAX_ROWS],
+            /** Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. `recurring_updates` doluysa boş olabilir. */
+            'rows' => ['required_without:recurring_updates', 'array', 'max:'.StatementParser::MAX_ROWS],
             'rows.*.date' => ['required', 'date_format:Y-m-d'],
             'rows.*.type' => ['required', 'in:income,expense'],
             'rows.*.amount' => $this->positiveAmount(),
@@ -33,6 +33,17 @@ class StoreImportRequest extends FormRequest
             'rows.*.category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where(function ($query) {
                 $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
             })],
+            /** Satır beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz. */
+            'rows.*.recurring_rule_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'rows.*.recurring_occurrence_on' => ['required_with:rows.*.recurring_rule_id', 'nullable', 'date_format:Y-m-d'],
+            /** Önizlemede `recurring` dolu gelen satırlardan, kaydın tutarını bankadakiyle düzeltmek istenenler; bu satırlar `rows` içinde gönderilmez. */
+            'recurring_updates' => ['sometimes', 'array', 'max:'.StatementParser::MAX_ROWS],
+            /** Önizlemedeki `recurring.transaction_id`. */
+            'recurring_updates.*.transaction_id' => ['required', 'integer', 'min:1', 'distinct'],
+            /** Bankadaki tutar. */
+            'recurring_updates.*.amount' => $this->positiveAmount(),
+            /** Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar. */
+            'as_of' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,18}-\d{1,18}$/'],
             /** Kullanılan sütun eşlemesi; verilirse şablon olarak öğrenilir, aynı bankanın sonraki dosyası bununla açılır. */
             'template' => ['sometimes', 'array:headers,mapping,name'],
             /** Önizlemedeki başlık satırı. */

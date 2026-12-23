@@ -45,7 +45,7 @@ class SaveTransactionRule
             // Sınır yarışla aşılmasın: kullanıcı satırı kilitlenir.
             User::whereKey($userId)->lockForUpdate()->first();
             if (TransactionRule::where('user_id', $userId)->count() >= TransactionRule::MAX_PER_USER) {
-                throw ValidationException::withMessages(['name' => 'En fazla '.TransactionRule::MAX_PER_USER.' kural tanımlanabilir.']);
+                throw ValidationException::withMessages(['name' => __('errors.rule.limit', ['max' => TransactionRule::MAX_PER_USER])]);
             }
 
             $rule = (new TransactionRule(['priority' => 100, 'is_active' => true]))->forceFill(['user_id' => $userId]);
@@ -271,10 +271,10 @@ class SaveTransactionRule
         }
 
         if (mb_strlen(CategorySuggester::normalize($rule->pattern)) < 2) {
-            throw ValidationException::withMessages(['pattern' => 'Açıklama koşulu en az iki harf içermeli (rakam ve noktalama yok sayılır).']);
+            throw ValidationException::withMessages(['pattern' => __('errors.rule.pattern')]);
         }
         if ($rule->amount_min_minor !== null && $rule->amount_max_minor !== null && $rule->amount_max_minor < $rule->amount_min_minor) {
-            throw ValidationException::withMessages(['amount_max' => 'Üst sınır alt sınırdan küçük olamaz.']);
+            throw ValidationException::withMessages(['amount_max' => __('errors.rule.range')]);
         }
 
         // Tutar koşulu bir para biriminde anlamlıdır: hesap seçiliyse onunki,

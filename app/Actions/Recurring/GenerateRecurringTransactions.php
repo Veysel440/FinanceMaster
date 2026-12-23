@@ -4,6 +4,7 @@ namespace App\Actions\Recurring;
 
 use App\Actions\Transactions\CreateTransaction;
 use App\Models\Account;
+use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Bir kuralın bugüne kadar vadesi gelmiş tekrarlarını işlem olarak yazar.
  * Sunucu birkaç gün kapalı kaldıysa kaçan tekrarlar da (sırayla) yazılır.
+ *
+ * Tutarı değişen kuralda (fatura) işlem yazılmaz: tekrar, gerçek tutarı
+ * girilene kadar bekleyenlere eklenir (ADR 0054).
  *
  * Kural satırı kilitlenir ve (kural, tekrar tarihi) çifti tekildir: aynı
  * anda iki zamanlayıcı çalışsa da bir tekrar iki kez yazılmaz.
@@ -37,9 +41,16 @@ class GenerateRecurringTransactions
             }
 
             $created = 0;
-            while ($rule->next_run_on !== null && $rule->next_run_on->lessThanOrEqualTo($today) && $created < self::MAX_PER_RUN) {
+            for ($n = 0; $n < self::MAX_PER_RUN && $rule->next_run_on !== null && $rule->next_run_on->lessThanOrEqualTo($today); $n++) {
                 $date = $rule->next_run_on->toDateString();
 
+                if ($rule->amount_varies) {
+                    RecurringPending::firstOrCreate(['recurring_rule_id' => $rule->id, 'due_on' => $date], ['user_id' => $rule->user_id]);
+                    $rule->occurrence_count++;
+                    $rule->save();
+
+                    continue;
+                }
                 $this->create->handle($rule->user_id, [
                     'account_id' => $rule->account_id,
                     'category_id' => $rule->category_id,
@@ -57,6 +68,6 @@ class GenerateRecurringTransactions
             }
 
             return $created;
-        });
+        }, attempts: 3); // Ekstre içe aktarma hesabı önce kilitler: kilitlenme yeniden denenir.
     }
 }

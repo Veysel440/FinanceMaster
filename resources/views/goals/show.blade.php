@@ -165,19 +165,23 @@
                             @else
                                 <span class="block text-xs text-ink-3">{{ __('goals.autosave.next', ['date' => $plan->next_run_on->locale($locale)->translatedFormat('j F Y')]) }}</span>
                             @endif
-                            @if ($plan->last_status === GoalAutosave::INSUFFICIENT)
+                            @if ($plan->needsAccounts())
+                                <span class="block text-xs text-danger">{{ __('goals.autosave.status.needsAccounts') }}</span>
+                            @elseif ($plan->last_status === GoalAutosave::INSUFFICIENT)
                                 <span class="block text-xs text-danger">{{ __('goals.autosave.status.insufficient') }}</span>
                             @elseif ($plan->last_status === GoalAutosave::ACCOUNT_UNAVAILABLE)
                                 <span class="block text-xs text-danger">{{ __('goals.autosave.status.account') }}</span>
                             @endif
                         </p>
                         <div class="flex flex-wrap gap-2">
+                            {{-- Hesabı silinmiş plan sürdürülemez; önce aşağıdaki formda hesap seçilir. --}}
+                            @unless ($plan->needsAccounts())
                             <form method="POST" action="{{ route('goals.autosave.update', $goal->id) }}">
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="mode" value="{{ $plan->mode }}">
                                 @if ($plan->mode === GoalAutosave::FIXED)
-                                    <input type="hidden" name="amount" value="{{ MoneyInput::value((int) $plan->amount_minor) }}">
+                                    @unless ($masked)<input type="hidden" name="amount" value="{{ MoneyInput::value((int) $plan->amount_minor) }}">@endunless
                                 @else
                                     <input type="hidden" name="percent" value="{{ $percentText($plan->percent_bp) }}">
                                 @endif
@@ -192,6 +196,7 @@
                                     <x-ui.button variant="quiet"><x-icon name="pause" :size="15" />{{ __('goals.autosave.pause') }}</x-ui.button>
                                 @endif
                             </form>
+                            @endunless
                             <form method="POST" action="{{ route('goals.autosave.destroy', $goal->id) }}" x-data="confirmSubmit" data-confirm="{{ __('goals.autosave.removeConfirm') }}" x-on:submit="check">
                                 @csrf
                                 @method('DELETE')
@@ -220,7 +225,7 @@
                                 @error('mode', 'autosave')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
                             </fieldset>
                             <div x-show="isFixed">
-                                <x-ui.field name="amount" id="otomatik-amount" bag="autosave" form="otomatik" :label="__('goals.autosave.amount', ['currency' => $cur])" :value="$plan?->amount_minor ? MoneyInput::value($plan->amount_minor) : null" inputmode="decimal" autocomplete="off" :hint="__('goals.autosave.fixedHint')" />
+                                <x-ui.field name="amount" id="otomatik-amount" bag="autosave" form="otomatik" :label="__('goals.autosave.amount', ['currency' => $cur])" :value="$plan?->amount_minor && ! $masked ? MoneyInput::value($plan->amount_minor) : null" inputmode="decimal" autocomplete="off" :hint="$plan?->amount_minor && $masked ? __('goals.autosave.keepHint') : __('goals.autosave.fixedHint')" />
                             </div>
                             <div x-show="isPercent">
                                 <x-ui.field name="percent" id="otomatik-percent" bag="autosave" form="otomatik" :label="__('goals.autosave.percent')" :value="$percentText($plan?->percent_bp)" inputmode="decimal" autocomplete="off" :hint="__('goals.autosave.percentHint')" />
@@ -245,7 +250,13 @@
                                 </x-ui.select>
                                 <p class="text-xs text-ink-3">{{ __('goals.autosave.moveHint') }}</p>
                             @endif
-                            @if ($plan?->paused_at)
+                            @if ($plan?->needsAccounts())
+                                @if ($accounts->count() < 2 && $errors->autosave->has('from_account_id'))<p class="text-sm text-danger">{{ $errors->autosave->first('from_account_id') }}</p>@endif
+                                <label class="flex items-start gap-2 text-sm text-ink-2">
+                                    <input type="checkbox" name="moves_money" value="0" class="mt-0.5 accent-accent" @checked($autoOld && old('moves_money') === '0')>
+                                    {{ __('goals.autosave.onlyContribute') }}
+                                </label>
+                            @elseif ($plan?->paused_at)
                                 <input type="hidden" name="paused" value="1">
                             @endif
                             <x-ui.button variant="quiet" class="w-full">{{ __('goals.autosave.submit') }}</x-ui.button>

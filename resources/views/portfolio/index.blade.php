@@ -40,6 +40,9 @@
                     <h2 id="deger-baslik" class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('portfolio.result.value') }}</h2>
                     <p class="figures mt-1 font-serif text-4xl font-semibold tracking-[-0.01em] break-words text-ink sm:text-5xl">{{ $money($p['value']) }}</p>
                     <p class="mt-1 text-sm text-ink-2">{{ __('portfolio.result.note') }}</p>
+                    @if ($stale !== [])
+                        <x-ui.alert tone="info" class="mt-3">{{ __('portfolio.result.stale', ['assets' => implode(', ', array_map(fn (string $s) => __('rates.symbols.'.$s), $stale))]) }}</x-ui.alert>
+                    @endif
                     <dl class="figures mt-4 grid grid-cols-1 gap-x-8 gap-y-2 border-t border-rule pt-3 sm:max-w-lg">
                         <div class="flex items-baseline justify-between gap-3">
                             <dt class="text-sm text-ink-2">{{ __('portfolio.result.cost') }}</dt>
@@ -77,7 +80,8 @@
                                     <div class="figures mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-ink-3">
                                         <p>
                                             @unless ($masked){{ __('portfolio.held.average', ['price' => MarketRateText::price($average, $locale)]) }} · @endunless
-                                            {{ __('portfolio.held.now', ['price' => MarketRateText::price($asset->price['price'], $locale)]) }}@if ($old) ({{ __('portfolio.held.priceOf', ['date' => $date($asset->price['day'], 'j M')]) }})@endif
+                                            {{-- Kayıtlı fiyat yoksa gösterilen, kullanıcının kendi işlem fiyatıdır. --}}
+                                            {{ __('portfolio.held.now', ['price' => $masked && ! $asset->price['market'] ? $money(0) : MarketRateText::price($asset->price['price'], $locale)]) }}@if ($old) ({{ __('portfolio.held.priceOf', ['date' => $date($asset->price['day'], 'j M')]) }})@endif
                                         </p>
                                         <p class="{{ $tone($gain) }}">{{ $money(abs($gain)) }} {{ __('portfolio.held.'.($gain < 0 ? 'loss' : 'gain')) }}@if ($points !== null), {{ AssetText::percent($points, $locale) }}@endif</p>
                                     </div>

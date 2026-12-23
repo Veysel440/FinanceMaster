@@ -42,14 +42,7 @@ class TwoFactorController extends Controller
     public function confirm(Request $request): JsonResponse
     {
         $validated = $request->validate(['code' => ['required', 'string', 'max:16']]);
-        // Bearer istekte geçerli belirteç, SPA'da geçerli oturum korunur
-        // (SPA oturumunda currentAccessToken() bir TransientToken'dır).
-        $codes = $this->twoFactor->confirm(
-            $request->user(),
-            $validated['code'],
-            $request->bearerToken() !== null ? (int) $request->user()->currentAccessToken()->getKey() : null,
-            $request->hasSession() ? $request->session()->getId() : null,
-        );
+        $codes = $this->twoFactor->confirm($request->user(), $validated['code']);
 
         return response()->json([
             'message' => 'İki adımlı doğrulama açıldı.',

@@ -11,6 +11,15 @@
     $side = OldInput::text('side', $trade?->side ?? 'buy');
     $chosen = OldInput::text('symbol', $trade?->symbol->value ?? 'gold');
     $account = OldInput::text('account_id', $trade?->accountId());
+    $quote = function (string $symbol) use ($rates, $locale): string {
+        $rate = $rates[$symbol] ?? null;
+
+        return $rate === null ? __('portfolio.quote.none') : __('portfolio.quote.'.($rate->isStale() ? 'stale' : 'current'), [
+            'buy' => MarketRateText::price($rate->buy, $locale), 'sell' => MarketRateText::price($rate->sell, $locale),
+            'source' => $rate->source === 'tcmb' ? __('rates.tcmb') : 'Trunçgil Finans',
+            'market' => MarketRateText::time($rate->quotedAt, $locale), 'fetched' => MarketRateText::time($rate->fetchedAt, $locale),
+        ]);
+    };
     $groups = ['metals' => [], 'currencies' => []];
     foreach (MarketSymbol::cases() as $s) {
         $groups[$s->isCurrency() ? 'currencies' : 'metals'][] = $s;
@@ -32,8 +41,9 @@
     @foreach ($groups as $group => $symbols)
         <optgroup label="{{ __('rates.groups.'.$group) }}">
             @foreach ($symbols as $s)
-                <option value="{{ $s->value }}" data-unit="{{ AssetText::unit($s) }}"
-                    @isset($rates[$s->value]) data-buy="{{ MarketRateText::price($rates[$s->value]['buy'], $locale) }}" data-sell="{{ MarketRateText::price($rates[$s->value]['sell'], $locale) }}" @endisset
+                <option value="{{ $s->value }}" data-unit="{{ AssetText::unit($s) }}" data-quote="{{ $quote($s->value) }}"
+                    {{-- Alırken satış, satarken alış fiyatı geçerlidir; bayat fiyat önerilmez. --}}
+                    @if (isset($rates[$s->value]) && ! $rates[$s->value]->isStale()) data-buy="{{ MarketRateText::price($rates[$s->value]->sell, $locale) }}" data-sell="{{ MarketRateText::price($rates[$s->value]->buy, $locale) }}" @endif
                     @selected($chosen === $s->value)>{{ __('rates.symbols.'.$s->value) }}</option>
             @endforeach
         </optgroup>
@@ -42,6 +52,7 @@
 <x-ui.field name="quantity" :label="__('portfolio.form.quantity')" :value="$trade ? AssetText::decimal($trade->quantity, $locale, grouped: false) : null" inputmode="decimal" maxlength="20" autocomplete="off" required x-ref="quantity" :hint="__('portfolio.form.quantityHint')" />
 <x-ui.field name="traded_on" type="date" :label="__('portfolio.form.date')" :value="($trade?->traded_on ?? $today)->toDateString()" required :min="SavePortfolioTradeForm::EARLIEST" :max="$today->toDateString()" x-ref="date" x-on:change="sync" data-today="{{ $today->toDateString() }}" />
 <x-ui.field name="price" :label="__('portfolio.form.price')" :value="$trade ? AssetText::decimal($trade->price, $locale, grouped: false) : null" inputmode="decimal" maxlength="20" autocomplete="off" x-ref="price" :hint="__('portfolio.form.priceHint')" />
+<p x-ref="quote" aria-live="polite" class="figures text-xs text-ink-2">{{ $quote($chosen) }}</p>
 <x-ui.field name="fee" :label="__('portfolio.form.fee').' '.__('portfolio.form.optional')" :value="$trade && $trade->fee_minor > 0 ? MoneyInput::value($trade->fee_minor) : null" inputmode="decimal" maxlength="20" autocomplete="off" :hint="__('portfolio.form.feeHint')" />
 <x-ui.select name="account_id" :label="__('portfolio.form.account').' '.__('portfolio.form.optional')" :hint="__('portfolio.form.accountHint')">
     <option value="">{{ __('portfolio.form.noAccount') }}</option>

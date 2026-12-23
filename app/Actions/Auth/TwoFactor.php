@@ -34,7 +34,7 @@ class TwoFactor
     public function begin(User $user): array
     {
         if ($user->hasTwoFactorEnabled()) {
-            throw ValidationException::withMessages(['two_factor' => 'İki adımlı doğrulama zaten açık.']);
+            throw ValidationException::withMessages(['two_factor' => __('errors.twoFactor.on')]);
         }
 
         $secret = $this->totp->generateSecret();
@@ -57,21 +57,21 @@ class TwoFactor
      *
      * @return list<string> Düz kurtarma kodları; yalnızca bu yanıtta görünür.
      */
-    public function confirm(User $user, string $code, ?int $keepTokenId = null, ?string $keepSessionId = null): array
+    public function confirm(User $user, string $code): array
     {
-        $codes = DB::transaction(function () use ($user, $code, $keepTokenId, $keepSessionId) {
+        $codes = DB::transaction(function () use ($user, $code) {
             $locked = $this->lock($user);
 
             if ($locked->hasTwoFactorEnabled()) {
-                throw ValidationException::withMessages(['code' => 'İki adımlı doğrulama zaten açık.']);
+                throw ValidationException::withMessages(['code' => __('errors.twoFactor.on')]);
             }
             if ($locked->two_factor_secret === null) {
-                throw ValidationException::withMessages(['code' => 'Önce kurulumu başlatın.']);
+                throw ValidationException::withMessages(['code' => __('errors.twoFactor.start')]);
             }
 
             $step = $this->totp->verify($locked->two_factor_secret, $code);
             if ($step === null) {
-                throw ValidationException::withMessages(['code' => 'Kod hatalı. Uygulamadaki güncel kodu girin.']);
+                throw ValidationException::withMessages(['code' => __('errors.twoFactor.setupCode')]);
             }
 
             [$plain, $hashes] = $this->makeRecoveryCodes();
@@ -81,7 +81,7 @@ class TwoFactor
                 'two_factor_recovery_codes' => $hashes,
             ])->save();
 
-            $this->sessions->endAll($locked, $keepTokenId, $keepSessionId);
+            $this->sessions->endOthers($locked);
             $this->audit->account($locked, 'user.two_factor_enabled');
 
             return $plain;
@@ -93,17 +93,17 @@ class TwoFactor
         return $codes;
     }
 
-    /** Kapatmak için geçerli bir doğrulayıcı kodu ya da kurtarma kodu gerekir. */
+    /** Kapatmak için geçerli bir doğrulayıcı kodu ya da kurtarma kodu gerekir; öteki cihazlar kapanır. */
     public function disable(User $user, string $code): void
     {
         DB::transaction(function () use ($user, $code) {
             $locked = $this->lock($user);
 
             if (! $locked->hasTwoFactorEnabled()) {
-                throw ValidationException::withMessages(['code' => 'İki adımlı doğrulama zaten kapalı.']);
+                throw ValidationException::withMessages(['code' => __('errors.twoFactor.alreadyOff')]);
             }
             if ($this->consume($locked, $code, $code) === null) {
-                throw ValidationException::withMessages(['code' => 'Kod hatalı.']);
+                throw ValidationException::withMessages(['code' => __('errors.twoFactor.code')]);
             }
 
             $locked->forceFill([
@@ -113,6 +113,7 @@ class TwoFactor
                 'two_factor_last_step' => null,
             ])->save();
 
+            $this->sessions->endOthers($locked);
             $this->audit->account($locked, 'user.two_factor_disabled');
         });
 
@@ -127,7 +128,7 @@ class TwoFactor
             $locked = $this->lock($user);
 
             if (! $locked->hasTwoFactorEnabled()) {
-                throw ValidationException::withMessages(['two_factor' => 'İki adımlı doğrulama kapalı.']);
+                throw ValidationException::withMessages(['two_factor' => __('errors.twoFactor.off')]);
             }
 
             [$plain, $hashes] = $this->makeRecoveryCodes();

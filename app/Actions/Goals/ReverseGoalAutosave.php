@@ -38,18 +38,18 @@ class ReverseGoalAutosave
         [$run, $transferId] = DB::transaction(function () use ($goal, $runId) {
             $locked = Goal::whereKey($goal->id)->lockForUpdate()->firstOrFail();
             if ($locked->isArchived()) {
-                throw new DomainConflict('goal_archived', 'Hedef arşivde. Geri almak için önce hedefi arşivden çıkar.');
+                throw new DomainConflict('goal_archived', __('errors.goal.archivedReverse'));
             }
 
             $run = GoalAutosaveRun::where('goal_id', $locked->id)->whereKey($runId)->lockForUpdate()->first();
             if ($run === null) {
-                throw new DomainConflict('autosave_run_missing', 'Otomatik birikim kaydı bulunamadı.');
+                throw new DomainConflict('autosave_run_missing', __('errors.goal.runMissing'));
             }
             if ($run->reversed_at !== null) {
-                throw new DomainConflict('autosave_already_reversed', 'Bu otomatik birikim zaten geri alındı.');
+                throw new DomainConflict('autosave_already_reversed', __('errors.goal.runReversed'));
             }
             if (! $run->isReversible() || $run->goal_contribution_id === null) {
-                throw new DomainConflict('autosave_not_reversible', 'Bu ay hedefe para ayrılmadı; geri alınacak bir şey yok.');
+                throw new DomainConflict('autosave_not_reversible', __('errors.goal.runEmpty'));
             }
 
             $contribution = GoalContribution::whereKey($run->goal_contribution_id)->firstOrFail();
@@ -93,7 +93,7 @@ class ReverseGoalAutosave
         $accounts = Account::whereIn('id', [$transfer->from_account_id, $transfer->to_account_id])
             ->orderBy('id')->lockForUpdate()->get();
         if ($accounts->contains(fn (Account $a) => $a->isArchived())) {
-            throw new DomainConflict('account_archived', 'Transferin hesaplarından biri arşivde. Geri almak için önce hesabı arşivden çıkar.');
+            throw new DomainConflict('account_archived', __('errors.goal.runAccountArchived'));
         }
     }
 
@@ -103,7 +103,7 @@ class ReverseGoalAutosave
         $next = $goal->current_amount->minus($contribution->amount);
         if ($next->isNegative()) {
             // Katkılar hedefin toplamıdır; eksiye düşmesi kaydın zaten ayrıştığını gösterir.
-            throw new DomainConflict('goal_total_mismatch', 'Hedefin biriken tutarı katkılarla uyuşmuyor; geri alma yapılmadı.');
+            throw new DomainConflict('goal_total_mismatch', __('errors.goal.totalMismatch'));
         }
 
         $before = $this->audit->snapshot($contribution);

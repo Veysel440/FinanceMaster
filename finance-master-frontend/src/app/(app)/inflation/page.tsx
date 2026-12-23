@@ -121,7 +121,7 @@ export default function InflationPage() {
     const applyBudget = async (b: InflationBudgetSuggestion) => {
         setBusy(`b${b.budget_id}`);
         try {
-            await api.post("/budgets", { category_id: b.category_id, amount: Number(b.suggested), month: b.month });
+            await api.post("/budgets", { category_id: b.category_id, amount: b.suggested, month: b.month });
             toast.success(t("budgets.applied", { category: b.category, month: formatMonth(b.month, locale), amount: money(b.suggested) }));
             await invalidate("ledger");
         } catch (err) {

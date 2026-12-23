@@ -80,7 +80,8 @@
         "less": "Az",
         "more": "Çok",
         "budgetUsed": "%{percent} kullanıldı",
-        "monthElapsed": "Ayın geçen kısmı"
+        "monthElapsed": "Dönemin geçen kısmı",
+        "hidden": "Tutarlar gizliyken grafik gösterilmez."
     },
     "avatar": {
         "photoAlt": "Profil fotoğrafı",

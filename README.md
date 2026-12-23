@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Kişisel finans defteri: gelir, gider, hesaplar, bütçeler, hedefler.</strong><br/>
-  Laravel 13 REST API · Next.js 16 SPA · MySQL · Sanctum · PHP 8.3+
+  Laravel 13 · Blade + Alpine + Tailwind arayüzü · REST API (Sanctum) · MySQL / MariaDB · PHP 8.3+
 </p>
 
 <p align="center">
@@ -48,8 +48,8 @@ Diğer ekranlar: [giriş ve demo](docs/screenshots/01-giris.jpg),
 - **Mühendislik:** 400+ PHPUnit testi, Larastan, OpenAPI'den üretilen
   TypeScript tipleri, Docker, her PR'da CI (yedek-geri yükleme provası dâhil).
 
-> **In English:** FinanceMaster is a personal finance ledger (Laravel 13
-> REST API + Next.js 16). Integer money with a `Money` value object,
+> **In English:** FinanceMaster is a personal finance ledger (Laravel 13,
+> Blade UI + versioned REST API; the older Next.js client is optional). Integer money with a `Money` value object,
 > derived balances, idempotent transfers, outbox-based budget alerts,
 > Turkish bank statement import, TOTP 2FA, breached-password check, nonce
 > CSP, encrypted backups with restore drills, KVKK/GDPR export and
@@ -61,6 +61,10 @@ Diğer ekranlar: [giriş ve demo](docs/screenshots/01-giris.jpg),
 [Ücretsiz canlıya alma](docs/canliya-alma.md) ·
 [Paylaşımlı sunucuya kurulum](docs/paylasimli-hosting.md) ·
 [Güvenlik politikası](SECURITY.md) · [Değişiklik günlüğü](CHANGELOG.md)
+
+**Denetim raporları:** [Teknik denetim](docs/technical-audit.md) ·
+[Finansal tutarlılık](docs/financial-integrity.md) · [Başarım](docs/performance-report.md) ·
+[Kalan teknik borç](docs/remaining-technical-debt.md) · [SaaS hazırlığı](docs/saas-readiness.md)
 
 ---
 
@@ -107,15 +111,16 @@ proaktif uyarı üreten bir **finans asistanı**.
 
 ### Dağıtım birimleri
 
-Proje iki bağımsız bileşenden oluşur:
+Ana uygulama tek parçadır; arayüz ve API aynı iş kurallarını kullanır:
 
 | Bileşen | Konum | Sorumluluk |
 |---------|-------|------------|
-| **Backend** | repo kökü (Laravel 13) | REST API, iş kuralları, persistence, kimlik doğrulama |
-| **Frontend SPA** | `finance-master-frontend/` (Next.js 16, App Router) | Kullanıcı arayüzü, grafikler, form akışları |
+| **Uygulama** | repo kökü (Laravel 13) | Blade arayüzü (`resources/views`, Vite), iş kuralları, veri, kimlik doğrulama |
+| **REST API** | repo kökü (`routes/api.php`, `/api/v1`) | Mobil ve üçüncü taraf istemciler; sözleşme `docs/openapi.json` |
+| **Next.js istemcisi** (isteğe bağlı) | `finance-master-frontend/` | Eski arayüz; yeni sayfalar eklenmez (ADR 0033, 0044) |
 
-API-first yaklaşımı sayesinde aynı backend; web SPA, gelecek mobil
-istemciler ve üçüncü taraf entegrasyonlar için tek kaynak görevi görür.
+Web denetleyicileri de API denetleyicileri de aynı `app/Actions` ve
+`app/Services` sınıflarını çağırır; kural iki yerde yazılmaz.
 
 ---
 
@@ -257,6 +262,25 @@ geçersizse hiçbiri yazılmaz. Kaynak sınırları: dosya en fazla 2 MB, kayıt
 başına 4096 bayt, 50 sütun; metin olmayan dosya reddedilir, ilk 2000 veri
 satırından sonrası okunmaz (`truncated`). Kapanmamış tırnak gibi bozuk
 dosyalar işlemciyi meşgul etmeden 422 ile döner.
+
+**Düzenli kayıtla eşleşme** ([ADR 0053](docs/adr/0053-duzenli-kayit-eslesmesi.md)).
+Düzenli kuralın yazdığı kayıt, ekstrede ya da SMS'te birkaç gün farkla veya zamlı
+tutarla gelirse tanınır. Tutar aynıysa satır tekrar sayılır; farklıysa kullanıcı
+kaydın tutarını düzeltir, ayrı işlem olarak ekler ya da atlar.
+
+**Değişken faturalar** ([ADR 0054](docs/adr/0054-bekleyen-odemeler.md)). Tutarı her ay
+değişen kural işlem yazmaz; günü gelen fatura gerçek tutarını bekler. Tutarı kullanıcı
+girer ya da eşleşen ekstre/SMS satırı tamamlar. Takvim ve nakit akışı son üç ödemenin
+ortalamasını kullanır. Banka ödemeyi kuralın gününden önce çekerse de ikinci kayıt yazılmaz.
+
+**Abonelikler** ([ADR 0055](docs/adr/0055-abonelikler.md)). `/subscriptions` düzenli
+giderlerin aylık ve yıllık yükünü, fiyat geçmişini ve zamları gösterir; yeni fiyat kurala
+tek tıkla yazılır. Yılda bir gelen ödemeler `/recurring` sayfasında önerilir.
+Kurala iptal için son gün yazılırsa (ücretsiz deneme, yenileme) ödeme hatırlatmasıyla
+önceden haber verilir ([ADR 0057](docs/adr/0057-iptal-gunu.md)).
+
+**Yıl özeti** ([ADR 0056](docs/adr/0056-yil-ozeti.md)). `/year-review` seçilen yılı önceki
+yılla kıyaslar: gelir, gider, aylar, kategoriler, en büyük harcamalar.
 
 **Ekstre şablonları ve PDF** ([ADR 0020](docs/adr/0020-ekstre-sablonlari-ve-pdf.md)).
 Önizleme kart ekstresini PDF olarak da okur (biçim içerikten anlaşılır).
@@ -510,13 +534,15 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 | RDBMS (alternatif) | SQLite | `pdo_sqlite` PHP extension gerekir |
 | Cache / Session / Queue driver | `database` | `cache`, `sessions`, `jobs` tabloları |
 | Local container (opsiyonel) | Laravel Sail | `^1.41` |
-| Üretim yığını | Docker Compose: FrankenPHP, Next.js `standalone`, MySQL 8.4 | §5.7, ADR 0016 |
+| Üretim yığını | Docker Compose: FrankenPHP, MySQL 8.4; isteğe bağlı Next.js `standalone` | §5.7, ADR 0016, 0044 |
 | Yedek | `mysqldump` + `tar`, libsodium ile şifreli | §5.8 |
 
 > İki arayüz vardır: repo kökündeki Laravel Blade arayüzü (`resources/views`,
-> Node.js'siz sunucular için, ADR 0033) ve `finance-master-frontend/` içindeki
-> Next.js uygulaması. `composer dev` API sunucusu, kuyruk, günlük
-> izleme ve Next geliştirme sunucusunu birlikte başlatır.
+> varsayılan; Docker'da da paylaşımlı sunucuda da çalışır, ADR 0033 ve 0044) ve
+> `finance-master-frontend/` içindeki Next.js uygulaması (isteğe bağlı).
+> `composer dev` uygulama sunucusunu (<http://localhost:8000>), kuyruğu, günlük
+> izlemeyi ve Vite geliştirme sunucusunu birlikte başlatır; önce bir kez
+> `npm install` gerekir.
 
 ---
 
@@ -578,8 +604,10 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
   veritabanında yapılır. Ayrıntı:
   [ADR 0016](docs/adr/0016-docker-ve-sifreli-yedekleme.md).
 - **Docker** — Ön yüz ve API tek kaynaktan sunulur (CORS gerekmez).
-  Kök olmayan kullanıcı, yüklenen dosyalar asla PHP olarak çalışmaz,
-  `Server`/`X-Powered-By` başlıkları gönderilmez. Ters vekil arkasında
+  Kök olmayan kullanıcı; yalnızca `index.php` çalışır, yüklenen dosyalar asla
+  PHP olarak çalışmaz; `Server`/`X-Powered-By` başlıkları gönderilmez.
+  Web sunucusu günlüğüne adresin sorgu bölümü (belirteç, e-posta, arama) ve
+  istek başlıkları yazılmaz (ADR 0044). Ters vekil arkasında
   yalnızca `TRUSTED_PROXIES` adreslerinin `X-Forwarded-*` başlıklarına
   güvenilir.
 - **CSRF** — Laravel 13 `PreventRequestForgery`, default `web` grubunda otomatik etkin
@@ -632,7 +660,7 @@ yalnızca eklenebilir: model güncelleme ve silmeyi reddeder. İstek kimliği
 ### Açık riskler
 
 Bilerek açık bırakılan riskler ve öneriler (sızıntı denetiminin dış servise bağlılığı, CSP'deki stil ödünü,
-günlüklerdeki finansal veri, diskteki veritabanı …) önem sırasıyla
+diskteki veritabanı …) önem sırasıyla
 [tehdit modelinin 5. bölümündedir](docs/tehdit-modeli.md#5-bilerek-açık-bırakılan-riskler-ve-öneriler).
 Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
 
@@ -654,7 +682,7 @@ Canlıya almadan önce aynı belgedeki denetim listesi uygulanmalıdır.
   `php -d extension=sodium vendor/bin/phpunit` kullanılabilir.
 - **Docker ile çalıştırmak için:** Docker Engine 24+ ve Compose v2 (§5.7)
 
-### 5.2 Backend kurulum
+### 5.2 Kurulum
 
 ```bash
 git clone https://github.com/Veysel440/FinanceMaster.git
@@ -668,11 +696,18 @@ php artisan key:generate
 php artisan migrate
 php artisan db:seed --class=CategorySeeder
 
-php artisan serve
+npm install                 # Blade arayüzünün varlıkları (Vite)
+composer dev                # sunucu, kuyruk, günlük ve Vite birlikte
 # → http://localhost:8000
 ```
 
-### 5.3 Frontend SPA kurulum
+`composer dev` yerine yalnızca `php artisan serve` kullanılacaksa varlıklar bir
+kez `npm run build` ile derlenir; yoksa sayfalar "Vite manifest not found" verir.
+
+### 5.3 Next.js istemcisi (isteğe bağlı)
+
+Bu istemciyle çalışırken `.env` içinde `FRONTEND_URL=http://localhost:3000`
+yazılır; e-postalardaki bağlantılar bu adrese gider.
 
 ```bash
 cd finance-master-frontend
@@ -839,7 +874,7 @@ hatırlatma işi (`SendPaymentReminders`) ve otomatik birikim işi
 çalışınca oluşur. Geliştirme sırasında ayrı bir terminalde:
 
 ```bash
-php artisan queue:work --tries=3
+php artisan queue:work --tries=3 --backoff=60,600
 ```
 
 Tekrarlayan işlemlerin yazılması, bütçe uyarısı yeniden denemeleri, süresi
@@ -868,15 +903,15 @@ Extension Windows'ta `php.ini` içinde `;extension=pdo_sqlite` satırından
 ### 5.7 Docker ile çalıştırma
 
 `compose.yaml` üretime benzer bütün yığını kurar. Tarayıcı yalnızca `app`
-hizmetiyle konuşur; o da `/api`, `/sanctum`, `/up` isteklerini PHP'ye,
-`/storage` isteklerini dosya sunucusuna, geri kalanını Next.js'e iletir.
+hizmetiyle konuşur; Blade arayüzünü, API'yi ve statik dosyaları o sunar. Arayüz
+varlıkları imaj derlenirken üretilir, sunucuda Node.js gerekmez
+([ADR 0044](docs/adr/0044-docker-blade-arayuzu.md)).
 
 | Hizmet | Görev |
 |--------|-------|
 | `app` | FrankenPHP (Caddy + PHP), dışarıya açık tek bağlantı noktası (8080); açılışta göçleri çalıştırır |
 | `worker` | Kuyruk işçisi (e-postalar, bütçe uyarıları) |
 | `scheduler` | Zamanlanmış işler, yedek dâhil |
-| `web` | Next.js ön yüzü (yalnızca iç ağda) |
 | `mysql` | MySQL 8.4 (yalnızca iç ağda); kök parolası rastgele ve yalnızca kapsayıcı içinden |
 
 ```bash
@@ -903,12 +938,22 @@ Notlar:
   kapının adresi (`172.30.0.10`) olmalıdır.
 - 1 GB RAM'li sunucuda `compose.small.yaml` da eklenir (MySQL ~470 MB yerine
   ~140 MB; ayrıntı rehberde).
-- Ön yüz aynı kaynaktan çalıştığı için göreli adreslerle derlenir
-  (`NEXT_PUBLIC_API_ORIGIN=""`).
-- Gizlilik bildirimindeki veri sorumlusu adresi ön yüz derlenirken verilir:
-  `PRIVACY_CONTACT_EMAIL=ornek@alanadi.com docker compose build web`.
-  Verilmezse sayfa haklar için Profil'deki araçları gösterir.
-- Günlükler `docker compose logs` ile okunur (`LOG_CHANNEL=stderr`).
+- Gizlilik bildirimindeki veri sorumlusu adresi `.env.docker`'daki
+  `PRIVACY_CONTACT` ile verilir. Verilmezse sayfa haklar için Profil'deki
+  araçları gösterir.
+- **Next.js arayüzü** istenirse `compose.next.yaml` eklenir; `web` hizmeti
+  iç ağda çalışır, adres ve veriler aynı kalır:
+  `docker compose -f compose.yaml -f compose.next.yaml up -d --build`.
+  Göreli adreslerle derlenir (`NEXT_PUBLIC_API_ORIGIN=""`); gizlilik adresi
+  derlemede `PRIVACY_CONTACT_EMAIL` ile verilir.
+- **Next.js'li eski kurulumu güncellerken** bir kez `--remove-orphans` eklenir:
+  `docker compose up -d --build --wait --remove-orphans`. Eski `web`
+  kapsayıcısı kapanır; sayfa adresleri ve birimler (veritabanı, dosyalar,
+  yedekler) değişmez.
+- Çalışan yığın `bash docker/duman-testi.sh http://localhost:8080` ile
+  denetlenir (CI'daki duman testi).
+- Günlükler `docker compose logs` ile okunur (`LOG_CHANNEL=stderr`). Adresler
+  sorgu bölümü olmadan yazılır.
 
 ### 5.8 Yedekleme ve geri yükleme
 
@@ -1207,6 +1252,30 @@ uyarsa `match: "rule"`, `rule_id` ve `rename_to` döner.
 | `PUT`    | `/api/v1/goals/{id}/autosave` | `auth:sanctum` | Otomatik birikim planı: `mode` (fixed/percent), `amount` ya da `percent`, `day` (1–28), isteğe bağlı `from_account_id` + `to_account_id`, `paused` |
 | `DELETE` | `/api/v1/goals/{id}/autosave` | `auth:sanctum` | Planı kaldır (geçmiş katkılar ve transferler kalır) |
 
+### 7.5.1 Borçlar, portföy, net varlık, senaryo, mutabakat (ADR 0051)
+
+Hepsi `auth:sanctum` ister. (T): `Idempotency-Key` desteklenir.
+
+| Method | URI | Açıklama |
+|--------|-----|----------|
+| `GET` | `/api/v1/loans` | Krediler; `meta.totals` para birimi başına |
+| `POST` | `/api/v1/loans` | Kredi ekle (T) |
+| `GET/PUT/DELETE` | `/api/v1/loans/{id}` | Kredi, ödemeleri ve kalan planı |
+| `POST` | `/api/v1/loans/{id}/extra-payments`, `/close`, `/undo` | Ara ödeme, erken kapama, son ödemeyi geri al (T) |
+| `GET/POST` | `/api/v1/personal-debts` | Kişilerle borç ve alacak (T) |
+| `GET/PUT/DELETE` | `/api/v1/personal-debts/{id}` | Borç ve ödemeleri |
+| `POST` | `/api/v1/personal-debts/{id}/payments` | Ödeme (T); tek ödeme `DELETE` ile silinir |
+| `GET` | `/api/v1/portfolio` | Eldekiler, değer ve kâr; `stale` olan yaklaşıktır |
+| `GET/POST` | `/api/v1/portfolio/trades` | Alış ve satışlar (T); tekil kayıt `GET/PUT/DELETE` |
+| `GET` | `/api/v1/market-rates` | Son altın ve döviz fiyatları |
+| `POST` | `/api/v1/installment-plans/trial` | Taksit denemesi; kayıt oluşturmaz |
+| `GET` | `/api/v1/net-worth` | Toplam, geçmiş ve kalemler (`months` 1–24) |
+| `GET/POST` | `/api/v1/net-worth/items` | Elle izlenen varlık ve borçlar (T) |
+| `GET/POST` | `/api/v1/scenarios` | Senaryolar (T); kopyalama ve değişiklikler altındadır |
+| `GET/POST` | `/api/v1/accounts/{id}/reconciliation` | Açık mutabakat; `/complete` bitirir (T) |
+| `GET/PUT` | `/api/v1/budget-periods/{month}` | Bütçe döneminin başlangıcı |
+| `PUT/DELETE` | `/api/v1/budgets/{id}/rollover` | Devir kuralı; hepsi `GET /budget-rollovers` |
+
 ### 7.6 Reports
 
 | Method | URI | Middleware | Açıklama |
@@ -1405,8 +1474,21 @@ composer hooks
 
 `BackupToolsTest` gerçek `tar`, `mysqldump` ve `mysql` programlarını
 kullanır; bulunamazlarsa atlanır. CI'da hepsi çalışır. CI'daki `docker`
-işi ise yığını kurar ve şu adımları gerçekten dener: duman testi, yedek,
-doğrulama ve prova veritabanına geri yükleme.
+işi ise yığını kurar ve şu adımları gerçekten dener: Blade arayüzünün duman
+testi, yedek, doğrulama, prova veritabanına geri yükleme ve Next.js arayüzüne
+geçiş.
+
+Testler yalnızca adında `test` geçen bir veritabanında başlar (`tests/TestCase.php`):
+`RefreshDatabase` tabloları silip yeniden kurar.
+
+**Tarayıcı testleri** kurulu Chrome ya da Edge'i kullanır; ek paket gerekmez. Kritik
+akışları ve bütün sayfaları iki dilde, 360–1440 piksel genişlikte dener. Yalnızca
+geliştirme kurulumunda çalıştırın, kullanıcı oluşturur:
+
+```bash
+# .env: DEMO_MODE=true, sonra npm run build && php artisan serve
+BASE_URL=http://localhost:8000 npm run test:browser
+```
 
 ---
 
@@ -1441,7 +1523,8 @@ sonuçları olduğu.
 
 ### 9.3 Kod kalite kontrolleri ve CI
 
-Her push ve PR'da `.github/workflows/ci.yml` iki iş çalıştırır. Aynı denetimler
+Her push ve PR'da `.github/workflows/ci.yml` altı iş çalıştırır: arka uç (MySQL 8
+ve MariaDB 10.6), arayüz varlıkları, tarayıcı, Next.js ve Docker yığını. Aynı denetimler
 yerelde de çalıştırılabilir:
 
 **Arka uç** (PHP 8.4, MySQL 8):
@@ -1454,7 +1537,15 @@ php artisan api:openapi --check     # OpenAPI belgesi güncel mi
 composer audit                      # bilinen güvenlik açıkları
 ```
 
-**Ön yüz** (Node 22, `finance-master-frontend/` içinde):
+**Arayüz varlıkları** (Node 22, repo kökünde):
+
+```bash
+npm test                            # service worker, paylaşım kutusu
+npm run build                       # Vite üretim derlemesi (public/build)
+npm audit --audit-level=high        # paketlerin hepsi devDependencies'te
+```
+
+**Next.js arayüzü** (Node 22, `finance-master-frontend/` içinde):
 
 ```bash
 npm run lint                        # ESLint
@@ -1500,7 +1591,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 3 | PR-13 | Alan test paketi: 230+ özellik ve birim testi (kapsam yüzdesi ölçülmüyor) | ✅ Tamamlandı |
 | **Faz 4 — Özellikler** | PR-14 | Çoklu hesap (banka / kart / nakit) — `accounts` tablosu, `Transaction.account_id`, transfer; alt birimde tutar, idempotency, outbox, denetim kaydı | ✅ Tamamlandı |
 | Faz 4 | PR-15 | Yatırım takibi — hisse/fon/kripto portföyü, gerçek-zamanlı değerleme | 🔄 Planlandı |
-| Faz 4 | PR-16 | Döviz ve emtia takibi (TRY/USD/EUR/altın/gümüş) — günlük kurla çoklu para birimi | 🔄 Planlandı |
+| Faz 4 | PR-16 | Döviz ve emtia takibi (USD/EUR/altın/gümüş), portföy ve net varlık | ✅ Tamamlandı |
 | Faz 4 | PR-17 | Tekrarlayan işlemler (recurring) — kira, abonelik, fatura; CSV ekstre içe aktarma | ✅ Tamamlandı |
 | Faz 4 | PR-18 | Excel + PDF export (`maatwebsite/excel` + `dompdf`) | 🔄 Planlandı |
 | Faz 4 | PR-19 | Bildirim genişletme — push, Slack, gelişmiş eşik ayarları | 🔄 Planlandı |
@@ -1513,7 +1604,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 6 | — | Docker, otomatik şifreli yedek ve geri yükleme provası | ✅ Tamamlandı |
 | Faz 6 | — | Ön yüzde nonce tabanlı CSP ve CI denetimi | ✅ Tamamlandı |
 | Faz 6 | — | Yayın hazırlığı: HTTPS ön kapısı, kayıt kapatma, ücretsiz yayın rehberi, LICENSE/SECURITY/CHANGELOG | ✅ Tamamlandı |
-| Faz 6 | — | Ön yüz uçtan uca testleri (Playwright) | 🔄 Planlandı |
+| Faz 6 | — | Blade uçtan uca tarayıcı testleri (`tests/browser`) | ✅ Tamamlandı |
 | **Faz 7 — Türkiye modülleri** | — | Kredi kartı ekstre döngüsü ve taksit takvimi | ✅ Tamamlandı |
 | Faz 7 | — | Otomatik giriş: kategori kuralları (dizinli eşleştirme, toplu uygulama) | ✅ Tamamlandı |
 | Faz 7 | — | Otomatik giriş: banka ekstre şablonları ve PDF (parmak izi, PDF tablo çıkarma, mutabakat) | ✅ Tamamlandı |

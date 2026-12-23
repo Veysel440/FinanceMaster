@@ -95,6 +95,7 @@ return [
         'day' => 'Gün',
         'dayOption' => 'Ayın :day. günü',
         'fixedHint' => 'Tutar hedefte kalanı aşmaz; hedefe ulaşınca plan kendiliğinden durur.',
+        'keepHint' => 'Tutarlar gizli. Boş bırakırsan kayıtlı tutar aynen kalır.',
         'percentHint' => 'Önceki takvim ayının gelirinden hesaplanır (kart iadeleri hariç). Gelir yoksa o ay ayrılmaz.',
         'move' => 'Parayı da birikim hesabına aktar',
         'from' => 'Kaynak hesap',
@@ -122,6 +123,11 @@ return [
             'completed' => 'Hedefe ulaşıldı',
             'account' => 'Hesap kullanılamıyor',
             'insufficient' => 'Geçen sefer bakiye yetmedi.',
+            'needsAccounts' => 'Seçili hesap silindiği için plan durdu. Aşağıdan yeni hesapları seç ya da parayı taşımadan sürdür.',
+        ],
+        'onlyContribute' => 'Para taşınmasın, yalnız hedefe katkı yazılsın',
+        'error' => [
+            'accounts' => 'Bu plan parayı da taşıyor: kaynak ve birikim hesabını seç ya da para taşımayı kapat.',
         ],
     ],
     'archived' => [

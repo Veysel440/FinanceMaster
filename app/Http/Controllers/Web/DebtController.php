@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Services\Debts\LoanPayoff;
+use App\Services\Debts\Loans;
 use App\Services\Debts\PersonalDebts;
 use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
@@ -31,19 +32,14 @@ class DebtController extends Controller
         $debts = PersonalDebt::with('payments')->where('user_id', $user->id)->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderByDesc('opened_on')->orderByDesc('id')->get();
         [$open, $settled] = $debts->partition(fn (PersonalDebt $d) => $d->remaining() > 0);
 
-        // Para birimleri toplanmaz; her birim kendi satırında.
+        $loanTotals = Loans::totals($loans);
+        $debtTotals = PersonalDebts::totals($debts);
         $totals = [];
-        $add = function (string $currency, string $key, int $minor) use (&$totals) {
-            $totals[$currency] ??= ['loans' => 0, 'borrowed' => 0, 'lent' => 0, 'monthly' => 0, 'interest' => 0];
-            $totals[$currency][$key] += $minor;
-        };
-        foreach ($loans->filter(fn (Loan $l) => $l->isOpen()) as $loan) {
-            $add((string) $loan->currency, 'loans', $loan->remaining());
-            $add((string) $loan->currency, 'monthly', $loan->installment_minor);
-            $add((string) $loan->currency, 'interest', $loan->schedule()->interestAfter($loan->paid_count));
-        }
-        foreach ($open as $debt) {
-            $add((string) $debt->currency, $debt->direction, $debt->remaining());
+        foreach (array_keys($loanTotals + $debtTotals) as $currency) {
+            $totals[$currency] = [
+                ...($loanTotals[$currency] ?? ['loans' => 0, 'monthly' => 0, 'interest' => 0]),
+                ...($debtTotals[$currency] ?? ['borrowed' => 0, 'lent' => 0]),
+            ];
         }
         uksort($totals, fn (string $a, string $b) => [$a !== $user->currency, $a] <=> [$b !== $user->currency, $b]);
 
@@ -62,8 +58,7 @@ class DebtController extends Controller
 
     public function store(SaveDebtForm $request): RedirectResponse
     {
-        $account = $request->validated('account_id');
-        $debt = $this->debts->create((int) $request->user()->id, $request->newDebt(), $account === null ? null : (int) $account);
+        $debt = $this->debts->create((int) $request->user()->id, $request->newDebt(), $request->accountId());
 
         return redirect()->route('debts.index')->with('status', __('debts.toast.'.$debt->direction));
     }
@@ -89,10 +84,14 @@ class DebtController extends Controller
         return redirect()->route('debts.show', $model->id)->with('status', __('debts.toast.updated'));
     }
 
-    public function destroy(int $debt): RedirectResponse
+    public function destroy(Request $request, int $debt): RedirectResponse|View
     {
         $model = $this->find($debt);
         Gate::authorize('delete', $model);
+        // Geri alınamaz: tarayıcı onayı (JavaScript) çalışmadıysa onay sayfası gösterilir.
+        if (! $request->boolean('_confirmed')) {
+            return view('confirm-deletion');
+        }
         $this->debts->delete($model);
 
         return redirect()->route('debts.index')->with('status', __('debts.toast.deleted'));

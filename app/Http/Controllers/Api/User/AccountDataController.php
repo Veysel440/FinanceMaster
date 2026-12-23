@@ -63,7 +63,7 @@ class AccountDataController extends Controller
         if ($user->hasTwoFactorEnabled()) {
             $code = $validated['code'] ?? '';
             if ($code === '' || $twoFactor->verifyForLogin($user, $code, $code) === null) {
-                throw ValidationException::withMessages(['code' => 'Doğrulama kodu hatalı ya da eksik.']);
+                throw ValidationException::withMessages(['code' => __('errors.twoFactor.codeMissing')]);
             }
         }
 

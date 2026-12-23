@@ -49,7 +49,8 @@ final readonly class Money implements JsonSerializable, Stringable
         // JSON'dan gelen 150.5 gibi sayılar metne çevrilip aynı yoldan geçer.
         $text = is_float($amount) ? rtrim(rtrim(sprintf('%.6F', $amount), '0'), '.') : trim($amount);
 
-        if (! preg_match('/^(-)?(\d+)(?:\.(\d{1,2}))?$/', $text, $m)) {
+        // "+5", ".5" ve "5." doğrulamadan (numeric, decimal:0,2) geçer; burada da okunur.
+        if (! preg_match('/^([+-])?(?=\.?\d)(\d*)(?:\.(\d{0,2}))?$/', $text, $m)) {
             throw new InvalidArgumentException("Geçersiz tutar: {$text}");
         }
 

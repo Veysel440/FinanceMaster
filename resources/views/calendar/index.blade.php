@@ -13,8 +13,8 @@
     $prev = $month->subMonth()->format('Y-m');
     $next = $month->addMonth()->format('Y-m');
     $monday = $month->startOfWeek(\Carbon\CarbonInterface::MONDAY);
-    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'loan' => 'bg-danger', 'debt' => 'bg-danger', 'receivable' => 'bg-income', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income'];
-    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'loan' => __('calendar.day.loan'), 'debt' => __('calendar.day.debt'), 'receivable' => __('calendar.day.receivable'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline')];
+    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'loan' => 'bg-danger', 'debt' => 'bg-danger', 'receivable' => 'bg-income', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income', 'cancel_by' => 'bg-danger'];
+    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'loan' => __('calendar.day.loan'), 'debt' => __('calendar.day.debt'), 'receivable' => __('calendar.day.receivable'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline'), 'cancel_by' => __('calendar.day.cancelBy')];
     $selectedCell = null;
     foreach ($grid['weeks'] as $week) {
         foreach ($week as $cell) {
@@ -146,6 +146,7 @@
                                         'loan' => route('loans.show', $e['ref_id']),
                                         'debt', 'receivable' => route('debts.show', $e['ref_id']),
                                         'goal_deadline' => route('goals.show', $e['ref_id']),
+                                        'cancel_by' => route('subscriptions.index'),
                                         default => null,
                                     };
                                 @endphp

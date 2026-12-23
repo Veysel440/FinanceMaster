@@ -2,9 +2,12 @@
 
 namespace App\Actions\Import;
 
+use App\Actions\Recurring\SettleOccurrence;
 use App\Actions\Transactions\RecordsTransactionEffects;
+use App\Actions\Transactions\UpdateTransaction;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -13,6 +16,7 @@ use App\Services\BudgetService;
 use App\Services\FinancialLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Onaylanan ekstre satırlarını işlem olarak yazar. Hepsi tek veritabanı
@@ -22,14 +26,18 @@ use Illuminate\Validation\ValidationException;
  *
  * Toplu yol (2.000 satıra kadar): satır başına model olayı, denetim
  * sorgusu ve bütçe kilidi yerine
- * - hesap bir kez (paylaşımlı kilitle) ve kategoriler tek sorguyla
+ * - hesap bir kez (kilitle) ve kategoriler tek sorguyla
  *   doğrulanır; istek doğrulamasından bağımsız olarak Action da sahipliği
  *   denetler,
- * - satırlar sırayla eklenir (her birinin kimliği denetim kaydına girer),
+ * - satırlar toplu eklenir, kimlikleri denetim kaydı için geri okunur,
  * - denetim kayıtları toplu eklenir,
  * - etkilenen her bütçe bir kez, kimlik sırasıyla kilitlenerek eşik
  *   kararından geçer: tek içe aktarma bütçe başına tek bildirim üretir ve
  *   eşzamanlı iki içe aktarma kilitleri aynı sırada aldığı için kilitlenmez.
+ *
+ * Düzenli kuralın yazdığı kayıt bankada farklı tutarla geldiyse (ADR 0053) ve
+ * kullanıcı onayladıysa yeni işlem yazılmaz, o kaydın tutarı aynı işlemde düzeltilir.
+ * Satır beklenen bir ödemeyi karşılıyorsa o tekrar aynı işlemde kapanır (ADR 0054).
  */
 class ImportTransactions
 {
@@ -40,40 +48,59 @@ class ImportTransactions
         private AuditLogger $audit,
         private BudgetService $budgets,
         private FinancialLogger $log,
+        private UpdateTransaction $update,
+        private SettleOccurrence $settle,
     ) {}
 
     /**
-     * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int}>  $rows
+     * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}>  $rows
      * @param  array{headers: list<string|null>, mapping: array<string, mixed>, name?: string|null}|null  $template
-     * @return int Yazılan işlem sayısı.
+     * @param  string|null  $asOf  Önizlemedeki son işlem ve transfer (ImportPreview::asOf). Verilirse sonradan eklenmiş aynı kayıt aranır.
+     * @param  list<array{transaction_id: int, amount: string}>  $recurringUpdates  Düzenli kuralın yazdığı kayıtların bankadaki tutarı.
+     * @return int Yazılan yeni işlem sayısı.
      *
      * @throws ValidationException Hesap ya da kategori kullanıcıya ait değilse.
+     * @throws DomainConflict Önizlemeden sonra aynı satırlardan biri hesaba eklenmişse (`import_stale`) ya da bağlanan tekrar kapanmışsa (`occurrence_settled`).
      */
-    public function handle(int $userId, int $accountId, array $rows, ?array $template = null): int
+    public function handle(int $userId, int $accountId, array $rows, ?array $template = null, ?string $asOf = null, array $recurringUpdates = []): int
     {
-        [$count, $currency, $alertIds] = DB::transaction(function () use ($userId, $accountId, $rows, $template) {
-            // Paylaşımlı kilit: içe aktarma sürerken hesap arşivlenemez, ama
-            // aynı hesaba eşzamanlı iki içe aktarma birbirini beklemez.
+        [$count, $currency, $alertIds] = DB::transaction(function () use ($userId, $accountId, $rows, $template, $asOf, $recurringUpdates) {
+            // Hesap kilitliyken ona başka işlem eklenemez (yabancı anahtar kilidi bekler):
+            // aynı dosyanın iki kopyası sıraya girer, ikincisi ilkinin yazdıklarını görür.
             $account = Account::whereKey($accountId)->where('user_id', $userId)->whereNull('archived_at')
-                ->sharedLock()->first(['id', 'user_id', 'currency', 'type']);
+                ->lockForUpdate()->first(['id', 'user_id', 'currency', 'type']);
             if ($account === null) {
                 throw ValidationException::withMessages(['account_id' => __('validation.exists', ['attribute' => 'account_id'])]);
             }
             $currency = Currency::from($account->currency);
             $this->assertOwnCategories($userId, $rows);
 
-            $now = now();
+            $values = array_map(fn (array $row) => $this->values($userId, $account->id, $currency, $row), $rows);
+            if ($asOf !== null && $this->addedSince($account->id, $asOf, $values)) {
+                throw new DomainConflict('import_stale', __('import.stale'));
+            }
+            $this->correctRecurring($userId, $account->id, $recurringUpdates);
+            $settled = $this->settle($userId, $account->id, $values);
+            $now = now(); // Kapanan tekrardan sonra: zam uyarısı ödemenin kuraldan yeni olmasına bakar.
             $snapshots = [];
             $spending = [];
-            foreach ($rows as $row) {
-                $values = $this->values($userId, $account->id, $currency, $row);
-                $id = (int) DB::table('transactions')->insertGetId([...$values, 'created_at' => $now, 'updated_at' => $now]);
-                $snapshots[] = [...$values, 'id' => $id];
-                if ($values['type'] === 'expense') {
-                    $spending[$values['category_id'].'|'.$values['date']] = [$values['category_id'], $values['date']];
+            foreach (array_chunk($values, 500) as $chunk) {
+                DB::table('transactions')->insert(array_map(fn (array $v) => [...$v, 'created_at' => $now, 'updated_at' => $now], $chunk));
+                // Hesap kilitli olduğundan bu aralıkta yalnızca az önce eklenenler vardır; kimlik sırası ekleme sırasıdır.
+                $ids = DB::table('transactions')->where('account_id', $account->id)->where('id', '>=', (int) DB::getPdo()->lastInsertId())
+                    ->orderBy('id')->pluck('id');
+                if ($ids->count() !== count($chunk)) {
+                    throw new LogicException('Eklenen satırların kimlikleri okunamadı.');
+                }
+                foreach ($chunk as $i => $v) {
+                    $snapshots[] = [...$v, 'id' => (int) $ids[$i]];
+                    if ($v['type'] === 'expense') {
+                        $spending[$v['category_id'].'|'.$v['date']] = [$v['category_id'], $v['date']];
+                    }
                 }
             }
 
+            $this->settle->learn($settled);
             $this->audit->createdMany('transaction', $snapshots);
             $alertIds = $this->budgets->recordCrossedThresholdsFor($userId, $currency, array_values($spending));
             $this->deliverAlertsAfterCommit($alertIds);
@@ -83,11 +110,77 @@ class ImportTransactions
             }
 
             return [count($rows), $currency, $alertIds];
-        });
+        }, attempts: 3); // Kullanıcı satırını önce kilitleyen işlemlerle (SMS, düzenli kural) kilitlenme yeniden denenir.
 
         $this->log->transactionsImported($userId, $accountId, $count, $currency->value);
 
         return $count;
+    }
+
+    /**
+     * Satırların karşıladığı tekrarları kapatır; kurallar kimlik sırasıyla kilitlenir.
+     *
+     * @param  list<array{type: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null}>  $values
+     * @return list<int> Kapanan tekrarların kuralları.
+     */
+    private function settle(int $userId, int $accountId, array $values): array
+    {
+        $links = array_filter($values, fn (array $v) => $v['recurring_rule_id'] !== null);
+        usort($links, fn (array $a, array $b) => [$a['recurring_rule_id'], $a['recurring_occurrence_on']] <=> [$b['recurring_rule_id'], $b['recurring_occurrence_on']]);
+        foreach ($links as $link) {
+            $rule = $this->settle->claim($userId, (int) $link['recurring_rule_id'], (string) $link['recurring_occurrence_on']);
+            if ($rule->account_id !== $accountId || $rule->type !== $link['type']) {
+                throw ValidationException::withMessages(['rows' => __('validation.exists', ['attribute' => 'recurring_rule_id'])]);
+            }
+        }
+
+        return array_values(array_unique(array_map(fn (array $l) => (int) $l['recurring_rule_id'], $links)));
+    }
+
+    /** @param  list<array{transaction_id: int, amount: string}>  $updates */
+    private function correctRecurring(int $userId, int $accountId, array $updates): void
+    {
+        $amounts = array_column($updates, 'amount', 'transaction_id');
+        $transactions = Transaction::whereIn('id', array_keys($amounts))->where('user_id', $userId)->where('account_id', $accountId)
+            ->where('source', Transaction::SOURCE_RECURRING)->orderBy('id')->get();
+        if ($transactions->count() !== count($updates)) {
+            throw ValidationException::withMessages(['recurring_updates' => __('validation.exists', ['attribute' => 'transaction_id'])]);
+        }
+        foreach ($transactions as $transaction) {
+            $this->update->handle($transaction, ['amount' => (string) $amounts[$transaction->id]]);
+        }
+    }
+
+    /**
+     * Önizlemeden sonra hesaba, yazılacak satırlardan biriyle aynı gün, tür ve
+     * tutarda işlem, transfer ya da kredi taksiti eklenmiş mi (ikinci sekme, API, SMS, zamanlayıcı)?
+     *
+     * @param  list<array{type: string, amount_minor: int, date: string}>  $values
+     */
+    private function addedSince(int $accountId, string $asOf, array $values): bool
+    {
+        [$lastTransaction, $lastTransfer] = array_map('intval', explode('-', $asOf.'-0'));
+        $wanted = [];
+        foreach ($values as $v) {
+            $wanted[$v['date'].'|'.$v['type'].'|'.$v['amount_minor']] = true;
+        }
+
+        $isWanted = fn (string $date, string $type, int $minor): bool => isset($wanted[substr($date, 0, 10).'|'.$type.'|'.$minor]);
+
+        return DB::table('transactions')->where('account_id', $accountId)->where('id', '>', $lastTransaction)
+            ->get(['date', 'type', 'amount_minor'])
+            ->contains(fn ($t) => $isWanted((string) $t->date, $t->type, (int) $t->amount_minor))
+            // Banka kredi taksitini tek satır yazabilir: anapara transferi faiziyle birlikte de aranır.
+            || DB::table('transfers')->leftJoin('loan_payments', 'loan_payments.transfer_id', '=', 'transfers.id')
+                ->where('transfers.id', '>', $lastTransfer)
+                ->where(fn ($q) => $q->where('from_account_id', $accountId)->orWhere('to_account_id', $accountId))
+                ->get(['transfers.date', 'from_account_id', 'transfers.amount_minor', 'loan_payments.interest_minor'])
+                ->contains(function ($t) use ($isWanted, $accountId) {
+                    $type = (int) $t->from_account_id === $accountId ? 'expense' : 'income';
+
+                    return $isWanted((string) $t->date, $type, (int) $t->amount_minor)
+                        || $isWanted((string) $t->date, $type, (int) $t->amount_minor + (int) $t->interest_minor);
+                });
     }
 
     /**
@@ -110,8 +203,8 @@ class ImportTransactions
      * Satırın veritabanı değerleri. Model olayı çalışmadığı için para birimi
      * ve kaynak burada, hesaptan ve sabitten yazılır.
      *
-     * @param  array{date: string, type: string, amount: string, description?: string|null, category_id: int}  $row
-     * @return array{user_id: int, account_id: int, category_id: int, type: string, amount_minor: int, currency: string, date: string, description: string|null, source: string}
+     * @param  array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}  $row
+     * @return array{user_id: int, account_id: int, category_id: int, type: string, amount_minor: int, currency: string, date: string, description: string|null, source: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null}
      */
     private function values(int $userId, int $accountId, Currency $currency, array $row): array
     {
@@ -131,6 +224,8 @@ class ImportTransactions
             'date' => (string) $row['date'],
             'description' => $row['description'] ?? null,
             'source' => Transaction::SOURCE_IMPORT,
+            'recurring_rule_id' => isset($row['recurring_rule_id']) ? (int) $row['recurring_rule_id'] : null,
+            'recurring_occurrence_on' => isset($row['recurring_rule_id']) ? $row['recurring_occurrence_on'] ?? null : null,
         ];
     }
 

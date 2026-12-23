@@ -24,7 +24,7 @@ class UpdatePasswordRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'password.different' => 'Yeni şifre mevcut şifreden farklı olmalı.',
+            'password.different' => __('errors.profile.passwordSame'),
         ];
     }
 }

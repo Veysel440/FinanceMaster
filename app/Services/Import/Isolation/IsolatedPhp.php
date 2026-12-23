@@ -241,7 +241,8 @@ final class IsolatedPhp
         $guard = (string) realpath(self::GUARD);
         $basedir = implode(PATH_SEPARATOR, [...$allowedPaths, dirname($guard)]);
         if (DIRECTORY_SEPARATOR !== '\\' || preg_match('/[^\x20-\x7E]/', $basedir) !== 1) {
-            $ini['open_basedir'] = $basedir;
+            // Tırnaksız "C:\a;D:\b" değerinde ";" INI yorumu sayılır, yalnız ilk dizin kalırdı.
+            $ini['open_basedir'] = '"'.$basedir.'"';
             $ini['auto_prepend_file'] = $guard;
             // Uygulanamayan open_basedir'de alt süreç hiçbir şey yapmadan çıkar.
             $ini['financemaster.require_basedir'] = '1';

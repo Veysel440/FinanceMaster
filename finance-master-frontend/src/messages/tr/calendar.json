@@ -38,13 +38,17 @@
         "expense": "Gider",
         "recurring": "Düzenli",
         "goalDeadline": "Hedefin son günü",
+        "cancel_by": "İptal için son gün",
         "remaining": "Kalan {amount}",
         "goalDone": "Hedefe ulaşıldı",
         "manageRules": "Düzenli işlemler",
         "seeGoals": "Hedefler",
         "installment": "Taksit",
         "cardDue": "Kart son ödeme",
-        "seeCards": "Kartlar"
+        "seeCards": "Kartlar",
+        "loan": "Kredi taksiti",
+        "debt": "Geri ödenecek borç",
+        "receivable": "Beklenen alacak"
     },
     "error": "Takvim yüklenemedi."
 }

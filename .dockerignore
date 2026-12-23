@@ -1,5 +1,5 @@
-# Arka uç imajının yapı bağlamı. Gizli bilgi, yerel bağımlılık ve üretilen
-# dosyalar imaja girmez; ön yüzün kendi imajı ve .dockerignore dosyası vardır.
+# Uygulama imajının yapı bağlamı. Gizli bilgi, yerel bağımlılık ve üretilen
+# dosyalar imaja girmez; Next.js arayüzünün kendi imajı ve .dockerignore'u vardır.
 .git
 .github
 .idea
@@ -19,6 +19,10 @@ storage
 bootstrap/cache/*.php
 public/storage
 public/hot
+# Arayüz imajın içinde derlenir; yereldeki eski çıktı karışmasın.
+public/build
+database/*.sqlite*
+dist
 
 tests
 phpunit.xml
@@ -29,5 +33,5 @@ pint.json
 
 docs
 README.md
-compose.yaml
+compose*.yaml
 docker/**/*.md

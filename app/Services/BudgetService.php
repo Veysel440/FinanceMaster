@@ -308,7 +308,7 @@ class BudgetService
         }
 
         if ($spent->compare($limit) > 0) {
-            $this->financialLogger->budgetExceeded($budget->user_id, $budget->id, $limit->toDecimal(), $spent->toDecimal(), $percent);
+            $this->financialLogger->budgetExceeded($budget->user_id, $budget->id, $percent);
         }
 
         return $notifyId;

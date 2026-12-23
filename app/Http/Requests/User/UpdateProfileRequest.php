@@ -37,8 +37,8 @@ class UpdateProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.required' => 'E-posta adresini değiştirmek için mevcut şifreni gir.',
-            'current_password.prohibited' => 'Mevcut şifre yalnızca e-posta değişirken gönderilir.',
+            'current_password.required' => __('errors.profile.emailPassword'),
+            'current_password.prohibited' => __('errors.profile.passwordOnlyEmail'),
         ];
     }
 

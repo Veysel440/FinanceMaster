@@ -23,11 +23,20 @@ class CommitSmsForm extends CommitSmsRequest
     {
         $items = [];
         $this->origin = [];
-        foreach ((array) $this->input('sms', []) as $i => $row) {
+        $rows = array_map(
+            fn (mixed $row) => is_array($row) && array_key_exists('message', $row) ? [...$row, 'message' => SmsController::unseal($row['message'])] : $row,
+            (array) $this->input('sms', []),
+        );
+        $this->merge(['sms' => $rows]); // redraw() da açık metni okur.
+        foreach ($rows as $i => $row) {
             if (! is_array($row) || ! filter_var($row['include'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
                 continue;
             }
-            $action = $row['action'] ?? 'record';
+            // Düzenli kayıtla eşleşen SMS'te seçim zorunludur: varsayılan yok, seçilmezse kural hatası döner.
+            $action = $row['action'] ?? (isset($row['transaction_id']) ? null : 'record');
+            if ($action === 'skip') {
+                continue;
+            }
             $item = [
                 'message' => $row['message'] ?? null,
                 'action' => $action,
@@ -35,6 +44,13 @@ class CommitSmsForm extends CommitSmsRequest
                 'category_id' => ($row['category_id'] ?? '') === '' ? null : $row['category_id'],
                 'date' => $row['date'] ?? null,
             ];
+            if ($action === 'correct') {
+                $item['transaction_id'] = $row['transaction_id'] ?? null;
+            }
+            if ($action === 'record' && filter_var($row['link'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $item['recurring_rule_id'] = $row['recurring_rule_id'] ?? null;
+                $item['recurring_occurrence_on'] = $row['recurring_occurrence_on'] ?? null;
+            }
             if ($action === 'reverse') {
                 if (($row['reversal_of'] ?? '') !== '') {
                     $item['reversal_of'] = $row['reversal_of'];

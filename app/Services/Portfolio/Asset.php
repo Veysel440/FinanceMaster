@@ -10,7 +10,7 @@ final readonly class Asset
      * @param  non-empty-list<int>  $values  O günün alış fiyatıyla.
      * @param  non-empty-list<int>  $costs
      * @param  non-empty-list<int>  $realised  İlk kayıttan o güne kadar satışlardan kâr.
-     * @param  array{day: string, price: int}  $price  Son bilinen fiyat.
+     * @param  array{day: string, price: int, market: bool}  $price  Son bilinen fiyat; market: piyasa kaydı mı, kullanıcının kendi işlem fiyatı mı.
      */
     public function __construct(
         public string $symbol,

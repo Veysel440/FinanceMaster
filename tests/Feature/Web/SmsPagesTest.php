@@ -152,7 +152,14 @@ class SmsPagesTest extends TestCase
         $html = $this->actingAs($this->user)->withCookie('privacy', 'on')->post('/sms/oku', ['text' => $sms])->assertOk()->getContent();
 
         $this->assertStringNotContainsString('<b>MIGROS</b>', $html);
-        $this->assertStringNotContainsString('1.234,56 ₺', $html);
+        $this->assertStringNotContainsString('1.234,56', $html);
+
+        // Gizli alandaki şifreli metin kayıtta çözülür; değiştirilmişi doğrulamadan geçmez.
+        $this->assertSame(1, preg_match('/name="sms\[0\]\[message\]" value="([^"]+)"/', $html, $m));
+        $this->actingAs($this->user)->post('/sms/kaydet', ['sms' => [$this->row(['message' => substr_replace($m[1], 'AAAA', 60, 4)])]])->assertStatus(422);
+        $this->assertSame(0, Transaction::count());
+        $this->actingAs($this->user)->post('/sms/kaydet', ['sms' => [$this->row(['message' => $m[1]])]])->assertRedirect(route('transactions.index'));
+        $this->assertSame(123456, Transaction::sole()->amount_minor);
     }
 
     public function test_guest_is_redirected(): void

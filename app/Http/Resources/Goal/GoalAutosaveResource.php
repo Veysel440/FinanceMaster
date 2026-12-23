@@ -25,6 +25,10 @@ class GoalAutosaveResource extends JsonResource
             /** Önceki ayın gelirinin yüzdesi (mode=percent), "12.50"; yoksa null. */
             'percent' => $this->percent_bp === null ? null : number_format($this->percent_bp / 100, 2, '.', ''),
             'day' => $this->day,
+            /** Aynı tutar hesaplar arasında taşınır mı. */
+            'moves_money' => $this->movesMoney(),
+            /** Transfer hesabı silinmiş: yeni hesap seçilene kadar plan çalışmaz. */
+            'needs_accounts' => $this->needsAccounts(),
             'from_account_id' => $this->from_account_id,
             'to_account_id' => $this->to_account_id,
             'paused' => $this->paused_at !== null,

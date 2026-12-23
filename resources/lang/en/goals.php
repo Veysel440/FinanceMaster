@@ -95,6 +95,7 @@ return [
         'day' => 'Day',
         'dayOption' => 'Day :day of the month',
         'fixedHint' => 'Never more than what is left; the plan stops by itself once the goal is reached.',
+        'keepHint' => 'Amounts are hidden. Leave this empty to keep the saved amount.',
         'percentHint' => 'Based on the previous calendar month\'s income (card refunds excluded). No income, nothing saved that month.',
         'move' => 'Also move the money to a savings account',
         'from' => 'From account',
@@ -122,6 +123,11 @@ return [
             'completed' => 'Goal reached',
             'account' => 'Account unavailable',
             'insufficient' => 'Balance was short last time.',
+            'needsAccounts' => 'The plan stopped because a selected account was deleted. Choose new accounts below, or continue without moving money.',
+        ],
+        'onlyContribute' => 'Don\'t move money, only record the contribution',
+        'error' => [
+            'accounts' => 'This plan also moves money: choose the source and savings accounts, or turn off moving money.',
         ],
     ],
     'archived' => [

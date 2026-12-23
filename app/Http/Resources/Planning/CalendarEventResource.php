@@ -6,7 +6,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Takvimdeki olay: tekrarlayan kuralın planlanan tekrarı, kredi kartı
- * ya da kredi taksiti, elden borç ya da alacağın günü, kart ekstresinin son ödeme günü ya da hedefin son tarihi.
+ * ya da kredi taksiti, elden borç ya da alacağın günü, kart ekstresinin son ödeme günü, hedefin son tarihi ya da aboneliği iptal için son gün.
  *
  * @property array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool} $resource
  */
@@ -18,12 +18,12 @@ class CalendarEventResource extends JsonResource
 
         return [
             'date' => (string) $r['date'],
-            /** @var 'recurring'|'installment'|'loan'|'debt'|'receivable'|'card_due'|'goal_deadline' */
+            /** @var 'recurring'|'installment'|'loan'|'debt'|'receivable'|'card_due'|'goal_deadline'|'cancel_by' */
             'kind' => $r['kind'],
             'title' => (string) $r['title'],
             /** @var 'income'|'expense'|null */
             'type' => $r['type'],
-            /** Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin). */
+            /** Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. */
             'amount' => $r['amount_minor'] === null ? null : Money::decimal($r['amount_minor'], $r['currency']),
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $r['currency'],

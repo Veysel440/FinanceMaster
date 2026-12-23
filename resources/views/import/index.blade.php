@@ -25,7 +25,9 @@
     };
     if ($d) {
         $errorCount = count(array_filter($d['rows'], fn ($r) => $r['error'] !== null));
-        $dupCount = count(array_filter($d['rows'], fn ($r) => $r['error'] === null && $r['duplicate']));
+        $dupCount = count(array_filter($d['rows'], fn ($r) => $r['error'] === null && $r['duplicate'] && ($r['recurring'] ?? null) === null));
+        $uncertainCount = count(array_filter($d['rows'], fn ($r) => $r['error'] === null && ($r['uncertain'] ?? false) && ($r['recurring'] ?? null) === null));
+        $recurringCount = count(array_filter($d['rows'], fn ($r) => ($r['recurring'] ?? null) !== null));
         $catName = $categories->pluck('name', 'id');
     }
 @endphp
@@ -92,6 +94,8 @@
                 @if ($d['date_format'])<p class="text-xs text-ink-3">{{ __('import.mapping.dateFormat', ['format' => $d['date_format']]) }}</p>@endif
                 @if ($d['truncated'])<p class="text-danger">{{ __('import.mapping.truncated', ['max' => \App\Services\Import\StatementParser::MAX_ROWS]) }}</p>@endif
                 @if ($errorCount > 0)<p>{{ trans_choice('web.import.errorRows', $errorCount, ['count' => $errorCount]) }}</p>@endif
+                @if ($uncertainCount > 0)<p class="text-danger">{{ trans_choice('web.import.uncertainRows', $uncertainCount, ['count' => $uncertainCount]) }}</p>@endif
+                @if ($recurringCount > 0)<p class="text-danger">{{ trans_choice('web.import.recurringRows', $recurringCount, ['count' => $recurringCount]) }}</p>@endif
                 @if ($dupCount > 0)<p>{{ trans_choice('web.import.duplicateRows', $dupCount, ['count' => $dupCount]) }}</p>@endif
                 @if ($st = $d['statement'])
                     <p>
@@ -156,7 +160,15 @@
                                 @endphp
                                 <tr @class(['text-ink-3' => $r['error'] !== null || ! $byDefault])>
                                     <td class="px-3 py-1.5">
-                                        @if ($r['error'] === null)
+                                        @if ($r['recurring'] ?? null)
+                                            <label class="sr-only" for="duzenli-{{ $r['line'] }}">{{ __('web.import.recurring.choose') }}: {{ $r['description'] }}</label>
+                                            <select id="duzenli-{{ $r['line'] }}" name="recurring[{{ $r['line'] }}]" required class="w-44 rounded-[3px] border border-rule-strong bg-sheet px-2 py-1 text-xs text-ink">
+                                                <option value="">{{ __('web.import.recurring.choose') }}</option>
+                                                @foreach (['correct', 'add', 'skip'] as $choice)
+                                                    <option value="{{ $choice }}" @selected(old('recurring.'.$r['line']) === $choice)>{{ __('web.import.recurring.'.$choice) }}</option>
+                                                @endforeach
+                                            </select>
+                                        @elseif ($r['error'] === null)
                                             <label class="flex items-center gap-1.5 text-xs">
                                                 <input type="checkbox" name="flip[]" value="{{ $r['line'] }}" class="size-4 accent-[var(--color-accent)]" @checked(in_array($r['line'], $flipped, true))>
                                                 {{ $byDefault ? __('web.import.skip') : __('web.import.includeAnyway') }}
@@ -168,8 +180,20 @@
                                     <td class="px-2 py-1.5 whitespace-nowrap">{{ $r['date'] ? \Carbon\CarbonImmutable::parse($r['date'])->locale($locale)->translatedFormat('j M Y') : '' }}</td>
                                     <td class="max-w-80 px-2 py-1.5">
                                         <span class="block truncate text-ink">{{ $r['description'] ?? __('import.rows.noDescription') }}</span>
-                                        @if ($r['duplicate'])
-                                            <span class="text-xs text-accent">{{ match ($reason) { 'installment' => __('import.rows.installmentDuplicate'), 'sms' => __('import.rows.smsDuplicate'), 'transfer' => __('import.rows.transferDuplicate'), default => __('import.rows.duplicate') } }}</span>
+                                        @if ($rec = $r['recurring'] ?? null)
+                                            <span class="block text-xs font-medium text-accent">{{ __('web.import.recurring.found', ['description' => $rec['description'] ?? __('import.rows.noDescription'), 'date' => \Carbon\CarbonImmutable::parse($rec['date'])->locale($locale)->translatedFormat('j M Y'), 'amount' => MoneyFormatter::format(\App\Domain\Money\Money::parseMinor($rec['amount']), $d['currency'], $locale, $masked)]) }}</span>
+                                        @elseif ($r['uncertain'] ?? false)
+                                            <span class="block text-xs font-medium text-danger">{{ __('import.rows.uncertain') }}</span>
+                                        @endif
+                                        @if ($exp = $r['expected'] ?? null)
+                                            <label class="flex items-center gap-1.5 text-xs font-medium text-accent">
+                                                <input type="hidden" name="link[{{ $r['line'] }}]" value="0">
+                                                <input type="checkbox" name="link[{{ $r['line'] }}]" value="1" class="size-4 accent-[var(--color-accent)]" @checked(old('link.'.$r['line'], '1') !== '0')>
+                                                {{ __('web.recurring.settles', ['name' => $exp['description'] ?? __('import.rows.noDescription'), 'date' => \Carbon\CarbonImmutable::parse($exp['date'])->locale($locale)->translatedFormat('j M')]) }}
+                                            </label>
+                                        @endif
+                                        @if ($r['duplicate'] && ! ($r['recurring'] ?? null))
+                                            <span class="text-xs text-accent">{{ match ($reason) { 'installment' => __('import.rows.installmentDuplicate'), 'sms' => __('import.rows.smsDuplicate'), 'transfer' => __('import.rows.transferDuplicate'), 'recurring' => __('import.rows.recurringDuplicate'), default => __('import.rows.duplicate') } }}</span>
                                         @endif
                                         @if ($r['installment'])<span class="text-xs text-ink-3">{{ __('import.rows.installment', $r['installment']) }}</span>@endif
                                         @if ($r['rule'] && $r['original_description'])<span class="block text-xs text-ink-3">{{ __('import.rows.ruleHint', ['original' => $r['original_description']]) }}</span>@endif

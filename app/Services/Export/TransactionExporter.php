@@ -10,6 +10,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use PDO;
+use Pdo\Mysql;
 
 /**
  * İşlem listesini dosyaya dönüştürür (ADR 0029). Filtreler ekrandaki listeyle
@@ -64,16 +65,18 @@ final class TransactionExporter
         assert($connection instanceof Connection);
         $pdo = $connection->getReadPdo();
         $mysql = in_array($pdo->getAttribute(PDO::ATTR_DRIVER_NAME), ['mysql', 'mariadb'], true);
-        $buffered = $mysql ? $pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY) : null;
+        // PDO:: sabiti PHP 8.5'te kullanımdan kalkıyor; 8.3'te yenisi yok.
+        $attribute = defined('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY') ? Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
+        $buffered = $mysql ? $pdo->getAttribute($attribute) : null;
         if ($mysql) {
-            $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+            $pdo->setAttribute($attribute, false);
         }
 
         try {
             yield from $this->map($query->cursor(), $splits, $limit);
         } finally {
             if ($mysql) {
-                $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
+                $pdo->setAttribute($attribute, $buffered);
             }
         }
     }

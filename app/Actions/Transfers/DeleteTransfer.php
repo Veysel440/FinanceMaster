@@ -33,15 +33,15 @@ class DeleteTransfer
             // Çalışma satırını kilitlemek, geri almanın birincil anahtar → ikincil
             // indeks sırasıyla çaprazlanıp kilitlenmeye (deadlock) yol açıyordu.
             if (GoalAutosaveRun::where('transfer_id', $transfer->id)->exists()) {
-                throw new DomainConflict('autosave_linked', 'Bu transfer otomatik birikimle bir hedefe bağlı. Hedefin katkılarından otomatik birikimi geri al.');
+                throw new DomainConflict('autosave_linked', __('errors.transfer.autosaveLinked'));
             }
             // Portföy kaydının transferi kayıtla birlikte değişir ya da silinir (ADR 0040).
             if (PortfolioTrade::where('transfer_id', $transfer->id)->exists()) {
-                throw new DomainConflict('portfolio_linked', 'Bu transfer bir altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.');
+                throw new DomainConflict('portfolio_linked', __('errors.transfer.portfolioLinked'));
             }
             // Borç ve kredi ödemesinin transferi de kaydıyla birlikte yönetilir (ADR 0043).
             if ($this->debts->for([$transfer->id]) !== []) {
-                throw new DomainConflict('debt_linked', 'Bu transfer bir borca ya da krediye bağlı. Borçlar sayfasındaki kaydı düzelt ya da sil.');
+                throw new DomainConflict('debt_linked', __('errors.transfer.debtLinked'));
             }
             // Aynı anda silinmiş (ya da geri alınmış) transfer için ikinci silme ve denetim kaydı yazılmaz.
             $locked = Transfer::whereKey($transfer->id)->lockForUpdate()->first()

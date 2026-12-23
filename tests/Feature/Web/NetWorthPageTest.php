@@ -138,7 +138,7 @@ class NetWorthPageTest extends TestCase
         $this->send('DELETE', "/net-worth/{$item->id}/deger/{$first}")->assertSessionHasErrors('form');
         $this->assertSame(1, $item->values()->count());
 
-        $this->send('DELETE', "/net-worth/{$item->id}")->assertRedirect('/net-worth');
+        $this->send('DELETE', "/net-worth/{$item->id}", ['_confirmed' => '1'])->assertRedirect('/net-worth');
         $this->assertSame([0, 0], [NetWorthItem::count(), DB::table('net_worth_values')->count()]);
         $this->assertSame(1, AuditLog::where('action', 'net_worth_item.deleted')->where('user_id', $this->user->id)->count());
     }

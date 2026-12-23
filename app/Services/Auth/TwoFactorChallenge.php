@@ -46,7 +46,7 @@ class TwoFactorChallenge
         $key = $this->key($token);
         $lock = Cache::lock($key.':lock', 10);
         if (! $lock->get()) {
-            throw ValidationException::withMessages(['code' => 'Önceki deneme işleniyor. Birkaç saniye sonra yeniden deneyin.']);
+            throw ValidationException::withMessages(['code' => __('errors.twoFactor.busy')]);
         }
 
         try {
@@ -69,7 +69,7 @@ class TwoFactorChallenge
                     throw $this->expired('Çok fazla hatalı deneme. Yeniden giriş yapın.');
                 }
 
-                throw ValidationException::withMessages(['code' => 'Kod hatalı.']);
+                throw ValidationException::withMessages(['code' => __('errors.twoFactor.code')]);
             }
 
             $this->forget($key);

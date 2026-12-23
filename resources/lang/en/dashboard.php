@@ -6,11 +6,10 @@ return [
     'newEntry' => 'New entry',
     'summary' => [
         'ariaLabel' => 'This month at a glance',
-        'leftThisMonth' => 'Left this month',
-        'leftThisMonthNamed' => ':name, here\'s what\'s left this month',
+        'monthNet' => 'Income − expenses, :range',
+        'monthNetNamed' => ':name, income − expenses, :range',
         'income' => 'Income',
         'expense' => 'Expenses',
-        'net' => 'Net',
     ],
     'story' => [
         'empty' => 'No entries this month yet. Add your first income or expense and the story starts here.',

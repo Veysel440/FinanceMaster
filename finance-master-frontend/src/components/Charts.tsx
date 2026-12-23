@@ -3,7 +3,9 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { formatMoney, formatMonth, isoDate } from "../utils/format";
+import { fromMinor, sumMinor } from "../utils/money";
 import { isMoneyHidden, maskParts } from "../utils/privacy";
+import type { budgetUsage } from "../utils/budget";
 import { EmptyState } from "./StateViews";
 
 type Fmt = { currency: string; locale: string };
@@ -16,6 +18,12 @@ export function compactMoney(v: number, locale: string) {
     return isMoneyHidden() ? maskParts(format.formatToParts(v)) : format.format(v);
 }
 
+/** Gizlilik modunda çubuk boyu da tutarı ele verir; grafik yerine bu not yazılır. */
+export function HiddenChart() {
+    const t = useTranslations("common.charts");
+    return <p className="text-sm text-ink-3">{t("hidden")}</p>;
+}
+
 /**
  * Son 12 ay: her ay için yan yana iki sütun (gelir yeşil mürekkep, gider siyah mürekkep).
  * Ekran okuyucular için aynı veri tablo olarak da verilir.
@@ -23,6 +31,7 @@ export function compactMoney(v: number, locale: string) {
 export function TrendChart({ rows, currency, locale }: { rows: { month: string; income: number; expense: number }[] } & Fmt) {
     const t = useTranslations("common.charts");
     if (rows.length === 0) return <EmptyState title={t("trendEmptyTitle")} hint={t("trendEmptyHint")} />;
+    if (isMoneyHidden()) return <HiddenChart />;
     const max = Math.max(...rows.flatMap((r) => [r.income, r.expense]), 1);
     const ticks = [1, 0.5, 0];
     const shortMonth = (m: string) => {
@@ -86,9 +95,9 @@ export function TrendChart({ rows, currency, locale }: { rows: { month: string; 
 export function CategoryBars({ rows, currency, locale, limit }: { rows: { category: string; total: number }[]; limit?: number } & Fmt) {
     const t = useTranslations("common.charts");
     if (rows.length === 0) return <EmptyState title={t("categoryEmptyTitle")} hint={t("categoryEmptyHint")} />;
-    const total = rows.reduce((s, r) => s + r.total, 0) || 1;
+    const total = fromMinor(sumMinor(rows.map((r) => r.total))) || 1;
     const shown = limit ? rows.slice(0, limit) : rows;
-    const rest = limit ? rows.slice(limit).reduce((s, r) => s + r.total, 0) : 0;
+    const rest = limit ? fromMinor(sumMinor(rows.slice(limit).map((r) => r.total))) : 0;
     const list = rest > 0 ? [...shown, { category: t("other"), total: rest }] : shown;
     const max = Math.max(...list.map((r) => r.total), 1);
 
@@ -133,9 +142,12 @@ export function MonthHeatmap({ month, days, currency, locale }: { month: string;
     const count = new Date(y, m, 0).getDate();
     const offset = (first.getDay() + 6) % 7; // Pazartesi = 0
     const today = isoDate(new Date());
-    const values = Object.values(days);
+    // Gelecek günlerin tutarı gösterilmez; geçmişin tonunu da değiştirmez.
+    const values = Object.entries(days).filter(([date]) => date <= today).map(([, v]) => v);
     const max = Math.max(...values, 1);
-    const level = (v: number) => (v <= 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
+    // Gizlilik modunda ton da tutarı ele verir; yalnızca harcama olan gün belli olur.
+    const levels = isMoneyHidden() ? 1 : 4;
+    const level = (v: number) => (v <= 0 ? 0 : Math.min(levels, Math.ceil((v / max) * levels)));
     const weekdays = Array.from({ length: 7 }, (_, i) =>
         new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short" }).format(new Date(2024, 0, 1 + i)),
     );
@@ -188,16 +200,18 @@ export function MonthHeatmap({ month, days, currency, locale }: { month: string;
 
 /**
  * Bütçe çubuğu: harcanan kısım mürekkep, limit aşımı eğik tarama.
- * İnce dikey çizgi ayın ne kadarının geçtiğini gösterir; mürekkep çizgiyi geçtiyse harcama hızlı demektir.
+ * İnce dikey çizgi dönemin ne kadarının geçtiğini gösterir; mürekkep çizgiyi geçtiyse harcama hızlı demektir.
+ * Devreden aşım sınırı tükettiyse (sınır ≤ 0) aşılmış bütçe tam dolu çizilir.
  */
-export function BudgetBar({ spent, limit, monthProgress, label }: { spent: number; limit: number; monthProgress?: number; label: string }) {
+export function BudgetBar({ usage, progress, label }: { usage: ReturnType<typeof budgetUsage>; progress?: number; label: string }) {
     const t = useTranslations("common.charts");
-    const ratio = limit > 0 ? spent / limit : 0;
+    const { spent, limit, percent, exceeded } = usage;
+    const ratio = limit > 0 ? spent / limit : exceeded ? 1 : 0;
     const scale = Math.max(1, ratio); // aşım varsa ölçek büyür, limit çizgisi sola kayar
     const filled = (Math.min(ratio, 1) / scale) * 100;
     const over = ratio > 1 ? ((ratio - 1) / scale) * 100 : 0;
     const limitAt = (1 / scale) * 100;
-    const ahead = monthProgress !== undefined && ratio <= 1 && ratio > monthProgress + 0.05;
+    const ahead = progress !== undefined && ratio <= 1 && ratio > progress + 0.05;
 
     return (
         <div
@@ -205,20 +219,20 @@ export function BudgetBar({ spent, limit, monthProgress, label }: { spent: numbe
             aria-label={label}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.round(Math.min(ratio, 1) * 100)}
-            aria-valuetext={t("budgetUsed", { percent: Math.round(ratio * 100) })}
+            aria-valuenow={Math.min(percent, 100)}
+            aria-valuetext={t("budgetUsed", { percent })}
             className="relative h-3 rounded-[2px] bg-paper-2"
         >
             <div
-                className={`absolute inset-y-0 left-0 rounded-l-[2px] ${ratio > 1 ? "bg-danger" : ahead ? "bg-warn" : "bg-ink"}`}
+                className={`absolute inset-y-0 left-0 rounded-l-[2px] ${exceeded ? "bg-danger" : ahead ? "bg-warn" : "bg-ink"}`}
                 style={{ width: `${filled}%` }}
             />
             {over > 0 && <div className="hatch absolute inset-y-0 rounded-r-[2px]" style={{ left: `${limitAt}%`, width: `${over}%` }} />}
             {ratio > 1 && <div className="absolute -inset-y-1 w-[2px] bg-ink" style={{ left: `calc(${limitAt}% - 1px)` }} aria-hidden />}
-            {monthProgress !== undefined && (
+            {progress !== undefined && (
                 <div
                     className="absolute -top-1.5 -bottom-1.5 w-px border-l border-dashed border-accent"
-                    style={{ left: `${(Math.min(monthProgress, 1) / scale) * 100}%` }}
+                    style={{ left: `${(progress / scale) * 100}%` }}
                     title={t("monthElapsed")}
                     aria-hidden
                 />

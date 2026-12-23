@@ -80,7 +80,8 @@ cd FinanceMaster
 
 # Bu sunucuda her docker compose komutu iki dosyayı birlikte kullanır.
 # 1 GB RAM'li sunucuda üçüncüsünü de ekle: ...:compose.small.yaml
-# (aşağıda "Küçük sunucu").
+# (aşağıda "Küçük sunucu"). Eski Next.js arayüzü istenirse compose.next.yaml
+# da eklenir; varsayılan arayüz Blade'dir (ADR 0044).
 echo 'export COMPOSE_FILE=compose.yaml:compose.public.yaml' >> ~/.bashrc
 source ~/.bashrc
 
@@ -149,6 +150,7 @@ curl -s $D/api/v1/demo                                             # "enabled":t
 curl -s -o /dev/null -w "%{http_code}\n" http://financemaster-demo.duckdns.org/   # 308 (HTTPS'e)
 curl -s -o /dev/null -w "%{http_code}\n" --max-time 5 http://<SUNUCU_IP>:8080/up  # 000 (kapalı olmalı)
 curl -sI $D/login | grep -i strict-transport                      # HSTS var
+curl -s $D/login | grep -c /build/assets/                          # 0'dan büyük (arayüz derlenmiş)
 node finance-master-frontend/scripts/check-csp.mjs $D --same-origin   # CSP denetimi
 ```
 
@@ -175,11 +177,8 @@ MAIL_FROM_ADDRESS=<doğrulanmış gönderici>
 
 Ardından `docker compose up -d`.
 
-**Gizlilik bildirimi iletişim adresi** — İstersen:
-
-```bash
-PRIVACY_CONTACT_EMAIL=ornek@alanadi.com docker compose build web && docker compose up -d
-```
+**Gizlilik bildirimi iletişim adresi** — İstersen `.env.docker`'a
+`PRIVACY_CONTACT=ornek@alanadi.com` yaz ve `docker compose up -d` çalıştır.
 
 ## 8. Yedek
 
@@ -198,6 +197,26 @@ docker image prune -f
 ```
 
 Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır.
+
+### Next.js'li eski kurulumdan geçiş
+
+Önceki sürümlerde arayüz ayrı bir `web` kapsayıcısındaydı; artık Blade arayüzü
+`app` içindedir. Bir kez `--remove-orphans` ile güncelle ki eski kapsayıcı
+kapansın:
+
+```bash
+git pull --ff-only
+docker compose up -d --build --wait --remove-orphans
+docker image rm financemaster-web:latest   # artık kullanılmayan imaj
+```
+
+- Sayfa adresleri aynıdır: e-postalardaki bağlantılar ve yer imleri çalışır.
+- Veritabanı, yüklenen dosyalar ve yedekler (birimler) olduğu gibi kalır.
+- `.env.docker` aynı kalır. Gizlilik bildiriminde adres gösteriyorsan onu
+  `PRIVACY_CONTACT` olarak ekle; derlemedeki `PRIVACY_CONTACT_EMAIL` yalnızca
+  Next.js içindir.
+- Next.js'te kalmak istersen `COMPOSE_FILE`'a `compose.next.yaml` ekle;
+  `--remove-orphans` ve `image rm` gerekmez.
 
 ### İzleme
 
@@ -226,15 +245,17 @@ yalnızca bellek ayarlarını değiştirir, davranışa dokunmaz:
 | Kapsayıcı | Ayar | Etki |
 |-----------|------|------|
 | `mysql` | `performance_schema` kapalı, InnoDB önbelleği 64 MB, az bağlantı | ~470 MB → ~140 MB (ölçüldü, boş veritabanı) |
-| `web` | Node yığını en fazla 160 MB | Ön yüz belleği sınırsız büyümez |
 | `worker` | İş başına 128 MB üstünde yeniden başlar | Bellek sızıntısı birikmez |
 
 ```bash
 sed -i 's|^export COMPOSE_FILE=.*|export COMPOSE_FILE=compose.yaml:compose.public.yaml:compose.small.yaml|' ~/.bashrc
 source ~/.bashrc
-docker compose up -d mysql web worker
+docker compose up -d mysql worker
 docker stats --no-stream
 ```
+
+`compose.next.yaml` da kullanılıyorsa Node yığını en fazla 160 MB'tır
+(`WEB_HEAP_MB` ile değişir).
 
 Takas dosyası yine de açık kalsın (4 GB önerilir): imaj derlemesi bellek
 ister. Veri büyürse `--innodb-buffer-pool-size` değerini veriden biraz büyük
@@ -256,5 +277,6 @@ docker compose exec scheduler php artisan finance:demo-pool
 | Sertifika alınamıyor | DNS kaydı sunucuyu göstermiyor; Security list ya da `iptables`'ta 80/443 kapalı |
 | Giriş yapınca hemen çıkış | `APP_URL`, `SANCTUM_STATEFUL_DOMAINS` ya da `SESSION_SECURE_COOKIE` alan adıyla uyumsuz |
 | Hız sınırları herkese aynı anda takılıyor | `TRUSTED_PROXIES` boş ya da yanlış; Laravel herkesi ön kapının IP'si sanıyor |
+| Arayüz biçimsiz görünüyor | İmaj eski ya da yarım derlenmiş; `docker compose up -d --build` |
 | `!reset` hatası | `docker compose` 2.24'ten eski; Docker'ı güncelle |
 | Demo düğmesi görünmüyor | `DEMO_MODE=true` değil; değiştirdikten sonra `docker compose up -d` |

@@ -12,6 +12,8 @@ return [
         'cashflow' => 'Cash flow',
         'scenarios' => 'Scenarios',
         'recurring' => 'Recurring',
+        'subscriptions' => 'Subscriptions',
+        'yearReview' => 'Year in review',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',
         'portfolio' => 'Portfolio',
@@ -106,4 +108,10 @@ return [
         'show' => 'Show amounts',
     ],
     'skipLink' => 'Skip to content',
+    'confirmDeletion' => [
+        'title' => 'Confirm deletion',
+        'text' => 'This record will be permanently deleted together with its history and account entries. This cannot be undone.',
+        'submit' => 'Delete permanently',
+        'cancel' => 'Cancel',
+    ],
 ];

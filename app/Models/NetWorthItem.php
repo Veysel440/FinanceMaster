@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Elle izlenen varlık ya da borç (ADR 0036). Değeri tarihli kayıtlardadır;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ItemKind $kind
  * @property CarbonImmutable|null $closed_on Satıldığı ya da bittiği gün; o günden sonra sıfırdır.
  * @property-read Collection<int, NetWorthValue> $values Eskiden yeniye.
+ * @property-read NetWorthValue|null $latestValue
  */
 class NetWorthItem extends Model
 {
@@ -30,6 +32,16 @@ class NetWorthItem extends Model
     public function values(): HasMany
     {
         return $this->hasMany(NetWorthValue::class)->orderBy('valued_on');
+    }
+
+    /**
+     * Son değer; ileri tarihli değer yazılamadığı için bugünküdür.
+     *
+     * @return HasOne<NetWorthValue, $this>
+     */
+    public function latestValue(): HasOne
+    {
+        return $this->hasOne(NetWorthValue::class)->ofMany('valued_on');
     }
 
     /** İşaretli değer (borç eksi); o gün yoksa ya da kapandıysa null. Değerler yüklenmiş olmalıdır. */

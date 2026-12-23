@@ -239,7 +239,7 @@ class DemoModeTest extends TestCase
     public function test_monthly_summary_skips_demo_accounts(): void
     {
         $this->startDemo();
-        User::factory()->create();
+        User::factory()->create(['created_at' => now()->subMonths(2)]);
 
         $this->artisan('finance:send-monthly-summaries')
             ->expectsOutputToContain('1 kullanıcının')

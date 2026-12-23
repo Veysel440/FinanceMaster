@@ -11,6 +11,8 @@ use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
 use App\Services\Categorization\CategorySuggester;
+use App\Services\Planning\ExpectedPayments;
+use App\Services\Planning\RecurringMatcher;
 use App\Services\Rules\TransactionRules;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -19,9 +21,9 @@ use Carbon\CarbonImmutable;
  * SMS önizlemesi (ADR 0021, aşama 5–6). Hiçbir şey yazmaz.
  *
  * Her SMS çözümlenir, sonra kullanıcının verisine oturtulur. SMS sayısı
- * ne olursa olsun sorgu sayısı sabittir (en çok 8): kalıplar, izler,
+ * ne olursa olsun sorgu sayısı sabittir (en çok 11): kalıplar, izler,
  * hesaplar, kurallar, geçmiş, kategoriler, son kullanılan hesap ve
- * tekrar/iptal için tarih penceresindeki işlemler.
+ * tekrar/iptal için tarih penceresindeki işlemler, beklenen düzenli ödemeler.
  *
  * - Hesap: SMS'teki kartın son dört hanesi hesabın `card_last_four` alanıyla
  *   eşleşir. Tek hesap varsa o; birden çok eşleşme belirsizdir.
@@ -30,6 +32,11 @@ use Carbon\CarbonImmutable;
  * - Para birimi hesabınkinden farklıysa kayıt kapalı: tutar hesabın biriminde girilir.
  * - Tekrar: aynı SMS daha önce kaydedildiyse ya da bu listede iki kez geçiyorsa
  *   tekrar; aynı hesap, tür ve tutarda ±1 gün içinde kayıt varsa "olası tekrar".
+ * - Düzenli kural (ADR 0053): kuralın yazdığı kayıt SMS'ten birkaç gün önce ya da
+ *   farklı tutarda olabilir. O da olası tekrardır; tutar farklıysa kayıt `recurring`
+ *   ile döner ve kullanıcı tutarı düzeltmeyi seçebilir.
+ * - Beklenen ödeme (ADR 0054): bekleyen fatura ya da kuralın sıradaki tekrarı `expected`
+ *   ile döner; SMS kaydedilince o tekrar kapanır.
  */
 class SmsPreview
 {
@@ -138,8 +145,9 @@ class SmsPreview
 
         $this->fillLastUsedAccount($userId, $items, $accounts->all());
         $this->resolveMoney($items);
-        $this->markDuplicatesAndReversals($userId, $items, $accounts->all());
+        $unmatched = $this->markDuplicatesAndReversals($userId, $items, $accounts->all());
         $this->categorize($userId, $items);
+        $this->markRecurring($userId, $items, $unmatched);
 
         return array_map(fn (array $item) => isset($item['parse']) ? $this->present($item) : $item, $items);
     }
@@ -236,8 +244,9 @@ class SmsPreview
      *
      * @param  array<int, array<string, mixed>>  $items
      * @param  list<Account>  $accounts
+     * @return list<Transaction> Hiçbir SMS'le eşleşmeyen kayıtlar.
      */
-    private function markDuplicatesAndReversals(int $userId, array &$items, array $accounts): void
+    private function markDuplicatesAndReversals(int $userId, array &$items, array $accounts): array
     {
         $dates = [];
         foreach ($items as $item) {
@@ -248,12 +257,12 @@ class SmsPreview
         $existing = [];
         if ($dates !== [] && $accounts !== []) {
             $from = CarbonImmutable::parse(min($dates))->subDays(self::REVERSAL_DAYS)->toDateString();
-            $to = CarbonImmutable::parse(max($dates))->addDay()->toDateString();
+            $to = CarbonImmutable::parse(max($dates))->addDays(RecurringMatcher::DAYS)->toDateString();
             $existing = Transaction::where('user_id', $userId)
                 ->whereIn('account_id', array_map(fn (Account $a) => $a->id, $accounts))
                 ->whereBetween('date', [$from, $to])
                 ->orderByDesc('date')->orderByDesc('id')
-                ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id'])
+                ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id', 'source'])
                 ->all();
         }
         $currencies = [];
@@ -270,6 +279,7 @@ class SmsPreview
             /** @var SmsParse $parse */
             $parse = $item['parse'];
             $items[$index]['possible_duplicate'] = false;
+            $items[$index]['recurring'] = $items[$index]['expected'] = null;
             $items[$index]['reversal_of'] = null;
             if ($item['amount'] === null) {
                 continue;
@@ -308,6 +318,58 @@ class SmsPreview
         }
 
         $this->markInstallmentReversals($userId, $items, $unmatched, $currencies);
+
+        return array_values(array_filter($existing, fn (Transaction $t) => ! isset($used[$t->id])));
+    }
+
+    /**
+     * Düzenli kuralın yazdığı kayıtla ya da henüz yazmadığı ödemeyle eşleşen SMS. Taksitli alışveriş kural kaydı olamaz.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  list<Transaction>  $transactions
+     */
+    private function markRecurring(int $userId, array &$items, array $transactions): void
+    {
+        $written = array_filter($transactions, fn (Transaction $t) => $t->source === Transaction::SOURCE_RECURRING);
+        $lines = [];
+        foreach ($items as $index => $item) {
+            if (isset($item['parse']) && $item['parse']->class !== SmsParse::REVERSAL && $item['parse']->installments === null
+                && $item['money'] !== null && $item['type'] !== null && ! $item['possible_duplicate']) {
+                $lines[$index] = [
+                    'account_id' => $item['account']->id, 'type' => $item['type'], 'date' => $item['date'], 'minor' => $item['money']->minor,
+                    'texts' => [$item['description'], $item['original_description']],
+                ];
+            }
+        }
+        $records = array_map(fn (Transaction $t) => [
+            'account_id' => $t->account_id, 'type' => $t->type, 'date' => CarbonImmutable::parse($t->date)->toDateString(),
+            'minor' => $t->amount->minor, 'text' => $t->description,
+        ], $written);
+        foreach (RecurringMatcher::match($lines, $records) as $index => $match) {
+            $items[$index]['possible_duplicate'] = true;
+            if (! $match['same_amount']) {
+                $items[$index]['recurring'] = self::reference($written[$match['record']]);
+            }
+            unset($lines[$index]);
+        }
+        foreach (ExpectedPayments::match($userId, $lines) as $index => $match) {
+            $items[$index]['expected'] = $match['payment'];
+            if (in_array($items[$index]['category_source'], ['fallback', null], true)) {
+                $items[$index]['category_id'] = $match['category_id'];
+                $items[$index]['category_source'] = 'history';
+            }
+        }
+    }
+
+    /** @return array{transaction_id: int, date: string, description: string|null, amount: string} */
+    private static function reference(Transaction $transaction): array
+    {
+        return [
+            'transaction_id' => $transaction->id,
+            'date' => CarbonImmutable::parse($transaction->date)->toDateString(),
+            'description' => $transaction->description,
+            'amount' => $transaction->amount->toDecimal(),
+        ];
     }
 
     /**
@@ -506,12 +568,7 @@ class SmsPreview
                 'reason' => null,
                 'action' => 'reverse',
                 'account_id' => $of->account_id,
-                'reversal_of' => [
-                    'transaction_id' => $of->id,
-                    'date' => CarbonImmutable::parse($of->date)->toDateString(),
-                    'description' => $of->description,
-                    'amount' => $of->amount->toDecimal(),
-                ],
+                'reversal_of' => self::reference($of),
             ];
         }
 
@@ -549,6 +606,8 @@ class SmsPreview
             'merchant_group' => $parse->merchantIndex,
             'installment_count' => $parse->installments,
             'possible_duplicate' => $item['possible_duplicate'],
+            'recurring' => $item['recurring'],
+            'expected' => $item['expected'],
         ];
     }
 

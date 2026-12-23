@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Önizlemedeki bir ekstre satırı.
  *
- * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
+ * @property array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, expected: array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null} $resource
  */
 class ImportRowResource extends JsonResource
 {
@@ -27,8 +27,14 @@ class ImportRowResource extends JsonResource
             'error' => $this->resource['error'],
             /** Hesapta bu kayıt zaten var (varsayılan olarak atlanır). */
             'duplicate' => (bool) $this->resource['duplicate'],
-            /** @var 'same_day'|'transfer'|'installment'|'sms'|null Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün). */
+            /** @var 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; SMS ile girilmiş kayıt (±1 gün); ya da düzenli kuralın yazdığı kayıt (±5 gün). */
             'duplicate_reason' => $this->resource['duplicate_reason'] ?? null,
+            /** Hangi satırın zaten kayıtlı olduğu kesin değil; kullanıcı ayrıca bakmalı (ADR 0046). */
+            'uncertain' => (bool) $this->resource['uncertain'],
+            /** @var array{transaction_id: int, date: string, description: string|null, amount: string}|null Düzenli kuralın yazdığı kayıt bankada farklı tutarla geldi (ör. zam). Kullanıcı seçer: kaydın tutarını düzelt (`recurring_updates`), ayrı işlem olarak yaz (`rows`) ya da atla. */
+            'recurring' => $this->resource['recurring'],
+            /** @var array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null Satır, henüz yazılmamış bir düzenli ödemeyi karşılıyor (bekleyen fatura ya da sıradaki tekrar). `rows` içinde `recurring_rule_id` ve `recurring_occurrence_on` ile gönderilirse o tekrar kapanır; gönderilmezse kural günü gelince ayrıca yazar. */
+            'expected' => $this->resource['expected'],
             /** Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             'installment' => ($this->resource['installment'] ?? null) === null ? null : [
                 'number' => (int) $this->resource['installment']['number'],

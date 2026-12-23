@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
  *  - Kredi kartı ekstresi: son ödeme günü penceredeyse. Taksitler ve kartla
  *    ödenen tekrarlayan giderler ekstrenin içindedir; ayrıca sayılmaz.
  *  - Tekrarlayan gider: kart dışındaki hesaplardan (kira, abonelik).
+ *  - İptal için son gün (ADR 0057): karttan ödenen abonelik de girer.
  *  - Kredi taksiti, elden borç ve alacağın günü (ADR 0043). Yalnızca kullanıcıya
  *    yazılır; borçlu ya da alacaklı kişiye hiçbir şey gönderilmez.
  *
@@ -29,6 +30,8 @@ final class PaymentReminders
     public const KIND_CARD = 'card';
 
     public const KIND_RECURRING = 'recurring';
+
+    public const KIND_CANCEL = 'cancel_by';
 
     public const KIND_LOAN = 'loan';
 
@@ -61,6 +64,7 @@ final class PaymentReminders
         $items = [
             ...($cards ? $this->cardStatements($userId, $today, $until) : []),
             ...($recurring ? $this->recurringExpenses($userId, $today, $until) : []),
+            ...($recurring ? $this->cancellations($userId, $today, $until) : []),
             ...($debts ? $this->debts($userId, $today, $until) : []),
         ];
         usort($items, fn ($a, $b) => [$a['due_on'], $a['kind'], $a['ref_id']] <=> [$b['due_on'], $b['kind'], $b['ref_id']]);
@@ -129,6 +133,20 @@ final class PaymentReminders
     }
 
     /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}> */
+    private function cancellations(int $userId, CarbonImmutable $today, CarbonImmutable $until): array
+    {
+        return array_values(RecurringRule::query()->cancelBetween($userId, $today, $until)->get()->map(fn (RecurringRule $rule) => [
+            'kind' => self::KIND_CANCEL,
+            'ref_id' => $rule->id,
+            'due_on' => (string) $rule->cancel_by?->toDateString(),
+            'title' => self::title($rule->description ?: (string) $rule->category?->name),
+            'amount_minor' => $rule->amount->minor,
+            'currency' => $rule->currency,
+            'estimated' => (bool) $rule->amount_varies,
+        ])->all());
+    }
+
+    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}> */
     private function recurringExpenses(int $userId, CarbonImmutable $today, CarbonImmutable $until): array
     {
         $rules = RecurringRule::query()
@@ -157,7 +175,7 @@ final class PaymentReminders
                     'title' => self::title($rule->description ?: (string) $rule->category?->name),
                     'amount_minor' => $rule->amount->minor,
                     'currency' => $rule->currency,
-                    'estimated' => false,
+                    'estimated' => (bool) $rule->amount_varies,
                 ];
             }
         }

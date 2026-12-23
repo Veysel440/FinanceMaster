@@ -5,7 +5,7 @@
 return [
     'metaTitle' => 'Gizlilik bildirimi',
     'title' => 'Gizlilik bildirimi',
-    'updated' => 'Son güncelleme: 5 Aralık 2026',
+    'updated' => 'Son güncelleme: 22 Aralık 2026',
     'intro' => 'FinanceMaster kişisel finans kayıtlarını tutman için bir uygulamadır. Bu bildirim, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında hangi verilerini neden işlediğimizi, ne kadar sakladığımızı ve haklarını nasıl kullanabileceğini anlatır.',
     'back' => 'Geri dön',
     'toc' => 'Bu sayfada',
@@ -15,7 +15,7 @@ return [
             'items' => [
                 'Hesap bilgileri: adın, e-posta adresin, dil ve para birimi tercihin. Parolan yalnızca tek yönlü özeti (bcrypt) olarak saklanır; parolanın kendisini kimse göremez.',
                 'İsteğe bağlı profil fotoğrafın.',
-                'Girdiğin finansal kayıtlar: hesaplar, işlemler, transferler, bütçeler, hedefler, kategoriler, düzenli ödemeler, elle yazdığın varlık ve borçlar, kredilerin, borç alıp verdiğin kişiler için yazdığın adlar ve tutarlar (bu kişilere hiçbir şey gönderilmez), banka bakiyesi karşılaştırmaların, denediğin senaryolar. İçe aktardığın banka ekstresi dosyası diske yazılmaz; yalnızca onayladığın işlemler kaydedilir.',
+                'Girdiğin finansal kayıtlar: hesaplar, işlemler, transferler, bütçeler, hedefler, kategoriler, düzenli ödemeler, elle yazdığın varlık ve borçlar, altın ve döviz işlemlerin, kredilerin, borç alıp verdiğin kişiler için yazdığın adlar ve tutarlar (bu kişilere hiçbir şey gönderilmez), banka bakiyesi karşılaştırmaların, denediğin senaryolar. İçe aktarmadan yalnızca onayladığın işlemler kalıcı olarak kaydedilir.',
                 'İki adımlı doğrulamayı açtıysan: şifrelenmiş doğrulama anahtarı ve kurtarma kodlarının özetleri.',
                 'Güvenlik kayıtları: açık oturumların (IP adresi ve tarayıcı bilgisiyle) ve hesabında yapılan değişikliklerin geçmişi (ne, ne zaman, hangi IP adresinden).',
                 'Uygulama içi bildirimlerin (bütçe uyarıları, aylık özet).',
@@ -32,10 +32,12 @@ return [
         'retention' => [
             'title' => 'Ne kadar saklıyoruz?',
             'items' => [
-                'Hesap verilerin: hesabın açık olduğu sürece.',
-                'Hesabını silmek istersen 7 gün beklenir; bu sürede vazgeçebilirsin. Süre dolunca bütün kayıtların ve profil fotoğrafın kalıcı olarak silinir.',
-                'Sunucu günlükleri: API istekleri 14 gün, giriş ve kayıt olayları 30 gün, hata kayıtları 30 gün, finansal işlem kayıtları 90 gün tutulur ve süre dolunca kendiliğinden silinir. Parolalar, doğrulama kodları ve belirteçler günlüklere yazılmaz. Hesabın silindiğinde de bu dosyalar sürelerinin sonuna kadar kalır.',
-                'Yedekler: veritabanının şifreli yedekleri en fazla 6 ay saklanır. Silinen bir hesap bu süre içinde yedeklerde kalabilir; bir yedek geri yüklenirse o hesap yeniden silinir.',
+                'Hesap verilerin: hesabın açık olduğu sürece. Okunmuş bildirimler :read gün, okunmamışlar :unread gün sonra silinir.',
+                'Banka ekstresi: CSV dosyası yalnızca bellekte okunur. Excel ve PDF dosyaları okunurken sunucuda, yalnızca uygulamanın erişebildiği geçici bir dosyaya yazılır ve okuma bitince silinir; işlem beklenmedik biçimde kesilirse geride kalan dosya en geç :temp dakika içinde temizlenir. Okunan satırlar, sen onaylayana ya da vazgeçene kadar en çok 30 dakika sunucuda şifreli bekler.',
+                'Banka SMS\'i: metin yalnızca okunurken işlenir, sunucuda saklanmaz. Aynı SMS\'in iki kez kaydedilmemesi için geri çevrilemeyen bir özeti, benzer SMS\'leri tanımak için de metin içermeyen biçim bilgisi tutulur.',
+                'Hesabını silmek istersen silme için :days gün beklenir; bu sürede vazgeçebilirsin. Süre dolunca bütün kayıtların ve profil fotoğrafın kalıcı olarak silinir.',
+                'Sunucu günlükleri: API istekleri 14 gün, giriş ve kayıt olayları 30 gün, hata kayıtları 30 gün, finansal işlem kayıtları 90 gün tutulur ve süre dolunca kendiliğinden silinir. Bu kayıtlarda IP adresin, tarayıcı bilgin, kullanıcı numaran ve giriş olaylarında e-posta adresin bulunabilir. Parolalar, doğrulama kodları, belirteçler, SMS ve ekstre içeriği, tutarlar ve işlem açıklamaları günlüklere yazılmaz. Hesabın silindiğinde de bu dosyalar sürelerinin sonuna kadar kalır.',
+                'Yedekler: yedekleme açıksa veritabanının ve profil fotoğraflarının şifreli yedekleri en fazla :months ay saklanır. Silinen bir hesap bu süre içinde yedeklerde kalabilir; bir yedek geri yüklenirse o hesap yeniden silinir.',
                 'Demo hesapları ve içindeki bütün veriler 24 saat sonra silinir.',
             ],
         ],
@@ -45,6 +47,7 @@ return [
                 'E-posta gönderim hizmeti: yalnızca e-posta adresin ve sana gönderilen e-postanın içeriği (ör. şifre sıfırlama bağlantısı).',
                 'Parola sızıntı denetimi (Have I Been Pwned): kayıt olurken ya da parolanı değiştirirken parolanın SHA-1 özetinin yalnızca ilk 5 karakteri gönderilir. Parolan, özetin tamamı ya da kimliğin gönderilmez; istek seninle ilişkilendirilemez.',
                 'Barındırma sağlayıcısı: uygulamanın çalıştığı sunucular.',
+                'Döviz, altın ve enflasyon verileri dış kaynaklardan bütün kullanıcılar için ortak alınır; bu isteklerde seninle ilgili hiçbir bilgi bulunmaz.',
                 'Kanunen zorunlu olduğunda yetkili kurum ve kuruluşlar.',
                 'Sayfalarda reklam, analiz ya da başka bir üçüncü taraf izleme kodu yoktur.',
             ],
@@ -52,8 +55,10 @@ return [
         'cookies' => [
             'title' => 'Çerezler ve tarayıcı depolaması',
             'items' => [
-                'Yalnızca uygulamanın çalışması için zorunlu iki çerez kullanılır: oturum çerezi (JavaScript erişemez) ve XSRF-TOKEN (başka sitelerin senin adına istek göndermesini engeller).',
-                'Tema, dil ve tutarları gizleme tercihlerin yalnızca tarayıcında saklanır. Oturum açtıysan dil tercihin hesabına da kaydedilir.',
+                'Uygulamanın çalışması için iki çerez kullanılır: oturum çerezi (JavaScript erişemez) ve XSRF-TOKEN (başka sitelerin senin adına istek göndermesini engeller). İkisi de :session dakika hareketsizlikten sonra geçersiz olur.',
+                'Senin seçtiğin iki tercih için birer çerez daha vardır: dil (locale) ve tutarları gizleme (privacy). Yalnızca sen değiştirdiğinde yazılır ve bir yıl saklanır.',
+                'Tema tercihin yalnızca tarayıcında saklanır. Oturum açtıysan dil tercihin hesabına da kaydedilir.',
+                'Uygulamayı telefonuna yüklediysen ve bir SMS\'i "Paylaş" ile gönderdiysen metin, sayfa açılana kadar kendi cihazındaki tarayıcı depolamasında (IndexedDB) bekler; okununca silinir, 10 dakikadan eskiyse kullanılmaz. Finansal sayfalar cihazında önbelleğe alınmaz.',
                 'İzleme ya da reklam çerezi olmadığı için ayrıca çerez onayı istenmez.',
             ],
         ],

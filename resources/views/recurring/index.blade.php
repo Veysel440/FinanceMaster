@@ -1,5 +1,5 @@
 {{--
-    Düzenli işlemler: ileriye bakış (bu ay kalan, gelecek ay; para birimi
+    Düzenli işlemler: tutarı beklenen faturalar, ileriye bakış (bu ay kalan, gelecek ay; para birimi
     başına), kayıtlardan bulunan öneriler, kurallar ve yanda ekleme/düzeltme
     formu. Yeni kural tek kullanımlık belirteçle gönderilir. Düzeltmede takvim
     kilitlidir.
@@ -18,7 +18,7 @@
     $defaults = [
         'type' => $form->type ?? ($prefill['type'] ?? 'expense'),
         'account_id' => $form->account_id ?? ($prefill['account_id'] ?? $accounts->first()?->id),
-        'amount' => $form ? MoneyInput::value($form->amount->minor) : (isset($prefill) ? MoneyInput::value($prefill['amount_minor']) : null),
+        'amount' => $form ? MoneyInput::value($form->amount->minor) : (isset($prefill) && ! $masked ? MoneyInput::value($prefill['amount_minor']) : null),
         'category_id' => $form->category_id ?? ($prefill['category_id'] ?? null),
         'description' => $form ? $form->description : ($prefill['description'] ?? null),
         'frequency' => $prefill['frequency'] ?? 'monthly',
@@ -37,6 +37,38 @@
 
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
+            @if ($waiting->isNotEmpty())
+                <x-ui.sheet :title="__('recurring.pending.title')" id="bekleyenler">
+                    <p class="px-4 pt-3 text-xs text-ink-3">{{ __('recurring.pending.hint') }}</p>
+                    <ul class="divide-y divide-rule">
+                        @foreach ($waiting as $item)
+                            @php
+                                $due = $item->due_on->toDateString();
+                                $bag = \App\Http\Requests\Web\PayOccurrenceForm::bag($item->rule->id, $due);
+                                $name = $item->rule->description ?: ($item->rule->category->name ?? '—');
+                            @endphp
+                            <li class="px-4 py-3">
+                                <p class="font-medium text-ink">{{ $name }}</p>
+                                <p class="text-xs text-ink-3">{{ $date($item->due_on) }} · {{ $item->rule->account->name ?? '—' }} · {{ __('recurring.pending.estimate', ['amount' => $money($item->rule->amount->minor, $item->rule->currency)]) }}</p>
+                                <div class="mt-2 flex flex-wrap items-end gap-3">
+                                    <form method="POST" action="{{ route('recurring.pay', [$item->rule->id, $due]) }}" class="flex flex-wrap items-start gap-3" aria-label="{{ __('recurring.pending.payItem', ['name' => $name]) }}">
+                                        @csrf
+                                        <input type="hidden" name="_form" value="{{ $bag }}">
+                                        <x-ui.field name="amount" id="tutar-{{ $item->id }}" :bag="$bag" :form="$bag" :label="__('recurring.pending.amount', ['currency' => $item->rule->currency])" inputmode="decimal" autocomplete="off" required :placeholder="__('transactions.form.amountPlaceholder')" />
+                                        <x-ui.field name="date" type="date" id="gun-{{ $item->id }}" :bag="$bag" :form="$bag" :label="__('recurring.pending.date')" :value="$due" required />
+                                        <x-ui.button class="mt-6">{{ __('recurring.pending.pay') }}</x-ui.button>
+                                    </form>
+                                    <form method="POST" action="{{ route('recurring.skip', [$item->rule->id, $due]) }}">
+                                        @csrf
+                                        <x-ui.button variant="link">{{ __('recurring.pending.skip') }}<span class="sr-only">: {{ $name }}</span></x-ui.button>
+                                    </form>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.sheet>
+            @endif
+
             @if ($outlook !== [])
                 <section aria-labelledby="ileri-baslik">
                     <h2 id="ileri-baslik" class="sr-only">{{ __('web.recurring.outlookTitle') }}</h2>
@@ -137,10 +169,12 @@
                                         · {{ $rule->account->name ?? '—' }}
                                         @unless ($finished || $rule->isPaused())
                                             · {{ __('recurring.list.next', ['date' => $date($rule->next_run_on)]) }}
+                                            @if ($rule->cancel_by?->toDateString() >= $today->toDateString()) · {{ __('recurring.list.cancelBy', ['date' => $date($rule->cancel_by)]) }}@endif
                                         @endunless
                                         · {{ trans_choice('recurring.list.count', $rule->occurrence_count, ['count' => $rule->occurrence_count]) }}
                                     </p>
                                 </div>
+                                @if ($rule->amount_varies)<span class="text-xs text-ink-3">{{ __('recurring.suggestions.approx') }}</span>@endif
                                 <x-ui.amount :minor="$rule->amount->minor" :currency="$rule->amount->currency->value" :kind="$rule->type" class="text-sm" />
                                 <span class="flex gap-0.5">
                                     <a href="{{ route('recurring.index', ['duzenle' => $rule->id]) }}#kural-baslik" title="{{ __('recurring.list.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
@@ -210,6 +244,14 @@
                     </x-ui.select>
                     <x-ui.field name="amount" :label="__('web.transactions.amount')" :value="$defaults['amount']" inputmode="decimal" autocomplete="off" required
                         :placeholder="__('transactions.form.amountPlaceholder')" :hint="__('web.transactions.currencyHint', ['currency' => $currencyOf[$accountId] ?? ''])" />
+                    <div>
+                        <input type="hidden" name="amount_varies" value="0">
+                        <label class="flex items-center gap-2 text-sm font-medium text-ink-2">
+                            <input type="checkbox" name="amount_varies" value="1" aria-describedby="degisken-ipucu" class="size-4 accent-[var(--color-accent)]" @checked(\App\View\OldInput::text('amount_varies', ($form->amount_varies ?? ($prefill['amount_varies'] ?? false)) ? '1' : '0') === '1')>
+                            {{ __('recurring.form.varies') }}
+                        </label>
+                        <p id="degisken-ipucu" class="mt-1 text-xs text-ink-3">{{ __('recurring.form.variesHint') }}</p>
+                    </div>
                     <x-ui.select name="category_id" :label="__('recurring.form.category')" required>
                         <option value="">{{ __('recurring.form.categoryPlaceholder') }}</option>
                         @foreach ($categories as $category)
@@ -236,6 +278,9 @@
                             :min="$today->subYear()->toDateString()" :max="$today->addYears(5)->toDateString()" :hint="__('recurring.form.startHint')" />
                     @endif
                     <x-ui.field name="end_date" type="date" :label="__('recurring.form.end').' '.__('recurring.form.optional')" :value="$form?->end_date?->toDateString()" :hint="__('recurring.form.endHint')" />
+                    {{-- Geçmiş iptal günü boş gelir: kaydedince temizlenir. --}}
+                    <x-ui.field name="cancel_by" type="date" :label="__('recurring.form.cancelBy').' '.__('recurring.form.optional')" :value="$form?->cancel_by?->toDateString() >= $today->toDateString() ? $form->cancel_by->toDateString() : null"
+                        :min="$today->toDateString()" :max="$today->addYears(5)->toDateString()" :hint="__('recurring.form.cancelByHint')" />
 
                     <div class="flex items-center gap-3">
                         <x-ui.button>{{ $form ? __('recurring.form.save') : __('recurring.form.submit') }}</x-ui.button>

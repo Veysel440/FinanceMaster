@@ -125,6 +125,16 @@ class AutosaveLegacyReportTest extends TestCase
         $this->assertSame(150000, $report['findings'][0]['amount_minor']);
     }
 
+    public function test_run_of_a_transfer_plan_without_accounts_is_listed(): void
+    {
+        $run = $this->savedRun(transfer: false);
+        $this->assertSame([[], 1], array_values($this->report()['report']));
+
+        // Göçün işaretlediği plan: transfer isterdi, hesapları kalmadı.
+        DB::table('goal_autosaves')->where('id', $run->goal_autosave_id)->update(['moves_money' => true]);
+        $this->assertSame(['transfer_lost'], array_column($this->report()['report']['findings'], 'class'));
+    }
+
     public function test_reversed_runs_are_not_divergence(): void
     {
         $run = $this->savedRun();

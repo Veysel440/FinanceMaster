@@ -11,6 +11,8 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi } from "@/hooks/useApi";
+import { isMoneyHidden } from "@/utils/privacy";
+import { privateText } from "@/utils/privateText";
 
 type Meta = { current_page: number; last_page: number; total: number; unread: number };
 type Page = { data: AppNotification[]; meta: Meta };
@@ -51,6 +53,8 @@ export default function Notifications() {
     };
 
     const unread = data?.meta.unread ?? 0;
+    // Tutar cümlenin içinde gelir; gizlilik modunda metinden çıkarılır.
+    const visible = (text: string) => privateText(text, isMoneyHidden());
     const stamp = (d: string) =>
         new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
 
@@ -83,17 +87,17 @@ export default function Notifications() {
                                         {!n.read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
                                         <h2 className={`text-[0.98rem] ${n.read ? "text-ink-2" : "font-semibold text-ink"}`}>
                                             {!n.read && <span className="sr-only">{t("unreadPrefix")}</span>}
-                                            {n.title}
+                                            {visible(n.title)}
                                         </h2>
                                     </div>
-                                    <p className={`mt-1 text-sm ${n.read ? "text-ink-3" : "text-ink-2"}`}>{n.body}</p>
+                                    <p className={`mt-1 text-sm ${n.read ? "text-ink-3" : "text-ink-2"}`}>{visible(n.body)}</p>
                                     {(n.url || !n.read) && (
                                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                                             {n.url && (
                                                 <Link
                                                     href={n.url}
                                                     onClick={() => { if (!n.read) void markRead(n.id); }}
-                                                    aria-label={t("openItem", { title: n.title })}
+                                                    aria-label={t("openItem", { title: visible(n.title) })}
                                                     className="inline-flex items-center gap-1 text-xs font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
                                                 >
                                                     {t("open")} <ArrowRight size={13} aria-hidden />

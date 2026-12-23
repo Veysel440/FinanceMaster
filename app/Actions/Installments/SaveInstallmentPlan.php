@@ -37,25 +37,25 @@ class SaveInstallmentPlan
         $plan = DB::transaction(function () use ($userId, $data) {
             $card = Account::whereKey($data['account_id'])->where('user_id', $userId)->lockForUpdate()->first();
             if ($card === null || ! $card->isCreditCard() || $card->isArchived()) {
-                throw ValidationException::withMessages(['account_id' => 'Taksit yalnızca etkin bir kredi kartına eklenebilir.']);
+                throw ValidationException::withMessages(['account_id' => __('errors.installment.card')]);
             }
             // İstek katmanı da denetler; eylem başka yoldan çağrılsa bile başkasının kategorisi kullanılamaz.
             $categoryOk = Category::whereKey($data['category_id'])
                 ->where(fn ($q) => $q->where('user_id', $userId)->orWhere('is_default', true))
                 ->exists();
             if (! $categoryOk) {
-                throw ValidationException::withMessages(['category_id' => 'Kategori bulunamadı.']);
+                throw ValidationException::withMessages(['category_id' => __('errors.installment.category')]);
             }
             // Özet, takvim ve tahmin her istekte aktif planları gezer: sayı sınırlıdır.
             if (InstallmentPlan::where('user_id', $userId)->where('status', InstallmentPlan::ACTIVE)->count() >= InstallmentPlan::MAX_ACTIVE_PER_USER) {
-                throw ValidationException::withMessages(['account_id' => 'En fazla '.InstallmentPlan::MAX_ACTIVE_PER_USER.' aktif taksit planı olabilir.']);
+                throw ValidationException::withMessages(['account_id' => __('errors.installment.limit', ['max' => InstallmentPlan::MAX_ACTIVE_PER_USER])]);
             }
 
             $purchase = CarbonImmutable::parse($data['purchase_date'])->startOfDay();
             $total = Money::of($data['amount'], Currency::from($card->currency));
             $count = (int) $data['installment_count'];
             if ($total->minor < $count) {
-                throw ValidationException::withMessages(['amount' => 'Tutar taksit sayısına bölünemeyecek kadar küçük.']);
+                throw ValidationException::withMessages(['amount' => __('errors.installment.tooSmall')]);
             }
 
             $plan = InstallmentPlan::create([
@@ -88,7 +88,7 @@ class SaveInstallmentPlan
         DB::transaction(function () use ($plan, $today) {
             $locked = $this->lockActive($plan);
             if (! Account::whereKey($locked->account_id)->active()->exists()) {
-                throw ValidationException::withMessages(['plan' => 'Arşivlenmiş kartın taksiti kapatılamaz.']);
+                throw ValidationException::withMessages(['plan' => __('errors.installment.archivedCard')]);
             }
             $before = $this->audit->snapshot($locked);
 
@@ -140,7 +140,7 @@ class SaveInstallmentPlan
     {
         $locked = InstallmentPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
         if (! $locked->isActive()) {
-            throw ValidationException::withMessages(['plan' => 'Bu taksit planı artık etkin değil.']);
+            throw ValidationException::withMessages(['plan' => __('errors.installment.inactive')]);
         }
 
         return $locked;

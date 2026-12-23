@@ -97,12 +97,17 @@ final class RateHistory
         return $prices;
     }
 
-    /** O günün (yakın bir günden) alış fiyatı. */
-    public function on(string $symbol, string $day): ?int
+    /**
+     * O günün (yakın bir günden) alış fiyatı ve kaydedildiği gün.
+     *
+     * @return array{day: string, price: int}|null
+     */
+    public function on(string $symbol, string $day): ?array
     {
         $row = DB::table('market_rate_days')->where('symbol', $symbol)->where('day', '<=', $day)->orderByDesc('day')->first(['day', 'buy']);
+        $known = $row === null ? '' : substr((string) $row->day, 0, 10);
 
-        return $row !== null && self::isNear(substr((string) $row->day, 0, 10), $day) ? (int) $row->buy : null;
+        return $row !== null && self::isNear($known, $day) ? ['day' => $known, 'price' => (int) $row->buy] : null;
     }
 
     /** $known gününün fiyatı $day için kullanılabilecek kadar yeni mi? */

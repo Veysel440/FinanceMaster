@@ -13,11 +13,18 @@ return [
     'summary' => [
         'start' => 'Balance today',
         'plannedIncome' => 'Expected income',
-        'plannedExpense' => 'Expected expenses',
+        'plannedExpense' => 'Planned expenses',
         'variable' => 'Daily spending',
         'variableRange' => 'between :low and :high',
+        'expectedExpense' => 'Expected total expenses',
         'end' => 'Forecast for :date',
         'endRange' => 'between :low and :high',
+    ],
+    'noAccount' => 'You have no :currency account. Your debts in this currency are shown counting down from zero: the lowest balance is the amount you need to find.',
+    'history' => [
+        'label' => 'History used',
+        'months' => '{0} no records|{1} :count month|[2,*] :count months',
+        'short' => '{0} You have no records in the last three full months, so your daily spending is unknown. The forecast contains planned items only; your real balance may be lower.|{1} Daily spending is based on :count recorded month instead of :full; the forecast is still rough.|[2,*] Daily spending is based on :count recorded months instead of :full; the forecast is still rough.',
     ],
     'warning' => [
         'negative' => 'Your balance may go negative around :date: the lowest expected balance is :amount.',
@@ -46,6 +53,7 @@ return [
         'title' => 'How is this calculated?',
         'body' => 'The starting point is today\'s total balance across your active accounts. Recurring items are added or subtracted on their planned day. Day-to-day spending not tied to a rule comes from the daily averages of the last three full months: the expected line uses the median month, the range uses the calmest and the busiest month.',
         'irregular' => 'Irregular income (bonuses, sales) is left out; the forecast is deliberately cautious.',
+        'limits' => 'Months with no records at all are left out. Card debt is already deducted from the starting balance, so statement payments are not deducted again. Money owed to you and recurring items of archived accounts are not included, and currencies are never converted.',
     ],
     'empty' => [
         'title' => 'Forecasts need an account',

@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Hedefe otomatik birikim planı (ADR 0025). Her ay `day` gününde sabit
- * tutar ya da önceki ayın gelirinin yüzdesi hedefe ayrılır; iki hesap
- * verilmişse aynı tutar kaynaktan birikim hesabına transfer edilir.
+ * tutar ya da önceki ayın gelirinin yüzdesi hedefe ayrılır; `moves_money`
+ * açıksa aynı tutar kaynaktan birikim hesabına transfer edilir (ADR 0045).
  *
  * @property int $id
  * @property int $user_id
@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $amount_minor
  * @property int|null $percent_bp
  * @property int $day
+ * @property bool $moves_money Hesaplar silinse de korunur: transfer planı yalnız katkı yazan plana dönüşmez.
  * @property int|null $from_account_id
  * @property int|null $to_account_id
  * @property CarbonImmutable $next_run_on
@@ -50,7 +51,7 @@ class GoalAutosave extends Model
     public const COMPLETED = 'completed';
 
     protected $fillable = [
-        'user_id', 'goal_id', 'mode', 'amount_minor', 'percent_bp', 'day',
+        'user_id', 'goal_id', 'mode', 'amount_minor', 'percent_bp', 'day', 'moves_money',
         'from_account_id', 'to_account_id', 'next_run_on', 'paused_at',
     ];
 
@@ -58,13 +59,20 @@ class GoalAutosave extends Model
         'amount_minor' => 'integer',
         'percent_bp' => 'integer',
         'day' => 'integer',
+        'moves_money' => 'boolean',
         'next_run_on' => 'immutable_date',
         'paused_at' => 'immutable_datetime',
     ];
 
     public function movesMoney(): bool
     {
-        return $this->from_account_id !== null || $this->to_account_id !== null;
+        return $this->moves_money || $this->from_account_id !== null || $this->to_account_id !== null;
+    }
+
+    /** Transfer planının hesaplarından en az biri silinmiş: yeniden seçilene kadar çalışamaz. */
+    public function needsAccounts(): bool
+    {
+        return $this->movesMoney() && ($this->from_account_id === null || $this->to_account_id === null);
     }
 
     /**

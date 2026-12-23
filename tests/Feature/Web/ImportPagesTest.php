@@ -128,6 +128,21 @@ class ImportPagesTest extends TestCase
         $this->assertSame(3, Transaction::where('user_id', $this->user->id)->count());
     }
 
+    public function test_rows_added_after_the_preview_are_shown_again_before_saving(): void
+    {
+        $this->upload(self::CSV);
+        $form = ['token' => $this->draft()['token'], 'default_category' => $this->market->id];
+        Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->bank->id, 'category_id' => $this->market->id,
+            'type' => 'expense', 'amount' => '150.25', 'date' => '2026-03-01', 'description' => 'Migros']);
+
+        $this->actingAs($this->user)->post('/import/kaydet', $form)->assertRedirect(route('import.index').'#onizleme')->assertSessionHasErrors(['form' => __('import.stale')]);
+        $this->assertSame(1, Transaction::count());
+        $this->assertTrue($this->draft()['rows'][0]['duplicate']);
+
+        $this->actingAs($this->user)->post('/import/kaydet', [...$form, 'token' => $this->draft()['token']])->assertRedirect(route('transactions.index'));
+        $this->assertSame(3, Transaction::count());
+    }
+
     public function test_stale_token_and_missing_category_write_nothing(): void
     {
         $this->upload(self::CSV);

@@ -11,7 +11,8 @@
     $locale = app()->getLocale();
     $masked = Privacy::enabled();
     $cur = $o['currency'];
-    $money = fn (int $minor, ?string $code = null) => MoneyFormatter::format(abs($minor), $code ?? $cur, $locale, $masked);
+    $money = fn (int $minor, ?string $code = null) => MoneyFormatter::format($minor, $code ?? $cur, $locale, $masked);
+    $until = $o['month']->locale($locale)->translatedFormat('j').($o['today']->day > 1 ? '–'.$o['today']->day : '').' '.$o['today']->locale($locale)->translatedFormat('F');
     $top = $o['categories'][0] ?? null;
     $exceeded = array_column(array_filter($o['budgets'], fn ($b) => $b['exceeded']), 'name');
     $dayOfMonth = $o['today']->day;
@@ -43,9 +44,9 @@
     {{-- Ayın hikâyesi: çift çizgili net ve tek cümle --}}
     <section aria-label="{{ __('dashboard.summary.ariaLabel') }}" class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
         <div>
-            <p class="text-sm text-ink-2">{{ $firstName !== '' ? __('dashboard.summary.leftThisMonthNamed', ['name' => $firstName]) : __('dashboard.summary.leftThisMonth') }}</p>
+            <p class="text-sm text-ink-2">{{ $firstName !== '' ? __('dashboard.summary.monthNetNamed', ['name' => $firstName, 'range' => $until]) : __('dashboard.summary.monthNet', ['range' => $until]) }}</p>
             <p @class(['figures mt-1 inline-block font-serif text-[3.25rem] leading-[1.05] font-semibold tracking-[-0.02em] sm:text-[4.5rem]', 'text-danger' => $o['net'] < 0, 'text-ink' => $o['net'] >= 0])>
-                <span class="double-rule inline-block pb-1">@if ($o['net'] < 0)<span aria-hidden="true">−</span><span class="sr-only">eksi </span>@endif{{ $money($o['net']) }}</span>
+                <span class="double-rule inline-block pb-1">@if ($o['net'] < 0)<span aria-hidden="true">−</span><span class="sr-only">{{ __('web.dashboard.minus') }} </span>@endif{{ $money(abs($o['net'])) }}</span>
             </p>
             <p class="mt-5 max-w-[56ch] text-[1.05rem] leading-relaxed text-ink-2">
                 @if ($o['income'] === 0 && $o['expense'] === 0)
@@ -62,9 +63,16 @@
                     @endif
                 @endif
             </p>
+            @if ($waiting > 0)
+                <p class="mt-3 text-sm"><a href="{{ route('recurring.index') }}#bekleyenler" class="font-medium text-accent underline underline-offset-2">{{ trans_choice('web.recurring.waiting', $waiting, ['count' => $waiting]) }}</a></p>
+            @endif
+            @foreach ($o['upcoming'] as $code => $sum)
+                <p class="mt-2 text-sm text-ink-3">{{ __('web.dashboard.upcoming', ['income' => $money($sum['income'], $code), 'expense' => $money($sum['expense'], $code)]) }}</p>
+            @endforeach
         </div>
 
-        <dl class="self-end text-[0.95rem]">
+        <div class="self-end">
+        <dl class="text-[0.95rem]">
             <div class="flex items-baseline justify-between gap-6 border-b border-rule py-2.5">
                 <dt class="text-ink-2">{{ __('dashboard.summary.income') }}</dt>
                 <dd><x-ui.amount :minor="$o['income']" :currency="$cur" kind="income" /></dd>
@@ -73,12 +81,8 @@
                 <dt class="text-ink-2">{{ __('dashboard.summary.expense') }}</dt>
                 <dd><x-ui.amount :minor="$o['expense']" :currency="$cur" kind="expense" /></dd>
             </div>
-            <div class="flex items-baseline justify-between gap-6 py-2.5">
-                <dt class="font-semibold text-ink">{{ __('dashboard.summary.net') }}</dt>
-                <dd><x-ui.amount :minor="abs($o['net'])" :currency="$cur" :kind="$o['net'] < 0 ? 'expense' : null" class="font-semibold" /></dd>
-            </div>
             @foreach ($o['others'] as $code => $other)
-                <div class="flex items-baseline justify-between gap-6 border-t border-rule py-2 text-xs text-ink-3">
+                <div class="flex items-baseline justify-between gap-6 border-b border-rule py-2 text-xs text-ink-3">
                     <dt>{{ __('web.dashboard.otherCurrency', ['currency' => $code]) }}</dt>
                     <dd class="flex gap-3">
                         <x-ui.amount :minor="$other['income']" :currency="$code" kind="income" />
@@ -86,7 +90,22 @@
                     </dd>
                 </div>
             @endforeach
+            {{-- Eldeki para: ayın farkından ayrı, birimler toplanmadan --}}
+            @foreach ($cash as $f)
+                <div class="flex items-baseline justify-between gap-6 border-b border-rule py-2.5">
+                    <dt class="font-semibold text-ink">{{ __('web.dashboard.balance') }}@if (count($cash) > 1) ({{ $f['currency'] }})@endif</dt>
+                    <dd @class(['figures font-semibold whitespace-nowrap', 'text-danger' => $f['start_minor'] < 0, 'text-ink' => $f['start_minor'] >= 0])>{{ $money($f['start_minor'], $f['currency']) }}</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-6 border-b border-rule py-2.5">
+                    <dt class="text-ink-2"><a href="{{ route('cashflow.index', ['birim' => $f['currency']]) }}" class="underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('web.dashboard.expected', ['days' => \App\Http\Controllers\Web\DashboardController::DAYS]) }}</a></dt>
+                    <dd @class(['figures whitespace-nowrap', 'text-danger' => $f['end_minor']['expected'] < 0, 'text-ink' => $f['end_minor']['expected'] >= 0])>{{ $money($f['end_minor']['expected'], $f['currency']) }}</dd>
+                </div>
+            @endforeach
         </dl>
+        @if ($cash !== [])
+            <p class="pt-2 text-xs text-ink-3">{{ __('web.dashboard.balanceNote') }}</p>
+        @endif
+        </div>
     </section>
 
     {{-- Altın, dolar ve euronun son durumu; fiyat yoksa hiç görünmez --}}
@@ -115,11 +134,13 @@
                                     <span role="cell" aria-hidden="true"></span>
                                 @else
                                     @php
+                                        // Gizlilikte ton da tutarı ele verir; yalnızca harcama olan gün belli olur.
+                                        $level = $masked ? min(1, $cell['level']) : $cell['level'];
                                         $label = $cell['date']->locale($locale)->translatedFormat('j F').': '.($cell['minor'] > 0 ? $money($cell['minor']) : __('web.dashboard.noSpend'));
                                     @endphp
                                     <span role="cell" title="{{ $label }}" aria-label="{{ $label }}"
-                                        @class(['flex aspect-square items-center justify-center rounded-[3px] text-[0.7rem]', $levels[$cell['level']],
-                                            'text-accent-ink' => $cell['level'] >= 3, 'text-ink-3' => $cell['level'] < 3,
+                                        @class(['flex aspect-square items-center justify-center rounded-[3px] text-[0.7rem]', $levels[$level],
+                                            'text-accent-ink' => $level >= 3, 'text-ink-3' => $level < 3,
                                             'opacity-40' => $cell['future'], 'ring-2 ring-ink' => $cell['date']->equalTo($o['today'])])
                                         @if ($cell['date']->equalTo($o['today'])) aria-current="date" @endif>{{ $cell['date']->day }}</span>
                                 @endif
@@ -183,7 +204,7 @@
 
         {{-- Nereye gitti: kategori payları --}}
         <x-ui.sheet :title="__('dashboard.whereItWent.title')" id="nereye">
-            <x-slot:aside><span class="text-xs text-ink-3">{{ __('dashboard.whereItWent.thisMonth') }}</span></x-slot:aside>
+            <x-slot:aside><span class="figures text-xs text-ink-3">{{ $until }}</span></x-slot:aside>
             @if ($o['categories'] === [])
                 <p class="p-4 text-sm text-ink-2">{{ __('web.dashboard.noExpense') }}</p>
             @else

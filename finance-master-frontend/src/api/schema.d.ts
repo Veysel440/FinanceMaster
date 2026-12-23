@@ -254,6 +254,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/budget-periods/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bir dönemin ilk ve son günü. `month` dönemin adıdır ("2026-12"); `current` bugünün dönemidir */
+        get: operations["budget-periods.show"];
+        /**
+         * Tek bir dönemin başlangıcını seçer: maaş o ay erken ya da geç yattı.
+         *     Önceki dönemin sonu da kayar. Dönem takvim ayıysa ya da gün aralığın
+         *     (`move_range`) dışındaysa 422
+         */
+        put: operations["budget-periods.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budget-rollovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Devreden kategoriler ve kuralları */
+        get: operations["budget-rollovers.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budgets/{budget}/rollover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bütçenin kategorisine devir kuralı koyar ya da kuralı değiştirir. Kural
+         *     kategorinin aynı para birimindeki bütün aylarına uygulanır
+         */
+        put: operations["budgets.rollover.update"];
+        post?: never;
+        /** Kategorinin devir kuralını kaldırır; bütün aylarda devir sıfırlanır */
+        delete: operations["budgets.rollover.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/installment-plans": {
         parameters: {
             query?: never;
@@ -568,7 +628,11 @@ export interface paths {
         put?: never;
         /**
          * Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir.
-         *     `template` verilirse kullanılan sütun eşlemesi öğrenilir
+         *     Düzenli kuralın yazdığı kayıt bankada farklı tutardaysa (`recurring`), `recurring_updates` ile
+         *     yeni işlem yazmak yerine o kaydın tutarı düzeltilir.
+         *     `template` verilirse kullanılan sütun eşlemesi öğrenilir. `as_of` verilir ve
+         *     önizlemeden sonra hesaba aynı satırlardan biri eklenmişse 409 `import_stale`
+         *     döner, hiçbir şey yazılmaz; dosya yeniden önizlenmelidir
          */
         post: operations["imports.store"];
         delete?: never;
@@ -683,6 +747,240 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/installment-plans/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Almadan önce dene" (ADR 0042): taksitli alışverişin aylara yükü, limite ve
+         *     bakiyeye etkisi, taksit seçenekleri ve vade farkı. Hiçbir şey kaydetmez
+         */
+        post: operations["card.installmentTrial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Açık krediler önce, sıradaki taksite göre. `meta.totals`: açık kredilerin para birimi başına toplamı; birimler toplanmaz */
+        get: operations["loan.index"];
+        put?: never;
+        /**
+         * Günü geçmiş taksitler ödenmiş sayılır (`post_past` ile hesaptan düşülür);
+         *     bugünkü taksit hemen yazılır. `Idempotency-Key` desteklenir
+         */
+        post: operations["loans.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/loans/{id}/extra-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ara ödeme: tutarın tamamı anaparadan düşer, kalan borç aynı oranla
+         *     yeniden planlanır. Kalan borcun tamamını karşılayan tutar 422 alır;
+         *     bunun için `close` kullanılır. `Idempotency-Key` desteklenir
+         */
+        post: operations["loans.extra-payments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/loans/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erken kapama: `amount` bankaya ödenen toplamdır; kalan anaparayı aşan
+         *     kısmı faiz gideri olarak yazılır. `Idempotency-Key` desteklenir
+         */
+        post: operations["loans.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/loans/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Son kayıt ara ödeme ya da erken kapamaysa geri alır; plan ve hesap eski
+         *     hâline döner. Tekrarı bir önceki ödemeyi de geri alabilir: `Idempotency-Key`
+         *     gönderilmelidir. Geri alınacak kayıt yoksa 422
+         */
+        post: operations["loans.undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/loans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kredi, yazılmış ödemeleri ve kalan ödeme planı */
+        get: operations["loan.show"];
+        /** Ad, hesap ve kategori; sonraki taksitler için geçerlidir. Gönderilmeyen alan değişmez */
+        put: operations["loan.update"];
+        post?: never;
+        /**
+         * Krediyi, ödemelerini ve hepsinin hesap hareketlerini siler; hesap bakiyeleri
+         *     geri döner. Hareketin hesabı arşivdeyse 422
+         */
+        delete: operations["loan.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Son fiyatlar. Hiç alınmamış ya da kaynağın bıraktığı kalem listede yoktur; `stale` olan fiyat güncel değildir */
+        get: operations["marketRate.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/net-worth/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elle izlenen kalemler ve son değerleri; kapananlar da gelir */
+        get: operations["net-worth.items.index"];
+        put?: never;
+        /** Kalemi ilk değeriyle ekler. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir */
+        post: operations["net-worth.items.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/net-worth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Varlıklar − borçlar, ana para biriminde: bugün, ay sonları ve değişimin
+         *     nedenleri. Kuru bilinmeyen birimler toplama girmez, `missing_currencies`
+         *     içinde söylenir
+         */
+        get: operations["net-worth.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/net-worth/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kalem ve bütün değerleri */
+        get: operations["net-worth.items.show"];
+        /** Adını değiştirir, kapatır ya da yeniden açar. Türü ve para birimi değişmez */
+        put: operations["net-worth.items.update"];
+        post?: never;
+        /** Kalemi bütün değerleriyle siler; geçmişten de çıkar. Satılan ya da biten kalemde `closed_on` yazılmalıdır */
+        delete: operations["net-worth.items.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/net-worth/items/{item}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Bir günün değerini yazar; o günün değeri varsa yerine geçer */
+        put: operations["net-worth.items.values.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/net-worth/items/{item}/values/{value}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Değeri siler. Kalemin son değeri silinemez (422); kalemin kendisi silinir */
+        delete: operations["net-worth.items.values.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -768,6 +1066,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/personal-debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Geri ödeme günü yakın olan önce. `meta.totals`: bitmemişlerin para birimi başına kalanı; birimler toplanmaz */
+        get: operations["personalDebt.index"];
+        put?: never;
+        /** `account_id` verilirse para o hesaptan çıkar ya da hesaba girer. `Idempotency-Key` desteklenir */
+        post: operations["personal-debts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personal-debts/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Geri ödeme yazar; kalandan fazlası 422 alır. `Idempotency-Key` desteklenir */
+        post: operations["personal-debts.payments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personal-debts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["personalDebt.show"];
+        /** Kişi, geri ödeme günü ve not. Gönderilmeyen alan değişmez; tutar değişmez */
+        put: operations["personalDebt.update"];
+        post?: never;
+        /**
+         * Borcu, ödemelerini ve hepsinin hesap hareketlerini siler; hesap bakiyeleri
+         *     geri döner. Hareketin hesabı arşivdeyse 422
+         */
+        delete: operations["personalDebt.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personal-debts/{id}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Geri ödemeyi ve hesap hareketini siler. Hesap arşivdeyse 422 */
+        delete: operations["personalDebt.destroyPayment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendar": {
         parameters: {
             query?: never;
@@ -809,6 +1180,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alış ve satışlar, en yeni önce, 25/sayfa */
+        get: operations["portfolio.index"];
+        put?: never;
+        /**
+         * Eldekinden fazla satış 422 alır. Fiyat gönderilmediyse kullanılan fiyat ve
+         *     günü `suggested_price` alanındadır, yoksa null. `Idempotency-Key` desteklenir
+         */
+        post: operations["portfolio.trades.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eldekiler, değeri ve kârı. Değer son bilinen alış fiyatıyladır;
+         *     `stale` olan varlığın fiyatı güncel değildir ve değeri yaklaşıktır
+         */
+        get: operations["portfolio.overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/trades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["portfolio.show"];
+        /**
+         * Gönderilmeyen alan değişmez. Tutar, gün ya da hesap değişirse hesaptaki
+         *     para da birlikte değişir. `price: null` gönderilirse o günün fiyatı yazılır
+         */
+        put: operations["portfolio.update"];
+        post?: never;
+        /**
+         * Kaydı ve hesap hareketini siler. Sonraki bir satışı karşılıksız bırakacaksa
+         *     ya da hesap arşivdeyse 422
+         */
+        delete: operations["portfolio.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account}/reconciliation/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Süren mutabakatı tamamlar. Bekleyen hareketlerden sonra kalan fark için
+         *     `record` gelir/gider yazar, `opening` açılış bakiyesini düzeltir. Fark
+         *     kapanmadıysa ya da kayıtlar o sırada değiştiyse 422 (`errors.form`).
+         *     Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir
+         */
+        post: operations["accounts.reconciliation.complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hesabın mutabakat durumu: süren karşılaştırma, fark, olası nedenleri ve son mutabakattan sonraki sapma */
+        get: operations["accounts.reconciliation.show"];
+        put?: never;
+        /**
+         * Bankadaki bakiyeyi kaydeder. Kayıtlarla aynıysa mutabakat hemen tamamlanır
+         *     (`open` null döner); değilse sürer. Süren mutabakat varsa bakiyesi ve günü
+         *     değişir, ikincisi açılmaz
+         */
+        post: operations["accounts.reconciliation.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account}/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tamamlanmış mutabakatlar, yeniden eskiye */
+        get: operations["accounts.reconciliations.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account}/reconciliations/{reconciliation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Süren mutabakattan vazgeçer ya da hesabın son mutabakatını geri alır; daha
+         *     eskisi 404. Hareketlere ve yazılmış düzeltmeye dokunulmaz
+         */
+        delete: operations["accounts.reconciliations.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recurring-rules": {
         parameters: {
             query?: never;
@@ -827,6 +1344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recurring-rules/{id}/occurrences/{date}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bekleyen faturayı ya da kuralın sıradaki tekrarını (`next_run_on`) gerçek tutarla işlem
+         *     olarak yazar. Tekrar daha önce kapandıysa 409 `occurrence_settled` döner
+         */
+        post: operations["recurring-rules.occurrences.pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recurring-rules/suggestions/{key}/accept": {
         parameters: {
             query?: never;
@@ -838,6 +1375,40 @@ export interface paths {
         put?: never;
         /** Öneriyi tek tıkla kurala çevirir (ADR 0027); bkz. RecurringSuggestions::accept */
         post: operations["recurring-rules.suggestions.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Günü gelmiş, gerçek tutarı beklenen faturalar (`amount_varies` kuralları); en eskisi önce */
+        get: operations["recurringRule.pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/{id}/occurrences/{date}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bu dönem ödeme yok: tekrar işlem yazılmadan kapanır */
+        post: operations["recurringRule.skip"];
         delete?: never;
         options?: never;
         head?: never;
@@ -966,6 +1537,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Senaryolar, en yenisi önce; her biri kendi birimindeki mevcut planla karşılaştırılır */
+        get: operations["scenarios.index"];
+        put?: never;
+        /** Şablondan senaryo açar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir */
+        post: operations["scenarios.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scenarios/{scenario}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Senaryoyu değişiklikleriyle kopyalar. `Idempotency-Key` desteklenir */
+        post: operations["scenarios.copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scenarios/{scenario}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Senaryoya değişiklik ekler. `kind` hangi alanların okunacağını belirler;
+         *     ötekiler yok sayılır. `Idempotency-Key` desteklenir
+         */
+        post: operations["scenarios.changes.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scenarios/{scenario}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Senaryo, mevcut planla karşılaştırması ve gün gün bakiye çizgileri */
+        get: operations["scenarios.show"];
+        /** Yalnızca adını değiştirir */
+        put: operations["scenarios.update"];
+        post?: never;
+        delete: operations["scenarios.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scenarios/{scenario}/changes/{change}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Değişikliğin bütün alanlarını yeniden yazar */
+        put: operations["scenarios.changes.update"];
+        post?: never;
+        delete: operations["scenarios.changes.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sms/preview": {
         parameters: {
             query?: never;
@@ -1038,6 +1699,26 @@ export interface paths {
         post?: never;
         /** Kalıbı siler; o bankanın sonraki SMS'i yeniden tahminle okunur */
         delete: operations["sms.destroyPattern"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Süren gider kuralları, yıllık yükleri ve fiyat geçmişi (ADR 0055). Zamlı fiyatı kurala
+         *     yazmak için `PUT recurring-rules/{id}` ile `amount` gönderilir. Durdurulan kural toplama girmez
+         */
+        get: operations["subscription.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1362,6 +2043,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/year-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bir yılın özeti (ADR 0056), tek para biriminde. Süren yıl bugüne kadardır ve geçen yılın
+         *     aynı günleriyle kıyaslanır
+         */
+        get: operations["report.yearReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1413,6 +2114,26 @@ export interface components {
             request_id: string | null;
             created_at: string;
         };
+        /** BudgetPeriodResource */
+        BudgetPeriodResource: {
+            /** @description Dönemin adı olan ay ("2026-12"); bütçelerin `month` alanıyla aynıdır. */
+            month: string;
+            /** @description Harcamanın sayıldığı ilk gün. */
+            start: string;
+            /** @description Son gün (dahil). */
+            end: string;
+            /** @description Bugün bu dönemde mi? */
+            is_current: boolean;
+            /** @description Başlangıç elle mi seçildi? */
+            is_moved: boolean;
+            /** @description Kuralın verdiği başlangıç (tatil kayması dahil); elle seçilmediyse `start` ile aynıdır. */
+            rule_start: string;
+            /** @description Elle seçilebilecek ilk ve son başlangıç; dönem takvim ayıysa seçilemez, null. */
+            move_range: {
+                from: string;
+                to: string;
+            } | null;
+        };
         /** BudgetResource */
         BudgetResource: {
             id: number;
@@ -1450,6 +2171,22 @@ export interface components {
                 message: string;
             } | null;
         };
+        /** BudgetRolloverResource */
+        BudgetRolloverResource: {
+            category_id: number;
+            category: string | null;
+            /**
+             * @description Kural yalnızca bu birimdeki bütçelere uygulanır.
+             * @enum {string}
+             */
+            currency: "TRY" | "USD" | "EUR";
+            /** @enum {string} */
+            mode: "surplus" | "both";
+            /** @description Bir dönemden ötekine geçebilecek en çok artan; sınır yoksa null. */
+            cap: string | null;
+            /** @description Kalanı ilk kez devredilecek dönem ("2026-11"). */
+            starts: string;
+        };
         /** CalendarDayResource */
         CalendarDayResource: {
             date: string;
@@ -1462,11 +2199,11 @@ export interface components {
         CalendarEventResource: {
             date: string;
             /** @enum {string} */
-            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline";
+            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by";
             title: string;
             /** @enum {string|null} */
             type: "income" | "expense" | null;
-            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin). */
+            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. */
             amount: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
@@ -1539,6 +2276,12 @@ export interface components {
             /** @description Kuralın önerdiği temiz açıklama. */
             rename_to: string | null;
         };
+        /**
+         * ChangeKind
+         * @description Senaryodaki bir değişikliğin türü ve hangi alanları taşıdığı.
+         * @enum {string}
+         */
+        ChangeKind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
         /** CommitSmsRequest */
         CommitSmsRequest: {
             /** @description Önizlemede onaylanan kalemler; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
@@ -1546,10 +2289,16 @@ export interface components {
                 /** @description SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */
                 message: string;
                 /**
-                 * @description record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil.
+                 * @description record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt.
                  * @enum {string}
                  */
-                action: "record" | "installment" | "reverse";
+                action: "record" | "installment" | "reverse" | "correct";
+                /** @description Tutarı düzeltilecek kayıt (önizlemedeki `recurring.transaction_id`). */
+                transaction_id?: number | null;
+                /** @description SMS beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz. */
+                recurring_rule_id?: number | null;
+                /** Format: date */
+                recurring_occurrence_on?: string | null;
                 account_id: number;
                 category_id?: number | null;
                 /** Format: date */
@@ -1572,10 +2321,49 @@ export interface components {
                 installment_count?: number | null;
             }[];
         };
+        /**
+         * CompleteReconciliationRequest
+         * @description Mutabakatı tamamlama: bankada görünmeyen hareketler ve kalan farkın çaresi.
+         */
+        CompleteReconciliationRequest: {
+            /** @description Bankada henüz görünmeyen hareketlerin anahtarları (durumdaki `movements[].key`). */
+            pending?: string[] | null;
+            /**
+             * @description match: fark kapandıysa tamamlar. record: kalan fark için gelir/gider yazar. opening: açılış bakiyesini düzeltir (yalnızca ilk mutabakatta).
+             * @enum {string}
+             */
+            action: "match" | "record" | "opening";
+            /** @description Durumda görülen `open.difference`: düzeltme yalnızca hâlâ aynıysa yazılır. record ve opening için zorunlu. */
+            difference?: number | null;
+        };
         /** ConfirmEmailChangeRequest */
         ConfirmEmailChangeRequest: {
             /** @description E-postadaki bağlantıda gelen belirteç. */
             token: string;
+        };
+        /**
+         * Currency
+         * @description Desteklenen para birimleri. Hepsi iki ondalık basamaklıdır; tutarlar veritabanında en küçük birim (kuruş, cent) cinsinden tam sayı tutulur.
+         * @enum {string}
+         */
+        Currency: "TRY" | "USD" | "EUR";
+        /**
+         * ExtraLoanPaymentRequest
+         * @description Ara ödeme: kalan borç aynı oranla yeniden planlanır.
+         */
+        ExtraLoanPaymentRequest: {
+            /** @description Bankaya ödenen tutar, kredinin para biriminde. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Gelecekte ve son yazılan ödemeden önce olamaz.
+             */
+            paid_on: string;
+            /**
+             * @description shorter: taksit aynı kalır, süre kısalır; lighter: süre aynı kalır, taksit düşer.
+             * @enum {string}
+             */
+            effect: "shorter" | "lighter";
         };
         /** ForecastItemResource */
         ForecastItemResource: {
@@ -1604,12 +2392,18 @@ export interface components {
         ForecastResource: {
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
+            /** @description Bu birimde açık hesap yoksa `false`: yalnızca borçlar vardır, başlangıç 0'dır. */
+            has_account: boolean;
+            /** @description Günlük harcamanın hesaplandığı, kayıt bulunan ay sayısı (en çok 3). 0 ise günlük harcama bilinmiyor. */
+            history_months: number;
             /** @description Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi. */
             start_balance: string;
             /** @description Dönem içinde tekrarlayan kurallar, taksitler ve ileri tarihli işlemlerden beklenen gelir ve gider. */
             planned_income: string;
             planned_expense: string;
-            /** @description Kurala bağlı olmayan günlük harcama: son 3 ayın en düşük, ortanca ve en yüksek ayından. */
+            /** @description Planlanan gider ile dönem boyunca beklenen günlük harcamanın toplamı. */
+            expected_expense: string;
+            /** @description Kurala bağlı olmayan günlük harcama: kayıt bulunan son 3 ayın en düşük, ortanca ve en yüksek ayından. */
             daily_variable: {
                 low: string;
                 expected: string;
@@ -1640,6 +2434,10 @@ export interface components {
             /** @description Önceki ayın gelirinin yüzdesi (mode=percent), "12.50"; yoksa null. */
             percent: string | null;
             day: number;
+            /** @description Aynı tutar hesaplar arasında taşınır mı. */
+            moves_money: boolean;
+            /** @description Transfer hesabı silinmiş: yeni hesap seçilene kadar plan çalışmaz. */
+            needs_accounts: boolean;
             from_account_id: number | null;
             to_account_id: number | null;
             paused: boolean;
@@ -1746,6 +2544,8 @@ export interface components {
             date_format: string | null;
             /** @description Dosya satır sınırını aştı; yalnızca ilk satırlar gösterildi. */
             truncated: boolean;
+            /** @description Kaydederken geri gönderilir: önizlemeden sonra eklenen aynı kayıtlar 409 `import_stale` verir. */
+            as_of: string;
             /** @description Hesabın para birimi. */
             currency: string;
             /**
@@ -1780,10 +2580,27 @@ export interface components {
             /** @description Hesapta bu kayıt zaten var (varsayılan olarak atlanır). */
             duplicate: boolean;
             /**
-             * @description Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; ya da SMS ile girilmiş kayıt (±1 gün).
+             * @description Aynı gün, tür ve tutarda kayıt var; hesabın aynı gün ve tutardaki transferi; taksit planından yazılan/yazılacak taksit; SMS ile girilmiş kayıt (±1 gün); ya da düzenli kuralın yazdığı kayıt (±5 gün).
              * @enum {string|null}
              */
-            duplicate_reason: "same_day" | "transfer" | "installment" | "sms" | null;
+            duplicate_reason: "same_day" | "transfer" | "installment" | "sms" | "recurring" | null;
+            /** @description Hangi satırın zaten kayıtlı olduğu kesin değil; kullanıcı ayrıca bakmalı (ADR 0046). */
+            uncertain: boolean;
+            /** @description Düzenli kuralın yazdığı kayıt bankada farklı tutarla geldi (ör. zam). Kullanıcı seçer: kaydın tutarını düzelt (`recurring_updates`), ayrı işlem olarak yaz (`rows`) ya da atla. */
+            recurring: {
+                transaction_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+            } | null;
+            /** @description Satır, henüz yazılmamış bir düzenli ödemeyi karşılıyor (bekleyen fatura ya da sıradaki tekrar). `rows` içinde `recurring_rule_id` ve `recurring_occurrence_on` ile gönderilirse o tekrar kapanır; gönderilmezse kural günü gelince ayrıca yazar. */
+            expected: {
+                rule_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+                amount_varies: boolean;
+            } | null;
             /** @description Açıklamada bulunan taksit ("3/12" → number 3, count 12). */
             installment: {
                 number: number;
@@ -1963,6 +2780,308 @@ export interface components {
             /** @enum {string} */
             status: "active" | "completed" | "cancelled";
         };
+        /** InstallmentTrialOptionResource */
+        InstallmentTrialOptionResource: {
+            /** @description 1: tek çekim (peşin fiyat verildiyse o tutarla). */
+            installment_count: number;
+            total: string;
+            /** @description İlk taksit (bölünemeyen kuruşlar buna eklenir). */
+            first_installment: string;
+            installment: string;
+            /** @description Kart taksitlerinin en yüksek olduğu ay, süren planlar dahil. */
+            peak: {
+                month: string;
+                amount: string;
+            };
+            /** @description Son taksitin günü. */
+            ends_on: string;
+            /**
+             * @description ok: bakiye eksiye düşmez; tight: yalnızca kötümser tahminde düşer;
+             *     short: beklenen bakiye eksiye düşer; limit: kart limitine sığmaz.
+             * @enum {string}
+             */
+            verdict: "ok" | "tight" | "short" | "limit";
+            /** @description Önümüzdeki 12 ayda beklenen bakiyenin en düşük olduğu gün. */
+            lowest: {
+                date: string;
+                balance: string;
+            };
+            first_negative_on: string | null;
+        };
+        /** InstallmentTrialResource */
+        InstallmentTrialResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Denenen taksit sayısının sonucu. */
+            chosen: components["schemas"]["InstallmentTrialOptionResource"];
+            /** @description Yan yana seçenekler: tek çekim (1), 3, 6, 9, 12 ve denenen sayı. */
+            options: components["schemas"]["InstallmentTrialOptionResource"][];
+            /** @description Aylara göre kart taksidi yükü (ay: "2027-01"): süren planlar ve bu alışverişin ekledikleri. */
+            months: {
+                month: string;
+                current: string;
+                added: string;
+            }[];
+            /** @description En yüklü ayda bugün zaten bulunan taksitler. */
+            peak_before: string;
+            /** @description Kartın boş limiti ve alışverişten sonra kalanı; limit girilmemişse null. */
+            limit: {
+                available: string;
+                after: string;
+            } | null;
+            /** @description Bu alışveriş olmadan bakiye çizgisi. */
+            base: {
+                /** @enum {string} */
+                verdict: "ok" | "tight" | "short";
+                lowest: {
+                    date: string;
+                    balance: string;
+                };
+                first_negative_on: string | null;
+            };
+            /** @description Bu taksit sayısıyla bakiyeyi eksiye düşürmeyen ve limite sığan en büyük tutar; plan zaten eksiye düşüyorsa null. */
+            max_total: string | null;
+            /** @description Peşin fiyata göre vade farkı ve aylık oranı (yüzde, "4.25"; ayda %100'ü aşıyorsa null). Peşin fiyat verilmediyse null. */
+            cash: {
+                price: string;
+                extra: string;
+                monthly_rate: string | null;
+            } | null;
+        };
+        /**
+         * ItemKind
+         * @description Hesaplarda görünmeyen varlık ve borç türleri.
+         * @enum {string}
+         */
+        ItemKind: "home" | "vehicle" | "investment" | "other_asset" | "loan" | "other_debt";
+        /** LoanInstallmentResource */
+        LoanInstallmentResource: {
+            number: number;
+            due_on: string;
+            /** @description Taksit: anapara ve faiz payının toplamı. */
+            amount: string;
+            principal: string;
+            interest: string;
+            /** @description Bu taksitten sonra kalan anapara. */
+            remaining: string;
+        };
+        /**
+         * LoanPaymentRequest
+         * @description Taksit dışında krediye ödenen tutar (ADR 0043).
+         */
+        LoanPaymentRequest: {
+            /** @description Bankaya ödenen tutar, kredinin para biriminde. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Gelecekte ve son yazılan ödemeden önce olamaz.
+             */
+            paid_on: string;
+        };
+        /** LoanPaymentResource */
+        LoanPaymentResource: {
+            id: number;
+            /** @description Taksit numarası; ara ödeme ve erken kapamada null. */
+            number: number | null;
+            paid_on: string;
+            amount: string;
+            principal: string;
+            interest: string;
+            /** @description Kredi eklenmeden önce ödenmiş taksitte null: hesaba dokunulmamıştır. */
+            transfer_id: number | null;
+            transaction_id: number | null;
+        };
+        /** LoanResource */
+        LoanResource: {
+            id: number;
+            name: string;
+            /** @description Taksitlerin çıktığı hesap. Arşivdeyse kredi bekler, taksit yazılmaz. */
+            account_id: number;
+            account: string | null;
+            /** @description Faizin yazıldığı gider kategorisi. */
+            category_id: number;
+            category: string | null;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @enum {string} */
+            status: "open" | "closed";
+            /** @description Kullanılan kredi tutarı, ondalık metin. */
+            principal: string;
+            /** @description Aylık taksit; ara ödeme düşürebilir. */
+            installment: string;
+            /** @description Son taksit diğerlerinden küçük olabilir. */
+            last_installment: string;
+            /** @description Bütün kredideki taksit sayısı; ara ödeme kısaltabilir. */
+            installment_count: number;
+            paid_count: number;
+            /** @description Kalan anapara; bitmiş kredide "0.00". */
+            remaining: string;
+            /** @description Kalan taksitlerle ödenecek faiz ve vergi. */
+            remaining_interest: string;
+            /** @description Tutar ve taksitten bulunan aylık oran, yüzde ("4.25"). */
+            monthly_rate: string;
+            opened_on: string;
+            first_due_on: string;
+            /** @description Sıradaki taksitin günü; bitmiş kredide null. */
+            next_due_on: string | null;
+            /** @description Son taksitin ya da kapanışın günü. */
+            ends_on: string;
+            closed_on: string | null;
+            /** @description Kredi parası bir hesaba girdiyse transferi. */
+            transfer_id: number | null;
+            /** @description Yazılmış ödemeler, en yeniden eskiye. */
+            payments?: components["schemas"]["LoanPaymentResource"][];
+            /** @description Henüz yazılmamış taksitler, sırayla. */
+            upcoming?: components["schemas"]["LoanInstallmentResource"][];
+            /** @description Son kayıt ara ödeme ya da erken kapamaysa geri alınabilir. */
+            can_undo?: boolean;
+        };
+        /** LoanTotalResource */
+        LoanTotalResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Kalan anapara. */
+            remaining: string;
+            /** @description Aylık taksitlerin toplamı. */
+            monthly: string;
+            /** @description Kalan taksitlerle ödenecek faiz ve vergi. */
+            remaining_interest: string;
+        };
+        /** MarketRateResource */
+        MarketRateResource: {
+            /** @enum {string} */
+            symbol: "gold" | "quarter" | "half" | "full" | "republic" | "gold_22" | "silver" | "usd" | "eur" | "gbp" | "chf" | "rub" | "kwd" | "sar" | "aud" | "cad";
+            /** @constant */
+            currency: "TRY";
+            /** @description Bozdururken ele geçen birim fiyat, dört ondalık ("51.3161"). */
+            buy: string;
+            /** @description Alırken ödenen birim fiyat. */
+            sell: string;
+            /** @description Günlük değişim, yüzde ("-1.54"); kaynak vermediyse null. */
+            change: string | null;
+            /** @enum {string} */
+            source: "truncgil" | "tcmb";
+            /** @description Kaynağın fiyata verdiği saat (piyasa saati). */
+            quoted_at: string;
+            /** @description Kaynaktan en son başarıyla alındığı an. */
+            fetched_at: string;
+            /** @description Kaynaktan yenilenemiyor: fiyat güncel sayılmaz. */
+            stale: boolean;
+        };
+        /**
+         * MarketSymbol
+         * @description İzlenen fiyatlar; sıra ekrandaki sıradır. Türkiye'de en çok bakılan ve en az üç başka kaynakla tutan kalemlerdir (ADR 0034). Yeni kalem aynı karşılaştırma yapılmadan eklenmez: kaynakta 1000 kat yanlış kur görüldü.
+         * @enum {string}
+         */
+        MarketSymbol: "gold" | "quarter" | "half" | "full" | "republic" | "gold_22" | "silver" | "usd" | "eur" | "gbp" | "chf" | "rub" | "kwd" | "sar" | "aud" | "cad";
+        /** MoveBudgetPeriodRequest */
+        MoveBudgetPeriodRequest: {
+            /**
+             * Format: date
+             * @description Dönemin ilk günü (Y-m-d), kuralın gününden en çok 10 gün uzakta; null dönemi kurala döndürür.
+             */
+            starts_on: string | null;
+        };
+        /** MovementResource */
+        MovementResource: {
+            /** @description Tamamlarken `pending` içinde gönderilir: "t12" (işlem) ya da "r5" (transfer). */
+            key: string;
+            /** @enum {string} */
+            type: "transaction" | "transfer";
+            ref_id: string;
+            date: string;
+            /** @description Açıklama ya da kategori; transferde ok ve karşı hesap. */
+            name: string;
+            /** @description Hesabın biriminde; hesaptan çıkan eksidir. */
+            amount: string;
+        };
+        /** NetWorthItemResource */
+        NetWorthItemResource: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            kind: "home" | "vehicle" | "investment" | "other_asset" | "loan" | "other_debt";
+            is_debt: boolean;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Yazılmış son değer, kalemin biriminde; borçta da artıdır. */
+            amount: string;
+            /** @description Son değerin günü. */
+            valued_on: string | null;
+            /** @description Satıldığı ya da bittiği gün; o günden sonra toplama girmez. İzleniyorsa null. */
+            closed_on: string | null;
+            /** @description Bütün değerler, eskiden yeniye; listede gelmez. */
+            values?: components["schemas"]["NetWorthValueResource"][];
+        };
+        /** NetWorthPointResource */
+        NetWorthPointResource: {
+            date: string;
+            assets: string;
+            debts: string;
+            net: string;
+            /**
+             * @description Önceki ölçümden beri değişimin nedenleri; toplamları net değişimin kendisidir. İlk ölçümde null.
+             *     savings: gelir − gider. installments: taksitle alınan ve ödenen borç. valuation: elle izlenen kalemin
+             *     değeri. market: altın ve döviz fiyatı. fx: kur farkı. scope: eklenen ya da kapanan hesap ve kalem.
+             */
+            change: {
+                savings: string;
+                installments: string;
+                valuation: string;
+                market: string;
+                fx: string;
+                scope: string;
+            } | null;
+        };
+        /** NetWorthPositionResource */
+        NetWorthPositionResource: {
+            /** @enum {string} */
+            source: "account" | "installments" | "item" | "portfolio" | "loan" | "people";
+            /** @description Hesap, taksit planı, elle izlenen kalem ya da kredi kimliği; portföyde ve elden borçlarda null. */
+            ref_id: number | null;
+            /** @description Portföyde varlığın sembolü; elden borçlarda boş (kişiler tek kalemde toplanır). */
+            name: string;
+            /** @description Hesap türü, kalem türü ("home", "loan"…), "portfolio" ya da elden borcun yönü ("lent", "borrowed"). */
+            type: string;
+            is_debt: boolean;
+            /** @description Kalemin kendi birimindeki değeri. */
+            amount: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Ana para birimindeki karşılığı; kur bilinmiyorsa null ve toplamlara girmez. */
+            value: string | null;
+            /** @description Elle izlenen kalemin son değer tarihi; diğerlerinde null. */
+            valued_on: string | null;
+        };
+        /** NetWorthResource */
+        NetWorthResource: {
+            /**
+             * @description Toplamların birimi: kullanıcının ana para birimi.
+             * @enum {string}
+             */
+            currency: "TRY" | "USD" | "EUR";
+            assets: string;
+            /** @description Artı yazılır. */
+            debts: string;
+            /** @description Varlıklar − borçlar. */
+            net: string;
+            /** @description Geçmişin bütün tutarları kendi gününün kuru ve fiyatıyla mı? Değilse yakın bir günün kuru kullanıldı. */
+            exact: boolean;
+            /** @description Bugünkü değer, şu an yenilenemeyen (ya da hiç alınamamış) bir kur ya da fiyata mı dayanıyor? */
+            stale: boolean;
+            /** @description Kuru bilinmediği için toplamlara GİRMEYEN para birimleri; bunların kalemlerinde `value` null'dır. */
+            missing_currencies: string[];
+            /** @description Ay sonları ve bugün, eskiden yeniye; kayıtların başladığı ilk ölçümden itibaren. */
+            points: components["schemas"]["NetWorthPointResource"][];
+            /** @description Bugünkü kalemler: hesaplar, kalan taksitler, elle izlenenler, portföy, krediler, elden borçlar. */
+            positions: components["schemas"]["NetWorthPositionResource"][];
+        };
+        /** NetWorthValueResource */
+        NetWorthValueResource: {
+            id: number;
+            valued_on: string;
+            amount: string;
+        };
         /** NotificationResource */
         NotificationResource: {
             id: string;
@@ -1972,6 +3091,152 @@ export interface components {
             /** @description Bildirimin ilgili olduğu uygulama sayfası (ör. "/recurring#oneriler"); yoksa null. */
             url: string | null;
             created_at: string | null;
+        };
+        /**
+         * PayDebtRequest
+         * @description Kişiyle borcun geri ödemesi (ADR 0043). Kalandan fazlasını servis, kilit altında reddeder.
+         */
+        PayDebtRequest: {
+            /** @description Borcun para biriminde. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Borcun açıldığı günden önce ve gelecekte olamaz.
+             */
+            paid_on: string;
+            /** @description Verilirse para bu hesaba girer (alacak) ya da bu hesaptan çıkar (borç). */
+            account_id?: number | null;
+        };
+        /**
+         * PayOccurrenceRequest
+         * @description Bekleyen faturanın ya da sıradaki tekrarın gerçek tutarı (ADR 0054).
+         */
+        PayOccurrenceRequest: {
+            /** @description Ödenen tutar, hesabın para biriminde. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Ödeme günü; verilmezse tekrarın günü.
+             */
+            date?: string | null;
+        };
+        /** PersonalDebtPaymentResource */
+        PersonalDebtPaymentResource: {
+            id: number;
+            amount: string;
+            paid_on: string;
+            /** @description Ödeme bir hesaba yazıldıysa transferi. */
+            transfer_id: number | null;
+        };
+        /** PersonalDebtResource */
+        PersonalDebtResource: {
+            id: number;
+            person: string;
+            /** @enum {string} */
+            direction: "lent" | "borrowed";
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Ondalık metin ("5000.00"). */
+            amount: string;
+            paid: string;
+            remaining: string;
+            /** @enum {string} */
+            status: "open" | "settled";
+            opened_on: string;
+            due_on: string | null;
+            note: string | null;
+            /** @description Para bir hesaptan çıktıysa ya da hesaba girdiyse transferi. */
+            transfer_id: number | null;
+            /** @description Geri ödemeler, eskiden yeniye. */
+            payments: components["schemas"]["PersonalDebtPaymentResource"][];
+        };
+        /** PersonalDebtTotalResource */
+        PersonalDebtTotalResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Geri ödeyeceğin. */
+            borrowed: string;
+            /** @description Sana ödenecek. */
+            lent: string;
+        };
+        /** PortfolioAssetResource */
+        PortfolioAssetResource: {
+            /** @enum {string} */
+            symbol: "gold" | "quarter" | "half" | "full" | "republic" | "gold_22" | "silver" | "usd" | "eur" | "gbp" | "chf" | "rub" | "kwd" | "sar" | "aud" | "cad";
+            /** @description Gram, adet ya da döviz tutarı; sondaki sıfırlar yazılmaz ("12.5"). */
+            quantity: string;
+            value: string;
+            cost: string;
+            /** @description Birim başına ortalama maliyet, dört ondalık. */
+            average_cost: string;
+            /** @description Zararda eksi. */
+            gain: string;
+            gain_percent: string | null;
+            /** @description Portföydeki payı, yüzde ("42.5"). */
+            share_percent: string;
+            /** @description Bu varlığın satışlarından kâr. */
+            realised_gain: string;
+            /** @description Değerin hesaplandığı birim fiyat (alış, dört ondalık) ve ait olduğu gün. */
+            price: string;
+            price_on: string;
+            /**
+             * @description trade: kayıtlı piyasa fiyatı yok, kendi son işlem fiyatın kullanıldı.
+             * @enum {string}
+             */
+            price_source: "market" | "trade";
+            /** @description Fiyat şu an yenilenemiyor: değer yaklaşıktır. */
+            stale: boolean;
+            /** @description Fiyat yakın bir günün mü; değilse değer yaklaşıktır. */
+            exact: boolean;
+            rate: components["schemas"]["MarketRateResource"] | null;
+        };
+        /** PortfolioResource */
+        PortfolioResource: {
+            /** @constant */
+            currency: "TRY";
+            /** @description Eldekiler bugün bozdurulsa ele geçecek tutar. */
+            value: string;
+            /** @description Eldekilerin maliyeti, masraflar dahil. */
+            cost: string;
+            /** @description Eldekilerin kârı; zararda eksi. */
+            gain: string;
+            /** @description Kârın maliyete oranı, yüzde ("17.6"); eldeki yoksa null. */
+            gain_percent: string | null;
+            /** @description Bugüne kadarki satışların kârı, elde kalmayan varlıklar dahil. */
+            realised_gain: string;
+            /** @description Eldekilerden birinin fiyatı güncel değil: toplam yaklaşıktır. */
+            stale: boolean;
+            /** @description Her varlığın yakın tarihli bir fiyatı var. */
+            exact: boolean;
+            /** @description Elde bulunan varlıklar, değeri büyükten küçüğe. */
+            assets: components["schemas"]["PortfolioAssetResource"][];
+        };
+        /** PortfolioTradeResource */
+        PortfolioTradeResource: {
+            id: number;
+            /** @enum {string} */
+            symbol: "gold" | "quarter" | "half" | "full" | "republic" | "gold_22" | "silver" | "usd" | "eur" | "gbp" | "chf" | "rub" | "kwd" | "sar" | "aud" | "cad";
+            /** @enum {string} */
+            side: "buy" | "sell";
+            traded_on: string;
+            /** @description Gram, adet ya da döviz tutarı; sondaki sıfırlar yazılmaz ("12.5"). */
+            quantity: string;
+            /** @description Birim fiyat, dört ondalık ("5000.0000"). */
+            price: string;
+            /** @constant */
+            currency: "TRY";
+            /** @description Miktar × fiyat, masrafsız. */
+            gross: string;
+            /** @description İşçilik ya da komisyon. */
+            fee: string;
+            /** @description Alışta ödenen, satışta ele geçen tutar (masraf dahil). */
+            net: string;
+            /** @description Satışın ortalama maliyete göre kârı; alışta null. */
+            realised_gain: string | null;
+            /** @description Paranın çıktığı ya da girdiği hesap. */
+            account_id: number | null;
+            transfer_id: number | null;
+            note: string | null;
         };
         /** PreviewImportRequest */
         PreviewImportRequest: {
@@ -1995,6 +3260,62 @@ export interface components {
             /** @description Banka SMS'leri (her biri ayrı). Önizleme hiçbir şey yazmaz; SMS metni saklanmaz. */
             messages: string[];
         };
+        /** ReconciliationResource */
+        ReconciliationResource: {
+            id: number;
+            account_id: number;
+            /** @description Bakiyenin ait olduğu gün. */
+            statement_on: string;
+            /** @description Bankadaki bakiye, hesabın biriminde; kart borcu ve eksi bakiye negatiftir. */
+            bank_balance: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Tamamlanırken yazılan düzeltme; yazılmadıysa "0.00". */
+            adjustment: string;
+            /** @description ISO 8601; sürüyorsa null. */
+            completed_at: string | null;
+        };
+        /** ReconciliationStateResource */
+        ReconciliationStateResource: {
+            account_id: number;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Süren mutabakat; yoksa null. Bakiyeler tutunca kendiliğinden tamamlanır. */
+            open: {
+                reconciliation: components["schemas"]["ReconciliationResource"] | null;
+                /** @description Kayıtlara göre o günün sonundaki bakiye. */
+                book_balance: string;
+                /** @description Kayıtlardaki − bankadaki bakiye. Düzeltmeyle tamamlarken aynen geri gönderilir. */
+                difference: string;
+                /** @description Henüz onaylanmamış hareketler, yeniden eskiye (en çok 300 ve önceden bekleyenler). */
+                movements: components["schemas"]["MovementResource"][];
+                /** @description Farkın olası nedenleri, en olasısı önce; fark yoksa ya da bulunamadıysa boş. */
+                suggestions: components["schemas"]["SuggestionResource"][];
+                /** @description `opening` düzeltmesi yapılabilir mi (yalnızca hesabın ilk mutabakatında)? */
+                can_fix_opening: boolean;
+            } | null;
+            last: components["schemas"]["ReconciliationResource"] | null;
+            /** @description Son mutabakatta onaylanan kayıtlar sonradan ne kadar değişti; "0.00" ise her şey yerinde. */
+            drift: string;
+            /** @description Sapmaya yol açmış olabilecek değişiklikler, en yenisi önce (en çok 5). */
+            changed: {
+                /** @enum {string} */
+                action: "transaction_updated" | "transaction_deleted" | "transfer_deleted" | "account_updated";
+                type: string;
+                id: number;
+                name: string | null;
+                at: string;
+            }[];
+            /** @description Son mutabakatta "bankada yok" diye bekletilen hareketler. */
+            waiting: components["schemas"]["MovementResource"][];
+        };
+        /** RecurringPendingResource */
+        RecurringPendingResource: {
+            recurring_rule_id: number;
+            /** @description Faturanın günü (Y-m-d). */
+            due_on: string;
+            rule: components["schemas"]["RecurringRuleResource"];
+        };
         /** RecurringRuleResource */
         RecurringRuleResource: {
             id: number;
@@ -2006,6 +3327,8 @@ export interface components {
             type: "income" | "expense";
             /** @description Ondalık metin ("150.50"), hesabın para biriminde. */
             amount: string;
+            /** @description Tutar her dönem değişir; `amount` son ödemelerin ortalamasıdır. */
+            amount_varies: boolean;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
             description: string | null;
@@ -2014,6 +3337,8 @@ export interface components {
             interval: number;
             start_date: string;
             end_date: string | null;
+            /** @description İptal için son gün (deneme bitişi, yenileme öncesi); yalnız hatırlatılır. */
+            cancel_by: string | null;
             /** @description Sıradaki tekrar; kural bittiyse null. */
             next_run_on: string | null;
             paused: boolean;
@@ -2031,19 +3356,23 @@ export interface components {
             category: string;
             /** @enum {string} */
             type: "income" | "expense";
-            /** @description Son üç kaydın ortanca tutarı. */
+            /** @description Son üç kaydın ortanca tutarı; yıllık ödemede son tutar. */
             amount: string;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
             /** @description Tutar kayıttan kayda %10'dan fazla değişiyor (ör. fatura). */
             amount_varies: boolean;
             /** @enum {string} */
-            frequency: "weekly" | "monthly";
+            frequency: "weekly" | "monthly" | "yearly";
             /** @description Bulunan kayıt sayısı. */
             occurrences: number;
             last_date: string;
             /** @description Bir sonraki beklenen tarih (bugün ya da sonrası); kuralın başlangıcı olarak önerilir. */
             next_date: string;
+        };
+        /** RenameScenarioRequest */
+        RenameScenarioRequest: {
+            name: string;
         };
         /** ReportSummaryResource */
         ReportSummaryResource: {
@@ -2067,9 +3396,25 @@ export interface components {
             sample: components["schemas"]["TransactionResource"][];
         };
         /**
+         * SaveBudgetRolloverRequest
+         * @description Devir kuralı (ADR 0041). Kural bütçenin kategorisine ve para birimine yazılır.
+         */
+        SaveBudgetRolloverRequest: {
+            /**
+             * @description surplus: yalnızca artan geçer. both: artan eklenir, aşım düşülür.
+             * @enum {string}
+             */
+            mode: "surplus" | "both";
+            /** @description Bir dönemden ötekine geçebilecek en çok artan, bütçenin biriminde; verilmezse sınırsız. */
+            cap?: number | null;
+            /** @description Kalanı ilk kez devredilecek dönem (Y-m); bugünden en çok 24 ay önce ya da sonra. */
+            starts: string;
+        };
+        /**
          * SaveGoalAutosaveRequest
          * @description Otomatik birikim planı (ADR 0025). Hesaplar ikisi birlikte verilir ya da
-         *     hiç verilmez; hesapların kart olmaması ve hedefle aynı para biriminde
+         *     hiç verilmez; hesabı silinmiş transfer planını yalnız katkıya çevirmek
+         *     açıkça `moves_money: false` ister (ADR 0045). Hesapların kart olmaması ve hedefle aynı para biriminde
          *     olması denetleyicide, hedef bilindikten sonra denetlenir.
          */
         SaveGoalAutosaveRequest: {
@@ -2081,10 +3426,114 @@ export interface components {
             percent: number;
             /** @description Ayın günü, 1–28. */
             day: number;
+            /** @description Para da taşınsın mı; verilmezse hesapların verilip verilmediğine bakılır. */
+            moves_money?: boolean;
             /** @description Verilirse aynı tutar bu hesaptan birikim hesabına transfer edilir. */
             from_account_id?: number | null;
             to_account_id?: number | null;
             paused?: boolean;
+        };
+        /**
+         * SaveNetWorthValueRequest
+         * @description Bir günün değeri. Sıfır yazılabilir (biten borç); ileri tarih yazılamaz.
+         */
+        SaveNetWorthValueRequest: {
+            /** @description Kalemin biriminde, ondalık metin. Borç da artı yazılır; yönünü kalemin türü belirler. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Değerin günü (Y-m-d), en geç bugün.
+             */
+            valued_on: string;
+        };
+        /**
+         * SaveScenarioChangeRequest
+         * @description Senaryo değişikliği (ekleme ve düzeltme). Türün kullanmadığı alanlar
+         *     doğrulanmaz ve boş kaydedilir. Yön (artış/azalış) ayrı verilir: web formunda
+         *     telefonun sayı klavyesinde eksi işareti yoktur.
+         */
+        SaveScenarioChangeRequest: {
+            kind: components["schemas"]["ChangeKind"];
+            /** @description Açıklama; isteğe bağlı. */
+            label?: string | null;
+            /** @description Senaryonun biriminde (once_*, monthly_*, rule_amount). */
+            amount: number;
+            /**
+             * @description Yüzdenin yönü (rule_percent, spending).
+             * @enum {string}
+             */
+            direction: "up" | "down";
+            /** @description Artı tam sayı; artışta en çok 500, azalışta 100 (rule_percent, spending). */
+            percent: number;
+            /** @description Senaryoyla aynı birimdeki düzenli işlem (rule_*). */
+            recurring_rule_id: number;
+            /**
+             * Format: date
+             * @description Bugünden en çok 24 ay sonrasına.
+             */
+            starts_on: string;
+            /** @description Kaç ay sürer; verilmezse dönem boyunca (once_* dışında). */
+            months?: number | null;
+        };
+        /** ScenarioChangeResource */
+        ScenarioChangeResource: {
+            id: number;
+            /** @enum {string} */
+            kind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
+            label: string | null;
+            amount: string | null;
+            /**
+             * @description Yüzdenin yönü; yüzdesi olmayan türde null.
+             * @enum {string|null}
+             */
+            direction: "up" | "down" | null;
+            /** @description Artı yüzde. */
+            percent: number | null;
+            /** @description Değişen düzenli işlem; rule_* türünde null ise işlem silinmiştir ve değişiklik etkisizdir. */
+            recurring_rule_id: number | null;
+            starts_on: string;
+            /** @description Kaç ay sürer; null ise dönem boyunca. */
+            months: number | null;
+            /** @description Dönem sonu bakiyesine etkisi (eksi: azaltır). */
+            effect: string | null;
+            /** @description Bakiyeyi eksiye düşürmeyen en büyük tutar; yalnızca dönem içinde ödenen yeni giderde dolu. */
+            max_amount: string | null;
+            /** @description Bakiyeyi eksiye düşürmeden ödenebileceği ilk gün; yalnızca once_out türünde, dönem içinde böyle bir gün varsa. */
+            earliest_on: string | null;
+        };
+        /** ScenarioOutlookResource */
+        ScenarioOutlookResource: {
+            /** @description Dönem sonunda beklenen bakiye. */
+            end_balance: string;
+            /** @description Beklenen bakiyenin en düşük olduğu gün. */
+            lowest: {
+                date: string;
+                balance: string;
+            };
+            /** @description Beklenen bakiyenin ilk kez eksiye düştüğü gün. */
+            first_negative_on: string | null;
+            /**
+             * @description ok: en yüksek günlük harcamayla bile yeter. tight: yalnızca o durumda yetmez. short: beklenen seyir eksiye düşer.
+             * @enum {string}
+             */
+            verdict: "ok" | "tight" | "short";
+            /** @description Gün gün bakiye; yalnızca tek senaryo okunurken gelir. */
+            points?: components["schemas"]["ForecastPointResource"][];
+        };
+        /** ScenarioResource */
+        ScenarioResource: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Başlangıç gününe göre değişiklikler. */
+            changes: components["schemas"]["ScenarioChangeResource"][];
+            /** @description Bu birimde açık hesap var mı? Yoksa plan yalnızca borçlardan oluşur ve 0'dan başlar. */
+            has_account: boolean;
+            plan: components["schemas"]["ScenarioOutlookResource"] | null;
+            result: components["schemas"]["ScenarioOutlookResource"] | null;
+            /** @description Dönem sonunda senaryo − plan; değişikliklerin `effect` toplamına eşittir. */
+            difference: string | null;
         };
         /** SmsPatternResource */
         SmsPatternResource: {
@@ -2156,8 +3605,23 @@ export interface components {
             /** @description SMS'te tarih yoktu ya da geçersizdi; bugün varsayıldı. */
             date_guessed: boolean;
             installment_count: number | null;
-            /** @description Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt var. */
+            /** @description Aynı hesapta aynı tür ve tutarda ±1 gün içinde kayıt ya da düzenli kuralın yazdığı, bu SMS'e uyan kayıt var. */
             possible_duplicate: boolean;
+            /** @description Düzenli kuralın yazdığı kayıt SMS'te farklı tutarla geldi (ör. zam). Kullanıcı seçer: tutarı düzelt (`action: correct`) ya da ayrı işlem yaz (`record`). */
+            recurring: {
+                transaction_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+            } | null;
+            /** @description SMS, henüz yazılmamış bir düzenli ödemeyi karşılıyor. `recurring_rule_id` ve `recurring_occurrence_on` ile kaydedilirse o tekrar kapanır. */
+            expected: {
+                rule_id: number;
+                date: string;
+                description: string | null;
+                amount: string;
+                amount_varies: boolean;
+            } | null;
             /** @description İptal edilen harcama. */
             reversal_of: {
                 transaction_id: number;
@@ -2175,6 +3639,19 @@ export interface components {
             } | null;
             /** @description Öğrenilmiş kalıpla okundu. */
             from_pattern: boolean;
+        };
+        /**
+         * StartReconciliationRequest
+         * @description Bankada görünen bakiye ve günü.
+         */
+        StartReconciliationRequest: {
+            /** @description Hesap bakiyesiyle aynı işarette, hesabın biriminde: kart borcu ve eksi bakiye negatiftir. */
+            bank_balance: number;
+            /**
+             * Format: date
+             * @description Bakiyenin ait olduğu günün sonu (Y-m-d); en geç bugün, en erken son mutabakatın günü.
+             */
+            statement_on: string;
         };
         /** StoreAccountRequest */
         StoreAccountRequest: {
@@ -2207,6 +3684,36 @@ export interface components {
         StoreCategoryRequest: {
             name: string;
         };
+        /**
+         * StoreDebtRequest
+         * @description Kişiyle borç ya da alacak (ADR 0043).
+         */
+        StoreDebtRequest: {
+            person: string;
+            /**
+             * @description lent: verdiğin para (alacak), borrowed: aldığın para (borç).
+             * @enum {string}
+             */
+            direction: "lent" | "borrowed";
+            amount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * Format: date
+             * @description Paranın verildiği ya da alındığı gün; gelecekte olamaz.
+             */
+            opened_on: string;
+            /**
+             * Format: date
+             * @description Geri ödeme günü.
+             */
+            due_on?: string | null;
+            note?: string | null;
+            /**
+             * @description Verilirse para bu hesaptan çıkar ya da bu hesaba girer; gelir ve gider sayılmaz.
+             *     Borçla aynı para biriminde olmalı, kredi kartı olamaz (hesap kilitliyken serviste denetlenir).
+             */
+            account_id?: number | null;
+        };
         /** StoreGoalContributionRequest */
         StoreGoalContributionRequest: {
             /** @description Artı: hedefe ayrılan; eksi: hedeften geri alınan. Sıfır olamaz. */
@@ -2227,8 +3734,8 @@ export interface components {
         /** StoreImportRequest */
         StoreImportRequest: {
             account_id: number;
-            /** @description Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
-            rows: {
+            /** @description Önizlemede onaylanan satırlar; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. `recurring_updates` doluysa boş olabilir. */
+            rows?: {
                 /** Format: date */
                 date: string;
                 /** @enum {string} */
@@ -2236,7 +3743,20 @@ export interface components {
                 amount: number;
                 description?: string | null;
                 category_id: number;
+                /** @description Satır beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz. */
+                recurring_rule_id?: number | null;
+                /** Format: date */
+                recurring_occurrence_on?: string | null;
             }[];
+            /** @description Önizlemede `recurring` dolu gelen satırlardan, kaydın tutarını bankadakiyle düzeltmek istenenler; bu satırlar `rows` içinde gönderilmez. */
+            recurring_updates?: {
+                /** @description Önizlemedeki `recurring.transaction_id`. */
+                transaction_id: number;
+                /** @description Bankadaki tutar. */
+                amount: number;
+            }[];
+            /** @description Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar. */
+            as_of?: string | null;
             /** @description Kullanılan sütun eşlemesi; verilirse şablon olarak öğrenilir, aynı bankanın sonraki dosyası bununla açılır. */
             template: {
                 /** @description Önizlemedeki başlık satırı. */
@@ -2273,6 +3793,83 @@ export interface components {
              */
             already_charged?: number | null;
         };
+        /**
+         * StoreLoanRequest
+         * @description Kredi (ADR 0043). Faiz oranı sorulmaz; tutar, taksit ve sayıdan çıkar.
+         */
+        StoreLoanRequest: {
+            name: string;
+            /** @description Taksitlerin çıkacağı hesap; kredinin para birimi bu hesabınkidir. Kredi kartı olamaz. */
+            account_id: number;
+            /** @description Faizin yazılacağı gider kategorisi. Boşsa "Kredi faizi" kategorisi kullanılır, yoksa açılır. */
+            category_id?: number | null;
+            /** @description Kullanılan kredi tutarı. */
+            amount: number;
+            /** @description Bankaya her ay ödenen taksit (faiz ve vergiler dahil). */
+            installment: number;
+            installment_count: number;
+            /**
+             * Format: date
+             * @description İlk taksitin günü; geçmişte ya da en çok 12 ay ileride olabilir.
+             */
+            first_due_on: string;
+            /**
+             * Format: date
+             * @description Kredinin kullanıldığı gün; verilmezse ilk taksitten bir ay önce (en geç bugün).
+             */
+            opened_on?: string | null;
+            /** @description Verilirse kredi parası bu hesaba girer; `account_id` ile aynı para biriminde olmalı. */
+            deposit_account_id?: number | null;
+            /** @description Günü geçmiş taksitler de hesaptan düşülsün mü? Verilmezse ödenmiş sayılır, hesaba dokunulmaz. */
+            post_past?: boolean | null;
+            /** @description Bu kredinin yerine geçtiği, net varlıkta elle izlenen açık borç kalemi; kapatılır. */
+            replaces_id?: number | null;
+        };
+        /**
+         * StoreNetWorthItemRequest
+         * @description Yeni varlık ya da borç: adı, türü, birimi ve ilk değeri.
+         */
+        StoreNetWorthItemRequest: {
+            name: string;
+            /** @description Son ikisi borçtur. */
+            kind: components["schemas"]["ItemKind"];
+            /** @description Sonradan değiştirilemez. */
+            currency: components["schemas"]["Currency"];
+            /** @description Kalemin biriminde, ondalık metin. Borç da artı yazılır; yönünü kalemin türü belirler. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Değerin günü (Y-m-d), en geç bugün.
+             */
+            valued_on: string;
+        };
+        /**
+         * StorePortfolioTradeRequest
+         * @description Altın ya da döviz alışı/satışı (ADR 0040). Fiyat boşsa o günün kayıtlı fiyatı yazılır.
+         */
+        StorePortfolioTradeRequest: {
+            /** @enum {string} */
+            side: "buy" | "sell";
+            symbol: components["schemas"]["MarketSymbol"];
+            /** @description Ondalık metin ("12.5"): gram, adet (çeyrek, yarım, tam, cumhuriyet; tam sayı) ya da döviz tutarı. En çok 4 ondalık. */
+            quantity: string;
+            /**
+             * @description TL birim fiyatı, ondalık metin ("5123.4567"), en çok 4 ondalık. Boşsa bugün için güncel
+             *     fiyat, geçmiş gün için o günün kayıtlı alış fiyatı yazılır ve yanıtta `suggested_price`
+             *     ile bildirilir. Güncel ya da kayıtlı fiyat yoksa zorunludur; eski fiyat kullanılmaz.
+             */
+            price?: string | null;
+            /** @description İşçilik ya da komisyon, TL. */
+            fee?: number | null;
+            /**
+             * Format: date
+             * @description Gelecekte olamaz.
+             */
+            traded_on: string;
+            /** @description Verilirse para bu TL hesabından çıkar ya da bu hesaba girer; gelir ve gider sayılmaz. Kredi kartı olamaz. */
+            account_id?: number | null;
+            note?: string | null;
+        };
         /** StoreRecurringRuleRequest */
         StoreRecurringRuleRequest: {
             account_id: number;
@@ -2280,6 +3877,8 @@ export interface components {
             /** @enum {string} */
             type: "income" | "expense";
             amount: number;
+            /** @description Tutarı her dönem değişen fatura: işlem yazılmaz, günü gelen tekrar gerçek tutarı bekler. `amount` ilk tahmindir. */
+            amount_varies?: boolean;
             description?: string | null;
             /**
              * @description Haftalık, aylık ya da yıllık.
@@ -2295,6 +3894,26 @@ export interface components {
             start_date: string;
             /** Format: date */
             end_date?: string | null;
+            /**
+             * Format: date
+             * @description İptal için son gün (deneme bitişi, yenileme öncesi). Önceden hatırlatılır; kural kendiliğinden durmaz.
+             */
+            cancel_by?: string | null;
+        };
+        /**
+         * StoreScenarioRequest
+         * @description Yeni senaryo: ad boşsa şablonun adı kullanılır. Birim, açık hesaplardan birinin birimidir.
+         */
+        StoreScenarioRequest: {
+            /** @description Boşsa şablonun adı, kullanıcının dilinde. */
+            name?: string | null;
+            /**
+             * @description job_loss ve raise, en büyük düzenli geliri kullanan ilk değişikliği de ekler.
+             * @enum {string}
+             */
+            template: "blank" | "purchase" | "loan" | "job_loss" | "raise";
+            /** @description Açık hesaplardan birinin para birimi. */
+            currency: components["schemas"]["Currency"];
         };
         /** StoreTransactionRequest */
         StoreTransactionRequest: {
@@ -2351,6 +3970,41 @@ export interface components {
             /** Format: date-time */
             date: string;
             description?: string | null;
+        };
+        /** SubscriptionResource */
+        SubscriptionResource: {
+            rule: components["schemas"]["RecurringRuleResource"];
+            /** @description Aylık ortalama yük. */
+            monthly: string;
+            yearly: string;
+            /** @description Ödenen fiyatlar ve ilk görüldükleri gün, yeniden eskiye; en çok altı. */
+            prices: {
+                date: string;
+                amount: string;
+            }[];
+            /** @description Son ödeme kuraldaki tutardan yüksek (zam). */
+            raised: {
+                amount: string;
+                date: string;
+                yearly_extra: string;
+            } | null;
+        };
+        /** SuggestionResource */
+        SuggestionResource: {
+            /**
+             * @description later: `bank_until` gününden sonrakiler bankaya yansımamış. still_pending: geçen sefer bekleyenler hâlâ bekliyor.
+             *     duplicate: ilk hareket fazladan yazılmış, ikincisi aslı. pending: hareketler bankaya yansımamış.
+             *     sign: gelir ile gider karışmış. digits: tutar yanlış yazılmış, doğrusu `correct_amount` olabilir.
+             * @enum {string}
+             */
+            kind: "later" | "still_pending" | "duplicate" | "pending" | "sign" | "digits";
+            /** @description Hareketler `pending` olarak gönderilince fark kapanır mı? Değilse kaydın kendisi düzeltilmelidir. */
+            solved_by_pending: boolean;
+            movements: components["schemas"]["MovementResource"][];
+            /** @description Yalnızca digits; artı tutar. */
+            correct_amount: string | null;
+            /** @description Yalnızca later. */
+            bank_until: string | null;
         };
         /** TransactionResource */
         TransactionResource: {
@@ -2440,8 +4094,26 @@ export interface components {
             personal_debt_id: number | null;
         };
         /**
+         * TryInstallmentRequest
+         * @description Taksit denemesi (ADR 0042). Veritabanına yazılmaz.
+         */
+        TryInstallmentRequest: {
+            /** @description Kullanıcının etkin kredi kartı. */
+            account_id: number;
+            /** @description Alışverişin taksitli toplam tutarı, kartın para biriminde. */
+            amount: number;
+            installment_count: number;
+            /**
+             * Format: date
+             * @description Alışveriş günü; bugün ya da en çok 6 ay sonrası.
+             */
+            purchase_date: string;
+            /** @description Peşin fiyat; verilirse vade farkı hesaplanır. */
+            cash_price?: number | null;
+        };
+        /**
          * UpdateAccountRequest
-         * @description Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı.
+         * @description Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı. Tür değişikliğini AccountService kilit altında denetler.
          */
         UpdateAccountRequest: {
             name?: string;
@@ -2476,6 +4148,19 @@ export interface components {
         UpdateCategoryRequest: {
             name: string;
         };
+        /**
+         * UpdateDebtRequest
+         * @description Gönderilmeyen alan değişmez. Tutar, gün ve hesap değişmez; yanlışsa kayıt silinip yeniden yazılır.
+         */
+        UpdateDebtRequest: {
+            person?: string;
+            /**
+             * Format: date
+             * @description Borcun açıldığı günden önce olamaz.
+             */
+            due_on?: string | null;
+            note?: string | null;
+        };
         /** UpdateGoalRequest */
         UpdateGoalRequest: {
             title?: string;
@@ -2485,11 +4170,48 @@ export interface components {
             /** Format: date-time */
             end_date?: string;
         };
+        /**
+         * UpdateLoanRequest
+         * @description Gönderilmeyen alan değişmez. Hesap ve kategori sonraki taksitler için geçerlidir; tutar ve plan değişmez.
+         */
+        UpdateLoanRequest: {
+            name?: string;
+            /** @description Kredinin para biriminde bir hesap. */
+            account_id?: number;
+            category_id?: number;
+        };
+        /** UpdateNetWorthItemRequest */
+        UpdateNetWorthItemRequest: {
+            name: string;
+            /**
+             * Format: date
+             * @description Satıldığı ya da bittiği gün; null kalemi açar. Unutulan alan kapanmış kalemi açmasın diye her istekte gönderilir.
+             */
+            closed_on: string | null;
+        };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
             current_password: string;
             password: string;
             password_confirmation: string;
+        };
+        /**
+         * UpdatePortfolioTradeRequest
+         * @description Gönderilmeyen alan değişmez: kurallar kaydın bütününe uygulanır. Eksik alan
+         *     boş sayılsaydı fiyat o günkü piyasaya döner, bağlı hesabın parası sessizce
+         *     geri giderdi.
+         */
+        UpdatePortfolioTradeRequest: {
+            /** @enum {string} */
+            side?: "buy" | "sell";
+            symbol?: components["schemas"]["MarketSymbol"];
+            quantity?: string;
+            price?: string | null;
+            fee?: number | null;
+            /** Format: date */
+            traded_on?: string;
+            account_id?: number | null;
+            note?: string | null;
         };
         /** UpdateProfilePhotoRequest */
         UpdateProfilePhotoRequest: {
@@ -2515,7 +4237,7 @@ export interface components {
         /**
          * UpdateRecurringRuleRequest
          * @description Takvim alanları (sıklık, aralık, başlangıç) güncellenemez; yalnızca
-         *     tutar, hesap, kategori, açıklama, bitiş tarihi ve durdurma.
+         *     tutar, hesap, kategori, açıklama, bitiş tarihi, iptal günü ve durdurma.
          */
         UpdateRecurringRuleRequest: {
             account_id?: number;
@@ -2523,12 +4245,18 @@ export interface components {
             /** @enum {string} */
             type?: "income" | "expense";
             amount?: number;
+            amount_varies?: boolean;
             description?: string | null;
             /**
              * Format: date
              * @description Kuralın başlangıcından önce olamaz.
              */
             end_date?: string | null;
+            /**
+             * Format: date
+             * @description İptal için son gün; null hatırlatmayı kaldırır.
+             */
+            cancel_by?: string | null;
             paused?: boolean;
         };
         /** UpdateSettingsRequest */
@@ -2632,6 +4360,57 @@ export interface components {
             deletion_scheduled_for: string | null;
             /** Format: date-time */
             created_at: string | null;
+        };
+        /** YearReviewResource */
+        YearReviewResource: {
+            /** @description Y-m-d. */
+            from: string;
+            to: string;
+            compared_from: string;
+            compared_to: string;
+            income: string;
+            expense: string;
+            net: string;
+            previous_income: string;
+            previous_expense: string;
+            /** @description Yüzde; gelir yoksa null. */
+            saving_rate: number | null;
+            /** @description Kurala bağlı giderler: abonelik, fatura, kira. */
+            recurring_expense: string;
+            /** @description Büyükten küçüğe; `share` ve `change` yüzde. */
+            categories: {
+                category_id: number | null;
+                name: string;
+                amount: string;
+                share: number;
+                change: number | null;
+            }[];
+            months: {
+                month: string;
+                income: string;
+                expense: string;
+            }[];
+            /** @description En çok para kalan ay. */
+            best_month: {
+                month: string;
+                income: string;
+                expense: string;
+            } | null;
+            /** @description En çok harcanan ay. */
+            costliest_month: {
+                month: string;
+                income: string;
+                expense: string;
+            } | null;
+            biggest_expenses: {
+                transaction_id: number;
+                date: string;
+                description: string | null;
+                category: string | null;
+                amount: string;
+            }[];
+            /** @description Başka para birimindeki kayıt sayısı; bu özete girmez. */
+            other_currency_count: string;
         };
         /**
          * ApiError
@@ -3605,6 +5384,207 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "Bütçe silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "budget-periods.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BudgetPeriodResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "budget-periods.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveBudgetPeriodRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Dönem başlangıcı kaydedildi.";
+                        data: components["schemas"]["BudgetPeriodResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "budget-rollovers.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BudgetRolloverResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "budgets.rollover.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBudgetRolloverRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Devir kuralı kaydedildi.";
+                        data: components["schemas"]["BudgetRolloverResource"];
+                        budget: components["schemas"]["BudgetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "budgets.rollover.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Devir kuralı kaldırıldı.";
+                        budget: components["schemas"]["BudgetResource"];
                     };
                 };
             };
@@ -4777,12 +6757,22 @@ export interface operations {
                         message: string;
                         data: {
                             imported: number;
+                            updated: number;
                         };
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -4966,6 +6956,773 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.installmentTrial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TryInstallmentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstallmentTrialResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loan.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LoanResource"][];
+                        meta: {
+                            totals: components["schemas"]["LoanTotalResource"][];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loans.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreLoanRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kredi eklendi.";
+                        data: components["schemas"]["LoanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loans.extra-payments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraLoanPaymentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Ara ödeme yazıldı.";
+                        data: components["schemas"]["LoanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loans.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanPaymentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kredi kapatıldı.";
+                        data: components["schemas"]["LoanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loans.undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Son ödeme geri alındı.";
+                        data: components["schemas"]["LoanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loan.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LoanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loan.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateLoanRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kredi güncellendi.";
+                        data: components["schemas"]["LoanResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loan.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kredi silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "marketRate.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketRateResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.items.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NetWorthItemResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.items.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreNetWorthItemRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kalem eklendi.";
+                        data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.show": {
+        parameters: {
+            query?: {
+                /** @description Kaç ay geriye (1-24); verilmezse 12. */
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NetWorthResource"];
+                        meta: {
+                            months: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.items.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.items.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNetWorthItemRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kalem güncellendi.";
+                        data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.items.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kalem silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.items.values.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNetWorthValueRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Değer kaydedildi.";
+                        data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "net-worth.items.values.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: number;
+                value: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Değer silindi.";
+                        data: components["schemas"]["NetWorthItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -5162,6 +7919,314 @@ export interface operations {
             };
         };
     };
+    "personalDebt.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonalDebtResource"][];
+                        meta: {
+                            totals: components["schemas"]["PersonalDebtTotalResource"][];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "personal-debts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDebtRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Borç kaydı eklendi.";
+                        data: components["schemas"]["PersonalDebtResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "personal-debts.payments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayDebtRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Ödeme yazıldı.";
+                        data: components["schemas"]["PersonalDebtResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "personalDebt.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonalDebtResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "personalDebt.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDebtRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Borç kaydı güncellendi.";
+                        data: components["schemas"]["PersonalDebtResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "personalDebt.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Borç kaydı silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "personalDebt.destroyPayment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                paymentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Ödeme silindi.";
+                        data: components["schemas"]["PersonalDebtResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "planning.calendar": {
         parameters: {
             query?: {
@@ -5226,6 +8291,502 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "portfolio.index": {
+        parameters: {
+            query?: {
+                /** @description Yalnızca bu varlığın kayıtları. */
+                symbol?: components["schemas"]["MarketSymbol"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PortfolioTradeResource"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "portfolio.trades.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePortfolioTradeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        message: "Satış eklendi." | "Alış eklendi.";
+                        data: components["schemas"]["PortfolioTradeResource"];
+                        suggested_price: {
+                            price: string;
+                            day: string;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "portfolio.overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PortfolioResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "portfolio.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PortfolioTradeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "portfolio.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdatePortfolioTradeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Portföy kaydı güncellendi.";
+                        data: components["schemas"]["PortfolioTradeResource"];
+                        suggested_price: {
+                            price: string;
+                            day: string;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "portfolio.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Portföy kaydı silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.reconciliation.complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteReconciliationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Mutabakat tamamlandı.";
+                        data: components["schemas"]["ReconciliationStateResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.reconciliation.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReconciliationStateResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.reconciliation.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartReconciliationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        message: "Bakiyeler tutuyor, mutabakat tamamlandı." | "Bakiyeler tutmuyor.";
+                        data: components["schemas"]["ReconciliationStateResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.reconciliations.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReconciliationResource"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "accounts.reconciliations.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: number;
+                reconciliation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Mutabakat silindi.";
+                        data: components["schemas"]["ReconciliationStateResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -5307,6 +8868,57 @@ export interface operations {
             };
         };
     };
+    "recurring-rules.occurrences.pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayOccurrenceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Ödeme kaydedildi.";
+                        data: components["schemas"]["TransactionResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "recurring-rules.suggestions.accept": {
         parameters: {
             query?: never;
@@ -5331,6 +8943,82 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurringRule.pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecurringPendingResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "recurringRule.skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Tekrar atlandı.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             /** @description Hata */
             404: {
                 headers: {
@@ -5725,6 +9413,420 @@ export interface operations {
             };
         };
     };
+    "scenarios.index": {
+        parameters: {
+            query?: {
+                /** @description Karşılaştırma kaç ay ileriye bakar (1-24); verilmezse 12. */
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ScenarioResource"][];
+                        meta: {
+                            months: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreScenarioRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Senaryo eklendi.";
+                        data: components["schemas"]["ScenarioResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Senaryo kopyalandı.";
+                        data: components["schemas"]["ScenarioResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.changes.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveScenarioChangeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Değişiklik eklendi.";
+                        data: components["schemas"]["ScenarioResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.show": {
+        parameters: {
+            query?: {
+                /** @description Karşılaştırma kaç ay ileriye bakar (1-24); verilmezse 12. */
+                months?: number;
+            };
+            header?: never;
+            path: {
+                scenario: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ScenarioResource"];
+                        meta: {
+                            months: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameScenarioRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Senaryonun adı değişti.";
+                        data: components["schemas"]["ScenarioResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Senaryo silindi.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.changes.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario: number;
+                change: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveScenarioChangeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Değişiklik güncellendi.";
+                        data: components["schemas"]["ScenarioResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "scenarios.changes.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario: number;
+                change: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Değişiklik silindi.";
+                        data: components["schemas"]["ScenarioResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "sms.preview": {
         parameters: {
             query?: never;
@@ -5789,6 +9891,7 @@ export interface operations {
                             recorded: number;
                             installments: number;
                             reversed: number;
+                            corrected: number;
                         };
                     };
                 };
@@ -5856,6 +9959,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "subscription.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionResource"][];
+                        meta: {
+                            /** @description Para birimi başına toplam. */
+                            totals: {
+                                currency: string;
+                                monthly: string;
+                                yearly: string;
+                            }[];
+                        };
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
@@ -7065,6 +11207,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "report.yearReview": {
+        parameters: {
+            query?: {
+                /** @description Verilmezse bu yıl. */
+                year?: number;
+                /** @description Verilmezse kullanıcının ana para birimi. */
+                currency?: "TRY" | "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["YearReviewResource"];
+                        meta: {
+                            year: number;
+                            currency: string;
+                            /** @description Kaydı olan yıllar. */
+                            years: number[];
+                        };
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];

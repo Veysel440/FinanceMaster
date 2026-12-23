@@ -1,13 +1,28 @@
 # syntax=docker/dockerfile:1
 
-# FinanceMaster arka ucu: FrankenPHP (Caddy + PHP). Aynı imaj üç rolde çalışır:
-#   app       → HTTP (API + ön yüze vekil), açılışta göç
+# FinanceMaster: FrankenPHP (Caddy + PHP). Aynı imaj üç rolde çalışır:
+#   app       → HTTP (Blade arayüzü + API), açılışta göç
 #   worker    → php artisan queue:work
 #   scheduler → php artisan schedule:work (yedek dâhil)
 
 # Özetle sabitlenir: aynı etiket sonradan başka imaja taşınsa da derleme değişmez.
 # Dependabot (docker) özeti günceller.
 ARG PHP_IMAGE=dunglas/frankenphp:1-php8.4-alpine@sha256:ea2f9583764127c80e7d1889cacc8ac88a7b112fd237d71cb1270ede51b285c4
+# finance-master-frontend/Dockerfile ile aynı imaj; yalnızca derlemede kullanılır.
+ARG NODE_IMAGE=node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+ARG COMPOSER_IMAGE=composer:2@sha256:d301f89c4b4af25be5c735b80cac42e3caaa06c638006b10fa81ab39c4d92646
+
+# ---------------------------------------------------------------- arayüz varlıkları
+FROM ${NODE_IMAGE} AS assets
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+# Tailwind sınıfları resources ve app altında arar (resources/css/app.css).
+COPY vite.config.js ./
+COPY resources ./resources
+COPY app ./app
+RUN npm run build
 
 # ---------------------------------------------------------------- bağımlılıklar
 FROM ${PHP_IMAGE} AS base
@@ -24,9 +39,11 @@ COPY docker/app/php.ini $PHP_INI_DIR/conf.d/zz-financemaster.ini
 WORKDIR /app
 
 # ---------------------------------------------------------------- composer
+FROM ${COMPOSER_IMAGE} AS composer
+
 FROM base AS vendor
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY composer.json composer.lock ./
 # Önce yalnızca bağımlılıklar: kaynak değiştiğinde bu katman önbellekten gelir.
 RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --no-progress --prefer-dist
@@ -45,7 +62,8 @@ ARG UID=1000
 ARG GID=1000
 
 COPY --from=vendor /app /app
-COPY docker/app/Caddyfile /etc/frankenphp/Caddyfile
+COPY --from=assets /app/public/build public/build
+COPY docker/app/Caddyfile docker/app/Caddyfile.next docker/app/ortak.caddy /etc/frankenphp/
 COPY --chmod=755 docker/app/entrypoint.sh /usr/local/bin/financemaster-entrypoint
 
 RUN set -eux; \
@@ -55,7 +73,7 @@ RUN set -eux; \
     rm -rf storage; \
     mkdir -p storage/app/public storage/app/private storage/framework/cache/data \
              storage/framework/sessions storage/framework/views storage/logs \
-             bootstrap/cache /var/backups/financemaster /config/caddy /data/caddy; \
+             bootstrap/cache/views /var/backups/financemaster /config/caddy /data/caddy; \
     ln -s ../storage/app/public public/storage; \
     chown -R app:app storage bootstrap/cache /var/backups/financemaster /config/caddy /data/caddy; \
     chmod 700 /var/backups/financemaster; \
@@ -65,6 +83,7 @@ RUN set -eux; \
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
+    VIEW_COMPILED_PATH=/app/bootstrap/cache/views \
     BACKUP_PATH=/var/backups/financemaster \
     BACKUP_DUMP_BINARY=mariadb-dump \
     BACKUP_CLIENT_BINARY=mariadb \

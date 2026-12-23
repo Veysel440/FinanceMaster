@@ -15,7 +15,7 @@
                 </div>
             @endif
             @if (session('status'))
-                <x-ui.alert tone="good" class="mb-6">{{ session('status') }}</x-ui.alert>
+                <x-ui.alert tone="good" class="mb-6">{{ \App\View\PrivateText::format((string) session('status'), \App\View\Privacy::enabled()) }}</x-ui.alert>
             @endif
             {{ $slot }}
         </div>

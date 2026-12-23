@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Otomatik birikimin bir ayki çalışması. (hedef, ay) benzersizdir: plan
@@ -34,6 +35,12 @@ class GoalAutosaveRun extends Model
         'ran_on' => 'immutable_date',
         'reversed_at' => 'immutable_datetime',
     ];
+
+    /** @return BelongsTo<Goal, $this> */
+    public function goal(): BelongsTo
+    {
+        return $this->belongsTo(Goal::class);
+    }
 
     /**
      * Katkıyı tutan çalışma, satır kilidiyle (ADR 0032). Çağıran hedefi önceden

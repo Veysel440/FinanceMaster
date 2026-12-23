@@ -43,7 +43,6 @@ class CreateTransaction
             $transaction->user_id,
             $transaction->id,
             $transaction->type,
-            $transaction->amount->toDecimal(),
             $transaction->currency,
             $transaction->category_id,
         );

@@ -411,13 +411,13 @@ class TransactionExportTest extends TestCase
         }
 
         $this->export('format=csv')->assertOk()->streamedContent();
-        $this->assertTrue((bool) $pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY));
+        $this->assertTrue((bool) $pdo->getAttribute(constant(defined('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY') ? 'Pdo\Mysql::ATTR_USE_BUFFERED_QUERY' : 'PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')));
 
         // Yarıda bırakılan okuma (kopan indirme) bağlantıyı kilitlemez.
         $rows = app(TransactionExporter::class)->rows($this->user->id, [], 100);
         $rows->current();
         unset($rows);
-        $this->assertTrue((bool) $pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY));
+        $this->assertTrue((bool) $pdo->getAttribute(constant(defined('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY') ? 'Pdo\Mysql::ATTR_USE_BUFFERED_QUERY' : 'PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')));
         $this->assertSame(4, Transaction::where('user_id', $this->user->id)->count());
     }
 

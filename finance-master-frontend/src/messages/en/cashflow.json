@@ -9,11 +9,12 @@
     "summary": {
         "start": "Balance today",
         "plannedIncome": "Expected income",
-        "plannedExpense": "Expected expenses",
+        "plannedExpense": "Planned expenses",
         "variable": "Daily spending",
         "variableRange": "between {low} and {high}",
         "end": "Forecast for {date}",
-        "endRange": "between {low} and {high}"
+        "endRange": "between {low} and {high}",
+        "expectedExpense": "with daily spending: {amount}"
     },
     "warning": {
         "negative": "Your balance may go negative around {date}: the lowest expected balance is {amount}.",
@@ -48,5 +49,10 @@
         "hint": "Add an account; its balance becomes the forecast's starting point.",
         "action": "Add an account"
     },
-    "error": "Couldn't load the forecast."
+    "error": "Couldn't load the forecast.",
+    "noAccount": "You have no {currency} account. Your debts in this currency are shown counting down from zero: the lowest balance is the amount you need to find.",
+    "history": {
+        "used": "{count, plural, =0 {no past records} one {from # recorded month} other {from # recorded months}}",
+        "short": "{count, plural, =0 {You have no records in the last three full months, so your daily spending is unknown. The forecast contains planned items only; your real balance may be lower.} one {Daily spending is based on # recorded month instead of {full}; the forecast is still rough.} other {Daily spending is based on # recorded months instead of {full}; the forecast is still rough.}}"
+    }
 }

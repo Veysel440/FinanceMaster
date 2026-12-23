@@ -19,6 +19,26 @@ final class PersonalDebts
 
     public function __construct(private DebtCash $cash, private AuditLogger $audit) {}
 
+    /**
+     * Bitmemiş borç ve alacakların kalanı. Para birimleri toplanmaz; her birim kendi satırında.
+     *
+     * @param  iterable<PersonalDebt>  $debts  Ödemeleri yüklü.
+     * @return array<string, array{borrowed: int, lent: int}>
+     */
+    public static function totals(iterable $debts): array
+    {
+        $totals = [];
+        foreach ($debts as $debt) {
+            $left = $debt->remaining();
+            if ($left > 0) {
+                $totals[(string) $debt->currency] ??= ['borrowed' => 0, 'lent' => 0];
+                $totals[(string) $debt->currency][$debt->direction] += $left;
+            }
+        }
+
+        return $totals;
+    }
+
     /** @param  array{person: string, direction: 'lent'|'borrowed', amount_minor: int, currency: string, opened_on: string, due_on: string|null, note: string|null}  $data */
     public function create(int $userId, array $data, ?int $accountId): PersonalDebt
     {

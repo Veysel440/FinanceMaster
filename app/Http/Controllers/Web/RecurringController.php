@@ -3,15 +3,20 @@
 namespace App\Http\Controllers\Web;
 
 use App\Actions\Recurring\SaveRecurringRule;
+use App\Actions\Recurring\SettleOccurrence;
+use App\Exceptions\DomainConflict;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\PayOccurrenceForm;
 use App\Http\Requests\Web\StoreRecurringForm;
 use App\Http\Requests\Web\UpdateRecurringForm;
 use App\Models\Account;
+use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Services\CategoryService;
 use App\Services\Insights\RecurringOutlook;
 use App\Services\Planning\RecurringSuggestions;
 use App\Support\BusinessDate;
+use Closure;
 use Collator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,6 +68,7 @@ class RecurringController extends Controller
 
         return view('recurring.index', [
             'rules' => $rules,
+            'waiting' => RecurringPending::open($userId)->get(),
             'outlook' => RecurringOutlook::of($rules, $today),
             'suggestions' => $suggestions,
             'editing' => $editing,
@@ -93,6 +99,34 @@ class RecurringController extends Controller
         $this->save->update($rule, $request->validated());
 
         return redirect()->route('recurring.index')->with('status', __('recurring.toast.updated'));
+    }
+
+    /** Bekleyen faturayı gerçek tutarla kaydeder. */
+    public function pay(PayOccurrenceForm $request, int $recurring_rule, string $date, SettleOccurrence $settle): RedirectResponse
+    {
+        return $this->settle($recurring_rule, $date, fn (RecurringRule $rule) => $settle->pay($rule->user_id, $rule->id, $date,
+            (string) $request->validated('amount'), $request->validated('date') ?? $date), 'recurring.pending.paid');
+    }
+
+    /** Bu dönem ödeme yok ya da başka yerde kayıtlı: bekleyen kapanır. */
+    public function skip(int $recurring_rule, string $date, SettleOccurrence $settle): RedirectResponse
+    {
+        return $this->settle($recurring_rule, $date, fn (RecurringRule $rule) => $settle->skip($rule->user_id, $rule->id, $date), 'recurring.pending.skipped');
+    }
+
+    /** @param  Closure(RecurringRule): mixed  $do */
+    private function settle(int $id, string $date, Closure $do, string $done): RedirectResponse
+    {
+        $rule = $this->find($id);
+        Gate::authorize('update', $rule);
+        abort_if(BusinessDate::parseStrict($date) === null, 404);
+        try {
+            $do($rule);
+        } catch (DomainConflict $e) {
+            return redirect()->route('recurring.index')->withErrors(['form' => $e->getMessage()]);
+        }
+
+        return redirect()->route('recurring.index')->with('status', __($done, ['name' => $rule->description ?: ($rule->category->name ?? '')]));
     }
 
     /** Durdurur ya da sürdürür; sürdürülünce durdurulduğu süredeki tekrarlar yazılmaz. */

@@ -42,6 +42,7 @@ return [
         'expense' => 'Gider',
         'recurring' => 'Düzenli',
         'goalDeadline' => 'Hedefin son günü',
+        'cancelBy' => 'İptal için son gün',
         'remaining' => 'Kalan :amount',
         'goalDone' => 'Hedefe ulaşıldı',
         'manageRules' => 'Düzenli işlemler',

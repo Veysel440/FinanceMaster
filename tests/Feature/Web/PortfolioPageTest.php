@@ -174,6 +174,9 @@ class PortfolioPageTest extends TestCase
         $sell = ['side' => 'sell', 'quantity' => '10', 'traded_on' => '2026-12-01', 'account_id' => $this->bank->id];
         $this->send('POST', '/portfolio', $this->data([...$sell, 'quantity' => '10,5']))
             ->assertSessionHasErrors(['quantity' => '1 Aralık 2026 günü 10,5 gr satılmış görünüyor ama o gün elinde 10 gr var.']);
+        $this->actingAs($this->user)->withCookie('privacy', 'on')->post('/portfolio', [SubmitOnce::FIELD => Str::random(40), ...$this->data([...$sell, 'quantity' => '10,5'])])
+            ->assertSessionHasErrors(['quantity' => '1 Aralık 2026 günü ••• gr satılmış görünüyor ama o gün elinde ••• gr var.']);
+        $this->withCookie('privacy', 'off');
         // Alıştan önceki gün elde hiç yoktu.
         $this->send('POST', '/portfolio', $this->data([...$sell, 'quantity' => '1', 'traded_on' => '2026-11-09']))->assertSessionHasErrors('quantity');
         $this->assertSame([1, 0, 10000000], [PortfolioTrade::count(), Transfer::count(), $this->balance()]);
@@ -231,6 +234,53 @@ class PortfolioPageTest extends TestCase
         // 12 günden eski kayıt ve hiç olmayan gün o günün fiyatı sayılmaz.
         $this->send('POST', '/portfolio', $this->data(['price' => '', 'traded_on' => '2026-12-03']))->assertSessionHasErrors(['price' => 'O gün için kayıtlı fiyat yok; birim fiyatı yaz.']);
         $this->send('POST', '/portfolio', $this->data(['price' => '', 'symbol' => 'silver', 'traded_on' => '2026-12-17']))->assertSessionHasErrors('price');
+    }
+
+    public function test_a_price_that_cannot_be_refreshed_is_not_used_for_new_trades(): void
+    {
+        $this->travelTo('2026-12-11 10:00:00');
+        $this->live('gold', 60000000, 60500000);
+        $this->rate('gold', '2026-12-11', 60000000);
+        $this->travelTo('2026-12-17 10:00:00'); // Kaynağa altı gündür ulaşılamıyor.
+
+        $this->send('POST', '/portfolio', $this->data(['price' => '', 'traded_on' => '2026-12-17']))->assertSessionHasErrors(['price' => 'Fiyat şu an yenilenemiyor; birim fiyatı yaz.']);
+        // Ulaşılamayan gün tatil değildir: önceki fiyat o günün sayılmaz. Kaydı olan gün kullanılabilir.
+        $this->send('POST', '/portfolio', $this->data(['price' => '', 'traded_on' => '2026-12-15']))->assertSessionHasErrors('price');
+        $this->assertSame(60000000, $this->add(['price' => '', 'traded_on' => '2026-12-11'])->price);
+        // Fiyat elle yazılabilir; değer yaklaşık olduğu söylenerek gösterilir.
+        $this->assertSame(61000000, $this->add(['price' => '6.100', 'traded_on' => '2026-12-17'])->price);
+        $page = $this->page()->assertSee('Gram altın için fiyat şu an yenilenemiyor')->assertSee('Birim fiyatı kendin yaz');
+        $this->assertStringNotContainsString('data-buy=', $page->getContent());
+        $this->actingAs($this->user)->get('/net-worth')->assertOk()->assertSee(__('networth.stale'));
+    }
+
+    public function test_weekend_price_is_used_and_its_day_is_said(): void
+    {
+        // Pazar: kaynağa ulaşılıyor ama piyasa saati cumadan.
+        $this->travelTo('2026-12-18 17:00:00');
+        $this->rate('usd', '2026-12-18', 430000);
+        $this->live('usd', 430000, 431000);
+        $this->travelTo('2026-12-20 12:00:00');
+        DB::table('market_rates')->update(['fetched_at' => now()->utc(), 'source' => 'tcmb']);
+
+        $this->page()->assertSee('piyasa saati 18 Ara')->assertSee('Kaynak: Merkez Bankası');
+        $this->send('POST', '/portfolio', $this->data(['symbol' => 'usd', 'price' => '', 'traded_on' => '2026-12-20']))
+            ->assertSessionHas('status', 'Alış kaydedildi. Birim fiyat ₺43,10 olarak yazıldı (18 Aralık 2026 fiyatı); farklıysa kaydı düzelt.');
+        $this->assertSame(430000, $this->add(['symbol' => 'usd', 'price' => '', 'traded_on' => '2026-12-19'])->price);
+        $this->page()->assertDontSee('şu an yenilenemiyor. Değer');
+
+        // Yedek kaynak yarım saatte bir sorulur: iki sorgu arasında bayat sayılmaz, sorgu kaçınca sayılır.
+        $this->travelTo('2026-12-20 12:40:00');
+        $this->page()->assertDontSee('şu an yenilenemiyor. Değer');
+        $this->travelTo('2026-12-20 12:46:00');
+        $this->page()->assertSee('şu an yenilenemiyor. Değer');
+    }
+
+    public function test_own_trade_price_is_hidden_in_privacy_mode(): void
+    {
+        $this->add(['price' => '4321', 'traded_on' => '2026-12-10']);
+        $this->page()->assertSee('4.321,00');
+        $this->actingAs($this->user)->withCookie('privacy', 'on')->get('/portfolio')->assertOk()->assertDontSee('4.321,00');
     }
 
     /** @return array<string, array{array<string, mixed>, string}> */

@@ -18,9 +18,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * takvim için kural silinip yenisi açılır. Böylece üretilmiş tekrarlarla
  * çakışan bir geçmiş hiç oluşmaz.
  *
- * @property Money $amount
+ * @property Money $amount Tutar; `amount_varies` ise son ödemelerin ortalaması (tahmin).
+ * @property bool|null $amount_varies Tutarı her dönem değişen fatura: işlem yazılmaz, tekrar bekler (ADR 0054).
  * @property CarbonImmutable $start_date
  * @property CarbonImmutable|null $end_date
+ * @property CarbonImmutable|null $cancel_by Kullanıcının vazgeçebileceği son gün; yalnız hatırlatılır (ADR 0057).
  * @property CarbonImmutable|null $next_run_on
  */
 class RecurringRule extends Model
@@ -33,16 +35,18 @@ class RecurringRule extends Model
     public const FREQUENCIES = ['weekly', 'monthly', 'yearly'];
 
     protected $fillable = [
-        'user_id', 'account_id', 'category_id', 'type', 'amount', 'description',
-        'frequency', 'interval', 'start_date', 'end_date', 'paused_at',
+        'user_id', 'account_id', 'category_id', 'type', 'amount', 'amount_varies', 'description',
+        'frequency', 'interval', 'start_date', 'end_date', 'cancel_by', 'paused_at',
     ];
 
     protected $casts = [
         'amount' => AsMoney::class.':amount_minor',
         'start_date' => 'immutable_date',
         'end_date' => 'immutable_date',
+        'cancel_by' => 'immutable_date',
         'next_run_on' => 'immutable_date',
         'paused_at' => 'datetime',
+        'amount_varies' => 'boolean',
         'interval' => 'integer',
         'occurrence_count' => 'integer',
     ];
@@ -125,6 +129,23 @@ class RecurringRule extends Model
         $query->whereNull('paused_at')
             ->whereNotNull('next_run_on')
             ->whereDate('next_run_on', '<=', $today->toDateString());
+    }
+
+    /**
+     * İptal günü bu aralıkta olan süren giderler. Karttan ödenenler de girer: ekstre
+     * hatırlatması iptal gününü söylemez.
+     *
+     * @param  Builder<RecurringRule>  $query
+     */
+    public function scopeCancelBetween(Builder $query, int $userId, CarbonImmutable $from, CarbonImmutable $to): void
+    {
+        $query->with('category:id,name')
+            ->where('user_id', $userId)
+            ->where('type', 'expense')
+            ->whereNull('paused_at')
+            ->whereNotNull('next_run_on')
+            ->whereBetween('cancel_by', [$from->toDateString(), $to->toDateString()])
+            ->whereHas('account', fn ($q) => $q->whereNull('archived_at'));
     }
 
     /** @return BelongsTo<User, $this> */

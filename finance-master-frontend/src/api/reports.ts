@@ -4,6 +4,16 @@ import { isoDate } from "../utils/format";
 
 export type Period = "daily" | "weekly" | "monthly" | "yearly";
 
+export type DateRange = { start_date: string; end_date: string };
+
+/** Ayın başından bugüne; hazır "monthly" dönemi ayın ileri tarihli kayıtlarını da sayar. */
+export function monthToDate(): DateRange {
+    const now = new Date();
+    return { start_date: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)), end_date: isoDate(now) };
+}
+
+const periodParams = (period: Period | DateRange) => (typeof period === "string" ? { period } : { period: "custom", ...period });
+
 /** Son N ayın başlangıç ve bitiş tarihleri (bu ay dahil). */
 export function lastMonthsRange(months = 12) {
     const now = new Date();
@@ -12,11 +22,11 @@ export function lastMonthsRange(months = 12) {
 }
 
 export const reportApi = {
-    summary: async (period: Period = "monthly") =>
-        unwrap<Summary>(await api.get("/reports/summary", { params: { period } })),
+    summary: async (period: Period | DateRange = "monthly") =>
+        unwrap<Summary>(await api.get("/reports/summary", { params: periodParams(period) })),
 
-    categoryBreakdown: async (period: Period = "monthly") =>
-        unwrap<CategoryBreakdown>(await api.get("/reports/category-breakdown", { params: { period } })),
+    categoryBreakdown: async (period: Period | DateRange = "monthly") =>
+        unwrap<CategoryBreakdown>(await api.get("/reports/category-breakdown", { params: periodParams(period) })),
 
     /** Ayın günlük giderleri; month "YYYY-MM", verilmezse bu ay. */
     daily: async (month?: string) =>

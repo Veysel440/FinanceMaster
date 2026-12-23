@@ -52,6 +52,44 @@ final class Reconciliations
     }
 
     /**
+     * Hesabın mutabakat durumu: süren ve son mutabakat, onaylı kayıtlardaki
+     * sapma, listelenecek hareketler ve farkın olası nedenleri.
+     *
+     * @return array{open: Reconciliation|null, last: Reconciliation|null, drift: int, changed: list<array{action: string, type: string, id: int, name: string|null, at: string}>, waiting: list<Movement>, book: int, movements: list<Movement>, suggestions: list<Suggestion>}
+     */
+    public function state(Account $account): array
+    {
+        $last = $this->last($account);
+        $drift = $last === null ? 0 : $this->drift($account, $last);
+        $open = $this->open($account);
+
+        $movements = $suggestions = [];
+        $book = 0;
+        if ($open !== null) {
+            $day = $open->statement_on->toDateString();
+            $book = $this->bookBalance($account, $day);
+            // Onaylı kayıtlar değişmişse şüpheli onlardır: bütün son hareketler listelenir.
+            $movements = $this->movements($account, $day, $last, all: $drift !== 0);
+            $suggestions = DiscrepancyFinder::find($book - $open->bank_balance_minor, $movements, $last === null ? [] : $this->pendingKeys($last));
+            if ($account->type === 'cash') {
+                // Cüzdanda "henüz yansımamış" hareket olmaz.
+                $suggestions = array_values(array_filter($suggestions, fn (Suggestion $s) => ! $s->isPending()));
+            }
+        }
+
+        return [
+            'open' => $open,
+            'last' => $last,
+            'drift' => $drift,
+            'changed' => $drift === 0 ? [] : $this->changedSince($account, $last),
+            'waiting' => $last === null ? [] : $this->pendingOf($account, $last),
+            'book' => $book,
+            'movements' => $movements,
+            'suggestions' => $suggestions,
+        ];
+    }
+
+    /**
      * Bankanın bakiyesini kaydeder. Kayıtlarla aynıysa mutabakat hemen tamamlanır,
      * değilse sürer. Süren mutabakat varsa bakiyesi ve günü değişir.
      */

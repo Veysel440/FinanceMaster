@@ -6,11 +6,10 @@ return [
     'newEntry' => 'Yeni kayıt',
     'summary' => [
         'ariaLabel' => 'Bu ayın özeti',
-        'leftThisMonth' => 'Bu ay elinde kalan',
-        'leftThisMonthNamed' => ':name, bu ay elinde kalan',
+        'monthNet' => ':range geliri − gideri',
+        'monthNetNamed' => ':name, :range geliri − gideri',
         'income' => 'Gelir',
         'expense' => 'Gider',
-        'net' => 'Net',
     ],
     'story' => [
         'empty' => 'Bu ay henüz kayıt yok. İlk gelirini ya da giderini yazınca hikâye burada oluşur.',

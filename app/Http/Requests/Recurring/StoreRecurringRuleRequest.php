@@ -4,6 +4,7 @@ namespace App\Http\Requests\Recurring;
 
 use App\Http\Requests\Concerns\MoneyRules;
 use App\Models\RecurringRule;
+use App\Support\BusinessDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
@@ -25,6 +26,8 @@ class StoreRecurringRuleRequest extends FormRequest
             'category_id' => ['required', 'integer', $this->usableCategory()],
             'type' => ['required', 'in:income,expense'],
             'amount' => $this->positiveAmount(),
+            /** Tutarı her dönem değişen fatura: işlem yazılmaz, günü gelen tekrar gerçek tutarı bekler. `amount` ilk tahmindir. */
+            'amount_varies' => ['sometimes', 'boolean'],
             'description' => ['nullable', 'string', 'max:255'],
             /** Haftalık, aylık ya da yıllık. */
             'frequency' => ['required', Rule::in(RecurringRule::FREQUENCIES)],
@@ -33,6 +36,8 @@ class StoreRecurringRuleRequest extends FormRequest
             /** İlk tekrar. En fazla bir yıl geriye gidebilir; geçmişteki tekrarlar hemen yazılır. */
             'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(5)->toDateString()],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            /** İptal için son gün (deneme bitişi, yenileme öncesi). Önceden hatırlatılır; kural kendiliğinden durmaz. */
+            'cancel_by' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.BusinessDate::todayString(), 'before_or_equal:'.now()->addYears(5)->toDateString()],
         ];
     }
 

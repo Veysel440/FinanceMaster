@@ -5,19 +5,20 @@ namespace App\Services;
 use App\Actions\Budget\ChangeBudgetPeriod;
 use App\Interface\UserRepositoryInterface;
 use App\Models\User;
+use App\Services\Auth\Sessions;
 use App\Services\Contracts\UserServiceInterface;
 use App\Support\ImageMetadata;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService implements UserServiceInterface
 {
     public function __construct(
         protected UserRepositoryInterface $userRepository,
         protected ChangeBudgetPeriod $budgetPeriod,
+        protected Sessions $sessions,
     ) {}
 
     public function getUser(int $id): ?User
@@ -38,7 +39,7 @@ class UserService implements UserServiceInterface
         return $this->userRepository->update($id, array_intersect_key($data, array_flip(['name'])));
     }
 
-    /** Şifreyi değiştirir ve diğer cihazlardaki API token'larını geçersiz kılar. */
+    /** Şifreyi değiştirir; öteki cihazların oturumları ve API belirteçleri kapanır (Sessions). */
     public function updatePassword(int $id, string $password): bool
     {
         $user = $this->getUser($id);
@@ -46,16 +47,14 @@ class UserService implements UserServiceInterface
             return false;
         }
 
-        $updated = $this->userRepository->update($id, ['password' => $password]);
+        return DB::transaction(function () use ($id, $user, $password) {
+            $updated = $this->userRepository->update($id, ['password' => $password]);
+            if ($updated) {
+                $this->sessions->endOthers($user);
+            }
 
-        if ($updated) {
-            // Çerez oturumunda geçici token döner; yalnızca gerçek API token'ı korunur.
-            $current = Auth::user()?->currentAccessToken();
-            $currentTokenId = $current instanceof PersonalAccessToken ? $current->id : null;
-            $user->tokens()->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))->delete();
-        }
-
-        return $updated;
+            return $updated;
+        });
     }
 
     public function updateSettings(int $id, array $data): bool
@@ -92,7 +91,7 @@ class UserService implements UserServiceInterface
         try {
             $clean = ImageMetadata::strip((string) file_get_contents($file->getRealPath()));
         } catch (\InvalidArgumentException) {
-            throw ValidationException::withMessages(['profile_photo' => 'Görüntü dosyası okunamadı. JPEG ya da PNG yükleyin.']);
+            throw ValidationException::withMessages(['profile_photo' => __('errors.profile.photo')]);
         }
 
         $path = 'profile-photos/'.$file->hashName();

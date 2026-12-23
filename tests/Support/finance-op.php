@@ -12,6 +12,9 @@
 
 use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Goals\ReverseGoalAutosave;
+use App\Actions\Import\ImportTransactions;
+use App\Actions\Recurring\SaveRecurringRule;
+use App\Actions\Recurring\SettleOccurrence;
 use App\Actions\Transfers\DeleteTransfer;
 use App\Domain\Market\MarketSymbol;
 use App\Exceptions\DomainConflict;
@@ -73,6 +76,9 @@ try {
             'amount' => $args['amount'], 'date' => $args['date'],
         ])->id,
         'archive-account' => app(AccountService::class)->remove(Account::findOrFail($args['account'])),
+        'import' => app(ImportTransactions::class)->handle($args['user'], $args['account'], $args['rows'], null, $args['as_of']),
+        'recurring-create' => app(SaveRecurringRule::class)->create($args['user'], $args['data'])->id,
+        'recurring-pay' => app(SettleOccurrence::class)->pay($args['user'], $args['rule'], $args['due'], $args['amount'], $args['due'])->id,
         'archive-goal' => app(GoalService::class)->removeGoal(Goal::findOrFail($args['goal'])),
         'delete-transfer' => (function () use ($args) {
             app(DeleteTransfer::class)->handle(Transfer::findOrFail($args['transfer']));

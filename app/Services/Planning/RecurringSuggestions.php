@@ -30,7 +30,7 @@ class RecurringSuggestions
      */
     public function open(int $userId): array
     {
-        $found = $this->detector->detect($userId);
+        $found = [...$this->detector->detect($userId), ...$this->detector->yearly($userId)];
         if ($found === []) {
             return [];
         }
@@ -70,6 +70,7 @@ class RecurringSuggestions
                 'category_id' => $s['category_id'],
                 'type' => $s['type'],
                 'amount' => Money::ofMinor($s['amount_minor'], Currency::from($s['currency']))->toDecimal(),
+                'amount_varies' => $s['amount_varies'],
                 'description' => Str::limit($s['description'], 255, ''),
                 'frequency' => $s['frequency'],
                 'interval' => 1,

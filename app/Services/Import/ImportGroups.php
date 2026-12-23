@@ -79,13 +79,14 @@ final class ImportGroups
     /**
      * Kaydedilecek satırlar ve kategorisi bulunamayan satır sayısı.
      *
-     * @param  list<array{line: int, date: string|null, description: string|null, type: string|null, amount: string|null, error: string|null, duplicate: bool, category_id: int|null}>  $rows
+     * @param  list<array{line: int, date: string|null, description: string|null, type: string|null, amount: string|null, error: string|null, duplicate: bool, category_id: int|null, expected?: array{rule_id: int, date: string}|null}>  $rows
      * @param  list<int>  $flipped
      * @param  array<string, int|null>  $groupChoice  Öbek anahtarı → gönderilen kategori.
      * @param  array<string, int|null>  $groupDefault  Öbek anahtarı → önerilen kategori (sunucuda hesaplanan).
-     * @return array{rows: list<array{date: string, type: string, amount: string, description: string|null, category_id: int}>, missing: int}
+     * @param  list<int>  $unlinked  Beklenen ödemeye bağlanmayacak satırlar.
+     * @return array{rows: list<array{date: string, type: string, amount: string, description: string|null, category_id: int, recurring_rule_id: int|null, recurring_occurrence_on: string|null}>, missing: int}
      */
-    public static function plan(array $rows, array $flipped, array $groupChoice, array $groupDefault, ?int $defaultCategory): array
+    public static function plan(array $rows, array $flipped, array $groupChoice, array $groupDefault, ?int $defaultCategory, array $unlinked = []): array
     {
         $flip = array_flip($flipped);
         $out = [];
@@ -105,12 +106,15 @@ final class ImportGroups
 
                 continue;
             }
+            $expected = in_array($row['line'], $unlinked, true) ? null : ($row['expected'] ?? null);
             $out[] = [
                 'date' => (string) $row['date'],
                 'type' => (string) $row['type'],
                 'amount' => (string) $row['amount'],
                 'description' => $row['description'],
                 'category_id' => $category,
+                'recurring_rule_id' => $expected['rule_id'] ?? null,
+                'recurring_occurrence_on' => $expected['date'] ?? null,
             ];
         }
 

@@ -87,7 +87,7 @@ class CreateTransfer
     {
         $this->log->transferCreated(
             $transfer->user_id, $transfer->id, $transfer->from_account_id, $transfer->to_account_id,
-            $transfer->amount->toDecimal(), $transfer->currency,
+            $transfer->currency,
         );
     }
 
@@ -98,7 +98,7 @@ class CreateTransfer
         // kilit altında, istekten bu yana değişen durumu yakalar.
         if (! $from || ! $to || $from->is($to) || $from->user_id !== $userId || $to->user_id !== $userId
             || $from->isArchived() || $to->isArchived()) {
-            throw ValidationException::withMessages(['from_account_id' => 'Hesaplar aktif ve senin olmalı.']);
+            throw ValidationException::withMessages(['from_account_id' => __('errors.transfer.accounts')]);
         }
 
         if ($from->currency !== $to->currency) {

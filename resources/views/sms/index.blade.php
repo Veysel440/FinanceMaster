@@ -4,9 +4,11 @@
     da okunamayan SMS'in metni sayfaya geri yazılmaz.
 --}}
 @use('App\Domain\Money\Money')
+@use('App\Http\Controllers\Web\SmsController')
 @use('App\Http\Requests\Sms\PreviewSmsRequest')
 @use('App\View\MoneyFormatter')
 @use('App\View\Privacy')
+@use('App\View\PrivateText')
 @php
     $locale = app()->getLocale();
     $masked = Privacy::enabled();
@@ -64,9 +66,9 @@
                         </div>
 
                         @if ($item['status'] !== 'rejected')
-                            <p class="mt-2 line-clamp-3 text-xs break-words text-ink-3">{{ $messages[$i] }}</p>
+                            <p class="mt-2 line-clamp-3 text-xs break-words text-ink-3">{{ PrivateText::format($messages[$i], $masked) }}</p>
                             {{-- Metin yalnızca okunabilen SMS için taşınır; OTP ve okunamayan SMS forma girmez. --}}
-                            <input type="hidden" name="sms[{{ $i }}][message]" value="{{ $messages[$i] }}">
+                            <input type="hidden" name="sms[{{ $i }}][message]" value="{{ $masked ? SmsController::seal($messages[$i]) : $messages[$i] }}">
                         @endif
 
                         @if (! $can)
@@ -77,14 +79,40 @@
                                 @endif
                             @endif
                         @else
-                            <input type="hidden" name="sms[{{ $i }}][action]" value="{{ $item['action'] ?? 'record' }}">
-                            <label class="mt-3 flex items-center gap-2 text-sm font-medium text-ink">
-                                <input type="hidden" name="sms[{{ $i }}][include]" value="0">
-                                <input type="checkbox" name="sms[{{ $i }}][include]" value="1" class="size-4 accent-[var(--color-accent)]" @checked($include)>
-                                {{ __('sms.items.include') }}
-                            </label>
+                            @if ($rec = $item['recurring'])
+                                <input type="hidden" name="sms[{{ $i }}][include]" value="1">
+                                <input type="hidden" name="sms[{{ $i }}][transaction_id]" value="{{ $rec['transaction_id'] }}">
+                                <fieldset class="mt-3">
+                                    <legend class="text-sm font-medium text-ink">{{ __('sms.items.recurring.found', ['description' => $rec['description'] ?? __('import.rows.noDescription'), 'date' => \Carbon\CarbonImmutable::parse($rec['date'])->locale($locale)->translatedFormat('j M Y'), 'recorded' => $fmt($rec['amount'], $item['currency']), 'bank' => $fmt($item['amount'], $item['currency'])]) }}</legend>
+                                    @foreach (['correct', 'record', 'skip'] as $choice)
+                                        <label class="mt-1 flex items-center gap-2 text-sm text-ink">
+                                            <input type="radio" name="sms[{{ $i }}][action]" value="{{ $choice }}" required class="accent-[var(--color-accent)]" @checked($val('action', '') === $choice)>
+                                            {{ __('sms.items.recurring.'.$choice) }}
+                                        </label>
+                                    @endforeach
+                                    @if ($m = $err('action') ?: $err('transaction_id'))<p class="mt-1 text-xs text-danger">{{ $m }}</p>@endif
+                                </fieldset>
+                            @else
+                                <input type="hidden" name="sms[{{ $i }}][action]" value="{{ $item['action'] ?? 'record' }}">
+                                <label class="mt-3 flex items-center gap-2 text-sm font-medium text-ink">
+                                    <input type="hidden" name="sms[{{ $i }}][include]" value="0">
+                                    <input type="checkbox" name="sms[{{ $i }}][include]" value="1" class="size-4 accent-[var(--color-accent)]" @checked($include)>
+                                    {{ __('sms.items.include') }}
+                                </label>
+                            @endif
 
-                            @if ($item['possible_duplicate'])<p class="mt-2 text-sm text-accent">{{ __('sms.items.possibleDuplicate') }}</p>@endif
+                            @if ($exp = $item['expected'])
+                                <input type="hidden" name="sms[{{ $i }}][recurring_rule_id]" value="{{ $exp['rule_id'] }}">
+                                <input type="hidden" name="sms[{{ $i }}][recurring_occurrence_on]" value="{{ $exp['date'] }}">
+                                <label class="mt-2 flex items-center gap-2 text-sm text-accent">
+                                    <input type="hidden" name="sms[{{ $i }}][link]" value="0">
+                                    <input type="checkbox" name="sms[{{ $i }}][link]" value="1" class="size-4 accent-[var(--color-accent)]" @checked($val('link', '1') === '1')>
+                                    {{ __('web.recurring.settles', ['name' => $exp['description'] ?? __('import.rows.noDescription'), 'date' => \Carbon\CarbonImmutable::parse($exp['date'])->locale($locale)->translatedFormat('j M')]) }}
+                                </label>
+                                @if ($m = $err('recurring_rule_id'))<p class="mt-1 text-xs text-danger">{{ $m }}</p>@endif
+                            @endif
+
+                            @if ($item['possible_duplicate'] && ! $item['recurring'])<p class="mt-2 text-sm text-accent">{{ __('sms.items.possibleDuplicate') }}</p>@endif
                             @if ($low)<p class="mt-1 text-xs text-accent">{{ __('sms.items.lowConfidence') }}</p>@endif
                             @if ($item['missing'] !== [])
                                 <p class="mt-1 text-xs text-accent">{{ __('sms.items.missing', ['fields' => collect($item['missing'])->map(fn ($f) => __('sms.items.fields.'.$f))->join(', ')]) }}</p>

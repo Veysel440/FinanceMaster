@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Budget\RolloverMode;
 use App\Domain\Budget\RolloverRule;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,6 +30,12 @@ class BudgetRollover extends Model
         'cap_minor' => 'integer',
         'starts_month' => 'date:Y-m-d',
     ];
+
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
 
     public function rule(): RolloverRule
     {

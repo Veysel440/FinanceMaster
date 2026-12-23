@@ -49,8 +49,11 @@ class ImportController extends Controller
             throw ValidationException::withMessages(['file' => self::message($e->reason)]);
         }
 
+        $asOf = $preview->asOf($account);
+
         return response()->json(['data' => new ImportPreviewResource([
             ...$result,
+            'as_of' => $asOf,
             'currency' => $account->currency,
             'rows' => $preview->annotate($account, $result['rows']),
         ])]);
@@ -58,15 +61,20 @@ class ImportController extends Controller
 
     /**
      * Onaylanan satırları yazar. Aynı isteğin tekrarına karşı `Idempotency-Key` desteklenir.
-     * `template` verilirse kullanılan sütun eşlemesi öğrenilir.
+     * Düzenli kuralın yazdığı kayıt bankada farklı tutardaysa (`recurring`), `recurring_updates` ile
+     * yeni işlem yazmak yerine o kaydın tutarı düzeltilir.
+     * `template` verilirse kullanılan sütun eşlemesi öğrenilir. `as_of` verilir ve
+     * önizlemeden sonra hesaba aynı satırlardan biri eklenmişse 409 `import_stale`
+     * döner, hiçbir şey yazılmaz; dosya yeniden önizlenmelidir.
      */
     public function store(StoreImportRequest $request, ImportTransactions $import): JsonResponse
     {
-        $count = $import->handle($request->user()->id, $request->integer('account_id'), $request->validated('rows'), $request->validated('template'));
+        $updates = $request->validated('recurring_updates') ?? [];
+        $count = $import->handle($request->user()->id, $request->integer('account_id'), $request->validated('rows') ?? [], $request->validated('template'), $request->validated('as_of'), $updates);
 
         return response()->json([
             'message' => "{$count} işlem içe aktarıldı.",
-            'data' => ['imported' => $count],
+            'data' => ['imported' => $count, 'updated' => count($updates)],
         ], 201);
     }
 

@@ -43,7 +43,7 @@
             <legend class="mb-4 w-full border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('web.settings.notificationsLegend') }}</legend>
             <x-ui.select name="payment_reminder_days" :label="__('settings.reminder.label')" :hint="__('settings.reminder.note')">
                 @foreach ($reminderDays as $d)
-                    <option value="{{ $d }}" @selected((int) $old('payment_reminder_days', $user->payment_reminder_days) === $d)>{{ $d === 0 ? __('settings.reminder.off') : __('settings.reminder.days', ['count' => $d]) }}</option>
+                    <option value="{{ $d }}" @selected((int) $old('payment_reminder_days', $user->payment_reminder_days) === $d)>{{ $d === 0 ? __('settings.reminder.off') : trans_choice('settings.reminder.days', $d, ['count' => $d]) }}</option>
                 @endforeach
             </x-ui.select>
             @foreach ($toggles as $field => [$label, $note])

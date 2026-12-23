@@ -6,8 +6,11 @@ use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Models\User;
+use App\Services\Planning\CashflowForecast;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +27,31 @@ class Scenarios
     private const JOB_LOSS_MONTHS = 6;
 
     private const RAISE_PERCENT = 25;
+
+    public function __construct(private CashflowForecast $forecast) {}
+
+    /**
+     * Aynı kullanıcının senaryolarını mevcut planla karşılaştırır; sonuç her
+     * senaryonun `comparison` alanındadır. Tahmin bir kez çıkarılır. O birimde
+     * tahmin yoksa (açık hesap ve borç kalmadı) null.
+     *
+     * @param  Collection<int, Scenario>  $scenarios
+     * @return Collection<int, Scenario>
+     */
+    public function compare(int $userId, Collection $scenarios, int $months, CarbonImmutable $today): Collection
+    {
+        $days = (int) $today->diffInDays($today->addMonthsNoOverflow($months));
+        $forecasts = array_column($this->forecast->forecast($userId, $days, $today, onlyRules: true), null, 'currency');
+
+        return $scenarios->each(function (Scenario $s) use ($forecasts, $today) {
+            $f = $forecasts[$s->currency] ?? null;
+            $s->comparison = $f === null ? null : [
+                'has_account' => $f['has_account'],
+                'plan' => [...ScenarioSimulator::outlook($f['points']), 'end_minor' => $f['end_minor']['expected'], 'points' => $f['points']],
+                'result' => ScenarioSimulator::run($f, $s->adjustments, $today),
+            ];
+        });
+    }
 
     /** Yeni senaryo; şablon, en büyük düzenli geliri kullanarak ilk değişikliği ekleyebilir. */
     public function create(int $userId, string $name, string $currency, string $template): Scenario

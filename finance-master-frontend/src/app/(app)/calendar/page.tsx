@@ -12,6 +12,7 @@ import { Amount, Button, PageHeader, Sheet, Tag } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi } from "@/hooks/useApi";
 import { formatMoney, formatMonth, isoDate } from "@/utils/format";
+import { fromMinor, sumMinor } from "@/utils/money";
 
 const intlLocale = (locale: string) => (locale === "en" ? "en-US" : "tr-TR");
 
@@ -36,9 +37,10 @@ function monthGrid(month: string): (string | null)[][] {
     return weeks;
 }
 
-function sum(values: string[]): number {
-    return values.reduce((s, v) => s + Number(v), 0);
-}
+/** Bakiyeyi değiştirecek plan türleri. Kart ödemesi ve beklenen alacak toplama girmez: harcamalar zaten sayılıyor, alacak kesin değil. */
+const PLANNED_KINDS: CalendarEvent["kind"][] = ["recurring", "installment", "loan", "debt"];
+
+const sum = (values: (string | null)[]) => fromMinor(sumMinor(values));
 
 export default function CalendarPage() {
     const t = useTranslations("calendar");
@@ -79,13 +81,12 @@ export default function CalendarPage() {
 
     const data = calendar.data;
     const mainDays = (data?.days ?? []).filter((d) => d.currency === currency);
-    // Kart son ödemesi toplama girmez: ekstredeki harcamalar zaten gider ya da taksit olarak sayılıyor.
-    const mainEvents = (data?.events ?? []).filter((e) => (e.kind === "recurring" || e.kind === "installment") && e.currency === currency);
+    const mainEvents = (data?.events ?? []).filter((e) => PLANNED_KINDS.includes(e.kind) && e.currency === currency && e.date >= today);
     const totals = {
         income: sum(mainDays.map((d) => d.income)),
         expense: sum(mainDays.map((d) => d.expense)),
-        plannedIncome: sum(mainEvents.filter((e) => e.type === "income").map((e) => e.amount ?? "0")),
-        plannedExpense: sum(mainEvents.filter((e) => e.type === "expense").map((e) => e.amount ?? "0")),
+        plannedIncome: sum(mainEvents.filter((e) => e.type === "income").map((e) => e.amount)),
+        plannedExpense: sum(mainEvents.filter((e) => e.type === "expense").map((e) => e.amount)),
     };
 
     const monthNav = (
@@ -208,14 +209,15 @@ function DayCell({
     const main = days.find((d) => d.currency === currency);
     const income = Number(main?.income ?? 0);
     const expense = Number(main?.expense ?? 0);
-    const otherCurrency = days.some((d) => d.currency !== currency);
-    const hasIncome = income > 0 || (otherCurrency && days.some((d) => Number(d.income) > 0));
-    const hasExpense = expense > 0 || (otherCurrency && days.some((d) => Number(d.expense) > 0));
+    const hasIncome = days.some((d) => Number(d.income) > 0);
+    const hasExpense = days.some((d) => Number(d.expense) > 0);
     const shown = events.slice(0, 2);
 
     const details = [
-        hasIncome && t("income", { amount: formatMoney(income, currency, locale) }),
-        hasExpense && t("expense", { amount: formatMoney(expense, currency, locale) }),
+        ...days.flatMap((d) => [
+            Number(d.income) > 0 && t("income", { amount: formatMoney(d.income, d.currency, locale) }),
+            Number(d.expense) > 0 && t("expense", { amount: formatMoney(d.expense, d.currency, locale) }),
+        ]),
         events.length > 0 && t("events", { count: events.length }),
     ].filter(Boolean).join(", ") || t("nothing");
 
@@ -246,7 +248,7 @@ function DayCell({
             <span className="flex justify-center gap-1 sm:hidden" aria-hidden>
                 {hasIncome && <i className="h-1.5 w-1.5 rounded-full bg-income" />}
                 {hasExpense && <i className="h-1.5 w-1.5 rounded-full bg-ink" />}
-                {events.some((e) => e.kind === "recurring" || e.kind === "installment") && <i className="h-1.5 w-1.5 rounded-full border border-accent" />}
+                {events.some((e) => PLANNED_KINDS.includes(e.kind) || e.kind === "receivable") && <i className="h-1.5 w-1.5 rounded-full border border-accent" />}
                 {events.some((e) => e.kind === "goal_deadline") && <i className="h-1.5 w-1.5 rotate-45 bg-accent" />}
                 {events.some((e) => e.kind === "card_due") && <i className="h-1.5 w-1.5 rounded-[1px] border border-ink" />}
             </span>
@@ -322,9 +324,7 @@ function DayDetail({ title, days, events, locale }: { title: string; days: Calen
                                                 ? <Tag tone="accent">{t("goalDeadline")}</Tag>
                                                 : e.kind === "card_due"
                                                     ? <Tag tone="bad">{t("cardDue")}</Tag>
-                                                    : e.kind === "installment"
-                                                        ? <Tag>{t("installment")}</Tag>
-                                                        : <Tag>{t("recurring")}</Tag>}
+                                                    : <Tag>{t(e.kind)}</Tag>}
                                         </p>
                                     </div>
                                     {e.kind === "goal_deadline" ? (

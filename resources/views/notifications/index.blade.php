@@ -1,14 +1,20 @@
 {{--
     Bildirimler: güne göre öbekli liste. "Git" bildirimi okundu yapıp ilgili
     sayfaya götürür; "Okundu say" yalnızca işaretler. Sayfalama ?sayfa ile.
+    Metinler hazır cümledir; gizlilik modunda içlerindeki tutarlar çizimde gizlenir.
 --}}
 @use('App\Http\Resources\Notification\NotificationResource')
-@php $locale = app()->getLocale(); @endphp
+@use('App\View\Privacy')
+@use('App\View\PrivateText')
+@php
+    $locale = app()->getLocale();
+    $masked = Privacy::enabled();
+@endphp
 <x-layouts.app :title="__('notifications.title')">
     <x-ui.page-header :title="__('notifications.title')" :note="__('notifications.note')" />
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-ink-2">{{ $unread > 0 ? __('notifications.unreadNote', ['count' => $unread]) : __('web.notifications.allCaughtUp') }}</p>
+        <p class="text-sm text-ink-2">{{ $unread > 0 ? trans_choice('notifications.unreadNote', $unread, ['count' => $unread]) : __('web.notifications.allCaughtUp') }}</p>
         @if ($unread > 0)
             <form method="POST" action="{{ route('notifications.read-all') }}">
                 @csrf
@@ -32,7 +38,7 @@
                     <ul class="divide-y divide-rule rounded-[4px] border border-rule bg-sheet">
                         @foreach ($items as $n)
                             @php
-                                $title = (string) ($n->data['title'] ?? '');
+                                $title = PrivateText::format((string) ($n->data['title'] ?? ''), $masked);
                                 $unreadItem = $n->read_at === null;
                                 $hasLink = NotificationResource::internalPath($n->data['url'] ?? null) !== null;
                             @endphp
@@ -42,7 +48,7 @@
                                     <p @class(['text-sm', 'font-semibold text-ink' => $unreadItem, 'text-ink-2' => ! $unreadItem])>
                                         @if ($unreadItem)<span class="sr-only">{{ __('notifications.unreadPrefix') }}</span>@endif{{ $title }}
                                     </p>
-                                    @if (! empty($n->data['body']))<p class="mt-0.5 text-sm text-ink-2">{{ $n->data['body'] }}</p>@endif
+                                    @if (! empty($n->data['body']))<p class="mt-0.5 text-sm text-ink-2">{{ PrivateText::format((string) $n->data['body'], $masked) }}</p>@endif
                                     <time datetime="{{ $n->created_at->toIso8601String() }}" class="mt-1 block text-xs text-ink-3">{{ $n->created_at->locale($locale)->translatedFormat($key === 'today' || $key === 'yesterday' ? 'H:i' : 'j F, H:i') }}</time>
                                 </div>
                                 <div class="flex shrink-0 items-start gap-1">

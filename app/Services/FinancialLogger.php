@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Log;
  * budget overruns, goal progress. Writes JSON to the 'financial' channel
  * (90-day retention) and stamps every record with the current request_id
  * so it can be cross-referenced with api.log and auth.log entries.
+ *
+ * Tutar, açıklama ve kategori adı yazılmaz: günlük dosyaları hesap silinince
+ * temizlenmez. Neyin değiştiği denetim kaydındadır (audit_logs).
  */
 class FinancialLogger
 {
@@ -24,7 +27,6 @@ class FinancialLogger
         int $userId,
         int $transactionId,
         string $type,
-        string $amount,
         string $currency,
         int $categoryId
     ): void {
@@ -32,7 +34,6 @@ class FinancialLogger
             'user_id' => $userId,
             'transaction_id' => $transactionId,
             'type' => $type,
-            'amount' => $amount,
             'currency' => $currency,
             'category_id' => $categoryId,
         ]));
@@ -49,12 +50,12 @@ class FinancialLogger
         ]));
     }
 
-    public function transactionUpdated(int $userId, int $transactionId, array $changes): void
+    public function transactionUpdated(int $userId, int $transactionId, array $data): void
     {
         Log::channel('financial')->info('TRANSACTION_UPDATED', $this->context([
             'user_id' => $userId,
             'transaction_id' => $transactionId,
-            'changes' => $changes,
+            'fields' => array_keys($data),
         ]));
     }
 
@@ -67,14 +68,13 @@ class FinancialLogger
         ]));
     }
 
-    public function transferCreated(int $userId, int $transferId, ?int $fromAccountId, ?int $toAccountId, string $amount, string $currency): void
+    public function transferCreated(int $userId, int $transferId, ?int $fromAccountId, ?int $toAccountId, string $currency): void
     {
         Log::channel('financial')->info('TRANSFER_CREATED', $this->context([
             'user_id' => $userId,
             'transfer_id' => $transferId,
             'from_account_id' => $fromAccountId,
             'to_account_id' => $toAccountId,
-            'amount' => $amount,
             'currency' => $currency,
         ]));
     }
@@ -98,15 +98,11 @@ class FinancialLogger
     public function budgetExceeded(
         int $userId,
         int $budgetId,
-        string $limit,
-        string $spent,
         string $percentage
     ): void {
         Log::channel('financial')->warning('BUDGET_EXCEEDED', $this->context([
             'user_id' => $userId,
             'budget_id' => $budgetId,
-            'limit' => $limit,
-            'spent' => $spent,
             'percentage' => $percentage,
         ]));
     }

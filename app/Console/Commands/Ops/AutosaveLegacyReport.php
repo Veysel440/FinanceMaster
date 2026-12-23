@@ -74,6 +74,8 @@ class AutosaveLegacyReport extends Command
         $findings = [];
         $withoutTransfer = 0;
         $reversible = Schema::hasColumn('goal_autosave_runs', 'reversed_at');
+        // Hesabı silinmiş transfer planı da transfer beklerdi (ADR 0045); sütun göçten önce yoktur.
+        $moves = Schema::hasColumn('goal_autosaves', 'moves_money') ? ' OR p.moves_money = 1' : '';
 
         $runs = DB::table('goal_autosave_runs as r')
             ->join('goals as g', 'g.id', '=', 'r.goal_id')
@@ -83,7 +85,7 @@ class AutosaveLegacyReport extends Command
             ->where(fn ($q) => $q->whereNull('r.goal_contribution_id')->orWhereNull('r.transfer_id'))
             ->orderBy('r.id')
             ->select('r.id', 'r.goal_id', 'r.period', 'r.amount_minor', 'r.ran_on', 'r.goal_contribution_id', 'r.transfer_id', 'g.user_id', 'g.title',
-                DB::raw('(p.from_account_id IS NOT NULL AND p.to_account_id IS NOT NULL) as plan_moves'));
+                DB::raw("((p.from_account_id IS NOT NULL AND p.to_account_id IS NOT NULL){$moves}) as plan_moves"));
         // Bir denetim kaydı en çok bir çalışmaya eşlenir (katkılar "c" önekiyle).
         /** @var array<int|string, true> $claimed */
         $claimed = [];
