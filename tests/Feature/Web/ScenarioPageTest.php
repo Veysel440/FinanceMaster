@@ -75,7 +75,7 @@ class ScenarioPageTest extends TestCase
             ->assertSee('Henüz senaryon yok')->assertSee('İşten ayrılırsam');
     }
 
-    public function test_job_loss_template_stops_the_largest_income_for_six_months(): void
+    public function test_job_loss_template_stops_the_largest_income_for_three_months(): void
     {
         $this->rule('Ek gelir', 'income', '900', '2026-12-20');
         $this->send('POST', '/scenarios', ['template' => 'job_loss', 'currency' => 'TRY'])->assertRedirect();
@@ -83,7 +83,7 @@ class ScenarioPageTest extends TestCase
         $s = Scenario::with('adjustments')->sole();
         $this->assertSame('İşten ayrılırsam', $s->name);
         $c = $s->adjustments->sole();
-        $this->assertSame([ChangeKind::RuleStop, $this->salary->id, 6, '2027-01-01'], [$c->kind, $c->recurring_rule_id, $c->months, $c->starts_on->toDateString()]);
+        $this->assertSame([ChangeKind::RuleStop, $this->salary->id, 3, '2027-01-01'], [$c->kind, $c->recurring_rule_id, $c->months, $c->starts_on->toDateString()]);
     }
 
     public function test_income_template_without_income_creates_an_empty_scenario(): void
