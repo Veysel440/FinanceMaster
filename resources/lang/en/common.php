@@ -45,6 +45,7 @@ return [
         'logout' => 'Log out',
         'loggedOut' => 'Logged out.',
         'debts' => 'Debts',
+        'projects' => 'My projects',
         'cards' => 'Cards',
         'rules' => 'Rules',
     ],

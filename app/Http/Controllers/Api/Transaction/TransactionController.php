@@ -22,10 +22,10 @@ class TransactionController extends Controller
         protected TransactionService $transactionService
     ) {}
 
-    /** En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, metin araması (`q`) ve tarih aralığı (`from`, `to`). */
+    /** En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, proje, metin araması (`q`) ve tarih aralığı (`from`, `to`). */
     public function index(IndexTransactionRequest $request): JsonResponse
     {
-        $filters = $request->safe()->only(['type', 'category_id', 'account_id', 'q', 'from', 'to']);
+        $filters = $request->safe()->only(['type', 'category_id', 'account_id', 'project_id', 'q', 'from', 'to']);
         $transactions = $this->transactionService->getUserTransactions($filters);
 
         return response()->json([

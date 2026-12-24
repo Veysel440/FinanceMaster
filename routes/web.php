@@ -27,6 +27,7 @@ use App\Http\Controllers\Web\PortfolioController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ProfilePhotoFileController;
+use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\RateController;
 use App\Http\Controllers\Web\ReconciliationController;
 use App\Http\Controllers\Web\RecurringController;
@@ -48,6 +49,7 @@ use App\Http\Middleware\SubmitOnce;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
+use App\Models\Project;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -234,6 +236,15 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
     Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
         ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
+    // Projelerim (ADR 0066)
+    Route::get('projects', [ProjectController::class, 'index'])->middleware('throttle:60,1,web-projects')->name('projects.index');
+    Route::post('projects', [ProjectController::class, 'store'])->middleware(['throttle:30,1,web-project-create', SubmitOnce::class])->name('projects.store');
+    Route::prefix('projects/{project}')->whereNumber('project')->group(function () {
+        Route::get('/', [ProjectController::class, 'show'])->middleware('throttle:60,1,web-project')->name('projects.show');
+        Route::put('/', [ProjectController::class, 'update'])->middleware('throttle:30,1,web-project-edit')->name('projects.update');
+        Route::delete('/', [ProjectController::class, 'destroy'])->middleware(['throttle:30,1,web-project-edit', ConfirmDeletion::class.':'.Project::class])->name('projects.destroy');
+    });
+
     Route::get('debts', [DebtController::class, 'index'])->middleware('throttle:60,1,web-debts')->name('debts.index');
     Route::post('debts', [DebtController::class, 'store'])->middleware(['throttle:30,1,web-debt-create', SubmitOnce::class])->name('debts.store');
     Route::get('debts/fazladan', [DebtController::class, 'payoff'])->middleware('throttle:30,1,web-payoff')->name('debts.payoff');

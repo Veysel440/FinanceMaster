@@ -17,7 +17,7 @@ class AuditLog extends Model
     /** Kayıt tutulan türler; API süzgeci bunları kabul eder (AuditLogTest yazılan her türü burada arar). */
     public const SUBJECTS = [
         'account', 'budget', 'debt_payment', 'goal', 'goal_autosave', 'goal_autosave_run', 'goal_contribution',
-        'installment_plan', 'loan', 'net_worth_item', 'net_worth_value', 'personal_debt', 'portfolio_trade',
+        'installment_plan', 'loan', 'net_worth_item', 'net_worth_value', 'personal_debt', 'portfolio_trade', 'project',
         'recurring_rule', 'transaction', 'transaction_rule', 'transfer', 'user',
     ];
 

@@ -20,6 +20,7 @@ use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
+use App\Models\Project;
 use App\Models\Reconciliation;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
@@ -97,6 +98,7 @@ class AccountEraser
             // Bölme payları kategoriye (restrict) bağlıdır; işlemle birlikte gider (ADR 0038).
             TransactionSplit::where('user_id', $user->id)->delete();
             Transaction::where('user_id', $user->id)->delete();
+            Project::where('user_id', $user->id)->delete();
             // Taksit planı karta (restrict) bağlıdır: hesaplardan önce silinir.
             InstallmentPlan::where('user_id', $user->id)->delete();
             // Kategori kuralı kategoriye (restrict) bağlıdır: kategorilerden önce silinir.

@@ -30,6 +30,8 @@ class UpdateTransactionRequest extends FormRequest
             ],
             /** Yalnızca bu işlemin gider sınıfı; null siler, gönderilmezse korunur. */
             'expense_class' => ['sometimes', 'nullable', 'string', Rule::in(ExpenseClass::values())],
+            /** İşlemin projesi; null bağı kaldırır, gönderilmezse korunur. */
+            'project_id' => ['sometimes', 'nullable', 'integer', Rule::exists('projects', 'id')->where('user_id', auth()->id())],
             'type' => 'required|in:income,expense',
             'amount' => $this->positiveAmount(),
             'date' => 'required|date',

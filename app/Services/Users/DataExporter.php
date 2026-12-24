@@ -26,6 +26,7 @@ use App\Models\NetWorthValue;
 use App\Models\PersonalDebt;
 use App\Models\PersonalDebtPayment;
 use App\Models\PortfolioTrade;
+use App\Models\Project;
 use App\Models\Reconciliation;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
@@ -461,6 +462,14 @@ class DataExporter
                 DB::table('planning_accounts')->where('user_id', $id)->orderBy('id')->select(['account_id', 'purpose']),
                 fn (object $a) => ['account_id' => (int) $a->account_id, 'purpose' => $a->purpose],
             ),
+            // Projeler (ADR 0066); işlem projesini `project_id` ile taşır.
+            'projects' => $this->map(Project::where('user_id', $id), fn (Project $p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'kind' => $p->kind,
+                'starts_on' => $p->starts_on?->toDateString(),
+                'ends_on' => $p->ends_on?->toDateString(),
+            ]),
             // Kategori → gider sınıfı seçimleri (ADR 0058).
             'category_expense_classes' => $this->rows(
                 DB::table('category_expense_classes')->where('user_id', $id)->orderBy('id')->select(['category_id', 'expense_class']),
@@ -586,7 +595,7 @@ class DataExporter
     private function transactionRows(int $userId): iterable
     {
         $chunks = DB::table('transactions')->where('user_id', $userId)
-            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'created_at'])
+            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'created_at'])
             ->lazyById(self::CHUNK)->chunk(self::CHUNK);
         foreach ($chunks as $chunk) {
             $splits = DB::table('transaction_splits')->whereIn('transaction_id', $chunk->pluck('id'))->orderBy('id')
@@ -615,6 +624,7 @@ class DataExporter
                     'installment_plan_id' => $t->installment_plan_id,
                     'installment_number' => $t->installment_number,
                     'loan_id' => $t->loan_id,
+                    'project_id' => $t->project_id,
                     'created_at' => $t->created_at === null ? null : str_replace(' ', 'T', $t->created_at).'+00:00',
                 ];
             }

@@ -1497,6 +1497,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sürenler önce, ada göre */
+        get: operations["project.index"];
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["projects.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proje ve maliyeti: para birimi başına kategori dağılımı, günlük ya da aylık ortalama */
+        get: operations["project.show"];
+        /** Gönderilmeyen alan değişmez */
+        put: operations["project.update"];
+        post?: never;
+        /** İşlemler silinmez; yalnızca projeyle bağları kalkar */
+        delete: operations["project.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{account}/reconciliation/complete": {
         parameters: {
             query?: never;
@@ -2114,7 +2151,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, metin araması (`q`) ve tarih aralığı (`from`, `to`) */
+        /** En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, proje, metin araması (`q`) ve tarih aralığı (`from`, `to`) */
         get: operations["transactions.index"];
         put?: never;
         /**
@@ -3833,6 +3870,48 @@ export interface components {
             /** @description Banka SMS'leri (her biri ayrı). Önizleme hiçbir şey yazmaz; SMS metni saklanmaz. */
             messages: string[];
         };
+        /** ProjectReportResource */
+        ProjectReportResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            categories: {
+                category_id: number;
+                category: string;
+                amount: string;
+            }[];
+            /** @description Süreli projede bugüne kadar geçen gün; başlangıcı yoksa null. */
+            days: number | null;
+            daily_average: string | null;
+            /** @description Süren projede son en çok 12 ay ("2026-12"). */
+            months: {
+                month: string;
+                amount: string;
+            }[];
+            /** @description Ortalamaya giren bitmiş ay sayısı. */
+            averaged_months: number;
+            /** @description Süren projede bitmiş ayların ortalaması; henüz bitmiş ay yoksa null. */
+            monthly_average: string | null;
+        };
+        /** ProjectResource */
+        ProjectResource: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            kind: "limited" | "ongoing";
+            /** @enum {string} */
+            status: "open" | "finished";
+            starts_on: string | null;
+            ends_on: string | null;
+            /** @description Gider, iade ve net maliyet; ondalık metin. Para birimleri toplanmaz. */
+            totals: {
+                /** @enum {string} */
+                currency: "TRY" | "USD" | "EUR";
+                spent: string;
+                refunded: string;
+                net: string;
+                transactions: number;
+            }[];
+        };
         /** ReconciliationResource */
         ReconciliationResource: {
             id: number;
@@ -4018,6 +4097,25 @@ export interface components {
              * @description Değerin günü (Y-m-d), en geç bugün.
              */
             valued_on: string;
+        };
+        /**
+         * SaveProjectRequest
+         * @description Proje (ADR 0066). Güncellemede gönderilmeyen alan değişmez.
+         */
+        SaveProjectRequest: {
+            name: string;
+            /**
+             * @description limited: başı ve sonu olan (tatil), ongoing: süren (araba).
+             * @enum {string}
+             */
+            kind: "limited" | "ongoing";
+            /** Format: date */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description Geçtiyse proje bitmiş sayılır.
+             */
+            ends_on?: string | null;
         };
         /**
          * SaveScenarioChangeRequest
@@ -4620,6 +4718,8 @@ export interface components {
              * @enum {string|null}
              */
             expense_class?: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
+            /** @description İşlemin ait olduğu proje (ADR 0066). */
+            project_id?: number | null;
             /** @enum {string} */
             type: "income" | "expense";
             amount: number;
@@ -4814,6 +4914,8 @@ export interface components {
             installment_number: number | null;
             /** @description Kredi faiziyse kredi; değilse null. Tutarı ve tarihi krediden yönetilir (ADR 0043). */
             loan_id: number | null;
+            /** @description İşlemin ait olduğu proje; yoksa null (ADR 0066). */
+            project_id: number | null;
         };
         /** TransactionRuleResource */
         TransactionRuleResource: {
@@ -5147,6 +5249,8 @@ export interface components {
              * @enum {string|null}
              */
             expense_class?: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
+            /** @description İşlemin projesi; null bağı kaldırır, gönderilmezse korunur. */
+            project_id?: number | null;
             /** @enum {string} */
             type: "income" | "expense";
             amount: number;
@@ -6020,7 +6124,7 @@ export interface operations {
     "auditLog.index": {
         parameters: {
             query?: {
-                subject_type?: "account" | "budget" | "debt_payment" | "goal" | "goal_autosave" | "goal_autosave_run" | "goal_contribution" | "installment_plan" | "loan" | "net_worth_item" | "net_worth_value" | "personal_debt" | "portfolio_trade" | "recurring_rule" | "transaction" | "transaction_rule" | "transfer" | "user" | null;
+                subject_type?: "account" | "budget" | "debt_payment" | "goal" | "goal_autosave" | "goal_autosave_run" | "goal_contribution" | "installment_plan" | "loan" | "net_worth_item" | "net_worth_value" | "personal_debt" | "portfolio_trade" | "project" | "recurring_rule" | "transaction" | "transaction_rule" | "transfer" | "user" | null;
                 subject_id?: number | null;
             };
             header?: never;
@@ -9934,6 +10038,213 @@ export interface operations {
             };
         };
     };
+    "project.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "projects.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProjectRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ProjectResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "project.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectResource"];
+                        meta: {
+                            report: components["schemas"]["ProjectReportResource"][];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "project.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProjectRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ProjectResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "project.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "accounts.reconciliation.complete": {
         parameters: {
             query?: never;
@@ -11668,6 +11979,7 @@ export interface operations {
                 type?: "income" | "expense" | null;
                 category_id?: number | null;
                 account_id?: number | null;
+                project_id?: number | null;
                 /** @description Açıklamada ya da kategori adında geçen metin. */
                 q?: string | null;
                 /** @description Bu tarihten itibaren (dahil), YYYY-MM-DD. */
@@ -11899,6 +12211,7 @@ export interface operations {
                 type?: "income" | "expense" | null;
                 category_id?: number | null;
                 account_id?: number | null;
+                project_id?: number | null;
                 /** @description Açıklamada ya da kategori adında geçen metin. */
                 q?: string | null;
                 /** @description Bu tarihten itibaren (dahil), YYYY-MM-DD. */

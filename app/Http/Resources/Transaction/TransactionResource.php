@@ -60,6 +60,12 @@ class TransactionResource extends JsonResource
              * @var int|null
              */
             'loan_id' => $this->loan_id,
+            /**
+             * İşlemin ait olduğu proje; yoksa null (ADR 0066).
+             *
+             * @var int|null
+             */
+            'project_id' => $this->project_id,
         ];
     }
 }

@@ -108,6 +108,7 @@ class DataExportTest extends TestCase
             'portfolio_trades' => 4,
             'loans' => 1,
             'personal_debts' => 2,
+            'projects' => 2,
             'reconciliations' => DB::table('reconciliations')->where('user_id', $id)->count(),
             'goal_autosaves' => DB::table('goal_autosaves')->where('user_id', $id)->count(),
             'goal_autosave_runs' => DB::table('goal_autosave_runs')->whereIn('goal_id', DB::table('goals')->where('user_id', $id)->select('id'))->count(),

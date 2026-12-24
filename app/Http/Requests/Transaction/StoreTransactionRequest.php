@@ -30,6 +30,8 @@ class StoreTransactionRequest extends FormRequest
             ],
             /** Yalnızca bu işlemin gider sınıfı; boşsa kategorinin sınıfı geçerlidir. */
             'expense_class' => ['nullable', 'string', Rule::in(ExpenseClass::values())],
+            /** İşlemin ait olduğu proje (ADR 0066). */
+            'project_id' => ['nullable', 'integer', Rule::exists('projects', 'id')->where('user_id', auth()->id())],
             'type' => 'required|in:income,expense',
             'amount' => $this->positiveAmount(),
             'date' => 'required|date',

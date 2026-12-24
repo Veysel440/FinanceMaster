@@ -1260,6 +1260,7 @@
                                 "net_worth_value",
                                 "personal_debt",
                                 "portfolio_trade",
+                                "project",
                                 "recurring_rule",
                                 "transaction",
                                 "transaction_rule",
@@ -7704,6 +7705,334 @@
                 }
             }
         },
+        "/projects": {
+            "post": {
+                "operationId": "projects.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "Project"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveProjectRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProjectResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "project.index",
+                "summary": "Sürenler önce, ada göre",
+                "tags": [
+                    "Project"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ProjectResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/projects/{id}": {
+            "get": {
+                "operationId": "project.show",
+                "summary": "Proje ve maliyeti: para birimi başına kategori dağılımı, günlük ya da aylık ortalama",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProjectResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "report": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/ProjectReportResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "report"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "project.update",
+                "summary": "Gönderilmeyen alan değişmez",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveProjectRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProjectResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "project.destroy",
+                "summary": "İşlemler silinmez; yalnızca projeyle bağları kalkar",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/accounts/{account}/reconciliation/complete": {
             "post": {
                 "operationId": "accounts.reconciliation.complete",
@@ -10797,7 +11126,7 @@
             },
             "get": {
                 "operationId": "transactions.index",
-                "summary": "En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, metin araması (`q`) ve tarih aralığı (`from`, `to`)",
+                "summary": "En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, proje, metin araması (`q`) ve tarih aralığı (`from`, `to`)",
                 "tags": [
                     "Transaction"
                 ],
@@ -10829,6 +11158,16 @@
                     },
                     {
                         "name": "account_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "project_id",
                         "in": "query",
                         "schema": {
                             "type": [
@@ -11193,6 +11532,16 @@
                     },
                     {
                         "name": "account_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "project_id",
                         "in": "query",
                         "schema": {
                             "type": [
@@ -17633,6 +17982,177 @@
                 ],
                 "title": "PreviewSmsRequest"
             },
+            "ProjectReportResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": "integer"
+                                },
+                                "category": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "category",
+                                "amount"
+                            ]
+                        }
+                    },
+                    "days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Süreli projede bugüne kadar geçen gün; başlangıcı yoksa null."
+                    },
+                    "daily_average": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "months": {
+                        "type": "array",
+                        "description": "Süren projede son en çok 12 ay (\"2026-12\").",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "month": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "month",
+                                "amount"
+                            ]
+                        }
+                    },
+                    "averaged_months": {
+                        "type": "integer",
+                        "description": "Ortalamaya giren bitmiş ay sayısı."
+                    },
+                    "monthly_average": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Süren projede bitmiş ayların ortalaması; henüz bitmiş ay yoksa null."
+                    }
+                },
+                "required": [
+                    "currency",
+                    "categories",
+                    "days",
+                    "daily_average",
+                    "months",
+                    "averaged_months",
+                    "monthly_average"
+                ],
+                "title": "ProjectReportResource"
+            },
+            "ProjectResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "limited",
+                            "ongoing"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "open",
+                            "finished"
+                        ]
+                    },
+                    "starts_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ends_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "totals": {
+                        "type": "array",
+                        "description": "Gider, iade ve net maliyet; ondalık metin. Para birimleri toplanmaz.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                        "TRY",
+                                        "USD",
+                                        "EUR"
+                                    ]
+                                },
+                                "spent": {
+                                    "type": "string"
+                                },
+                                "refunded": {
+                                    "type": "string"
+                                },
+                                "net": {
+                                    "type": "string"
+                                },
+                                "transactions": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "currency",
+                                "spent",
+                                "refunded",
+                                "net",
+                                "transactions"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "status",
+                    "starts_on",
+                    "ends_on",
+                    "totals"
+                ],
+                "title": "ProjectResource"
+            },
             "ReconciliationResource": {
                 "type": "object",
                 "properties": {
@@ -18226,6 +18746,44 @@
                     "valued_on"
                 ],
                 "title": "SaveNetWorthValueRequest"
+            },
+            "SaveProjectRequest": {
+                "type": "object",
+                "description": "Proje (ADR 0066). Güncellemede gönderilmeyen alan değişmez.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "kind": {
+                        "type": "string",
+                        "description": "limited: başı ve sonu olan (tatil), ongoing: süren (araba).",
+                        "enum": [
+                            "limited",
+                            "ongoing"
+                        ]
+                    },
+                    "starts_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "ends_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Geçtiyse proje bitmiş sayılır."
+                    }
+                },
+                "required": [
+                    "name",
+                    "kind"
+                ],
+                "title": "SaveProjectRequest"
             },
             "SaveScenarioChangeRequest": {
                 "type": "object",
@@ -20265,6 +20823,13 @@
                             null
                         ]
                     },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "İşlemin ait olduğu proje (ADR 0066)."
+                    },
                     "type": {
                         "type": "string",
                         "enum": [
@@ -21003,6 +21568,13 @@
                             "null"
                         ],
                         "description": "Kredi faiziyse kredi; değilse null. Tutarı ve tarihi krediden yönetilir (ADR 0043)."
+                    },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "İşlemin ait olduğu proje; yoksa null (ADR 0066)."
                     }
                 },
                 "required": [
@@ -21020,7 +21592,8 @@
                     "description",
                     "installment_plan_id",
                     "installment_number",
-                    "loan_id"
+                    "loan_id",
+                    "project_id"
                 ],
                 "title": "TransactionResource"
             },
@@ -22002,6 +22575,13 @@
                             "optional_variable",
                             null
                         ]
+                    },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "İşlemin projesi; null bağı kaldırır, gönderilmezse korunur."
                     },
                     "type": {
                         "type": "string",

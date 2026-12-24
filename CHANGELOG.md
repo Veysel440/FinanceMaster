@@ -7,6 +7,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ## [Yayımlanmadı]
 
 ### Planlama ve finansal durum
+- Yeni sayfa: Projelerim. Tatil, araba, ev gibi bir amacın kategorilere dağılan giderleri tek
+  toplamda; günlük ya da aylık ortalama. Kategori, bütçe ve raporlar değişmez
+  ([ADR 0066](docs/adr/0066-projeler.md)).
 - Yeni sayfa: Harcama planım. Sonraki gelire kadar günlük limit, ödemelerin dökümü ve paranın
   yetmeyebileceği ilk gün ([ADR 0059](docs/adr/0059-harcama-plani.md)).
 - Yeni sayfa: Acil durum fonum. Zorunlu giderleri kaç ay karşıladığınız, hedef ve varış tarihi
