@@ -125,21 +125,40 @@ verebilir. Sonra tarayıcıda:
 
 ## Güncelleme
 
-1. Panelden veritabanının ve `financemaster/.env` ile `financemaster/storage/app`
-   yedeğini alın.
-2. `php artisan down`
+1. `php artisan down`, ardından panelden Cron görevini durdurun.
+2. Panelden veritabanının yedeğini alın ve indirin; `financemaster/.env` ile
+   `financemaster/storage/app` klasörünün de bir kopyasını alın. Yedek bakım modundan
+   **sonra** alınır: yoksa arada girilen kayıt yedekte olmaz.
 3. `financemaster` klasörünün adını `financemaster-eski`, `public_html/finans`
    klasörününkini `finans-eski` yapın; yeni paketi açın. Üzerine açmayın: silinmiş
-   eski dosyalar kalır. Bu arada site kısa süre kapalıdır.
-4. `.env` dosyasını ve `storage/app` içeriğini eski klasörden yenisine kopyalayın.
-5. `php artisan finance:ledger:check` (salt okunur; bozuk transfer ya da işlem varsa göç durur),
-   `php artisan migrate --force`, `php artisan optimize`,
-   `php artisan finance:hosting:check`
-6. Her şey yolundaysa eski klasörleri silin. `finans-eski` web'den erişilebilir
+   eski dosyalar kalır.
+4. Yeni klasörde hemen `php artisan down` çalıştırın. Bakım işareti eski klasörde
+   kaldı; yoksa site ve cron, göçler bitmeden yeni kodla çalışır.
+5. `.env` dosyasını ve `storage/app` içeriğini eski klasörden yenisine kopyalayın.
+6. Sırayla; biri hata verirse sonrakine geçmeyin:
+
+   ```bash
+   cd ~/financemaster
+   php artisan finance:ledger:check      # salt okunur, göçlerden önce de çalışır; çıkış kodu 0 olmalı
+   php artisan migrate --force
+   php artisan migrate:status --pending  # bekleyen olmamalı
+   php artisan finance:ledger:check
+   php artisan optimize
+   php artisan up
+   ```
+
+7. Cron görevini yeniden açın; birkaç dakika sonra `php artisan finance:hosting:check`.
+8. Her şey yolundaysa eski klasörleri silin. `finans-eski` web'den erişilebilir
    durumdadır; bekletmeyin.
 
-Geri dönüş: klasör adlarını geri çevirin, gerekirse veritabanı yedeğini yükleyin,
-`php artisan up`.
+**Geri dönüş.** Yalnızca klasörleri geri çevirmek yetmez: eski sürüm yeni şemaya transfer
+yazamaz.
+
+- *Site açılmadıysa:* **yeni** klasörde `php artisan migrate:rollback --force --step=8`
+  (sayı, bu güncellemede çalışan göçlerin sayısıdır; fazlası önceki sürümün tablosunu siler),
+  sonra klasör adlarını geri çevirin ve `php artisan up`.
+- *Yeni kayıt girildiyse ya da geri alma durursa:* veritabanını panelden boşaltıp 2. adımdaki
+  yedeği yükleyin, klasör adlarını geri çevirin, `php artisan up`. Yedekten sonraki kayıtlar kaybolur.
 
 ## Yedek
 
