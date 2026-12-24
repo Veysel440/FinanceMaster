@@ -24,14 +24,16 @@ final class InsightText
     public static function for(iterable $insights, bool $masked = false): array
     {
         $ids = ['category' => [], 'rule' => [], 'goal' => []];
+        $userId = 0;
         foreach ($insights as $i) {
+            $userId = (int) $i->user_id;
             $kind = self::subjectKind($i->type);
             if ($kind !== null) {
                 $ids[$kind][] = (int) $i->subject;
             }
         }
         $names = [
-            'category' => $ids['category'] === [] ? [] : Category::whereIn('id', $ids['category'])->pluck('name', 'id')->all(),
+            'category' => Category::namesFor($userId, $ids['category']),
             'rule' => $ids['rule'] === [] ? [] : RecurringRule::with('category:id,name')->whereIn('id', $ids['rule'])->get()->mapWithKeys(fn (RecurringRule $r) => [$r->id => $r->description ?: (string) $r->category?->name])->all(),
             'goal' => $ids['goal'] === [] ? [] : Goal::whereIn('id', $ids['goal'])->pluck('title', 'id')->all(),
         ];

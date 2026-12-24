@@ -111,9 +111,9 @@ class CreditCardTest extends TestCase
             ->assertJsonPath('data.credit_limit', null);
     }
 
-    public function test_statement_day_must_exist_in_every_month(): void
+    public function test_statement_day_is_a_day_of_the_month(): void
     {
-        foreach ([0, 29, 31] as $day) {
+        foreach ([0, 32] as $day) {
             $this->actingAs($this->user)->putJson("/api/v1/accounts/{$this->card->id}", ['statement_day' => $day])
                 ->assertUnprocessable()->assertJsonValidationErrors('statement_day');
         }

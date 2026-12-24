@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Ops;
 
+use App\Models\Account;
 use App\Models\PortfolioTrade;
 use Closure;
 use Illuminate\Console\Command;
@@ -118,6 +119,14 @@ class CheckLedger extends Command
                 ->leftJoinSub($this->total('goal_contributions', 'goal_id', 'amount_minor'), 's', 's.owner_id', '=', 'goals.id')
                 ->whereRaw('goals.current_amount_minor <> COALESCE(s.total, 0)'))],
         ];
+
+        if (Schema::hasTable('card_cycles')) {
+            $rules['card.cycle'] = ['Kartın bugünkü ekstre ayarı, geçmişindeki son ayar olmalı', $this->rows('accounts', fn (Builder $q) => $q
+                ->leftJoin('card_cycles as c', fn ($j) => $j->on('c.account_id', '=', 'accounts.id')
+                    ->whereRaw('c.effective_from = (SELECT MAX(m.effective_from) FROM card_cycles m WHERE m.account_id = accounts.id)'))
+                ->whereRaw("(accounts.type <> 'credit_card' AND c.id IS NOT NULL) OR (accounts.type = 'credit_card' AND accounts.statement_day IS NOT NULL AND (c.id IS NULL"
+                    .' OR c.statement_day <> accounts.statement_day OR c.payment_due_days <> COALESCE(accounts.payment_due_days, '.Account::DEFAULT_PAYMENT_DUE_DAYS.') OR c.due_shift <> accounts.due_shift))'))];
+        }
 
         return $reversible ? $rules : array_diff_key($rules, ['reversal.match' => 1, 'reversal.total' => 1]);
     }

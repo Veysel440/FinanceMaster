@@ -51,7 +51,7 @@ final class CashLine
 
                 continue;
             }
-            $cycles[$c['account_id']] = new StatementCycle($c['statement_day'], $c['payment_due_days']);
+            $cycles[$c['account_id']] = $c['cycle'];
             // Bugünkü borç: vadesi geçen bugün, kesilmiş ekstreler kendi son ödeme gününde, gerisi açık dönemin gününde.
             $open = $c['debt_minor'];
             foreach ([['days_left' => 0, 'remaining_minor' => $c['overdue_minor']], $c['previous_due'], $c['last_statement']] as $s) {

@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\BudgetPeriodStart;
 use App\Models\BudgetRollover;
+use App\Models\CardCycle;
 use App\Models\Category;
 use App\Models\EmergencyFundSetting;
 use App\Models\FinancialHealthSnapshot;
@@ -640,7 +641,7 @@ class DataExporter
     private function accountRows(int $userId): iterable
     {
         // Bakiye hesabı hesap başına değil, bütün hesaplar için üç toplu sorguyla yapılır.
-        foreach ($this->accounts->listFor($userId, includeArchived: true) as $a) {
+        foreach ($this->accounts->listFor($userId, includeArchived: true)->loadMissing('cardCycles') as $a) {
             yield [
                 'id' => $a->id,
                 'name' => $a->name,
@@ -649,6 +650,13 @@ class DataExporter
                 'balance' => $a->balance?->toDecimal(),
                 'statement_day' => $a->statement_day,
                 'payment_due_days' => $a->payment_due_days,
+                'due_shift' => $a->due_shift->value,
+                'card_cycles' => $a->cardCycles->map(fn (CardCycle $c) => [
+                    'effective_from' => $this->date($c->effective_from),
+                    'statement_day' => $c->statement_day,
+                    'payment_due_days' => $c->payment_due_days,
+                    'due_shift' => $c->due_shift->value,
+                ])->all(),
                 'credit_limit' => $a->credit_limit?->toDecimal(),
                 'card_last_four' => $a->card_last_four,
                 'archived_at' => $this->time($a->archived_at),

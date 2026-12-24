@@ -214,10 +214,15 @@
                 <fieldset class="space-y-4 border-l-2 border-accent/40 pl-3" x-show="isCard" @unless ($isCard) x-cloak @endunless>
                     <legend class="text-xs font-semibold tracking-wide text-ink-2 uppercase">{{ __('accounts.accountForm.cardTitle') }}</legend>
                     <div class="grid grid-cols-2 gap-3">
-                        <x-ui.field name="statement_day" type="number" min="1" max="28" :label="__('accounts.accountForm.statementDay')" :value="$form?->statement_day" />
+                        <x-ui.field name="statement_day" type="number" min="1" max="31" :label="__('accounts.accountForm.statementDay')" :value="$form?->statement_day" />
                         <x-ui.field name="payment_due_days" type="number" min="1" max="31" :label="__('accounts.accountForm.paymentDueDays')" :value="$form?->payment_due_days" />
                     </div>
                     <p class="-mt-2 text-xs text-ink-3">{{ __('accounts.accountForm.statementDayHint') }}</p>
+                    <x-ui.select name="due_shift" :label="__('accounts.accountForm.dueShift')">
+                        @foreach (\App\Domain\Card\DueShift::cases() as $shift)
+                            <option value="{{ $shift->value }}" @selected(old('due_shift', $form?->due_shift->value) === $shift->value)>{{ __('accounts.accountForm.dueShiftOptions.'.$shift->value) }}</option>
+                        @endforeach
+                    </x-ui.select>
                     <x-ui.field name="credit_limit" :label="__('accounts.accountForm.creditLimit')" :value="$form?->credit_limit ? \App\View\MoneyInput::value($form->credit_limit->minor) : null" inputmode="decimal" autocomplete="off" />
                 </fieldset>
                 <div class="flex gap-2">

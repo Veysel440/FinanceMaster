@@ -13473,7 +13473,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Yalnızca kredi kartında dolu: hesap kesim günü (1–28)."
+                        "description": "Yalnızca kredi kartında dolu: hesap kesim günü (1–31); kısa ayda ayın son günü."
                     },
                     "payment_due_days": {
                         "type": [
@@ -13481,6 +13481,14 @@
                             "null"
                         ],
                         "description": "Yalnızca kredi kartında dolu: son ödeme, kesimden kaç gün sonra."
+                    },
+                    "due_shift": {
+                        "type": "string",
+                        "description": "Son ödeme günü tatile gelirse: `none` kaymaz, `after` sonraki iş gününe kayar.",
+                        "enum": [
+                            "none",
+                            "after"
+                        ]
                     },
                     "credit_limit": {
                         "type": [
@@ -13508,6 +13516,7 @@
                     "archived",
                     "statement_day",
                     "payment_due_days",
+                    "due_shift",
                     "credit_limit",
                     "card_last_four"
                 ],
@@ -14406,6 +14415,15 @@
                     "EUR"
                 ],
                 "title": "Currency"
+            },
+            "DueShift": {
+                "type": "string",
+                "description": "Son ödeme günü hafta sonuna ya da resmî tatile gelirse ne olur (ADR 0073).\n| |\n|---|\n| `none` <br/> Gün değişmez. |\n| `after` <br/> Sonraki ilk iş gününe kayar. |",
+                "enum": [
+                    "none",
+                    "after"
+                ],
+                "title": "DueShift"
             },
             "EmergencyFundFiguresResource": {
                 "type": "object",
@@ -20403,9 +20421,9 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Yalnızca kredi kartında: hesap kesim günü (1–28).",
+                        "description": "Yalnızca kredi kartında: hesap kesim günü (1–31); kısa ayda ayın son günü. Değişiklik bugünden itibaren geçerlidir.",
                         "minimum": 1,
-                        "maximum": 28
+                        "maximum": 31
                     },
                     "payment_due_days": {
                         "type": [
@@ -20415,6 +20433,17 @@
                         "description": "Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10).",
                         "minimum": 1,
                         "maximum": 31
+                    },
+                    "due_shift": {
+                        "anyOf": [
+                            {
+                                "description": "Yalnızca kredi kartında: son ödeme günü hafta sonuna ya da resmî tatile gelirse kaymaz (`none`, varsayılan) ya da sonraki iş gününe kayar (`after`).\n\n| |\n|---|\n| `none` <br/> Gün değişmez. |\n| `after` <br/> Sonraki ilk iş gününe kayar. |",
+                                "$ref": "#/components/schemas/DueShift"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "credit_limit": {
                         "type": [
@@ -22293,9 +22322,9 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Yalnızca kredi kartında: hesap kesim günü (1–28).",
+                        "description": "Yalnızca kredi kartında: hesap kesim günü (1–31); kısa ayda ayın son günü. Değişiklik bugünden itibaren geçerlidir.",
                         "minimum": 1,
-                        "maximum": 28
+                        "maximum": 31
                     },
                     "payment_due_days": {
                         "type": [
@@ -22305,6 +22334,17 @@
                         "description": "Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10).",
                         "minimum": 1,
                         "maximum": 31
+                    },
+                    "due_shift": {
+                        "anyOf": [
+                            {
+                                "description": "Yalnızca kredi kartında: son ödeme günü hafta sonuna ya da resmî tatile gelirse kaymaz (`none`, varsayılan) ya da sonraki iş gününe kayar (`after`).\n\n| |\n|---|\n| `none` <br/> Gün değişmez. |\n| `after` <br/> Sonraki ilk iş gününe kayar. |",
+                                "$ref": "#/components/schemas/DueShift"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "credit_limit": {
                         "type": [

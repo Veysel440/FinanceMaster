@@ -13,6 +13,8 @@ use App\Services\Planning\CashflowForecast;
 use App\Services\Planning\EmergencyFund;
 use App\Support\BusinessDate;
 use App\Support\SharedReads;
+use App\View\InsightText;
+use App\View\Privacy;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -34,9 +36,12 @@ class DashboardController extends Controller
                 $months = $profile->months($userId, (string) $user->currency, $today->startOfMonth()->subMonths(EmergencyFund::HISTORY_MONTHS), $today);
                 $hasAny = SpendingProfile::recorded($months) !== [] || Transaction::where('user_id', $userId)->exists();
 
+                $todaySummary = $hasAny ? $summary->for($user, $months) : null;
+
                 return [
                     // Kaydı olmayan kullanıcı başlangıç adımlarını görür; boş özet hesaplanmaz.
-                    'today' => $hasAny ? $summary->for($user, $months) : null,
+                    'today' => $todaySummary,
+                    'insightText' => isset($todaySummary['insight']) ? InsightText::for([$todaySummary['insight']], Privacy::enabled())[$todaySummary['insight']->id] : null,
                     'o' => $overview->for($userId, (string) $user->currency, $months),
                     // Birim başına ayrı: bugünkü bakiye ve planlananlardan sonraki tahmin.
                     'cash' => array_filter($forecast->forecast($userId, self::DAYS, onlyRules: true), fn (array $f) => $f['has_account']),

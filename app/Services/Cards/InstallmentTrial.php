@@ -56,6 +56,7 @@ class InstallmentTrial
         $currency = $card->opening_balance->currency;
         ['cards' => $cards, 'timing' => $timing, 'points' => $points] = $this->cashLine->build($userId, $currency->value, (int) $today->diffInDays($today->addMonthsNoOverflow(self::CASH_MONTHS)), $today);
         $available = array_column($cards, 'available_minor', 'account_id')[$card->id] ?? null;
+        $cycle = array_column($cards, 'cycle', 'account_id')[$card->id] ?? null;
 
         $base = ScenarioSimulator::outlook($points);
         $current = $this->currentLoad(array_column($cards, 'account_id'), $today->format('Y-m'));
@@ -64,7 +65,7 @@ class InstallmentTrial
         foreach (array_unique([...self::OPTIONS, $count]) as $n) {
             $price = $n === 1 ? ($cashPrice ?? $total) : $total;
             if ($price >= $n) {
-                $options[$n] = $this->option(Money::ofMinor($price, $currency), $n, $purchase, $card->statementCycle(), $timing, $points, $current, $available);
+                $options[$n] = $this->option(Money::ofMinor($price, $currency), $n, $purchase, $cycle, $timing, $points, $current, $available);
             }
         }
         ksort($options);
@@ -114,7 +115,8 @@ class InstallmentTrial
      */
     private function option(Money $total, int $count, CarbonImmutable $purchase, ?StatementCycle $cycle, CashTiming $timing, array $points, array $current, ?int $available): array
     {
-        $schedule = $count === 1 ? null : new InstallmentSchedule($total, $count, $purchase, $cycle?->closingFor($purchase));
+        $anchor = $cycle?->closingFor($purchase);
+        $schedule = $count === 1 ? null : new InstallmentSchedule($total, $count, $purchase, $anchor, $anchor === null ? null : $cycle->ruleAt($anchor)->statementDay);
         $load = [];
         $payments = [];
         $last = $purchase;

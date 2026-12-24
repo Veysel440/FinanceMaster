@@ -4,7 +4,6 @@
     $fund = $today['fund'];
     $health = $today['health'];
     $day = fn (string $d) => \Carbon\CarbonImmutable::parse($d)->locale($locale)->translatedFormat('j F');
-    $insightText = $today['insight'] ? \App\View\InsightText::for([$today['insight']], $masked)[$today['insight']->id] : null;
     $card = 'rounded-[4px] border border-rule bg-sheet p-4 text-sm';
     $link = 'font-medium text-accent underline underline-offset-2';
 @endphp

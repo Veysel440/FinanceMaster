@@ -2542,10 +2542,15 @@ export interface components {
             /** @description İleri tarihli (henüz gerçekleşmemiş) hareketlerin neti; bakiyeye dahil değildir. */
             upcoming: string;
             archived: boolean;
-            /** @description Yalnızca kredi kartında dolu: hesap kesim günü (1–28). */
+            /** @description Yalnızca kredi kartında dolu: hesap kesim günü (1–31); kısa ayda ayın son günü. */
             statement_day: number | null;
             /** @description Yalnızca kredi kartında dolu: son ödeme, kesimden kaç gün sonra. */
             payment_due_days: number | null;
+            /**
+             * @description Son ödeme günü tatile gelirse: `none` kaymaz, `after` sonraki iş gününe kayar.
+             * @enum {string}
+             */
+            due_shift: "none" | "after";
             /** @description Yalnızca kredi kartında dolu: kart limiti, ondalık metin. */
             credit_limit: string | null;
             /** @description Kartın son 4 hanesi; SMS'teki kart bu alanla eşleşir (ADR 0021). */
@@ -2822,6 +2827,16 @@ export interface components {
          * @enum {string}
          */
         Currency: "TRY" | "USD" | "EUR";
+        /**
+         * DueShift
+         * @description Son ödeme günü hafta sonuna ya da resmî tatile gelirse ne olur (ADR 0073).
+         *     | |
+         *     |---|
+         *     | `none` <br/> Gün değişmez. |
+         *     | `after` <br/> Sonraki ilk iş gününe kayar. |
+         * @enum {string}
+         */
+        DueShift: "none" | "after";
         /** EmergencyFundFiguresResource */
         EmergencyFundFiguresResource: {
             /** @description Zorunlu yaşam gideri ve kredi taksitlerinin toplamı. */
@@ -4545,10 +4560,11 @@ export interface components {
             currency?: "TRY" | "USD" | "EUR" | null;
             /** @description Kredi kartı borcu için negatif olabilir. */
             opening_balance?: number | null;
-            /** @description Yalnızca kredi kartında: hesap kesim günü (1–28). */
+            /** @description Yalnızca kredi kartında: hesap kesim günü (1–31); kısa ayda ayın son günü. Değişiklik bugünden itibaren geçerlidir. */
             statement_day?: number | null;
             /** @description Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10). */
             payment_due_days?: number | null;
+            due_shift?: components["schemas"]["DueShift"] | null;
             /** @description Yalnızca kredi kartında: kart limiti. */
             credit_limit?: number | null;
             /** @description Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki "****1234" bu alanla eşleşir. */
@@ -5111,10 +5127,11 @@ export interface components {
             type?: "cash" | "bank" | "credit_card" | "savings";
             opening_balance?: number;
             currency?: string;
-            /** @description Yalnızca kredi kartında: hesap kesim günü (1–28). */
+            /** @description Yalnızca kredi kartında: hesap kesim günü (1–31); kısa ayda ayın son günü. Değişiklik bugünden itibaren geçerlidir. */
             statement_day?: number | null;
             /** @description Yalnızca kredi kartında: son ödeme, kesimden kaç gün sonra (varsayılan 10). */
             payment_due_days?: number | null;
+            due_shift?: components["schemas"]["DueShift"] | null;
             /** @description Yalnızca kredi kartında: kart limiti. */
             credit_limit?: number | null;
             /** @description Kartın son 4 hanesi (her hesap türünde; banka kartı da olabilir). SMS'teki "****1234" bu alanla eşleşir. */

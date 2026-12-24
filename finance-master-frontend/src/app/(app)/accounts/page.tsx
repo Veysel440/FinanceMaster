@@ -28,7 +28,7 @@ const CURRENCIES = ["TRY", "USD", "EUR"] as const;
 const emptyAccount = (currency: string) => ({
     name: "", type: "bank" as AccountType, currency, opening_balance: "",
     // Yalnızca kredi kartında gönderilir.
-    statement_day: "", payment_due_days: "10", credit_limit: "",
+    statement_day: "", payment_due_days: "10", due_shift: "none", credit_limit: "",
     // Her hesap türünde (banka kartı da olabilir): SMS'teki "****1234" bununla eşleşir.
     card_last_four: "",
 });
@@ -89,6 +89,7 @@ const Accounts = () => {
             ...(isCard ? {
                 statement_day: accountForm.statement_day ? Number(accountForm.statement_day) : null,
                 payment_due_days: accountForm.payment_due_days ? Number(accountForm.payment_due_days) : null,
+                due_shift: accountForm.due_shift,
                 credit_limit: normalizeAmountInput(accountForm.credit_limit) || null,
             } : {}),
         };
@@ -115,6 +116,7 @@ const Accounts = () => {
             name: a.name, type: a.type, currency: a.currency, opening_balance: a.opening_balance,
             statement_day: a.statement_day ? String(a.statement_day) : "",
             payment_due_days: a.payment_due_days ? String(a.payment_due_days) : "10",
+            due_shift: a.due_shift,
             credit_limit: a.credit_limit ?? "",
             card_last_four: a.card_last_four ?? "",
         });
@@ -375,13 +377,18 @@ const Accounts = () => {
                                 <legend className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{t("accountForm.cardTitle")}</legend>
                                 <div className="grid grid-cols-2 gap-3">
                                     <label className={labelClass}>{t("accountForm.statementDay")}
-                                        <input name="statement_day" type="number" min={1} max={28} value={accountForm.statement_day} onChange={changeAccount} placeholder="15" className={`${fieldClass} figures`} />
+                                        <input name="statement_day" type="number" min={1} max={31} value={accountForm.statement_day} onChange={changeAccount} placeholder="15" className={`${fieldClass} figures`} />
                                     </label>
                                     <label className={labelClass}>{t("accountForm.paymentDueDays")}
                                         <input name="payment_due_days" type="number" min={1} max={31} value={accountForm.payment_due_days} onChange={changeAccount} className={`${fieldClass} figures`} />
                                     </label>
                                 </div>
                                 <span className="-mt-2 block text-xs font-normal text-ink-3">{t("accountForm.statementDayHint")}</span>
+                                <label className={labelClass}>{t("accountForm.dueShift")}
+                                    <select name="due_shift" value={accountForm.due_shift} onChange={changeAccount} className={fieldClass}>
+                                        {(["none", "after"] as const).map((s) => <option key={s} value={s}>{t(`accountForm.dueShiftOptions.${s}`)}</option>)}
+                                    </select>
+                                </label>
                                 <label className={labelClass}>{t("accountForm.creditLimit")}
                                     <input name="credit_limit" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={accountForm.credit_limit} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
                                 </label>
