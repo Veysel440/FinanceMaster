@@ -36,7 +36,7 @@
                         <tbody class="divide-y divide-rule">
                             @foreach ($items as $rate)
                                 <tr>
-                                    <th scope="row" class="py-2.5 pl-4 text-sm font-medium whitespace-nowrap text-ink">
+                                    <th scope="row" class="py-2.5 pl-4 text-sm font-medium text-ink">
                                         {{ __('rates.symbols.'.$rate->symbol) }}
                                         @if ($group === 'currencies')
                                             <span class="hidden text-xs font-normal text-ink-3 @md:inline">{{ strtoupper($rate->symbol) }}</span>

@@ -201,7 +201,7 @@ export default function Dashboard() {
                                     <ul className="margin-rule pl-3">
                                         {data.recent.map((t) => (
                                             <li key={t.id} className="flex items-baseline gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
-                                                <span className="figures w-14 shrink-0 text-xs text-ink-3">{formatDate(t.date, locale).replace(/ \d{4}$/, "")}</span>
+                                                <span className="figures w-14 shrink-0 text-xs text-ink-3">{formatDate(t.date, locale).replace(/,? \d{4}$/, "")}</span>
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-sm text-ink">{t.description || t.category || "-"}</span>
                                                     {t.description && <span className="block truncate text-xs text-ink-3">{t.category}</span>}

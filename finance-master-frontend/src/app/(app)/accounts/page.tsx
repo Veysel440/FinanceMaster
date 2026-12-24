@@ -196,7 +196,7 @@ const Accounts = () => {
             />
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="space-y-8">
+                <div className="min-w-0 space-y-8">
                     <Sheet
                         title={t("balances.title")}
                         id="bakiyeler"
@@ -287,7 +287,7 @@ const Accounts = () => {
                                 <ul className="margin-rule pl-3">
                                     {transfers.data.map((tr) => (
                                         <li key={tr.id} className="flex items-baseline gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
-                                            <span className="figures w-16 shrink-0 text-xs text-ink-3">{formatDate(tr.date, locale).replace(/ \d{4}$/, "")}</span>
+                                            <span className="figures w-16 shrink-0 text-xs text-ink-3">{formatDate(tr.date, locale).replace(/,? \d{4}$/, "")}</span>
                                             <span className="min-w-0 flex-1">
                                                 <span className={`block text-sm text-ink ${tr.to_currency === tr.currency ? "truncate" : "break-words"}`}>{tr.from_account} → {tr.to_account}</span>
                                                 {tr.description && <span className="block truncate text-xs text-ink-3">{tr.description}</span>}
