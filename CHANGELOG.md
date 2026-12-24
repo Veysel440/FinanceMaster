@@ -16,6 +16,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Proje bütçesi: süreli projede toplam, sürekli projede aylık. Kalan tutar, yaklaşan düzenli ödemeler
   ve günlük harcama payı görünür; %80'de ve aşımda uygulama içi bildirim gelir
   ([ADR 0068](docs/adr/0068-proje-butcesi.md)).
+- Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.
+- Düzeltildi: vadesi geçmiş kart ekstresi harcama planında ileri bir tarihe yazılıyor, günlük limit
+  olduğundan yüksek çıkıyordu. Artık bugün düşülür ([ADR 0069](docs/adr/0069-kart-odeme-dagitimi.md)).
 - Düzeltildi: uzun süreli projede bir düzenli ödemenin 400'den sonraki tekrarları yaklaşan toplama
   girmiyor, günlük pay olduğundan yüksek görünüyordu.
 - Hızlandı: Projelerim, Hedefler ve kural önizlemesi ([ölçüm](docs/performance-report.md)).

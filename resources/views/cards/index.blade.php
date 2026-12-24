@@ -65,6 +65,9 @@
                             <div>
                                 <p class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cards.card.debt') }}</p>
                                 <p class="figures font-serif text-3xl font-semibold text-ink">{{ $money($card['debt_minor'], $cur) }}</p>
+                                @if (($card['carried_over_minor'] ?? 0) > 0)
+                                    <p @class(['figures mt-1 text-sm', 'text-danger font-medium' => $card['past_due'], 'text-ink-2' => ! $card['past_due']])>{{ __('cards.card.carriedOver', ['amount' => $money($card['carried_over_minor'], $cur)]) }}</p>
+                                @endif
                                 @if ($seg)
                                     <div class="mt-2 flex h-2.5 overflow-hidden rounded-full bg-paper-2" role="img"
                                         aria-label="{{ $masked ? __('cards.card.available') : __('cards.card.limitLabel', ['debt' => $money($card['debt_minor'], $cur), 'pending' => $money($card['pending_installments_minor'], $cur), 'available' => $money(max(0, $card['available_minor']), $cur)]) }}">
@@ -90,7 +93,7 @@
                                             <dt>{{ __('cards.card.paid') }}</dt><dd class="text-right">{{ $money($s['paid_minor'], $cur) }}</dd>
                                             <dt class="font-medium text-ink">{{ __('cards.card.remaining') }}</dt><dd class="text-right font-semibold text-ink">{{ $money($s['remaining_minor'], $cur) }}</dd>
                                         </dl>
-                                        <p @class(['mt-2 text-xs', 'text-danger font-medium' => $card['urgency'] === 'late', 'text-ink-3' => $card['urgency'] !== 'late'])>
+                                        <p @class(['mt-2 text-xs', 'text-danger font-medium' => $s['remaining_minor'] > 0 && $s['days_left'] < 0, 'text-ink-3' => $s['remaining_minor'] === 0 || $s['days_left'] >= 0])>
                                             {{ __('cards.card.dueOn', ['date' => $date($s['due_on'])]) }} ·
                                             @if ($s['remaining_minor'] === 0)
                                                 {{ __('cards.card.settled') }}

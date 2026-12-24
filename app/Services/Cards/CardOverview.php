@@ -3,6 +3,7 @@
 namespace App\Services\Cards;
 
 use App\Domain\Card\StatementCycle;
+use App\Domain\Card\StatementSettlement;
 use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
@@ -16,13 +17,13 @@ use Carbon\CarbonImmutable;
  * hesaplanır (ADR 0002, 0018).
  *
  * Ekstre tutarı yalnızca o dönemin hareketleridir (harcama − iade). Önceki
- * dönemden ödenmeden kalan borç ekstreye eklenmez; kartın toplam borcunda
- * (bakiye) görünür.
+ * dönemden ödenmeden kalan borç ekstreye eklenmez, ayrı gösterilir
+ * (carried_over_minor). Ödeme ve iadeler en eski borçtan başlayarak düşer
+ * (StatementSettlement, ADR 0069).
  *
- * Sorgu düzeni: kart sayısı ne olursa olsun dönem toplamları için tek
- * "kart × gün → net harcama" ve tek "kart × gün → gelen ödeme" sorgusu
- * atılır (CardLedger); son ekstre, açık dönem ve son ödeme tahminleri bu
- * günlük tablolardan bellekte toplanır. Planlar da tek sorguda yüklenir.
+ * Sorgu düzeni: kart sayısı ne olursa olsun dönem toplamları sabit sayıda
+ * "kart × gün" sorgusuyla okunur (CardLedger); son ekstre, açık dönem ve
+ * son ödeme tahminleri bu günlük tablolardan bellekte toplanır. Planlar da tek sorguda yüklenir.
  */
 class CardOverview
 {
@@ -42,12 +43,13 @@ class CardOverview
         $this->accounts->attachBalances($cards);
         $until = $today->startOfMonth()->addMonths(self::SCHEDULE_MONTHS)->subDay();
 
-        // Bütün kartların son ekstre başından bugüne günlük hareketleri: iki sorgu.
+        // Son iki ekstrenin başından bugüne. İkincisi gerekir: son ödeme süresi 31 güne kadar
+        // olduğundan önceki ekstrenin vadesi gelmemiş olabilir; daha eskisininki hep geçmiştir.
         $from = $today;
         foreach ($cards as $card) {
             $cycle = $card->statementCycle();
             if ($cycle !== null) {
-                $from = $from->min($cycle->periodStart($cycle->lastClosing($today)));
+                $from = $from->min($cycle->periodStart($cycle->lastClosing($today)->subMonth()));
             }
         }
         $ledger = CardLedger::forUser($userId, $from, $today);
@@ -80,6 +82,10 @@ class CardOverview
             $limit = $card->credit_limit;
 
             $cycle = $card->statementCycle();
+            $settlement = $cycle ? $this->settlement($ledger, $card, $cycle, $cycle->lastClosing($today)->subMonth(), $today) : null;
+            $previous = $settlement->statements[0] ?? null;
+            $lapsed = $previous !== null && $previous->dueOn->lessThan($today) ? $previous->remaining : 0;
+            $older = $settlement->openingRemaining ?? 0;
             $result[] = [
                 'account_id' => $card->id,
                 'name' => $card->name,
@@ -93,7 +99,14 @@ class CardOverview
                 'available_minor' => $limit?->minus($debt)->minus($pending)->minor,
                 'statement_day' => $card->statement_day,
                 'payment_due_days' => $cycle?->paymentDueDays,
-                'last_statement' => $cycle ? $this->lastStatement($ledger, $card, $cycle, $today) : null,
+                // Son ekstreden önceki dönemlerden ödenmeden kalan. Vadesi geçen kısmı bugünün
+                // borcudur; önceki ekstrenin vadesi gelmemiş kalanı kendi son ödeme gününde.
+                'carried_over_minor' => $older + ($previous->remaining ?? 0),
+                'overdue_minor' => $older + $lapsed,
+                'previous_due' => $previous !== null && $lapsed === 0 && $previous->remaining > 0 ? ['days_left' => (int) $today->diffInDays($previous->dueOn, false), 'remaining_minor' => $previous->remaining] : null,
+                // Açılış borcunun vadesi bilinmez: ödenecek sayılır ama "gecikti" denmez.
+                'past_due' => $lapsed > 0 || $older > max(0, -$card->opening_balance->minor),
+                'last_statement' => $settlement ? $this->lastStatement($ledger, $card, $cycle, $settlement, $today) : null,
                 'current_period' => $cycle ? $this->currentPeriod($ledger, $card, $cycle, $today, $cardPlans) : null,
                 'active_plans' => $cardPlans->count(),
                 'schedule' => array_map(
@@ -115,25 +128,45 @@ class CardOverview
     }
 
     /**
-     * Kesilmiş son ekstre: tutar, son ödeme günü, kesimden bu yana yapılan
-     * ödemeler (karta gelen transferler) ve kalan.
+     * $first kesiminden son kesime kadarki ekstreler ve açık dönem. Dönem
+     * başındaki borç bugünkü bakiyeden geriye bulunur; geçmişin tamamı okunmaz.
+     */
+    private function settlement(CardLedger $ledger, Account $card, StatementCycle $cycle, CarbonImmutable $first, CarbonImmutable $today): StatementSettlement
+    {
+        $start = $cycle->periodStart($first);
+        $statements = [];
+        for ($closing = $first, $last = $cycle->lastClosing($today); $closing->lessThanOrEqualTo($last); $closing = $closing->addMonth()) {
+            $statements[] = ['closing' => $closing, 'due' => $cycle->dueFor($closing), 'charged' => $ledger->charged($card->id, $cycle->periodStart($closing), $closing)];
+        }
+        $credits = $ledger->credited($card->id, $start, $today);
+        $opening = $credits - $ledger->charged($card->id, $start, $today) - ($card->balance ?? $card->opening_balance)->minor;
+
+        // Dönem başında kart artıdaysa o tutar da alacaktır.
+        return StatementSettlement::settle(max(0, $opening), $statements, $ledger->charged($card->id, $last->addDay(), $today), $credits + max(0, -$opening));
+    }
+
+    /**
+     * Kesilmiş son ekstre: tutar, son ödeme günü, bu ekstreye sayılan ödemeler
+     * ve kalan.
      *
      * @return array{closing_on: string, due_on: string, days_left: int, amount_minor: int, paid_minor: int, remaining_minor: int}
      */
-    private function lastStatement(CardLedger $ledger, Account $card, StatementCycle $cycle, CarbonImmutable $today): array
+    private function lastStatement(CardLedger $ledger, Account $card, StatementCycle $cycle, StatementSettlement $settlement, CarbonImmutable $today): array
     {
         $closing = $cycle->lastClosing($today);
         $due = $cycle->dueFor($closing);
-        $amount = $ledger->spent($card->id, $cycle->periodStart($closing), $closing);
-        $paid = $ledger->paid($card->id, $closing->addDay(), $today);
+        $remaining = $settlement->remainingFor($closing);
+        // Dönemin iadesi daha eski borcu kapattıysa bu ekstrenin tutarından ayrıca düşülmez.
+        $spent = $ledger->spent($card->id, $cycle->periodStart($closing), $closing);
+        $amount = $remaining > 0 ? max($remaining, $spent) : $spent;
 
         return [
             'closing_on' => $closing->toDateString(),
             'due_on' => $due->toDateString(),
             'days_left' => (int) $today->diffInDays($due, false),
             'amount_minor' => $amount,
-            'paid_minor' => $paid,
-            'remaining_minor' => max(0, $amount - $paid),
+            'paid_minor' => max(0, $amount - $remaining),
+            'remaining_minor' => $remaining,
         ];
     }
 
@@ -169,9 +202,10 @@ class CardOverview
     /**
      * Son ödeme günü $from–$to arasına düşen ekstreler. Kesilmiş ekstrede
      * tutar dönemin net harcamasıdır; açık dönemde bugüne kadarki harcama
-     * artı kesime kadar düşecek taksitlerdir (tahmin).
+     * artı kesime kadar düşecek taksitlerdir (tahmin). remaining_minor, ödeme
+     * ve iadeler en eski borçtan düşüldükten sonra bu ekstreden ödenecek olandır.
      *
-     * @return list<array{date: string, account_id: int, name: string, currency: string, amount_minor: int, closing_on: string, estimated: bool, paid_after_closing: int}>
+     * @return list<array{date: string, account_id: int, name: string, currency: string, amount_minor: int, closing_on: string, estimated: bool, remaining_minor: int}>
      */
     public function dueDates(int $userId, CarbonImmutable $from, CarbonImmutable $to, ?CarbonImmutable $today = null): array
     {
@@ -185,8 +219,9 @@ class CardOverview
             return [];
         }
 
-        // Önce aralığa düşen kesimler bulunur; hareketler tek sorguda yüklenir.
+        // Önce aralığa düşen kesimler bulunur; hareketler birlikte yüklenir.
         $periods = [];
+        $first = [];
         $windowStart = $today;
         foreach ($cards as $card) {
             $cycle = $card->statementCycle();
@@ -199,14 +234,22 @@ class CardOverview
                     continue;
                 }
                 $periods[] = [$card, $cycle, $closing];
-                $windowStart = $windowStart->min($cycle->periodStart($closing));
+                $first[$card->id] ??= $closing->min($cycle->lastClosing($today));
+                $windowStart = $windowStart->min($cycle->periodStart($first[$card->id]));
             }
         }
         if ($periods === []) {
             return [];
         }
 
+        $this->accounts->attachBalances($cards);
         $ledger = CardLedger::load($cards->modelKeys(), $windowStart, $today);
+        $settlements = [];
+        foreach ($cards as $card) {
+            if (isset($first[$card->id]) && ($cycle = $card->statementCycle()) !== null) {
+                $settlements[$card->id] = $this->settlement($ledger, $card, $cycle, $first[$card->id], $today);
+            }
+        }
         // Taksitler yalnızca açık dönemin tahmininde gerekir.
         $plans = collect($periods)->contains(fn ($p) => $p[2]->greaterThanOrEqualTo($today))
             ? InstallmentPlan::whereIn('account_id', $cards->modelKeys())
@@ -220,12 +263,20 @@ class CardOverview
             $start = $cycle->periodStart($closing);
             $estimated = $closing->greaterThanOrEqualTo($today);
             $amount = $ledger->spent($card->id, $start, $estimated ? $today : $closing);
+            $settlement = $settlements[$card->id];
+            // Dağıtımda açık dönem vardır; sonraki dönemlerde yalnızca gelecek taksitler olur.
+            $remaining = match (true) {
+                ! $estimated => $settlement->remainingFor($closing),
+                $start->lessThanOrEqualTo($today) => $settlement->openRemaining - $settlement->creditSurplus,
+                default => 0,
+            };
             if ($estimated) {
                 // Açık dönem: bugünden sonra kesime kadar düşecek taksitler eklenir.
                 foreach ($plans->get($card->id, []) as $plan) {
                     foreach ($plan->pendingInstallments($closing) as $item) {
                         if ($item['date']->greaterThanOrEqualTo($start)) {
                             $amount += $item['amount']->minor;
+                            $remaining += $item['amount']->minor;
                         }
                     }
                 }
@@ -238,8 +289,7 @@ class CardOverview
                 'amount_minor' => max(0, $amount),
                 'closing_on' => $closing->toDateString(),
                 'estimated' => $estimated,
-                // Kesimden bugüne karta yapılan ödemeler (açık dönemde 0).
-                'paid_after_closing' => $estimated ? 0 : $ledger->paid($card->id, $closing->addDay(), $today),
+                'remaining_minor' => max(0, $remaining),
             ];
         }
 

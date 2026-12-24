@@ -5,7 +5,7 @@ namespace App\Services\Insights;
 /**
  * Kartların ödeme aciliyeti ve limit çubuğunun bölümleri.
  *
- * Sıra: (1) kalanı olan ekstreler, son ödemeye kalan güne göre azdan çoğa
+ * Sıra: önceki dönemlerden gecikmiş borcu olan kartlar, (1) kalanı olan ekstreler, son ödemeye kalan güne göre azdan çoğa
  * (gecikmişler eksi gün olduğu için en önde), (2) ödenmiş ya da kesim günü
  * olmayan kartlar borca göre büyükten küçüğe; eşitlikte kimliğe göre
  * (kararlı). Böylece sayfanın ilk kartı her zaman ilk ödenmesi
@@ -22,9 +22,14 @@ final class CardUrgency
         foreach ($cards as &$card) {
             $s = $card['last_statement'] ?? null;
             $open = $s !== null && $s['remaining_minor'] > 0;
-            $card['urgency'] = ! $open ? 'calm' : ($s['days_left'] < 0 ? 'late' : 'due');
+            $pastDue = $card['past_due'] ?? false;
+            $card['urgency'] = match (true) {
+                $pastDue || ($open && $s['days_left'] < 0) => 'late',
+                $open => 'due',
+                default => 'calm',
+            };
             // Gecikmişin kalan günü eksidir: kalan güne göre sıralamak onu zaten öne alır.
-            $card['_key'] = $open ? [0, $s['days_left'], 0] : [1, 0, -$card['debt_minor']];
+            $card['_key'] = $pastDue ? [0, PHP_INT_MIN, -$card['debt_minor']] : ($open ? [0, $s['days_left'], 0] : [1, 0, -$card['debt_minor']]);
         }
         unset($card);
 

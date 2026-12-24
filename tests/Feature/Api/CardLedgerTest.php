@@ -43,8 +43,9 @@ class CardLedgerTest extends TestCase
                 'created_at' => now(), 'updated_at' => now(),
             ];
             if ($i % 8 === 0) {
+                $out = $i % 40 === 0; // Nakit avans: karttan bankaya.
                 $transfers[] = [
-                    'user_id' => $user->id, 'from_account_id' => $bank->id, 'to_account_id' => $card->id,
+                    'user_id' => $user->id, 'from_account_id' => $out ? $card->id : $bank->id, 'to_account_id' => $out ? $bank->id : $card->id,
                     'amount_minor' => $rng->getInt(100, 90000), 'currency' => 'TRY',
                     'date' => $base->addDays($rng->getInt(0, 89))->toDateString(), 'created_at' => now(), 'updated_at' => now(),
                 ];
@@ -66,6 +67,12 @@ class CardLedgerTest extends TestCase
             $expectedPaid = $b->lessThan($a) ? 0 : (int) Transfer::where('to_account_id', $card->id)->whereBetween('date', $range)->sum('amount_minor');
 
             $this->assertSame($expected, $ledger->spent($card->id, $a, $b), "Harcama {$range[0]}–{$range[1]}");
+            $expectedCharge = $b->lessThan($a) ? 0 : (int) Transaction::where('account_id', $card->id)->where('type', 'expense')->whereBetween('date', $range)->sum('amount_minor')
+                + (int) Transfer::where('from_account_id', $card->id)->whereBetween('date', $range)->sum('amount_minor');
+            $this->assertSame($expectedCharge, $ledger->charged($card->id, $a, $b), "Borçlandırma {$range[0]}–{$range[1]}");
+            // Borçlandıran ve azaltan hareketler ayrıktır: farkları net değişimdir.
+            $withdrawn = $b->lessThan($a) ? 0 : (int) Transfer::where('from_account_id', $card->id)->whereBetween('date', $range)->sum('amount_minor');
+            $this->assertSame($expected + $withdrawn - $expectedPaid, $expectedCharge - $ledger->credited($card->id, $a, $b), "Alacak {$range[0]}–{$range[1]}");
             $this->assertSame($expectedPaid, $ledger->paid($card->id, $a, $b), "Ödeme {$range[0]}–{$range[1]}");
         }
 

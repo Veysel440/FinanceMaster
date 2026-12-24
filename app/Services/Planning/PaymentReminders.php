@@ -87,8 +87,8 @@ final class PaymentReminders
     {
         $items = [];
         foreach ($this->cards->dueDates($userId, $today, $until, $today) as $d) {
-            // Kesimden sonra yapılan ödemeler düşülür (aynı defterden, ek sorgusuz).
-            $amount = $d['amount_minor'] - $d['paid_after_closing'];
+            // Kesimden önce ya da sonra yapılan ödemeler düşülmüştür.
+            $amount = $d['remaining_minor'];
             if ($amount <= 0) {
                 continue;
             }

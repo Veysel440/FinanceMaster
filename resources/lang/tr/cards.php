@@ -29,6 +29,7 @@ return [
     ],
     'card' => [
         'debt' => 'Borç',
+        'carriedOver' => 'Bunun :amount kadarı son ekstreden önceki dönemlerden kaldı.',
         'lastStatement' => 'Son ekstre',
         'closedOn' => ':date kesim',
         'statementAmount' => 'Dönem harcaması',
