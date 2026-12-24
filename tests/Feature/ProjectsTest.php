@@ -239,7 +239,7 @@ class ProjectsTest extends TestCase
     public function test_api_contract(): void
     {
         $id = $this->postJson('/api/v1/projects', ['name' => 'Araba', 'kind' => 'ongoing', 'starts_on' => '2026-11-01'])->assertCreated()
-            ->assertJsonPath('data', ['id' => Project::firstOrFail()->id, 'name' => 'Araba', 'kind' => 'ongoing', 'status' => 'open', 'starts_on' => '2026-11-01', 'ends_on' => null, 'totals' => []])
+            ->assertJsonPath('data', ['id' => Project::firstOrFail()->id, 'name' => 'Araba', 'kind' => 'ongoing', 'status' => 'open', 'starts_on' => '2026-11-01', 'ends_on' => null, 'budget' => null, 'budget_status' => null, 'totals' => []])
             ->json('data.id');
         $this->postJson('/api/v1/projects', ['name' => ['x'], 'kind' => 'x'])->assertUnprocessable()->assertJsonValidationErrors(['name', 'kind']);
         $this->spend(Project::findOrFail($id), '90.50', '2026-11-10');

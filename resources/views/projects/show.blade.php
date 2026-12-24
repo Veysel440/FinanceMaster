@@ -19,6 +19,24 @@
     </x-ui.page-header>
     <p class="-mt-3 mb-6 text-sm text-ink-2">@include('projects._dates')@if ($project->isFinished()) <x-ui.tag class="ml-1">{{ __('projects.finished') }}</x-ui.tag>@endif</p>
 
+    @if ($budget !== null)
+        @php
+            $money = fn (int $m) => MoneyFormatter::format($m, $budget['currency'], $locale, $masked);
+        @endphp
+        <x-ui.sheet :title="__('projects.budget.title')" class="mb-6" id="butce">
+            <div class="p-4">
+                @include('projects._budget', ['b' => $budget])
+                @if ($budget['upcoming'] > 0)<p class="mt-1 text-sm text-ink-2">{{ __('projects.budget.upcoming', ['amount' => $money($budget['upcoming'])]) }}</p>@endif
+                @if ($budget['daily'] > 0)
+                    <p class="mt-1 text-sm text-ink">{{ trans_choice('projects.budget.daily', $budget['days'], ['count' => $budget['days'], 'amount' => $money($budget['daily'])]) }}</p>
+                @elseif ($budget['daily'] === 0 && $budget['remaining'] >= 0)
+                    <p class="mt-1 text-sm text-ink">{{ __('projects.budget.nothingLeft') }}</p>
+                @endif
+                @if (array_diff(array_keys($report), [$budget['currency']]) !== [])<p class="mt-1 text-xs text-ink-3">{{ __('projects.budget.otherCurrencies', ['currency' => $budget['currency']]) }}</p>@endif
+            </div>
+        </x-ui.sheet>
+    @endif
+
     @if ($report === [])
         <x-ui.sheet><p class="p-6 text-sm text-ink-2">{{ __('projects.show.empty') }}</p></x-ui.sheet>
     @endif

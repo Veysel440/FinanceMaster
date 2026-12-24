@@ -8,8 +8,10 @@ use App\Http\Requests\Project\SaveProjectRequest;
 use App\Http\Resources\Project\ProjectReportResource;
 use App\Http\Resources\Project\ProjectResource;
 use App\Models\Project;
+use App\Services\Projects\ProjectBudgets;
 use App\Services\Projects\ProjectReport;
 use App\Services\Projects\Projects;
+use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\Gate;
 /** Projeler (ADR 0066). İşlem projeye `project_id` ile bağlanır; kategori, bütçe ve raporlar değişmez. */
 class ProjectController extends Controller
 {
-    public function __construct(private Projects $projects) {}
+    public function __construct(private Projects $projects, private ProjectBudgets $budgets) {}
 
     /** Sürenler önce, ada göre. */
     public function index(Request $request): JsonResponse
@@ -25,8 +27,11 @@ class ProjectController extends Controller
         $userId = (int) $request->user()->id;
         $totals = Projects::totals($userId);
 
+        $projects = Project::listOf($userId);
+        $budgets = $this->budgets->of($userId, $projects, BusinessDate::today());
+
         return response()->json(['data' => ProjectResource::collection(
-            Project::listOf($userId)->map(fn (Project $p) => ['project' => $p, 'totals' => $totals[$p->id] ?? []]),
+            $projects->map(fn (Project $p) => ['project' => $p, 'totals' => $totals[$p->id] ?? [], 'budget' => $budgets[$p->id] ?? null]),
         )]);
     }
 
@@ -37,7 +42,7 @@ class ProjectController extends Controller
 
         return response()->json([
             'message' => __('Proje eklendi.'),
-            'data' => new ProjectResource(['project' => $project, 'totals' => []]),
+            'data' => new ProjectResource(['project' => $project, 'totals' => [], 'budget' => $this->budget($project)]),
         ], 201);
     }
 
@@ -52,7 +57,7 @@ class ProjectController extends Controller
         $report = ProjectReport::of($project);
 
         return response()->json([
-            'data' => new ProjectResource(['project' => $project, 'totals' => $report]),
+            'data' => new ProjectResource(['project' => $project, 'totals' => $report, 'budget' => $this->budget($project)]),
             'meta' => ['report' => ProjectReportResource::collection(
                 array_map(fn (string $currency, array $r) => ['currency' => $currency, ...$r], array_keys($report), $report),
             )],
@@ -71,7 +76,7 @@ class ProjectController extends Controller
 
         return response()->json([
             'message' => __('Proje güncellendi.'),
-            'data' => new ProjectResource(['project' => $project->refresh(), 'totals' => ProjectReport::of($project)]),
+            'data' => new ProjectResource(['project' => $project->refresh(), 'totals' => ProjectReport::of($project), 'budget' => $this->budget($project)]),
         ]);
     }
 
@@ -101,6 +106,12 @@ class ProjectController extends Controller
         $this->projects->delete($project);
 
         return response()->json(['message' => __('Proje silindi.')]);
+    }
+
+    /** @return array{currency: string, monthly: bool, budget: int, spent: int, remaining: int, percent: int, upcoming: int, days: int|null, daily: int|null}|null */
+    private function budget(Project $project): ?array
+    {
+        return $this->budgets->of((int) $project->user_id, collect([$project]), BusinessDate::today())[$project->id] ?? null;
     }
 
     /** Başkasına ait kayıt da "bulunamadı" döner; varlığı sızdırılmaz. */

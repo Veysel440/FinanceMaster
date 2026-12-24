@@ -82,5 +82,6 @@ yeni kayda bağlantı verilir.
 | [0065](0065-genel-bakis-ve-menu.md) | Genel bakışın üst bölümü ve gruplu menü | Kabul edildi |
 | [0066](0066-projeler.md) | Projeler: kategorilere dağılan giderin toplam maliyeti | Kabul edildi |
 | [0067](0067-projeye-baglama.md) | İşlemleri projeye toplu ve kuralla bağlama | Kabul edildi |
+| [0068](0068-proje-butcesi.md) | Proje bütçesi | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

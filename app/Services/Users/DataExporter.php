@@ -471,6 +471,8 @@ class DataExporter
                 'kind' => $p->kind,
                 'starts_on' => $p->starts_on?->toDateString(),
                 'ends_on' => $p->ends_on?->toDateString(),
+                'budget' => $p->budget_minor === null ? null : Money::ofMinor($p->budget_minor, Currency::from((string) $p->budget_currency))->toDecimal(),
+                'budget_currency' => $p->budget_currency,
             ]),
             // Kategori → gider sınıfı seçimleri (ADR 0058).
             'category_expense_classes' => $this->rows(

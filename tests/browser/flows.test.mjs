@@ -86,6 +86,9 @@ test('kritik akışlar', { timeout: 300000 }, async (t) => {
         assert.equal(await page.run(() => [...document.querySelectorAll('[name="transaction_ids[]"]')].every((box) => box.checked)), true);
         await submit(`form[method="POST"][action$="${project}/islemler"]`, {});
         await see('1 işlem projeye bağlandı.', '300,30');
+        await page.goto(`/projects?duzenle=${project.split('/').pop()}`);
+        await submit(`form[action$="${project}"].space-y-4`, { ends_on: day(9), budget: '1.300,30', budget_currency: 'TRY' });
+        await see('1.000,00 kaldı', '10 gün var. Günde en çok ₺100,00 harcarsanız bütçede kalırsınız.');
     });
 
     await step('bütçe ve devir', async () => {

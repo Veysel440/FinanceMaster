@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Project\LinkTransactionsRequest;
-use App\Http\Requests\Project\SaveProjectRequest;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
+use App\Http\Requests\Web\SaveProjectForm;
 use App\Models\Project;
 use App\Models\Transaction;
 use App\Queries\TransactionFilters;
+use App\Services\Projects\ProjectBudgets;
 use App\Services\Projects\ProjectReport;
 use App\Services\Projects\Projects;
+use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +24,7 @@ class ProjectController extends Controller
     /** Proje sayfasındaki son işlem sayısı; tamamı işlem defterinde süzülür. */
     private const RECENT = 10;
 
-    public function __construct(private Projects $projects) {}
+    public function __construct(private Projects $projects, private ProjectBudgets $budgets) {}
 
     public function index(Request $request): View
     {
@@ -32,11 +34,12 @@ class ProjectController extends Controller
         return view('projects.index', [
             'projects' => $projects,
             'totals' => Projects::totals($userId),
+            'budgets' => $this->budgets->of($userId, $projects, BusinessDate::today()),
             'editing' => $request->filled('duzenle') ? $projects->firstWhere('id', $request->integer('duzenle')) : null,
         ]);
     }
 
-    public function store(SaveProjectRequest $request): RedirectResponse
+    public function store(SaveProjectForm $request): RedirectResponse
     {
         $project = $this->projects->create((int) $request->user()->id, $request->project());
 
@@ -51,12 +54,13 @@ class ProjectController extends Controller
         return view('projects.show', [
             'project' => $model,
             'report' => ProjectReport::of($model),
+            'budget' => $this->budgets->of((int) $model->user_id, collect([$model]), BusinessDate::today())[$model->id] ?? null,
             'recent' => Transaction::with('category')->where('user_id', $model->user_id)->where('project_id', $model->id)
                 ->latest('date')->latest('id')->limit(self::RECENT)->get(),
         ]);
     }
 
-    public function update(SaveProjectRequest $request, int $project): RedirectResponse
+    public function update(SaveProjectForm $request, int $project): RedirectResponse
     {
         $model = $this->find($project);
         Gate::authorize('update', $model);

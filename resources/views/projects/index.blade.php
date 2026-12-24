@@ -1,7 +1,15 @@
 {{-- Projelerim (ADR 0066): projeler toplam maliyetleriyle, yanda ekleme/düzenleme formu. --}}
 @use('App\Models\Project')
 @use('App\View\OldInput')
-@php($kind = OldInput::text('kind', $editing?->kind ?? Project::LIMITED))
+@use('App\Domain\Money\Currency')
+@use('App\View\MoneyFormatter')
+@use('App\View\MoneyInput')
+@use('App\View\Privacy')
+@php
+    $kind = OldInput::text('kind', $editing?->kind ?? Project::LIMITED);
+    $budgetCurrency = OldInput::text('budget_currency', $editing?->budget_currency ?? auth()->user()->currency);
+    [$locale, $masked] = [app()->getLocale(), Privacy::enabled()];
+@endphp
 <x-layouts.app :title="__('projects.title')">
     <x-ui.page-header :title="__('projects.title')" :note="__('projects.note')" />
 
@@ -38,8 +46,11 @@
                             </span>
                         </div>
                         <p class="text-xs text-ink-3">@include('projects._dates')</p>
+                        @isset($budgets[$project->id])
+                            <div class="mt-2">@include('projects._budget', ['b' => $budgets[$project->id], 'money' => fn (int $m) => MoneyFormatter::format($m, $budgets[$project->id]['currency'], $locale, $masked)])</div>
+                        @endisset
                         @forelse ($totals[$project->id] ?? [] as $currency => $t)
-                            <p class="mt-2 text-sm text-ink-2"><x-ui.amount :minor="$t['spent'] - $t['refunded']" :currency="$currency" class="font-semibold" /> · {{ trans_choice('projects.list.count', $t['count'], ['count' => $t['count']]) }}</p>
+                            <p class="mt-2 text-sm text-ink-2">@isset($budgets[$project->id]){{ __('projects.show.net') }}: @endisset<x-ui.amount :minor="$t['spent'] - $t['refunded']" :currency="$currency" class="font-semibold" /> · {{ trans_choice('projects.list.count', $t['count'], ['count' => $t['count']]) }}</p>
                         @empty
                             <p class="mt-2 text-sm text-ink-3">{{ __('projects.list.none') }}</p>
                         @endforelse
@@ -70,6 +81,12 @@
                 </fieldset>
                 <x-ui.field name="starts_on" type="date" :label="__('projects.form.starts')" :value="$editing?->starts_on?->toDateString()" />
                 <x-ui.field name="ends_on" type="date" :label="__('projects.form.ends')" :value="$editing?->ends_on?->toDateString()" :hint="__('projects.form.endsHint')" />
+                <div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+                    <x-ui.field name="budget" :label="__('projects.form.budget')" :value="$editing?->budget_minor === null ? null : MoneyInput::value($editing->budget_minor)" inputmode="decimal" autocomplete="off" :placeholder="__('transactions.form.amountPlaceholder')" :hint="__('projects.form.budgetHint')" />
+                    <x-ui.select name="budget_currency" :label="__('projects.form.currency')">
+                        @foreach (Currency::codes() as $c)<option value="{{ $c }}" @selected($c === $budgetCurrency)>{{ $c }}</option>@endforeach
+                    </x-ui.select>
+                </div>
                 <div class="flex items-center gap-3">
                     <x-ui.button>{{ $editing ? __('projects.form.update') : __('projects.form.create') }}</x-ui.button>
                     @if ($editing)

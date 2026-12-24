@@ -13,6 +13,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Projeye geçmiş işlemleri topluca bağlama. Kategori kuralı ve düzenli ödeme de işlemi projeye
   bağlayabilir; seçilmiş proje ezilmez, proje günlerinin dışındaki işlem bağlanmaz
   ([ADR 0067](docs/adr/0067-projeye-baglama.md)).
+- Proje bütçesi: süreli projede toplam, sürekli projede aylık. Kalan tutar, yaklaşan düzenli ödemeler
+  ve günlük harcama payı görünür; %80'de ve aşımda uygulama içi bildirim gelir
+  ([ADR 0068](docs/adr/0068-proje-butcesi.md)).
 - Yeni sayfa: Harcama planım. Sonraki gelire kadar günlük limit, ödemelerin dökümü ve paranın
   yetmeyebileceği ilk gün ([ADR 0059](docs/adr/0059-harcama-plani.md)).
 - Yeni sayfa: Acil durum fonum. Zorunlu giderleri kaç ay karşıladığınız, hedef ve varış tarihi

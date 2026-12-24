@@ -298,7 +298,7 @@ class DemoData
 
         // Projeler (ADR 0066): süren ev giderleri ve bitmiş bir tedavi. Var olan işlemler bağlanır, tutarlar değişmez.
         $project = fn (string $name, string $kind, array $dates = []) => Project::create(['user_id' => $user->id, 'name' => $name, 'kind' => $kind, ...$dates])->id;
-        $home = ['project_id' => $project('Ev', Project::ONGOING)];
+        $home = ['project_id' => $project('Ev', Project::ONGOING, ['budget_minor' => 4000000, 'budget_currency' => 'TRY'])];
         Transaction::where('user_id', $user->id)->whereIn('category_id', [$c['kira']->id, $c['fatura']->id])->update($home);
         RecurringRule::where('user_id', $user->id)->whereIn('category_id', [$c['kira']->id, $c['fatura']->id])->update($home);
         $dentist = Transaction::where('user_id', $user->id)->where('description', 'Diş kontrolü')->firstOrFail();

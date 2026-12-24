@@ -104,6 +104,12 @@ Schedule::command('finance:scan-spending')
     ->withoutOverlapping(15)
     ->onOneServer();
 
+// Proje bütçesi: her eşik bir kez uyarır (ADR 0068).
+Schedule::command('finance:check-project-budgets')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(15)
+    ->onOneServer();
+
 // Düzenli ödemeden kural önerisi: yeni kayıtlarla düzenli hâle gelen seriler (ADR 0027).
 Schedule::command('finance:suggest-recurring')
     ->dailyAt('09:00')
