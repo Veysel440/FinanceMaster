@@ -378,20 +378,23 @@ function BalanceChart({ forecast: f, locale }: { forecast: Forecast; locale: str
                 <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-[1px] bg-accent/25" /> {t("band")}</span>
                 <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-income" /><i className="-ml-1 h-2 w-2 rounded-full bg-ink" /> {t("planned")}</span>
             </figcaption>
-            <table className="sr-only">
-                <caption>{t("caption")}</caption>
-                <thead><tr><th>{t("date")}</th><th>{t("expected")}</th><th>{t("low")}</th><th>{t("high")}</th></tr></thead>
-                <tbody>
-                    {series.filter((_, i) => i % 7 === 0 || i === n - 1).map((p) => (
-                        <tr key={p.date}>
-                            <th scope="row">{shortDate(p.date, locale)}</th>
-                            <td>{money(p.expected)}</td>
-                            <td>{money(p.low)}</td>
-                            <td>{money(p.high)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            {/* sr-only tabloda genişliği sınırlamaz, dar ekranda sayfa kayar; sarmalayıcıda sınırlar. */}
+            <div className="sr-only">
+                <table>
+                    <caption>{t("caption")}</caption>
+                    <thead><tr><th>{t("date")}</th><th>{t("expected")}</th><th>{t("low")}</th><th>{t("high")}</th></tr></thead>
+                    <tbody>
+                        {series.filter((_, i) => i % 7 === 0 || i === n - 1).map((p) => (
+                            <tr key={p.date}>
+                                <th scope="row">{shortDate(p.date, locale)}</th>
+                                <td>{money(p.expected)}</td>
+                                <td>{money(p.low)}</td>
+                                <td>{money(p.high)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </figure>
     );
 }

@@ -189,22 +189,78 @@ kabul etmeden önce yedeklerin sunucu dışına kopyalanması şarttır.
 
 ## 9. Güncelleme
 
+Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır. Sıra bir provada denendi
+(24.12.2026: önceki sürüm ve örnek veri, 8 göç). Komutlar tek tek çalıştırılır; biri
+hata verirse sonrakine geçilmez.
+
 ```bash
 cd ~/FinanceMaster
+git rev-parse HEAD | tee ~/onceki-surum                          # geri dönüş için
+docker tag financemaster-app:latest financemaster-app:onceki
 git pull --ff-only
-docker compose up -d --build --wait
-docker image prune -f
+docker compose build app                                         # site açık kalır
+
+# Ön denetim: salt okunur, göçlerden önceki şemada da çalışır. Çıkış kodu 0 olmalı.
+docker compose run --rm --no-deps -T -e RUN_MIGRATIONS=false app php artisan finance:ledger:check
+
+# Kesinti burada başlar.
+docker compose exec -T app php artisan down --retry=60
+docker compose exec -T scheduler php artisan finance:backup
+docker compose exec -T scheduler php artisan finance:backup:list # son yedek "tamam"; adını not edin
+docker compose stop worker scheduler
+docker compose up -d --wait                                      # göçler burada çalışır
+
+docker compose exec -T app php artisan migrate:status --pending  # bekleyen olmamalı
+docker compose exec -T app php artisan finance:ledger:check
+docker compose exec -T app php artisan up
+docker compose exec -T scheduler php artisan finance:ops:check
 ```
 
-Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır.
+Yedekte uygulama içi şifreleme kullanılmıyorsa (`BACKUP_PUBLIC_KEY` boş) önce §8'i yapın.
+Site açılmadan önce yedeğin gerçekten açıldığını görmek için README §5.8'deki
+`--verify-only` adımını kullanın; gizli anahtarı iş bitince sunucudan silin.
 
-Bozuk bir finansal kayıt varsa göç durur ve `app` açılmaz (ADR 0070, 0071). Önceden
-görmek için, çalışan kurulumu durdurmadan (salt okunur):
+**Ön denetim sorun bulursa** devam etmeyin: göç o kayıtta durur, `app` açılmaz. Komut
+yalnızca kural adını ve kayıt kimliklerini yazar; kaydı eski sürümün arayüzünden düzeltin.
+
+### Geri dönüş
+
+Bakım modu açıkken karar verin: site açılıp yeni kayıt girildikten sonra geri dönüş veri kaybettirir.
+Yalnızca kodu geri almak yetmez: eski sürüm yeni şemaya transfer yazamaz.
+
+**A. Site henüz açılmadıysa** göçler geri alınır, veri aynı kalır:
 
 ```bash
-docker compose build app
-docker compose run --rm -e RUN_MIGRATIONS=false app php artisan finance:ledger:check
+docker compose exec -T app php artisan down
+docker compose stop worker scheduler
+docker compose exec -T app php artisan migrate:rollback --force --step=8   # bu sürümde 8 göç var
+docker tag financemaster-app:onceki financemaster-app:latest
+git checkout "$(cat ~/onceki-surum)"
+docker compose up -d --no-build --wait
+docker compose exec -T app php artisan up
 ```
+
+`--step` tam olarak bu güncellemede çalışan göç sayısıdır; fazlası önceki sürümün
+tablosunu siler. Projelerim göçünün geri alınması proje kayıtlarını siler. Ters kayıt,
+döviz bozdurma ya da değişmiş kart ayarı varsa komut durur: `migrate --force` ile yeniden
+ileri alın ve B yolunu kullanın.
+
+**B. Yeni kayıt girildiyse** yedeğe dönülür. Yedekten sonraki **bütün** kayıtlar kaybolur
+(komut önce o anki durumun da yedeğini alır):
+
+```bash
+docker compose exec -T app php artisan down
+docker compose stop app worker
+docker compose exec -T scheduler sh -c 'umask 077 && cat > /tmp/backup.key' < ~/financemaster-backup.key
+docker compose exec scheduler php artisan finance:backup:restore <YEDEK_ADI> --key-file=/tmp/backup.key
+docker compose stop scheduler
+docker tag financemaster-app:onceki financemaster-app:latest
+git checkout "$(cat ~/onceki-surum)"
+docker compose up -d --no-build --wait
+docker compose exec -T app php artisan up
+```
+
+Her şey yolundaysa birkaç gün sonra: `docker image rm financemaster-app:onceki && docker image prune -f`.
 
 ### Next.js'li eski kurulumdan geçiş
 

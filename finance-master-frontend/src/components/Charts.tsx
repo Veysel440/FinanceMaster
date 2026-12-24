@@ -74,19 +74,22 @@ export function TrendChart({ rows, currency, locale }: { rows: { month: string; 
                 <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-income/85" /> {t("income")}</span>
                 <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[1px] bg-ink/85" /> {t("expense")}</span>
             </figcaption>
-            <table className="sr-only">
-                <caption>{t("trendCaption")}</caption>
-                <thead><tr><th>{t("month")}</th><th>{t("income")}</th><th>{t("expense")}</th></tr></thead>
-                <tbody>
-                    {rows.map((r) => (
-                        <tr key={r.month}>
-                            <th scope="row">{formatMonth(r.month, locale)}</th>
-                            <td>{formatMoney(r.income, currency, locale)}</td>
-                            <td>{formatMoney(r.expense, currency, locale)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            {/* sr-only tabloda genişliği sınırlamaz, dar ekranda sayfa kayar; sarmalayıcıda sınırlar. */}
+            <div className="sr-only">
+                <table>
+                    <caption>{t("trendCaption")}</caption>
+                    <thead><tr><th>{t("month")}</th><th>{t("income")}</th><th>{t("expense")}</th></tr></thead>
+                    <tbody>
+                        {rows.map((r) => (
+                            <tr key={r.month}>
+                                <th scope="row">{formatMonth(r.month, locale)}</th>
+                                <td>{formatMoney(r.income, currency, locale)}</td>
+                                <td>{formatMoney(r.expense, currency, locale)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </figure>
     );
 }

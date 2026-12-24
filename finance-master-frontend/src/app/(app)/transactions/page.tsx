@@ -211,12 +211,12 @@ const Transactions = () => {
                                                     className={`group border-b border-rule last:border-0 transition-colors hover:bg-paper ${editing?.id === tx.id ? "bg-accent-wash" : ""}`}
                                                 >
                                                     <td className="figures hidden py-2.5 pl-6 align-top whitespace-nowrap text-ink-2 sm:table-cell">
-                                                        {formatDate(tx.date, locale).replace(/ \d{4}$/, "")}
+                                                        {formatDate(tx.date, locale).replace(/,? \d{4}$/, "")}
                                                     </td>
                                                     <td className="max-w-0 py-2.5 pr-3 pl-5 align-top sm:pl-0">
                                                         <span className="block truncate text-ink">{tx.description || tx.category || "-"}</span>
                                                         <span className="block truncate text-xs text-ink-3">
-                                                            <span className="figures sm:hidden">{formatDate(tx.date, locale).replace(/ \d{4}$/, "")}{tx.description ? " · " : ""}</span>
+                                                            <span className="figures sm:hidden">{formatDate(tx.date, locale).replace(/,? \d{4}$/, "")}{tx.description ? " · " : ""}</span>
                                                             {[tx.description && tx.category, !filteredAccount && accountList.length > 1 && tx.account, tx.is_reversal && t("ledger.reversal")].filter(Boolean).join(" · ")}
                                                         </span>
                                                     </td>

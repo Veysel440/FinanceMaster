@@ -71,6 +71,27 @@ class CardCycleMigrationTest extends TestCase
         $this->assertSame(2, $card->cardCycles()->count());
     }
 
+    /** Yükseltmeden önceki denetim, göçü durduracak kartı kimliğiyle gösterir; göç düzeltilince geçer. */
+    public function test_ledger_check_names_the_card_that_would_stop_the_migration(): void
+    {
+        $card = $this->card();
+        $this->migration->down();
+        $this->artisan('finance:ledger:check')->assertSuccessful()->run();
+
+        DB::table('accounts')->where('id', $card->id)->update(['statement_day' => 31]);
+        $this->artisan('finance:ledger:check')->assertFailed()->expectsOutputToContain('card.settings')->run();
+        try {
+            $this->migration->up();
+            $this->fail('Göç durmalıydı.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('hiçbir kayıt değişmedi', $e->getMessage());
+        }
+
+        DB::table('accounts')->where('id', $card->id)->update(['statement_day' => 15]);
+        $this->migration->up();
+        $this->artisan('finance:ledger:check')->assertSuccessful()->run();
+    }
+
     public function test_rollback_stops_when_settings_would_be_lost(): void
     {
         foreach ([['statement_day' => 31], ['due_shift' => 'after']] as $data) {

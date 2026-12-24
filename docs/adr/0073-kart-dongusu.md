@@ -45,6 +45,9 @@ eski şemada karşılığı olmayan ayar varsa (geçmiş, 29–31, kaydırma) du
 - **2030'dan sonrası için tablo güncellenmelidir.** O zamana kadar 2031'in dinî bayramlarında gün kaymaz.
   Yeni yıl eklenince `VERSION` ve `RELIGIOUS_UNTIL` de değişir.
 - Banka idari izinde ya da arifede farklı davranabilir; uygulama bunu bilmez.
+- `finance:ops:check` ve `finance:hosting:check`, tablo bir yıl sonrasını kapsamayınca (bugünkü tabloyla
+  2030-01-01'den itibaren) uyarır. Çıkış kodu değişmez, e-posta ayda bir gider: bir yıl süren uyarı
+  gerçek arızaları gölgelemesin.
 
 ## Kodda
 

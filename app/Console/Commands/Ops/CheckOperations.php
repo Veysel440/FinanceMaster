@@ -2,11 +2,14 @@
 
 namespace App\Console\Commands\Ops;
 
+use App\Domain\Calendar\TurkishHolidays;
 use App\Services\Backup\BackupFreshness;
 use App\Services\Ops\OpsAlerter;
 use App\Services\Ops\ScheduleMonitor;
+use App\Support\BusinessDate;
 use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,6 +53,14 @@ class CheckOperations extends Command
 
         if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array'], true)) {
             $problems[] = 'E-posta gönderilmiyor (MAIL_MAILER='.config('mail.default').'): şifre sıfırlama, e-posta onayı ve uyarılar kullanıcıya ulaşmaz.';
+        }
+
+        // Çalışan bir şey bozuk değildir: çıkış kodunu değiştirmez, e-postası ayda birdir.
+        if (($holidays = TurkishHolidays::warning(BusinessDate::today())) !== null) {
+            $this->warn($holidays);
+            if ($this->option('alert') && Cache::add('ops:holidays:'.BusinessDate::today()->format('Y-m'), true, now()->addDays(32))) {
+                $alerter->alert('HOLIDAY_TABLE_ENDING', 'ops:holidays', 'Bayram takvimi yenilenmeli', [$holidays]);
+            }
         }
 
         if ($problems === []) {

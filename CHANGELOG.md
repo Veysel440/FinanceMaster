@@ -71,7 +71,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: `spending-plan`, `emergency-fund`, `financial-health`, `insights`,
   `expense-classifications`, `categories/{id}/classification`, `subscriptions/summary` ve
   `subscriptions/{id}/details|cancel|restart|link`. Mevcut uçlar değişmedi.
-- Yükseltme: yedi yeni göç vardır, hepsi geri alınabilir ve var olan finansal kaydı değiştirmez.
+- Yükseltme: göçler var olan finansal kaydı değiştirmez; kurala uymayan kayıtta durur. Sıra, ön denetim ve
+  geri dönüş koşulları: [Docker](docs/canliya-alma.md), [paylaşımlı sunucu](docs/paylasimli-hosting.md).
+  Yalnızca kodu eski sürüme almak yetmez: eski sürüm yeni şemaya transfer yazamaz.
+- `finance:ledger:check` göçten önce kart göçünü durduracak kesim gününü de gösterir.
+- Resmî tatil tablosu bitmeden bir yıl önce `finance:ops:check` ve `finance:hosting:check` uyarır
+  ([ADR 0073](docs/adr/0073-kart-dongusu.md)).
+- Düzeltildi: kur sayfası İngilizcede ve eski Next.js arayüzünün Hesaplar ile Nakit akışı sayfaları dar
+  ekranda yana taşıyordu.
 
 ### Kapatılan teknik borçlar
 - Rapor API'si kırılım tutarlarını metin olarak da döndürür (`amounts`, `income_amounts`, `expense_amounts`); eski sayı

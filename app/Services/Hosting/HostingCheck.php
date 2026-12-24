@@ -2,7 +2,9 @@
 
 namespace App\Services\Hosting;
 
+use App\Domain\Calendar\TurkishHolidays;
 use App\Services\Ops\ScheduleMonitor;
+use App\Support\BusinessDate;
 use App\Support\ProcessSupport;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +50,7 @@ class HostingCheck
             ...$this->files(),
             ...$this->database(),
             ...$this->background(),
+            ...$this->calendar(),
         ];
     }
 
@@ -209,6 +212,14 @@ class HostingCheck
                 ? $this->row(true, 'Kuyruk', 'ayrı işçi gerekmiyor')
                 : $this->warn('Kuyruk', 'QUEUE_VIA_SCHEDULE kapalı: ayrı bir kuyruk işçisi yoksa e-postalar gönderilmez.'),
         ];
+    }
+
+    /** @return list<Row> */
+    private function calendar(): array
+    {
+        $warning = TurkishHolidays::warning(BusinessDate::today());
+
+        return [$warning === null ? $this->row(true, 'Bayram takvimi', 'güncel') : $this->warn('Bayram takvimi', $warning)];
     }
 
     /** Testte değiştirilebilsin diye ayrı. */
