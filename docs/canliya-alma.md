@@ -198,6 +198,14 @@ docker image prune -f
 
 Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır.
 
+Bozuk bir finansal kayıt varsa göç durur ve `app` açılmaz (ADR 0070). Önceden
+görmek için, çalışan kurulumu durdurmadan (salt okunur):
+
+```bash
+docker compose build app
+docker compose run --rm -e RUN_MIGRATIONS=false app php artisan finance:ledger:check
+```
+
 ### Next.js'li eski kurulumdan geçiş
 
 Önceki sürümlerde arayüz ayrı bir `web` kapsayıcısındaydı; artık Blade arayüzü
