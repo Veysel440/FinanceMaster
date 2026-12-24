@@ -97,8 +97,10 @@ class Goal extends Model
      */
     public function recentMonthly(): Money
     {
-        $sum = $this->getAttribute('recent_contributions_minor')
-            ?? $this->contributions()->recent()->sum('amount_minor');
+        // Katkısı olmayan hedefte yüklenmiş toplam null'dur; yeniden sorgulanmaz.
+        $sum = array_key_exists('recent_contributions_minor', $this->getAttributes())
+            ? $this->getAttribute('recent_contributions_minor')
+            : $this->contributions()->recent()->sum('amount_minor');
 
         return Money::ofMinor(intdiv((int) $sum, self::PACE_MONTHS), $this->current_amount->currency);
     }

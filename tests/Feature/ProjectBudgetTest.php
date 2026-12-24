@@ -160,6 +160,26 @@ class ProjectBudgetTest extends TestCase
         $this->assertSame([130000, 0, 645000], [$this->budget($trip)['upcoming'], $this->budget($trip)['spent'], $this->budget($trip)['daily']]);
     }
 
+    /** Takvimin 400 tekrar sınırı bütçeye taşınırsa eksik toplam günlük payı yüksek gösterir. */
+    public function test_long_projects_set_aside_every_payment(): void
+    {
+        $house = $this->trip(['ends_on' => '2036-12-23', 'budget_minor' => 100000000]);
+        $this->recurring($house, '2026-12-24', '100');
+
+        $this->assertSame(522 * 10000, $this->budget($house)['upcoming']);
+    }
+
+    public function test_each_project_in_the_list_gets_only_its_own_payments_until_its_own_end(): void
+    {
+        [$trip, $car, $long] = [$this->trip(), $this->car(), $this->trip(['ends_on' => '2027-01-09'])];
+        foreach ([$trip, $car, $long] as $i => $project) {
+            $this->recurring($project, '2026-12-26', (string) (100 * ($i + 1)));
+        }
+        $all = app(ProjectBudgets::class)->of($this->user->id, Project::listOf($this->user->id), BusinessDate::today());
+
+        $this->assertSame([10000, 20000, 90000], array_map(fn (Project $p) => $all[$p->id]['upcoming'], [$trip, $car, $long]));
+    }
+
     public function test_projects_without_a_current_budget_have_no_status(): void
     {
         $this->assertNull($this->budget($this->trip(['budget_minor' => null, 'budget_currency' => null])));
@@ -180,6 +200,9 @@ class ProjectBudgetTest extends TestCase
         $this->get("/projects/{$trip->id}")->assertOk()->assertSee('6 gün var. Günde en çok ₺3.000,00 harcarsanız')->assertSee('₺18.000,00 kaldı');
         $this->get('/projects')->assertOk()->assertSee('₺18.000,00 kaldı');
         $this->get("/projects?duzenle={$trip->id}")->assertOk()->assertSee('value="40000,50"', false);
+        $stranger = Project::create(['user_id' => User::factory()->create()->id, 'name' => 'Yabancı', 'kind' => Project::LIMITED]);
+        $this->assertSame([$trip->id], array_keys(Projects::totals($this->user->id)));
+        $this->assertSame([], Projects::totals($stranger->user_id));
         $this->assertStringNotContainsString('18.000', (string) $this->withCookie('privacy', 'on')->get("/projects/{$trip->id}")->assertOk()->getContent());
 
         $this->put("/projects/{$trip->id}", [...$form, 'budget' => ''])->assertSessionHasNoErrors();

@@ -15,7 +15,8 @@ Projeler ([ADR 0066](0066-projeler.md)) geçmişi gösterir: "kaça mal oldu?" K
 2. Harcanan, projenin maliyetiyle aynı kuraldır: gider eksi iade. Yalnızca bütçenin para birimindeki
    işlemler sayılır; dönüşüm yapılmaz ve bu sayfada söylenir.
 3. Günlük pay = (kalan − yaklaşan) / bugün dahil kalan gün, aşağı yuvarlanır. Yaklaşan, projeye bağlı
-   ve dönemde henüz yazılmamış düzenli giderlerdir (`PlannedItems`). Beklenen gelir düşülmez.
+   ve dönemde henüz yazılmamış düzenli giderlerdir (`PlannedItems::recurring`); takvimin kural başına 400
+   tekrar sınırı burada uygulanmaz. Beklenen gelir düşülmez.
 4. Bitiş günü olmayan süreli projenin günlük payı yoktur. Bitmiş süreli projenin sonucu görünür;
    bitmiş süren projenin "bu ayı" yoktur.
 5. Kategori bütçelerinden bağımsızdır; iki bütçe toplanmaz ve işlem kaydını engellemez.
