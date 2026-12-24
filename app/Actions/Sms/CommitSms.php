@@ -274,12 +274,12 @@ class CommitSms
         // Önizlemede gösterilen harcama verildiyse o geri alınır (arada aynı tutarda
         // yeni bir harcama girilmiş olsa da); yine aynı kurallardan geçer:
         // kullanıcının, aynı hesabın, aynı tutarlı, taksitsiz, süre içindeki gideri.
-        // Daha önce iptal edilmiş harcama aday değildir; kesin denetim kilit altında ReverseTransaction'dadır.
+        // Daha önce iptal ya da kısmen iade edilmiş harcama aday değildir; kesin denetim kilit altında ReverseTransaction'dadır.
         $candidates = Transaction::where('user_id', $userId)
             ->where('account_id', $account->id)
             ->when(isset($item['reversal_of']), fn ($q) => $q->whereKey((int) $item['reversal_of']))
             ->whereBetween('date', [$date->subDays(SmsPreview::REVERSAL_DAYS)->toDateString(), $date->toDateString()])
-            ->tap(fn ($q) => Transaction::standing($q->getQuery()))
+            ->where('amount_minor', '>', 0)->whereDoesntHave('reversals')
             ->orderByDesc('date')->orderByDesc('id')
             ->lockForUpdate()
             ->get()->all();

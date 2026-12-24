@@ -245,10 +245,10 @@ class TransactionReversalTest extends TestCase
         foreach (['transactions.index', 'calendar.index', 'dashboard', 'reports.index', 'year-review.index', 'spending-plan.index', 'projects.index'] as $page) {
             $this->assertDoesNotMatchRegularExpression('/[−-]\s*(<[^>]+>\s*)*[−-]₺/u', $this->get(route($page))->assertOk()->getContent(), $page);
         }
-        $this->get('/transactions')->assertOk()->assertSee('iptal kaydı')->assertSee('iptal edildi')
+        $this->get('/transactions')->assertOk()->assertSee('iade/iptal edildi')
             ->assertDontSee(route('transactions.edit', $reversal->id))->assertSee(route('transactions.edit', $original->id));
         $this->get(route('transactions.edit', $reversal->id))->assertRedirect(route('transactions.index'))->assertSessionHasErrors('form');
-        $this->get(route('transactions.edit', $original->id))->assertOk()->assertSee('Bu harcama iptal edildi');
+        $this->get(route('transactions.edit', $original->id))->assertOk()->assertSee('Bu harcamanın iadesi ya da iptali var');
         $this->from('/transactions')->delete(route('transactions.destroy', $original->id))->assertRedirect('/transactions')->assertSessionHasErrors('form');
         $this->assertSame(2, Transaction::count());
     }
@@ -258,7 +258,7 @@ class TransactionReversalTest extends TestCase
         $this->reverse($this->spend('250'));
 
         $csv = $this->get('/api/v1/transactions/export?format=csv')->assertOk()->streamedContent();
-        $this->assertStringContainsString('İptal', $csv);
+        $this->assertStringContainsString('İade/iptal', $csv);
         $this->assertDoesNotMatchRegularExpression('/--|−-/u', $csv);
     }
 

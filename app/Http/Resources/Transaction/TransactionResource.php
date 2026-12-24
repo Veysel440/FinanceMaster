@@ -66,7 +66,9 @@ class TransactionResource extends JsonResource
              * @var int|null
              */
             'project_id' => $this->project_id,
-            /** Banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */
+            /** Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa "0.00". */
+            'refunded_amount' => Money::ofMinor($this->reversedMinor(), $this->amount->currency)->toDecimal(),
+            /** İadenin ya da banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */
             'is_reversal' => $this->isReversal(),
             /**
              * Ters kayıtsa geri aldığı işlem; değilse null.

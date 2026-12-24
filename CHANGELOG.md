@@ -24,6 +24,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - **Değişti:** iptal SMS'i harcamayı artık silmez, iptal gününe eksi tutarlı bir ters kayıt yazar;
   geçmiş bakiye ve mutabakat bozulmaz. API'de bu kaydın tutarı eksidir, `is_reversal` ve
   `reverses_transaction_id` alanları eklendi ([ADR 0071](docs/adr/0071-ters-kayit.md)).
+- Tam ya da kısmi iade harcamaya bağlanır: harcama değişmez, iade kendi gününün giderini ve bütçesini
+  azaltır. Gelir olarak kaydedilmiş iade de çevrilebilir, para iki kez sayılmaz. API:
+  `POST /transactions/{id}/refunds` ve `refunded_amount`.
 - Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.
 - Düzeltildi: vadesi geçmiş kart ekstresi harcama planında ileri bir tarihe yazılıyor, günlük limit
   olduğundan yüksek çıkıyordu. Artık bugün düşülür ([ADR 0069](docs/adr/0069-kart-odeme-dagitimi.md)).

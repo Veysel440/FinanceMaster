@@ -108,7 +108,7 @@
                                         {{ $tx->splits->isEmpty() ? $tx->category?->name : __('transactions.split.badge') }}@if ($tx->account) · {{ $tx->account->name }}@endif
                                         @if ($tx->project) · {{ $tx->project->name }}@endif
                                         @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@elseif ($tx->loan_id) · {{ __('web.transactions.loan') }}@endif
-                                        @if ($tx->isReversal()) · {{ __('web.transactions.reversal') }}@elseif ($tx->reversals_exists) · {{ __('web.transactions.reversed') }}@endif
+                                        @if ($tx->isReversal()) · {{ __('web.transactions.reversal') }}@elseif ($tx->reversedMinor() > 0) · @if ($tx->isRefundable()){{ __('web.transactions.partlyReversed', ['amount' => \App\View\MoneyFormatter::format($tx->reversedMinor(), $tx->amount->currency->value, app()->getLocale(), \App\View\Privacy::enabled())]) }}@else{{ __('web.transactions.reversed') }}@endif @endif
                                     </span>
                                 </span>
                                 <span class="sr-only">{{ $tx->isReversal() ? __('web.transactions.reversal') : ($tx->type === 'income' ? __('transactions.ledger.income') : __('transactions.ledger.expense')) }}:</span>
@@ -119,8 +119,13 @@
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('transactions.ledger.editItem', ['item' => $label]) }}</span>
                                     </a>
                                     @endunless
-                                    {{-- İptal edilen işlem silinmez; önce iptal kaydı silinir (ADR 0071). --}}
-                                    @unless ($tx->managedBy() || $tx->reversals_exists)
+                                    @if ($tx->isRefundable())
+                                        <a href="{{ route('transactions.refund', $tx->id) }}" title="{{ __('web.refund.title') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                            <x-icon name="undo-2" :size="15" /><span class="sr-only">{{ __('web.refund.item', ['item' => $label]) }}</span>
+                                        </a>
+                                    @endif
+                                    {{-- İadesi olan işlem silinmez; önce iade kaydı silinir (ADR 0071). --}}
+                                    @unless ($tx->managedBy() || $tx->reversedMinor() > 0)
                                         <form method="POST" action="{{ route('transactions.destroy', $tx->id) }}" x-data="confirmSubmit" data-confirm="{{ __('transactions.toast.confirmDelete') }}" x-on:submit="check">
                                             @csrf
                                             @method('DELETE')

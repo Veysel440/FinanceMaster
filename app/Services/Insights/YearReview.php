@@ -47,13 +47,14 @@ final class YearReview
             'months' => $months,
             'best' => $best,
             'costliest' => $costliest,
-            // İptal edilen harcama yapılmamış sayılır.
+            // İptal edilen harcama yapılmamış sayılır, kısmen iade edilen kalan tutarıyla.
             'biggest' => $expenses()->tap(fn ($q) => Transaction::standing($q->getQuery()))->leftJoin('categories', 'categories.id', '=', 'transactions.category_id')
-                ->orderByDesc('transactions.amount_minor')->orderBy('transactions.id')->limit(self::BIGGEST)
-                ->toBase()->get(['transactions.id', 'transactions.date', 'transactions.description', 'categories.name', 'transactions.amount_minor'])
+                ->orderByDesc('minor')->orderBy('transactions.id')->limit(self::BIGGEST)
+                ->select(['transactions.id', 'transactions.date', 'transactions.description', 'categories.name'])->selectRaw(Transaction::remaining().' as minor')
+                ->toBase()->get()
                 ->map(fn ($t) => [
                     'id' => (int) $t->id, 'date' => substr((string) $t->date, 0, 10), 'description' => $t->description,
-                    'category' => $t->name, 'minor' => (int) $t->amount_minor,
+                    'category' => $t->name, 'minor' => (int) $t->minor,
                 ])->all(),
             // Koşul toplamın içinde: WHERE'de olunca MySQL yanlış dizini seçebiliyor (bkz. RecurringDetector).
             'recurring' => (int) $expenses()->selectRaw('SUM(CASE WHEN recurring_rule_id IS NOT NULL THEN amount_minor ELSE 0 END) as total')->toBase()->value('total'),

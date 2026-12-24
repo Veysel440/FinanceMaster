@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\Transaction;
 
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\ReverseTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Exceptions\InstallmentManaged;
 use App\Exceptions\LoanManaged;
 use App\Exceptions\ReversalConflict;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
+use App\Http\Requests\Transaction\RefundTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
 use App\Http\Requests\Transaction\UpdateTransactionRequest;
 use App\Http\Resources\Transaction\TransactionResource;
@@ -79,6 +81,28 @@ class TransactionController extends Controller
             'message' => __('İşlem güncellendi.'),
             'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category')),
         ]);
+    }
+
+    /**
+     * Harcamanın tümünü ya da bir bölümünü iade eder: harcama değişmez, iade gününe eksi tutarlı
+     * bir gider yazılır (ADR 0071). İade gelir olarak kayıtlıysa `income_transaction_id` verilir ve o kayıt çevrilir.
+     *
+     * @throws InstallmentManaged|LoanManaged|ReversalConflict
+     */
+    public function refund(RefundTransactionRequest $request, int $id, ReverseTransaction $reverse): JsonResponse
+    {
+        $transaction = $this->transactionService->getTransaction($id);
+        if (! $transaction) {
+            return $this->notFound('İşlem bulunamadı.');
+        }
+        Gate::authorize('update', $transaction);
+
+        $refund = $reverse->refund($transaction, $request->validated());
+
+        return response()->json([
+            'message' => __('İade kaydedildi.'),
+            'data' => new TransactionResource($refund->load('category', 'account', 'splits.category')),
+        ], 201);
     }
 
     /** @throws InstallmentManaged|LoanManaged|ReversalConflict */

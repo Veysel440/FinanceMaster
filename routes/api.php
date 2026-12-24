@@ -80,6 +80,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     // Para hareketi oluşturan istekler Idempotency-Key ile güvenle tekrarlanabilir.
     Route::middleware(EnsureIdempotency::class)->group(function () {
         Route::post('transactions', [TransactionController::class, 'store'])->name('api.transactions.store');
+        Route::post('transactions/{id}/refunds', [TransactionController::class, 'refund'])->whereNumber('id')->name('api.transactions.refunds.store');
         Route::post('transfers', [TransferController::class, 'store'])->name('api.transfers.store');
         Route::post('accounts', [AccountController::class, 'store'])->name('api.accounts.store');
         Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('api.recurring-rules.store');

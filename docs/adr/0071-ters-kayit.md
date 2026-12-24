@@ -15,8 +15,13 @@ kaydıyla düşüyor, aynı SMS yeniden kaydedilebiliyordu.
    Asıl kayıt değişmez. Tarih iptal günüdür; bütçe ve rapor o günün döneminde azalır. Gelir olarak
    yazılmaz: gelir ve tasarruf oranı şişerdi. Ayrı tablo ya da `voided_at` yoktur (ADR 0070).
 2. **`ReverseTransaction` tek yazma yoludur.** Asıl işlemi kilitler, kalan tutarı kilit altında
-   hesaplar. Ters kayıtların toplamı asıl tutarı aşamaz. Kısmi tutar desteklenir; arayüzü yoktur.
+   hesaplar. Ters kayıtların toplamı asıl tutarı aşamaz. Kısmi tutar desteklenir.
    Gelir, ters kayıt, taksit planı ve kredi kaydı bu yolla geri alınamaz.
+   - **İade:** kullanıcı harcamanın tümünü ya da bir bölümünü işlem listesinden ya da
+     `POST /transactions/{id}/refunds` ile iade eder.
+   - **İade zaten gelir olarak kayıtlıysa** (SMS, ekstre) kullanıcı o geliri seçer; yeni kayıt yazılmaz,
+     gelir ters kayda çevrilir. Tutarı, tarihi, hesabı ve SMS izi aynı kalır, bakiye değişmez. Eşleştirme
+     kendiliğinden yapılmaz. Aynı hesapta ve düzenli olmayan bir gelir olmalıdır.
 3. **Kategori, gider sınıfı, proje, açıklama ve bölme payları asıl işlemi izler** (`SyncReversals`).
    Kategori elle ya da kuralla değişince ters kayıt da değişir; eski kategoride eksi kalmaz. Paylar
    kalan paylar oranında dağıtılır, tutarın tamamı geri alınınca kuruşuna kapanır.
@@ -29,7 +34,8 @@ kaydıyla düşüyor, aynı SMS yeniden kaydedilebiliyordu.
    Bileşik yabancı anahtar: işlemin para birimi hesabınkidir. Kirli veride göç durur, veri düzeltmez.
    Ters kayıt varken göç geri alınamaz. Satırlar arası kuralları `finance:ledger:check` denetler.
 7. **API'de tutar eksi görünür**; `is_reversal` ve `reverses_transaction_id` alanları ayırt eder.
-   Arayüz "+" ve "iptal kaydı" yazar; dışa aktarmada tür "İptal"dir.
+   Harcamada `refunded_amount` geri alınmış tutardır. Arayüz "+" ve "iade/iptal" yazar; dışa aktarmada
+   tür "İade/iptal"dir.
 
 ## Eksi gideri okuyan yerler
 
@@ -43,16 +49,18 @@ kaydıyla düşüyor, aynı SMS yeniden kaydedilebiliyordu.
 | Kişisel enflasyon | Eksi toplamlı kategori sepetten düşer |
 | Acil durum fonu | Ortalama iadeleri sayar, 0'ın altına inmez |
 | Nakit akışı tahmini, harcama planında bugünkü harcama | Alt sınır 0 |
-| Olağandışı harcama, düzenli ödeme ve abonelik bulma, yılın en büyük harcamaları | İptal edilen harcama ve ters kaydı sayılmaz |
+| Olağandışı harcama, düzenli ödeme ve abonelik bulma | Tümüyle geri alınan harcama ve ters kayıt sayılmaz; kısmen iade edilen sayılır |
+| Yılın en büyük harcamaları | Kalan tutara göre sıralanır |
+| İptal SMS'i | Kısmen iade edilmiş harcamayla eşleşmez; elle bakılır |
+| İade SMS'i | Elle yazılmış aynı iade varsa "olası tekrar" der |
 | Ekstre | Ters kayıt para girişi satırını karşılar; ikinci kez içe aktarılmaz |
-
-Kısmen geri alınan harcama da bu listelerin "sayılmaz" satırlarındadır. Kısmi iadenin arayüzü
-geldiğinde yeniden değerlendirilecektir.
 
 ## Sonuçlar
 
 - Eskiden silinmiş harcamalar geri üretilmez.
 - API kullanan bir istemci her giderin artı olduğunu varsayıyorsa `is_reversal` alanına bakmalıdır.
+- Başka bir hesaba yapılan iade bağlanamaz; gelir olarak kalır.
+- Gelirden çevrilen iade silinirse gelire dönmez, kayıt silinir; eski hâli denetim kaydındadır.
 - Bakiye, harcama ile iptal arasındaki günlerde bankadaki gibi harcamayı içerir.
 - Yerel ölçüm: 155 bin işlemde göç MySQL 8.4'te 5,1 sn, MariaDB 10.6'da 3,2–3,5 sn sürdü. Kısıtların toplu eklemeye etkisi ölçüm oynaklığının içinde kaldı.
 
@@ -61,4 +69,5 @@ geldiğinde yeniden değerlendirilecektir.
 - `app/Actions/Transactions/ReverseTransaction.php`, `SyncReversals.php`, `app/Actions/Sms/CommitSms.php`
 - `database/migrations/2027_01_21_090000_add_reversals_to_transactions.php`
 - Testler: `tests/Feature/Api/TransactionReversalTest.php`, `tests/Feature/ReversalConstraintsTest.php`,
+  `tests/Feature/RefundTest.php`,
   `tests/Feature/Api/SmsCaptureTest.php`

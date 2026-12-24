@@ -266,8 +266,9 @@ final class SpendingAnomalies
             ->where('spending_alerts', true)
             ->get()->keyBy('id');
         // Tarih, sonra kimlik sırasıyla: bir adayın geçmişindeki adaylar ondan önce değerlendirilir.
-        $reversed = DB::table('transactions')->whereIn('reverses_transaction_id', $candidates->pluck('id'))->pluck('reverses_transaction_id')->flip();
-        $candidates = $candidates->filter(fn ($c) => $users->has($c->user_id) && ! $reversed->has($c->id)) // İptal edilen harcama uyarı değildir.
+        $reversed = DB::table('transactions')->whereIn('reverses_transaction_id', $candidates->pluck('id'))
+            ->groupBy('reverses_transaction_id')->selectRaw('reverses_transaction_id as id, -SUM(amount_minor) as total')->pluck('total', 'id');
+        $candidates = $candidates->filter(fn ($c) => $users->has($c->user_id) && (int) $reversed->get($c->id, 0) < (int) $c->amount_minor) // Tümüyle geri alınan harcama uyarı değildir.
             ->sortBy([['date', 'asc'], ['id', 'asc']])->values();
         if ($candidates->isEmpty()) {
             return 0;

@@ -11367,6 +11367,97 @@
                 }
             }
         },
+        "/transactions/{id}/refunds": {
+            "post": {
+                "operationId": "transactions.refunds.store",
+                "summary": "Harcamanın tümünü ya da bir bölümünü iade eder: harcama değişmez, iade gününe eksi tutarlı\nbir gider yazılır (ADR 0071). İade gelir olarak kayıtlıysa `income_transaction_id` verilir ve o kayıt çevrilir",
+                "tags": [
+                    "Transaction"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefundTransactionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TransactionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/transactions/{id}": {
             "get": {
                 "operationId": "transactions.show",
@@ -18769,6 +18860,35 @@
                 ],
                 "title": "RecurringSuggestionResource"
             },
+            "RefundTransactionRequest": {
+                "type": "object",
+                "description": "Harcamanın iadesi: ya yeni tutar ve tarih, ya da iadenin gelir olarak kayıtlı işlemi.",
+                "properties": {
+                    "income_transaction_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "İade gelir olarak kayıtlıysa o işlem; yeni kayıt yazılmaz, tutar ve tarih ondan alınır."
+                    },
+                    "amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "title": "RefundTransactionRequest"
+            },
             "RenameScenarioRequest": {
                 "type": "object",
                 "properties": {
@@ -21837,9 +21957,13 @@
                         ],
                         "description": "İşlemin ait olduğu proje; yoksa null (ADR 0066)."
                     },
+                    "refunded_amount": {
+                        "type": "string",
+                        "description": "Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa \"0.00\"."
+                    },
                     "is_reversal": {
                         "type": "boolean",
-                        "description": "Banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071)."
+                        "description": "İadenin ya da banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071)."
                     },
                     "reverses_transaction_id": {
                         "type": [
@@ -21866,6 +21990,7 @@
                     "installment_number",
                     "loan_id",
                     "project_id",
+                    "refunded_amount",
                     "is_reversal",
                     "reverses_transaction_id"
                 ],

@@ -14,6 +14,7 @@ dizileriyle aşağıdakileri her adımda denetler.
 | Transfer tutarı artı, uçları farklı, birimi hesabınki | Veritabanı kısıtı ([ADR 0070](adr/0070-muhasebe-degismezleri.md)) |
 | İşlem tutarı artı, yalnızca ters kayıtta eksi; birimi hesabınki | Veritabanı kısıtı ([ADR 0071](adr/0071-ters-kayit.md)) |
 | Banka iptali harcamayı silmez; ters kayıtlar asıl tutarı aşmaz | `ReverseTransaction`, asıl işlem kilitliyken |
+| İade kendi gününün giderini ve bütçesini azaltır; gelir olarak kayıtlıysa ikinci kez yazılmaz | `ReverseTransaction::fromIncome` |
 | Bölünmüş işlemin parçaları toplamı aşmaz | Yazarken denetlenir |
 | Kredi ödemesinde yalnızca faiz giderdir | Anapara transfer, faiz işlemdir |
 | Borç = verilen − geri ödenen | Ödemelerden hesaplanır |
