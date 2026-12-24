@@ -46,6 +46,14 @@ class HostingCheckTest extends TestCase
         $this->assertSame(HostingCheck::WARN, $statuses['Cron']);
     }
 
+    public function test_holiday_table_warns_a_year_before_it_ends(): void
+    {
+        $this->travelTo('2029-12-31 12:00:00');
+        $this->assertSame(HostingCheck::OK, $this->statuses()['Bayram takvimi']);
+        $this->travelTo('2030-01-01 12:00:00');
+        $this->assertSame(HostingCheck::WARN, $this->statuses()['Bayram takvimi']);
+    }
+
     public function test_each_wrong_setting_is_found(): void
     {
         $wrong = [

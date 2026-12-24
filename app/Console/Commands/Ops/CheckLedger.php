@@ -134,6 +134,10 @@ class CheckLedger extends Command
                     ->whereRaw('c.effective_from = (SELECT MAX(m.effective_from) FROM card_cycles m WHERE m.account_id = accounts.id)'))
                 ->whereRaw("(accounts.type <> 'credit_card' AND c.id IS NOT NULL) OR (accounts.type = 'credit_card' AND accounts.statement_day IS NOT NULL AND (c.id IS NULL"
                     .' OR c.statement_day <> accounts.statement_day OR c.payment_due_days <> COALESCE(accounts.payment_due_days, '.Account::DEFAULT_PAYMENT_DUE_DAYS.') OR c.due_shift <> accounts.due_shift))'))];
+        } else {
+            // Kart göçü bu kayıtta durur; göçten sonra aynı koşulu veritabanı kısıtı korur.
+            $rules['card.settings'] = ['Kesim günü 1–28, son ödeme süresi 1–31 olmalı', $this->rows('accounts', fn (Builder $q) => $q
+                ->whereRaw('NOT (COALESCE(statement_day, 1) BETWEEN 1 AND 28 AND COALESCE(payment_due_days, 1) BETWEEN 1 AND 31)'))];
         }
 
         return $reversible ? $rules : array_diff_key($rules, ['reversal.match' => 1, 'reversal.total' => 1]);

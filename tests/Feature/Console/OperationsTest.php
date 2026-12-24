@@ -20,6 +20,7 @@ use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -73,6 +74,12 @@ class OperationsTest extends TestCase
         });
 
         return $sent;
+    }
+
+    /** @return list<OpsAlertNotification> */
+    private function holidayAlerts(): array
+    {
+        return array_values(array_filter($this->alerts(), fn (OpsAlertNotification $n) => $n->subject === 'Bayram takvimi yenilenmeli'));
     }
 
     private function captureErrorLog(): string
@@ -132,6 +139,24 @@ class OperationsTest extends TestCase
             ->expectsOutputToContain('finance:deliver-budget-alerts')
             ->expectsOutputToContain('finance:generate-recurring')
             ->assertFailed();
+    }
+
+    public function test_ops_check_warns_once_a_month_before_the_holiday_table_ends(): void
+    {
+        $this->travelTo('2029-12-31 12:00:00');
+        $this->artisan('finance:ops:check', ['--alert' => true])->doesntExpectOutputToContain('bayram takvimi')->assertSuccessful();
+
+        $this->travelTo('2030-01-01 12:00:00');
+        Cache::flush();
+        // Uyarı çıkış kodunu bozmaz: dış izleme bir yıl boyunca arıza göstermesin.
+        $this->artisan('finance:ops:check', ['--alert' => true])->expectsOutputToContain('Dinî bayram takvimi 2030')->assertSuccessful();
+        $this->travel(2)->hours();
+        $this->artisan('finance:ops:check', ['--alert' => true]);
+        $this->assertCount(1, $this->holidayAlerts());
+
+        $this->travelTo('2030-02-01 12:00:00');
+        $this->artisan('finance:ops:check', ['--alert' => true]);
+        $this->assertCount(2, $this->holidayAlerts());
     }
 
     public function test_ops_check_reports_mail_that_is_only_logged_in_production(): void
