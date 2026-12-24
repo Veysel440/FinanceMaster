@@ -81,7 +81,7 @@
         "merchant": "Merchant in the SMS",
         "installments": "{count} instalments: an instalment plan is opened on the card.",
         "possibleDuplicate": "This account has a record with the same amount within a day. Don't save it if it is the same purchase.",
-        "reversal": "Reversal: the record “{description}” of {date} ({amount}) will be deleted.",
+        "reversal": "Reversal: the record “{description}” of {date} ({amount}) stays; a reversal with a negative amount is written on the day of the reversal.",
         "lowConfidence": "Not sure; please check.",
         "fromPattern": "Recognised this bank's SMS format.",
         "missing": "Missing: {fields}",

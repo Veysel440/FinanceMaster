@@ -67,6 +67,7 @@ class SettleOccurrence
             $transaction = Transaction::whereKey($transactionId)->where('user_id', $userId)->whereNull('recurring_rule_id')
                 ->where('account_id', $rule->account_id)->where('type', $rule->type)->where('currency', $rule->currency)->whereIn('source', SpendingAnomalies::SOURCES)
                 ->whereBetween('date', [$due->subDays(RecurringMatcher::DAYS)->toDateString(), $due->addDays(RecurringMatcher::DAYS)->toDateString()])
+                ->tap(fn ($q) => Transaction::standing($q->getQuery()))
                 ->lockForUpdate()->first() ?? throw new DomainConflict('payment_not_matching', __('errors.recurring.notMatching'));
             $before = $this->audit->snapshot($transaction);
             $transaction->forceFill([

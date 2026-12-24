@@ -46,7 +46,7 @@ final class BudgetPace
         if ($phase === 'current') {
             $days = (int) $start->diffInDays($end) + 1;
             $elapsed = (int) $start->diffInDays($today) + 1;
-            $projected = intdiv(($spent - $upcoming) * $days, $elapsed) + $upcoming;
+            $projected = max(0, intdiv(($spent - $upcoming) * $days, $elapsed) + $upcoming);
             $dailyLeft = $remaining > 0 ? intdiv($remaining, $days - $elapsed + 1) : 0;
             $progress = intdiv($elapsed * 100, $days);
         }
@@ -72,9 +72,9 @@ final class BudgetPace
         ];
     }
 
-    /** Aşağı yuvarlanır. Devreden aşım sınırı tüketmişse (ADR 0041) aşılmış bütçe %100'dür. */
+    /** Aşağı yuvarlanır; iadeler gideri geçse de sıfırın altına inmez (ADR 0071). Devreden aşım sınırı tüketmişse (ADR 0041) aşılmış bütçe %100'dür. */
     public static function percent(int $spent, int $limit): int
     {
-        return $limit > 0 ? intdiv($spent * 100, $limit) : ($spent > $limit ? 100 : 0);
+        return $limit > 0 ? max(0, intdiv($spent * 100, $limit)) : ($spent > $limit ? 100 : 0);
     }
 }

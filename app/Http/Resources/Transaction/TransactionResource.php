@@ -26,7 +26,7 @@ class TransactionResource extends JsonResource
             'expense_class' => $this->expense_class,
             /** @var 'income'|'expense' */
             'type' => $this->type,
-            /** Ondalık metin ("150.50"), hesabın para biriminde. */
+            /** Ondalık metin ("150.50"), hesabın para biriminde. Yalnızca ters kayıtta eksidir ("-150.50"). */
             'amount' => $this->amount->toDecimal(),
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $this->currency,
@@ -66,6 +66,14 @@ class TransactionResource extends JsonResource
              * @var int|null
              */
             'project_id' => $this->project_id,
+            /** Banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */
+            'is_reversal' => $this->isReversal(),
+            /**
+             * Ters kayıtsa geri aldığı işlem; değilse null.
+             *
+             * @var int|null
+             */
+            'reverses_transaction_id' => $this->reverses_transaction_id,
         ];
     }
 }

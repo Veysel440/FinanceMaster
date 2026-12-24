@@ -245,7 +245,7 @@ final class SpendingAnomalies
         // Giriş gününün RECENT_DAYS öncesi; iş saat dilimi tam saat farkıyla çalıştığı için saate göre saklanır.
         $earliest = [];
         $candidates = $rows->filter(function ($r) use ($today, &$earliest) {
-            if ($r->type !== 'expense' || $r->category_id === null || ! in_array($r->source, self::SOURCES, true) || $r->date > $today) {
+            if ($r->type !== 'expense' || $r->amount_minor <= 0 || $r->category_id === null || ! in_array($r->source, self::SOURCES, true) || $r->date > $today) {
                 return false;
             }
             $hour = $r->created_at === null ? null : substr($r->created_at, 0, 13);
@@ -266,7 +266,8 @@ final class SpendingAnomalies
             ->where('spending_alerts', true)
             ->get()->keyBy('id');
         // Tarih, sonra kimlik sırasıyla: bir adayın geçmişindeki adaylar ondan önce değerlendirilir.
-        $candidates = $candidates->filter(fn ($c) => $users->has($c->user_id))
+        $reversed = DB::table('transactions')->whereIn('reverses_transaction_id', $candidates->pluck('id'))->pluck('reverses_transaction_id')->flip();
+        $candidates = $candidates->filter(fn ($c) => $users->has($c->user_id) && ! $reversed->has($c->id)) // İptal edilen harcama uyarı değildir.
             ->sortBy([['date', 'asc'], ['id', 'asc']])->values();
         if ($candidates->isEmpty()) {
             return 0;
@@ -444,6 +445,7 @@ final class SpendingAnomalies
             ->whereBetween('t.date', [$earliest, $candidates->max('date')])
             ->where('t.type', 'expense')
             ->whereIn('t.source', self::SOURCES)
+            ->tap(fn ($q) => Transaction::standing($q, 't'))
             ->whereIn('t.category_id', $candidates->pluck('category_id')->unique()->values())
             ->get(['t.id', 't.user_id', 't.category_id', 't.currency', 't.amount_minor', 't.date', DB::raw('a.id IS NOT NULL AS alerted')])
             ->each(function ($h) use (&$groups) {
@@ -506,6 +508,7 @@ final class SpendingAnomalies
             ->whereBetween('t.date', [$earliest, $candidates->max('date')])
             ->where('t.type', 'expense')
             ->whereIn('t.source', self::SOURCES)
+            ->tap(fn ($q) => Transaction::standing($q, 't'))
             ->get(['t.id', 't.user_id', 's.category_id', 't.currency', 's.amount_minor', 't.date', DB::raw('a.id IS NOT NULL AS alerted')]);
         if ($shares->isEmpty()) {
             return $groups;

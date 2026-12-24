@@ -98,8 +98,10 @@ class DashboardTodayTest extends TestCase
         $this->actingAs($this->user)->get('/')->assertOk()->assertDontSee('id="bugun-baslik"', false)->assertSee(__('onboarding.banner.title'));
         $this->spend('100', '2026-07-01');
         $this->get('/')->assertSee(__('dashboard.today.needs_period'))->assertSee(__('dashboard.today.fundMissing'))->assertSee(__('dashboard.today.healthMissing'));
+        // Kaydı olan hesabın para birimi değişmez (ADR 0071).
+        Transaction::query()->toBase()->delete();
         $this->bank->forceFill(['currency' => 'USD'])->save();
-        Transaction::query()->toBase()->update(['currency' => 'USD']);
+        $this->spend('100', '2026-07-01');
         $this->get('/')->assertOk()->assertSee(__('dashboard.today.no_account'));
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Planning;
 
+use App\Models\Transaction;
 use App\Services\Categorization\CategorySuggester;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -71,14 +72,20 @@ class RecurringDetector
         }
 
         $groups = [];
+        $reversed = [];
         DB::table('transactions')
             ->whereIn('user_id', $userIds)
             ->whereNotNull('description')
             ->whereIn('account_id', $accounts->keys())
             ->whereBetween('date', [$today->subDays(self::LOOKBACK_DAYS)->toDateString(), $today->toDateString()])
             ->orderBy('date')->orderBy('id')
-            ->get(['user_id', 'account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id'])
-            ->each(function ($t) use (&$groups) {
+            ->get(['id', 'user_id', 'account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id', 'reverses_transaction_id'])
+            ->each(function ($t) use (&$groups, &$reversed) {
+                if ($t->reverses_transaction_id !== null) {
+                    $reversed[(int) $t->reverses_transaction_id] = true;
+
+                    return;
+                }
                 // Kurala, taksit planına ya da krediye bağlı kayıt zaten planlı. Koşul SQL'de değil:
                 // MySQL "IS NULL" için o sütunun dizinini seçip bütün kullanıcıların kayıtlarını tarıyordu.
                 if ($t->recurring_rule_id !== null || $t->installment_plan_id !== null || $t->loan_id !== null) {
@@ -89,6 +96,11 @@ class RecurringDetector
                     $groups["{$t->account_id}|{$t->type}|{$text}"][] = $t;
                 }
             });
+
+        // İptal edilen harcama ve ters kaydı seriye girmez (ADR 0071).
+        if ($reversed !== []) {
+            $groups = array_filter(array_map(fn (array $series) => array_values(array_filter($series, fn ($t) => ! isset($reversed[(int) $t->id]))), $groups));
+        }
 
         $rules = DB::table('recurring_rules')->whereIn('user_id', $userIds)->whereIn('account_id', $accounts->keys())
             ->get(['account_id', 'category_id', 'type', 'amount_minor', 'description'])
@@ -185,7 +197,7 @@ class RecurringDetector
         $today = ($today ?? BusinessDate::today())->startOfDay();
         [$min, $max] = self::YEARLY;
         $accounts = DB::table('accounts')->where('user_id', $userId)->whereNull('archived_at')->pluck('name', 'id');
-        $own = fn () => DB::table('transactions')->where('user_id', $userId)->where('type', 'expense')->whereIn('account_id', $accounts->keys())
+        $own = fn () => Transaction::standing(DB::table('transactions'))->where('user_id', $userId)->where('type', 'expense')->whereIn('account_id', $accounts->keys())
             ->whereBetween('date', [$today->subDays(3 * $max)->toDateString(), $today->toDateString()]);
         // Yalnızca aday serilerin kayıtları okunur; aynı açıklamanın başka hesaptaki yüzlerce kaydı değil.
         $ids = $own()->whereNotNull('description')->where('description', '!=', '')

@@ -7,6 +7,7 @@ use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Exceptions\InstallmentManaged;
 use App\Exceptions\LoanManaged;
+use App\Exceptions\ReversalConflict;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
@@ -80,7 +81,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    /** @throws InstallmentManaged|LoanManaged */
+    /** @throws InstallmentManaged|LoanManaged|ReversalConflict */
     public function destroy(int $id, DeleteTransaction $delete): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);

@@ -228,7 +228,7 @@ class CashflowForecast
         foreach ($rows as $key => $currencies) {
             if ((int) $currencies->sum('own') > 0) {
                 $days = CarbonImmutable::parse($key.'-01')->daysInMonth;
-                $months[] = ['daily' => $currencies->groupBy('currency')->map(fn ($rows) => intdiv((int) $rows->sum(fn (object $r) => (int) $r->spent), $days))->all()];
+                $months[] = ['daily' => $currencies->groupBy('currency')->map(fn ($rows) => max(0, intdiv((int) $rows->sum(fn (object $r) => (int) $r->spent), $days)))->all()];
             }
         }
 

@@ -60,7 +60,7 @@ export function TrendChart({ rows, currency, locale }: { rows: { month: string; 
                                     />
                                     <div
                                         className="w-full max-w-3 rounded-t-[1px] bg-ink/85"
-                                        style={{ height: `${(r.expense / max) * 100}%` }}
+                                        style={{ height: `${Math.max(0, r.expense / max) * 100}%` }}
                                         title={t("expenseTitle", { month: formatMonth(r.month, locale), amount: formatMoney(r.expense, currency, locale) })}
                                     />
                                 </div>
@@ -92,8 +92,10 @@ export function TrendChart({ rows, currency, locale }: { rows: { month: string; 
 }
 
 /** Kategoriye göre giderler: defter satırı + oransal mürekkep çizgisi. */
-export function CategoryBars({ rows, currency, locale, limit }: { rows: { category: string; total: number }[]; limit?: number } & Fmt) {
+export function CategoryBars({ rows: all, currency, locale, limit }: { rows: { category: string; total: number }[]; limit?: number } & Fmt) {
     const t = useTranslations("common.charts");
+    // İadesi giderini geçen kategori çubuk ve pay olarak gösterilemez (ADR 0071).
+    const rows = all.filter((r) => r.total > 0);
     if (rows.length === 0) return <EmptyState title={t("categoryEmptyTitle")} hint={t("categoryEmptyHint")} />;
     const total = fromMinor(sumMinor(rows.map((r) => r.total))) || 1;
     const shown = limit ? rows.slice(0, limit) : rows;
@@ -206,7 +208,7 @@ export function MonthHeatmap({ month, days, currency, locale }: { month: string;
 export function BudgetBar({ usage, progress, label }: { usage: ReturnType<typeof budgetUsage>; progress?: number; label: string }) {
     const t = useTranslations("common.charts");
     const { spent, limit, percent, exceeded } = usage;
-    const ratio = limit > 0 ? spent / limit : exceeded ? 1 : 0;
+    const ratio = limit > 0 ? Math.max(0, spent / limit) : exceeded ? 1 : 0;
     const scale = Math.max(1, ratio); // aşım varsa ölçek büyür, limit çizgisi sola kayar
     const filled = (Math.min(ratio, 1) / scale) * 100;
     const over = ratio > 1 ? ((ratio - 1) / scale) * 100 : 0;

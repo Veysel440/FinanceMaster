@@ -197,14 +197,15 @@ final class SpendingPlan
     }
 
     /**
-     * Bugün bu hesaplardan yapılan, plana bağlı olmayan harcama.
+     * Bugün bu hesaplardan yapılan, plana bağlı olmayan harcama. İptali harcamasını
+     * geçen hesapta sıfırdır: geri gelen para zaten bakiyededir.
      *
      * @param  list<int>  $accountIds
      * @return array<int, int> hesap => tutar
      */
     private function spentToday(int $userId, array $accountIds, CarbonImmutable $today): array
     {
-        return array_map(intval(...), DB::table('transactions')->where('user_id', $userId)->where('date', $today->toDateString())->where('type', 'expense')
+        return array_map(fn ($total) => max(0, (int) $total), DB::table('transactions')->where('user_id', $userId)->where('date', $today->toDateString())->where('type', 'expense')
             ->whereIn('account_id', $accountIds)->whereNull('recurring_rule_id')->whereNull('installment_plan_id')->whereNull('loan_id')
             ->groupBy('account_id')->selectRaw('account_id, SUM(amount_minor) as total')->pluck('total', 'account_id')->all());
     }

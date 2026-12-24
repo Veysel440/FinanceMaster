@@ -4,6 +4,7 @@ namespace App\Services\Debts;
 
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\DeletionReason;
 use App\Domain\Debt\LoanSchedule;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
@@ -320,7 +321,7 @@ final class Loans
         $this->cash->close(array_map(fn (LoanPayment $p) => $p->transfer_id, $payments), $accounts);
         $transactions = array_values(array_filter(array_map(fn (LoanPayment $p) => $p->transaction_id, $payments)));
         foreach (Transaction::whereIn('id', $transactions)->get() as $transaction) {
-            $this->deleteTransaction->handle($transaction);
+            $this->deleteTransaction->handle($transaction, DeletionReason::Loan);
         }
     }
 

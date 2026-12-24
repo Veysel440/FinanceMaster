@@ -6,6 +6,7 @@ use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Exceptions\DomainConflict;
+use App\Exceptions\ReversalConflict;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Web\StoreTransactionForm;
@@ -79,10 +80,13 @@ class TransactionController extends Controller
         return $this->done($request)->with('status', __('transactions.toast.added'));
     }
 
-    public function edit(Request $request, int $transaction): View
+    public function edit(Request $request, int $transaction): View|RedirectResponse
     {
         $model = $this->find($transaction);
         Gate::authorize('update', $model);
+        if ($model->isReversal()) {
+            return redirect()->route('transactions.index')->withErrors(['form' => ReversalConflict::managed()->getMessage()]);
+        }
 
         return view('transactions.form', $this->formData($request, $model));
     }
@@ -110,7 +114,11 @@ class TransactionController extends Controller
             return back()->withErrors(['form' => $managed->getMessage()]);
         }
 
-        $delete->handle($model);
+        try {
+            $delete->handle($model);
+        } catch (DomainConflict $e) {
+            return back()->withErrors(['form' => $e->getMessage()]);
+        }
 
         return back()->with('status', __('transactions.toast.deleted'));
     }

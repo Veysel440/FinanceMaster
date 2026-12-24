@@ -21,7 +21,8 @@
         "edit": "Edit",
         "editItem": "Edit: {item}",
         "delete": "Delete",
-        "deleteItem": "Delete: {item}"
+        "deleteItem": "Delete: {item}",
+        "reversal": "reversal"
     },
     "pagination": {
         "label": "Pagination",

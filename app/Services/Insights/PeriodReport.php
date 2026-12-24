@@ -120,7 +120,7 @@ final class PeriodReport
                 'income' => $t['income'], 'expense' => $t['expense'], 'net' => $net,
                 'prevIncome' => $t['prevIncome'], 'prevExpense' => $t['prevExpense'], 'prevNet' => $t['prevIncome'] - $t['prevExpense'],
                 // Tasarruf oranı aşağı yuvarlanır; gelir yoksa tanımsız.
-                'savingRate' => $t['income'] > 0 ? intdiv($net * 100, $t['income']) : null,
+                'savingRate' => $t['income'] > 0 ? min(100, intdiv($net * 100, $t['income'])) : null,
             ],
             'categories' => $current,
             'rising' => $rising,
@@ -131,10 +131,10 @@ final class PeriodReport
         ];
     }
 
-    /** Değişim yüzdesi (sıfıra doğru yuvarlanır); önceki sıfırsa null. */
+    /** Değişim yüzdesi (sıfıra doğru yuvarlanır); önceki sıfırsa ya da iadeler gideri geçtiği için eksiyse null. */
     public static function change(int $now, int $before): ?int
     {
-        return $before === 0 ? null : intdiv(($now - $before) * 100, $before);
+        return $before <= 0 ? null : intdiv(($now - $before) * 100, $before);
     }
 
     /**

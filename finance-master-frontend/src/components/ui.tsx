@@ -76,6 +76,7 @@ export function Sheet({
 /**
  * Tutar gösterimi. Gider "−" ile, gelir "+" ile yazılır;
  * renk yalnızca yardımcıdır, anlam işaretle ve ekran okuyucu metniyle taşınır.
+ * Eksi gider geri alınan paradır (ADR 0071) ve "+" ile yazılır.
  */
 export function Amount({
     value,
@@ -91,13 +92,14 @@ export function Amount({
     className?: string;
 }) {
     const t = useTranslations("common.amount");
-    const sign = kind === "income" ? "+" : kind === "expense" ? "−" : "";
+    const refund = kind === "expense" && Number(value) < 0;
+    const sign = kind === "income" || refund ? "+" : kind === "expense" ? "−" : "";
     const color = kind === "income" ? "text-income" : "text-ink";
     return (
         <span className={`figures whitespace-nowrap ${color} ${className}`}>
             {sign && <span aria-hidden>{sign}</span>}
             {formatMoney(Math.abs(Number(value)), currency, locale)}
-            {kind && <span className="sr-only">{kind === "income" ? t("income") : t("expense")}</span>}
+            {kind && <span className="sr-only">{refund ? t("refund") : kind === "income" ? t("income") : t("expense")}</span>}
         </span>
     );
 }

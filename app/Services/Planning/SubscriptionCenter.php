@@ -127,7 +127,7 @@ final class SubscriptionCenter
         }
         $since = min(array_map(fn (array $i) => (string) $i['rule']->detail?->cancelled_on?->toDateString(), $items));
         $expenses = Transaction::where('user_id', $userId)->where('type', 'expense')->whereNotNull('description')
-            ->where('date', '>', $since)->where('date', '<=', $today->toDateString())->orderByDesc('date')->limit(self::MAX_SCANNED)
+            ->where('date', '>', $since)->where('date', '<=', $today->toDateString())->tap(fn ($q) => Transaction::standing($q->getQuery()))->orderByDesc('date')->limit(self::MAX_SCANNED)
             ->toBase()->get(['id', 'date', 'amount_minor', 'currency', 'description', 'recurring_rule_id']);
 
         $out = [];
@@ -169,6 +169,7 @@ final class SubscriptionCenter
         $transactions = Transaction::where('user_id', $userId)->whereNull('recurring_rule_id')->whereNull('installment_plan_id')->whereIn('source', SpendingAnomalies::SOURCES)
             ->whereIn('account_id', $pending->map(fn (RecurringPending $p) => $p->rule->account_id)->unique()->all())
             ->whereBetween('date', [CarbonImmutable::parse($days->min())->subDays(RecurringMatcher::DAYS)->toDateString(), CarbonImmutable::parse($days->max())->addDays(RecurringMatcher::DAYS)->toDateString()])
+            ->tap(fn ($q) => Transaction::standing($q->getQuery()))
             ->orderByDesc('date')->limit(self::MAX_SCANNED)->get();
         $lines = $transactions->map(fn (Transaction $t) => ['account_id' => (int) $t->account_id, 'type' => (string) $t->type, 'date' => CarbonImmutable::parse($t->date)->toDateString(), 'minor' => $t->amount->minor, 'texts' => [$t->description]])->all();
         $records = $pending->map(fn (RecurringPending $p) => ['account_id' => (int) $p->rule->account_id, 'type' => (string) $p->rule->type, 'date' => $p->due_on->toDateString(), 'minor' => $p->rule->amount->minor, 'text' => $p->rule->description ?: $p->rule->category?->name, 'varies' => true])->all();

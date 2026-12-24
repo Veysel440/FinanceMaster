@@ -81,7 +81,7 @@
         "merchant": "SMS'teki işyeri",
         "installments": "{count} taksit: kartta taksit planı açılır.",
         "possibleDuplicate": "Bu hesapta aynı tutarda, bir gün içinde bir kayıt var. Aynı harcamaysa kaydetmeyin.",
-        "reversal": "İptal: {date} tarihli “{description}” ({amount}) kaydı silinecek.",
+        "reversal": "İptal: {date} tarihli “{description}” ({amount}) kaydı durur, iptal günüyle eksi tutarlı bir iptal kaydı yazılır.",
         "lowConfidence": "Emin değiliz; kontrol edin.",
         "fromPattern": "Bu bankanın SMS biçimini tanıdık.",
         "missing": "Eksik: {fields}",

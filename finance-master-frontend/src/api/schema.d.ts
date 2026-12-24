@@ -2742,7 +2742,7 @@ export interface components {
                 /** @description SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */
                 message: string;
                 /**
-                 * @description record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt.
+                 * @description record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamanın eksi tutarlı ters kaydını yaz; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt.
                  * @enum {string}
                  */
                 action: "record" | "installment" | "reverse" | "correct";
@@ -2770,7 +2770,7 @@ export interface components {
                 /** @description SMS'teki işyeri adaylarından hangisi (önizlemedeki `merchants` sırası). */
                 merchant_group?: number | null;
                 description?: string | null;
-                /** @description İptalde silinecek harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar. */
+                /** @description İptalde geri alınacak harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar. */
                 reversal_of?: number | null;
                 /** @description Taksit sayısı; verilmezse SMS'teki. */
                 installment_count?: number | null;
@@ -4964,7 +4964,7 @@ export interface components {
             expense_class: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
             /** @enum {string} */
             type: "income" | "expense";
-            /** @description Ondalık metin ("150.50"), hesabın para biriminde. */
+            /** @description Ondalık metin ("150.50"), hesabın para biriminde. Yalnızca ters kayıtta eksidir ("-150.50"). */
             amount: string;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
@@ -4984,6 +4984,10 @@ export interface components {
             loan_id: number | null;
             /** @description İşlemin ait olduğu proje; yoksa null (ADR 0066). */
             project_id: number | null;
+            /** @description Banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */
+            is_reversal: boolean;
+            /** @description Ters kayıtsa geri aldığı işlem; değilse null. */
+            reverses_transaction_id: number | null;
         };
         /** TransactionRuleResource */
         TransactionRuleResource: {

@@ -301,7 +301,7 @@ class SmsCaptureTest extends TestCase
         $this->preview([self::PURCHASE])->assertJsonPath('data.items.0.possible_duplicate', true);
     }
 
-    public function test_reversal_deletes_the_matching_purchase(): void
+    public function test_reversal_keeps_the_purchase_and_writes_a_linked_negative_expense(): void
     {
         $this->commit([$this->item()])->assertCreated();
         $reversal = '20.03.2026 tarihli MIGROS KADIKOY isyerindeki 1.234,56 TL tutarli harcamaniz iptal edilmistir. Kart ****1234';
@@ -317,10 +317,19 @@ class SmsCaptureTest extends TestCase
 
         $this->commit([$this->item($reversal, ['action' => 'reverse', 'date' => '2026-03-20', 'category_id' => null])])
             ->assertCreated()->assertJsonPath('data.reversed', 1);
-        $this->assertSame(0, Transaction::count());
+        [$purchase, $written] = Transaction::orderBy('id')->get()->all();
+        $this->assertSame([123456, '2026-03-19'], [$purchase->amount->minor, $purchase->date->toDateString()]);
+        $this->assertSame([-123456, '2026-03-20', $purchase->id, 'expense', 'sms'], [$written->amount->minor, $written->date->toDateString(), $written->reverses_transaction_id, $written->type, $written->source]);
+        $this->assertSame('0.00', $this->getJson("/api/v1/accounts/{$this->card->id}")->json('data.balance'));
 
-        // Eşleşecek harcama kalmadı.
-        $this->preview([$reversal])->assertJsonPath('data.items.0.reason', 'recorded');
+        // İki SMS'in de izi durur: ne iptal ne harcama ikinci kez işlenir (yeni istek anahtarıyla da).
+        $this->assertSame([$purchase->id, $written->id], SmsReceipt::orderBy('id')->pluck('transaction_id')->all());
+        $this->preview([$reversal, self::PURCHASE])->assertJsonPath('data.items.0.reason', 'recorded')->assertJsonPath('data.items.1.reason', 'recorded');
+        $this->commit([$this->item($reversal, ['action' => 'reverse', 'date' => '2026-03-20', 'category_id' => null])])->assertUnprocessable();
+        $this->commit([$this->item()])->assertUnprocessable();
+        // Aynı harcamanın başka metinli ikinci iptali de eşleşmez.
+        $this->preview(['21.03.2026 '.$reversal])->assertJsonPath('data.items.0.reason', 'reversal_unmatched');
+        $this->assertSame(2, Transaction::count());
     }
 
     public function test_purchase_and_its_reversal_in_one_list_cancel_out(): void
@@ -332,10 +341,8 @@ class SmsCaptureTest extends TestCase
             $this->item($reversal, ['action' => 'reverse', 'date' => '2026-03-20', 'category_id' => null]),
         ])->assertCreated()->assertJsonPath('data.recorded', 1)->assertJsonPath('data.reversed', 1);
 
-        $this->assertSame(0, Transaction::count());
-        // Harcamanın izi işlemiyle düştü; iptalin izi kaldı.
-        $this->assertSame(1, SmsReceipt::where('user_id', $this->user->id)->count());
-        $this->assertNull(SmsReceipt::where('user_id', $this->user->id)->value('transaction_id'));
+        $this->assertSame([2, 0], [Transaction::count(), (int) Transaction::sum('amount_minor')]);
+        $this->assertSame(2, SmsReceipt::where('user_id', $this->user->id)->whereNotNull('transaction_id')->count());
     }
 
     public function test_reversal_without_a_matching_purchase_is_ignored(): void

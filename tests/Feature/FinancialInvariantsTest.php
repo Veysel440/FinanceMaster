@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\ReversalReason;
+use App\Actions\Transactions\ReverseTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Actions\Transfers\CreateTransfer;
 use App\Actions\Transfers\DeleteTransfer;
 use App\Domain\Market\MarketSymbol;
+use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\Category;
@@ -110,6 +113,10 @@ class FinancialInvariantsTest extends TestCase
             'account_id' => $this->accounts[1]->id, 'category_id' => $this->categories[0]->id, 'type' => 'expense', 'amount' => '100.01', 'date' => '2026-12-15',
             'splits' => [['category_id' => $this->categories[1]->id, 'amount' => '33.34'], ['category_id' => $this->categories[2]->id, 'amount' => '66.66']],
         ]);
+        $split = Transaction::latest('id')->firstOrFail();
+        foreach ([3335, 1201] as $minor) {
+            app(ReverseTransaction::class)->handle($split, Money::ofMinor($minor, Currency::TRY), CarbonImmutable::parse('2026-12-15'), ReversalReason::BankCancellation);
+        }
         $spent = (int) DB::table('transactions')->where('type', 'expense')->where('currency', 'TRY')->where('date', '<=', '2026-12-15')->sum('amount_minor');
         $shares = $this->getJson('/api/v1/reports/category-breakdown?start_date=2026-01-01&end_date=2026-12-15')->assertOk()->json('data.data');
         $this->assertSame($spent, array_sum(array_map(Money::parseMinor(...), $shares)));
@@ -117,7 +124,7 @@ class FinancialInvariantsTest extends TestCase
         $this->artisan('finance:ledger:check')->assertSuccessful();
 
         // Hepsi geri alınınca başlangıçtaki açılış bakiyelerine dönülür.
-        app(DeleteTransaction::class)->handle(Transaction::latest('id')->firstOrFail());
+        $split->reversals()->get()->push($split)->each(fn (Transaction $t) => app(DeleteTransaction::class)->handle($t));
         foreach ($live as [$record]) {
             $record instanceof Transfer ? app(DeleteTransfer::class)->handle($record) : app(DeleteTransaction::class)->handle($record);
         }

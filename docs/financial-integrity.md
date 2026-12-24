@@ -12,6 +12,8 @@ dizileriyle aşağıdakileri her adımda denetler.
 | Bakiye = açılış + gelir − gider + gelen − giden transfer | Saklanmaz, `AccountService` hesaplar |
 | Transfer net varlığı değiştirmez | İki uç aynı kayıttadır |
 | Transfer tutarı artı, uçları farklı, birimi hesabınki | Veritabanı kısıtı ([ADR 0070](adr/0070-muhasebe-degismezleri.md)) |
+| İşlem tutarı artı, yalnızca ters kayıtta eksi; birimi hesabınki | Veritabanı kısıtı ([ADR 0071](adr/0071-ters-kayit.md)) |
+| Banka iptali harcamayı silmez; ters kayıtlar asıl tutarı aşmaz | `ReverseTransaction`, asıl işlem kilitliyken |
 | Bölünmüş işlemin parçaları toplamı aşmaz | Yazarken denetlenir |
 | Kredi ödemesinde yalnızca faiz giderdir | Anapara transfer, faiz işlemdir |
 | Borç = verilen − geri ödenen | Ödemelerden hesaplanır |

@@ -30,7 +30,7 @@ final class YearReview
             // Eğilim ayın tamamını okur; ileri tarihli kayıt yılın toplamında yoktur, burada da olmaz.
             $months = self::upTo($months, $userId, $currency, $today);
         }
-        $active = array_values(array_filter($months, fn (array $m) => $m['income'] > 0 || $m['expense'] > 0));
+        $active = array_values(array_filter($months, fn (array $m) => $m['income'] !== 0 || $m['expense'] !== 0));
         $net = fn (array $m): int => $m['income'] - $m['expense'];
         $best = $costliest = null;
         foreach ($active as $m) {
@@ -47,7 +47,8 @@ final class YearReview
             'months' => $months,
             'best' => $best,
             'costliest' => $costliest,
-            'biggest' => $expenses()->leftJoin('categories', 'categories.id', '=', 'transactions.category_id')
+            // İptal edilen harcama yapılmamış sayılır.
+            'biggest' => $expenses()->tap(fn ($q) => Transaction::standing($q->getQuery()))->leftJoin('categories', 'categories.id', '=', 'transactions.category_id')
                 ->orderByDesc('transactions.amount_minor')->orderBy('transactions.id')->limit(self::BIGGEST)
                 ->toBase()->get(['transactions.id', 'transactions.date', 'transactions.description', 'categories.name', 'transactions.amount_minor'])
                 ->map(fn ($t) => [

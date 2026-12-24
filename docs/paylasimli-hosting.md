@@ -132,7 +132,7 @@ verebilir. Sonra tarayıcıda:
    klasörününkini `finans-eski` yapın; yeni paketi açın. Üzerine açmayın: silinmiş
    eski dosyalar kalır. Bu arada site kısa süre kapalıdır.
 4. `.env` dosyasını ve `storage/app` içeriğini eski klasörden yenisine kopyalayın.
-5. `php artisan finance:ledger:check` (salt okunur; bozuk transfer varsa göç durur),
+5. `php artisan finance:ledger:check` (salt okunur; bozuk transfer ya da işlem varsa göç durur),
    `php artisan migrate --force`, `php artisan optimize`,
    `php artisan finance:hosting:check`
 6. Her şey yolundaysa eski klasörleri silin. `finans-eski` web'den erişilebilir

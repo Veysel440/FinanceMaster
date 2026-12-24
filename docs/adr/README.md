@@ -85,6 +85,7 @@ yeni kayda bağlantı verilir.
 | [0068](0068-proje-butcesi.md) | Proje bütçesi | Kabul edildi |
 | [0069](0069-kart-odeme-dagitimi.md) | Kart ödemeleri en eski borçtan düşülür | Kabul edildi |
 | [0070](0070-muhasebe-degismezleri.md) | Muhasebe değişmezleri: veritabanı kısıtı ve denetim komutu | Kabul edildi |
+| [0071](0071-ters-kayit.md) | Banka iptali ve iade ters kayıttır | Kabul edildi |
 | [0072](0072-kurus-dagitimi.md) | Kuruş dağıtımı tek yerdedir | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

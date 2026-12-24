@@ -37,6 +37,8 @@ use App\Services\Rules\TransactionRules;
  * - SMS'ten gelen kayıt (ADR 0021): banka harcamayı ekstreye bir gün sonra
  *   yazabilir; SMS ile girilmiş aynı tür ve tutardaki kayıt ±1 gün farkla da
  *   tekrar sayılır (`duplicate_reason: sms`).
+ * - Ters kayıt (ADR 0071): iptal, ekstrede para girişi satırıdır; uygulamadaki
+ *   eksi gider bu satırı karşılar.
  * - Sıra: kredi ödemeleri, aynı gün eşleşmeleri, sonra taksit ve ±1 gün. Yoksa
  *   önceki günün satırı, ertesi günün kendi kaydını ±1 günle kapardı.
  * - Taksit: açıklamada "3/12" gibi bir taksit varsa ve kartta aynı taksit
@@ -405,7 +407,7 @@ class ImportPreview
         $records = [];
         $sms = [];
         $add = function (array &$list, $row, string $type, string $reason, bool $isSms) use ($decimal) {
-            [$date, $amount] = [substr((string) $row->date, 0, 10), $decimal((int) $row->amount_minor)];
+            [$date, $amount] = [substr((string) $row->date, 0, 10), $decimal(abs((int) $row->amount_minor))];
             $list[] = [
                 'key' => $this->key($date, $type, $amount), 'pool' => $type.'|'.$amount, 'date' => $date,
                 'text' => CategorySuggester::normalize($row->description), 'reason' => $reason, 'sms' => $isSms,
@@ -419,7 +421,8 @@ class ImportPreview
                 continue;
             }
             $isSms = $t->source === Transaction::SOURCE_SMS;
-            $isSms ? $add($sms, $t, $t->type, 'same_day', true) : $add($records, $t, $t->type, 'same_day', false);
+            $type = $t->amount_minor < 0 ? 'income' : $t->type;
+            $isSms ? $add($sms, $t, $type, 'same_day', true) : $add($records, $t, $type, 'same_day', false);
         }
         foreach (Transfer::where(fn ($q) => $q->where('from_account_id', $account->id)->orWhere('to_account_id', $account->id))
             ->whereBetween('date', $range)->orderBy('id')

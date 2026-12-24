@@ -235,7 +235,7 @@
                 @foreach ($o['trend'] as $i => $m)
                     @php
                         $hIn = $masked ? 0 : intdiv($m['income'] * 100, $trendMax);
-                        $hOut = $masked ? 0 : intdiv($m['expense'] * 100, $trendMax);
+                        $hOut = $masked ? 0 : max(0, intdiv($m['expense'] * 100, $trendMax));
                         $x = $i * 40 + 8;
                     @endphp
                     <g>

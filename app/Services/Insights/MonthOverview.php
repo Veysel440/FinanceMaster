@@ -135,10 +135,10 @@ final class MonthOverview
             'expense' => $expense,
             'net' => $net,
             // Tam sayı yüzde, aşağı yuvarlanır: "%24,9" asla "%25" diye övülmez.
-            'savingRate' => $income > 0 && $net > 0 ? intdiv($net * 100, $income) : null,
+            'savingRate' => $income > 0 && $net > 0 ? min(100, intdiv($net * 100, $income)) : null,
             'others' => $others,
             'upcoming' => $upcoming,
-            'categories' => $this->categories($byCategory, $expense),
+            'categories' => $this->categories($byCategory),
             'days' => $this->days($month, $monthEnd, $today, $byDay),
             'budgets' => $this->budgets($userId, $month, $spentBy, $period, $periods),
             'budgetPeriod' => $period,
@@ -165,17 +165,20 @@ final class MonthOverview
 
     /**
      * Büyükten küçüğe, ilk 5 ve kalanı "diğer" yerine payıyla; pay tam sayı
-     * yüzdedir (binde bir hassasiyet gerekmez, çubuk genişliği içindir).
+     * yüzdedir (binde bir hassasiyet gerekmez, çubuk genişliği içindir). İadesi
+     * giderini geçen kategori gösterilmez, diğerlerinin payını da büyütmez.
      *
      * @param  array<int, array{name: string, minor: int}>  $byCategory
      * @return list<array{name: string, minor: int, share: int}>
      */
-    private function categories(array $byCategory, int $expense): array
+    private function categories(array $byCategory): array
     {
+        $byCategory = array_filter($byCategory, fn (array $c) => $c['minor'] > 0);
+        $expense = array_sum(array_column($byCategory, 'minor'));
         uasort($byCategory, fn ($a, $b) => $b['minor'] <=> $a['minor'] ?: strcmp($a['name'], $b['name']));
 
         return array_map(
-            fn (array $c) => $c + ['share' => $expense > 0 ? intdiv($c['minor'] * 100, $expense) : 0],
+            fn (array $c) => $c + ['share' => intdiv($c['minor'] * 100, $expense)],
             array_slice(array_values($byCategory), 0, 5),
         );
     }

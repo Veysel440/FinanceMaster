@@ -181,7 +181,7 @@ class ImportTransactions
 
         return DB::table('transactions')->where('account_id', $accountId)->where('id', '>', $lastTransaction)
             ->get(['date', 'type', 'amount_minor'])
-            ->contains(fn ($t) => $isWanted((string) $t->date, $t->type, (int) $t->amount_minor))
+            ->contains(fn ($t) => $isWanted((string) $t->date, $t->amount_minor < 0 ? 'income' : $t->type, abs((int) $t->amount_minor))) // Ters kayıt ekstrede para girişidir.
             // Banka kredi taksitini tek satır yazabilir: anapara transferi faiziyle birlikte de aranır.
             || DB::table('transfers')->leftJoin('loan_payments', 'loan_payments.transfer_id', '=', 'transfers.id')
                 ->where('transfers.id', '>', $lastTransfer)

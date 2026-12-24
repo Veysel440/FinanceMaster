@@ -14,15 +14,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Gelir ya da gider. Para birimi her zaman bağlı olduğu hesabınkidir;
  * istekten alınmaz. Hesaplar arası para hareketi Transfer'dir, işlem değil.
+ * Tutar artıdır; yalnızca ters kayıt (banka iptali) eksi tutarlı giderdir (ADR 0071).
  *
  * @property Money $amount
  * @property string $currency ISO 4217 kodu; hesabın para birimi.
  * @property string|null $expense_class Yalnızca bu işlem için kategorinin gider sınıfını ezer (ADR 0058).
  * @property int|null $project_id Ait olduğu proje (ADR 0066).
+ * @property int|null $reverses_transaction_id Ters kayıtsa geri aldığı işlem; yalnızca ReverseTransaction yazar.
  * @property string $source Kaydın kaynağı (SOURCES); istekten alınmaz, kodda verilir.
  */
 class Transaction extends Model
@@ -46,7 +49,7 @@ class Transaction extends Model
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'expense_class', 'type', 'amount', 'date', 'description', 'source',
         'recurring_rule_id', 'recurring_occurrence_on',
-        'installment_plan_id', 'installment_number', 'loan_id', 'project_id',
+        'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'reverses_transaction_id',
     ];
 
     protected $casts = [
@@ -106,6 +109,32 @@ class Transaction extends Model
             $this->loan_id !== null => new LoanManaged,
             default => null,
         };
+    }
+
+    /** Başka bir işlemi geri alan kayıt mı (ADR 0071)? */
+    public function isReversal(): bool
+    {
+        return $this->reverses_transaction_id !== null;
+    }
+
+    /**
+     * Yalnızca gerçekleşmiş hareketler: ters kayıtlar ve geri alınan işlemler
+     * düşer. Toplamlar için gerekmez (onlar kendiliğinden netleşir); tek tek
+     * kayda bakan kurallar (tekrar, düzenli ödeme, olağandışı harcama) kullanır.
+     *
+     * Ters kayıt işaretinden tanınır: "IS NULL" koşulu MySQL'e yanlış dizin seçtiriyor (bkz. RecurringDetector).
+     * shortcut: kısmen geri alınan işlem de düşer; kısmi iade gelince (ADR 0071) kalan tutarıyla sayılmalı.
+     */
+    public static function standing(Builder $query, string $table = 'transactions'): Builder
+    {
+        return $query->where("{$table}.amount_minor", '>', 0)->whereNotExists(fn (Builder $q) => $q
+            ->selectRaw('1')->from('transactions as reversal')->whereColumn('reversal.reverses_transaction_id', "{$table}.id"));
+    }
+
+    /** @return HasMany<Transaction, $this> */
+    public function reversals(): HasMany
+    {
+        return $this->hasMany(self::class, 'reverses_transaction_id');
     }
 
     /** @return BelongsTo<User, $this> */

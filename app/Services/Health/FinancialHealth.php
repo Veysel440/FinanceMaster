@@ -211,7 +211,7 @@ final class FinancialHealth
 
         return $income === 0 ? self::missing(self::NO_INCOME) : self::scored(
             self::scale(intdiv($left * 10000, $income), 'savings_rate'),
-            ['left' => intdiv($left, count($window)), 'percent' => intdiv($left * 100, $income)],
+            ['left' => intdiv($left, count($window)), 'percent' => min(100, intdiv($left * 100, $income))],
         );
     }
 

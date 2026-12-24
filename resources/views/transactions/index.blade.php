@@ -98,9 +98,9 @@
                                         @php($code = $tx->amount->currency->value)
                                         <span class="flex flex-wrap gap-x-2 text-xs text-ink-2">
                                             <span class="sr-only">{{ __('transactions.split.shares') }}</span>
-                                            <span>{{ $tx->category?->name }} <x-ui.amount :minor="$tx->amount->minor - $tx->splits->sum('amount_minor')" :currency="$code" /></span>
+                                            <span>{{ $tx->category?->name }} <x-ui.amount :minor="abs($tx->amount->minor - $tx->splits->sum('amount_minor'))" :currency="$code" /></span>
                                             @foreach ($tx->splits as $share)
-                                                <span>{{ $share->category?->name }} <x-ui.amount :minor="$share->amount_minor" :currency="$code" /></span>
+                                                <span>{{ $share->category?->name }} <x-ui.amount :minor="abs($share->amount_minor)" :currency="$code" /></span>
                                             @endforeach
                                         </span>
                                     @endif
@@ -108,15 +108,19 @@
                                         {{ $tx->splits->isEmpty() ? $tx->category?->name : __('transactions.split.badge') }}@if ($tx->account) · {{ $tx->account->name }}@endif
                                         @if ($tx->project) · {{ $tx->project->name }}@endif
                                         @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@elseif ($tx->loan_id) · {{ __('web.transactions.loan') }}@endif
+                                        @if ($tx->isReversal()) · {{ __('web.transactions.reversal') }}@elseif ($tx->reversals_exists) · {{ __('web.transactions.reversed') }}@endif
                                     </span>
                                 </span>
-                                <span class="sr-only">{{ $tx->type === 'income' ? __('transactions.ledger.income') : __('transactions.ledger.expense') }}:</span>
+                                <span class="sr-only">{{ $tx->isReversal() ? __('web.transactions.reversal') : ($tx->type === 'income' ? __('transactions.ledger.income') : __('transactions.ledger.expense')) }}:</span>
                                 <x-ui.amount :minor="$tx->amount->minor" :currency="$tx->amount->currency->value" :kind="$tx->type" class="font-medium" />
                                 <span class="flex gap-0.5">
+                                    @unless ($tx->isReversal())
                                     <a href="{{ route('transactions.edit', $tx->id) }}" title="{{ __('transactions.ledger.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('transactions.ledger.editItem', ['item' => $label]) }}</span>
                                     </a>
-                                    @unless ($tx->managedBy())
+                                    @endunless
+                                    {{-- İptal edilen işlem silinmez; önce iptal kaydı silinir (ADR 0071). --}}
+                                    @unless ($tx->managedBy() || $tx->reversals_exists)
                                         <form method="POST" action="{{ route('transactions.destroy', $tx->id) }}" x-data="confirmSubmit" data-confirm="{{ __('transactions.toast.confirmDelete') }}" x-on:submit="check">
                                             @csrf
                                             @method('DELETE')

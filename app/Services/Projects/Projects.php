@@ -2,6 +2,7 @@
 
 namespace App\Services\Projects;
 
+use App\Actions\Transactions\SyncReversals;
 use App\Models\Project;
 use App\Models\Transaction;
 use App\Models\User;
@@ -17,7 +18,7 @@ final class Projects
     /** Bir seferde listelenen ve bağlanan en fazla işlem. */
     public const LINK_LIMIT = 200;
 
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private SyncReversals $reversals) {}
 
     /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null, budget_minor: int|null, budget_currency: string|null}  $data */
     public function create(int $userId, array $data): Project
@@ -73,13 +74,15 @@ final class Projects
             Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
             $changes = [];
             foreach (Transaction::whereIn('id', $ids)->where('user_id', $project->user_id)->orderBy('id')->lockForUpdate()->get() as $transaction) {
-                if ($transaction->project_id !== null) {
+                // Ters kayıt tek başına bağlanmaz; asıl işlemi izler.
+                if ($transaction->project_id !== null || $transaction->isReversal()) {
                     continue;
                 }
                 $before = $this->audit->snapshot($transaction);
                 $changes[] = [$transaction->forceFill(['project_id' => $project->id]), $before];
             }
             Transaction::whereIn('id', array_map(fn (array $c) => $c[0]->id, $changes))->update(['project_id' => $project->id, 'updated_at' => now()]);
+            $this->reversals->handle(array_map(fn (array $c) => (int) $c[0]->id, $changes));
 
             return $this->audit->updatedMany('transaction', $changes);
         }, self::ATTEMPTS);

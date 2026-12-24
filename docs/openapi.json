@@ -14119,7 +14119,7 @@
                                 },
                                 "action": {
                                     "type": "string",
-                                    "description": "record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt.",
+                                    "description": "record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamanın eksi tutarlı ters kaydını yaz; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt.",
                                     "enum": [
                                         "record",
                                         "installment",
@@ -14221,7 +14221,7 @@
                                         "integer",
                                         "null"
                                     ],
-                                    "description": "İptalde silinecek harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar.",
+                                    "description": "İptalde geri alınacak harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar.",
                                     "minimum": 1
                                 },
                                 "installment_count": {
@@ -21764,7 +21764,7 @@
                     },
                     "amount": {
                         "type": "string",
-                        "description": "Ondalık metin (\"150.50\"), hesabın para biriminde."
+                        "description": "Ondalık metin (\"150.50\"), hesabın para biriminde. Yalnızca ters kayıtta eksidir (\"-150.50\")."
                     },
                     "currency": {
                         "type": "string",
@@ -21836,6 +21836,17 @@
                             "null"
                         ],
                         "description": "İşlemin ait olduğu proje; yoksa null (ADR 0066)."
+                    },
+                    "is_reversal": {
+                        "type": "boolean",
+                        "description": "Banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071)."
+                    },
+                    "reverses_transaction_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Ters kayıtsa geri aldığı işlem; değilse null."
                     }
                 },
                 "required": [
@@ -21854,7 +21865,9 @@
                     "installment_plan_id",
                     "installment_number",
                     "loan_id",
-                    "project_id"
+                    "project_id",
+                    "is_reversal",
+                    "reverses_transaction_id"
                 ],
                 "title": "TransactionResource"
             },

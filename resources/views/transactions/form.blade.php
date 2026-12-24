@@ -5,7 +5,8 @@
 --}}
 @php
     $tx = $transaction;
-    $locked = $tx?->managedBy() !== null;
+    $reversed = (bool) $tx?->reversals()->exists();
+    $locked = $reversed || $tx?->managedBy() !== null;
     $type = old('type', $defaults['type']);
     $currencyOf = $accounts->pluck('currency', 'id');
     // Mutabakattan gelindi: kaydedince o hesabın mutabakatına dönülür.
@@ -38,7 +39,7 @@
             @endif
 
             @if ($locked)
-                <x-ui.alert tone="info">{{ __('web.transactions.'.($tx->loan_id ? 'loanLocked' : 'installmentLocked')) }}</x-ui.alert>
+                <x-ui.alert tone="info">{{ __('web.transactions.'.($reversed ? 'reversedLocked' : ($tx->loan_id ? 'loanLocked' : 'installmentLocked'))) }}</x-ui.alert>
                 <input type="hidden" name="type" value="{{ $tx->type }}">
                 <input type="hidden" name="amount" value="{{ \App\View\MoneyInput::value($tx->amount->minor) }}">
                 <input type="hidden" name="date" value="{{ $tx->date->toDateString() }}">

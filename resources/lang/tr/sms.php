@@ -91,7 +91,7 @@ return [
             'record' => 'Ayrı işlem olarak kaydet',
             'skip' => 'Kaydetme',
         ],
-        'reversal' => 'İptal: :date tarihli “:description” (:amount) kaydı silinecek.',
+        'reversal' => 'İptal: :date tarihli “:description” (:amount) kaydı durur, iptal günüyle eksi tutarlı bir iptal kaydı yazılır.',
         'lowConfidence' => 'Emin değiliz; kontrol edin.',
         'fromPattern' => 'Bu bankanın SMS biçimini tanıdık.',
         'missing' => 'Eksik: :fields',

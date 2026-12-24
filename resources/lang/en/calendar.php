@@ -25,6 +25,7 @@ return [
         'nothing' => 'nothing recorded',
         'income' => 'income :amount',
         'expense' => 'expenses :amount',
+        'refund' => 'refund :amount',
         'events' => '{1} :count planned event|[0,*] :count planned events',
     ],
     'legend' => [
@@ -40,6 +41,7 @@ return [
         'empty' => 'Nothing recorded or planned for this day.',
         'income' => 'Income',
         'expense' => 'Expenses',
+        'refund' => 'Refund',
         'recurring' => 'Recurring',
         'goalDeadline' => 'Goal deadline',
         'cancelBy' => 'Last day to cancel',
