@@ -92,7 +92,9 @@ final class Projects
      */
     public static function totals(int $userId): array
     {
-        $rows = Transaction::where('user_id', $userId)->whereNotNull('project_id')->toBase()
+        // Kullanıcı projeden süzülür; toplam yalnızca dizinden okunur (transactions_project_cover_index).
+        $rows = Transaction::query()->toBase()
+            ->whereIn('project_id', Project::where('user_id', $userId)->select('id'))
             ->groupBy('project_id', 'currency', 'type')->orderBy('currency')
             ->selectRaw('project_id, currency, type, SUM(amount_minor) as total, COUNT(*) as items')->get();
         $totals = [];

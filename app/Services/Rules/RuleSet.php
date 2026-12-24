@@ -37,7 +37,7 @@ final class RuleSet
     /** @var array<string, list<int>> İlk kelime → "içerir" kuralları. */
     private array $contains = [];
 
-    /** @var array<string, list<int>> Normalleştirilmiş açıklama → sıralı aday kurallar. */
+    /** @var array<string, array{string, list<int>}> Ham açıklama → normalleştirilmiş metin ve sıralı aday kurallar. */
     private array $memo = [];
 
     /** @param  list<TransactionRule>  $rules  Öncelik sırasıyla. */
@@ -63,15 +63,20 @@ final class RuleSet
 
     public function match(?string $description, ?string $type = null, ?int $accountId = null, ?Money $amount = null): ?TransactionRule
     {
-        if ($this->rules === []) {
+        if ($this->rules === [] || $description === null) {
             return null;
         }
-        $text = CategorySuggester::normalize($description);
-        if ($text === '') {
-            return null;
+        // Normalleştirme satır başına en pahalı adımdır; aynı açıklama bir kez işlenir.
+        if (! isset($this->memo[$description])) {
+            if (count($this->memo) >= self::MEMO_LIMIT) {
+                $this->memo = [];
+            }
+            $text = CategorySuggester::normalize($description);
+            $this->memo[$description] = [$text, $text === '' ? [] : $this->candidates($text)];
         }
+        [$text, $candidates] = $this->memo[$description];
 
-        foreach ($this->candidates($text) as $i) {
+        foreach ($candidates as $i) {
             $rule = $this->rules[$i];
             if ($rule->conditionsMatch($type, $accountId, $amount)
                 && TransactionRule::textMatches($rule->match_type, $this->patterns[$i], $text)) {
@@ -90,10 +95,6 @@ final class RuleSet
     /** @return list<int> Öncelik sırasıyla aday kural sıraları. */
     private function candidates(string $text): array
     {
-        if (isset($this->memo[$text])) {
-            return $this->memo[$text];
-        }
-
         $words = array_unique(explode(' ', $text));
         $found = [...($this->equals[$text] ?? []), ...($this->prefix[$words[0]] ?? [])];
         foreach ($words as $word) {
@@ -104,10 +105,6 @@ final class RuleSet
         $found = array_values(array_unique($found));
         sort($found);
 
-        if (count($this->memo) >= self::MEMO_LIMIT) {
-            $this->memo = [];
-        }
-
-        return $this->memo[$text] = $found;
+        return $found;
     }
 }

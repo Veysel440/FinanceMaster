@@ -1,5 +1,28 @@
 # Başarım
 
+## Projeler, hedefler ve kural önizlemesi
+
+Tarih: 2026-12-24. Önce `7a41e28`, sonra bu sürüm. Veri: 50.000 işlem (20.000'i projeye bağlı),
+100 bütçeli proje, 30 hedef, 100 kural, 20 düzenli ödeme. İki sürüm aynı verinin kopyasında sırayla
+değişerek üç tur (Projelerim beş tur) çalıştı. Süre turların ortancasıdır; geliştirme bilgisayarınındır.
+
+| Sayfa | Önce | Sonra | Sorgu |
+|-------|------|-------|-------|
+| Projelerim | 217 ms | 128 ms | 17 → 7 |
+| Projelerim, bir proje 2099'da bitiyor | 720 ms | 128 ms | 17 → 7 |
+| Proje sayfası | 91 ms | 41 ms | 21 → 11 |
+| Hedefler (katkısı olmayan 30 hedef) | 72 ms | 31 ms | 32 → 2 |
+| Kural önizlemesi | 308 ms | 256 ms | 9 |
+
+- Proje toplamı ve bütçe harcaması yalnızca dizinden okunur (`transactions_project_cover_index`).
+- Bütçe, takvimin bütün kalemlerini değil yalnızca projeye bağlı kuralları, projenin kendi sonuna dek açar.
+- Katkısı olmayan hedefin yüklenmiş toplamı `null`'dur; "yüklenmemiş" sayılıp yeniden sorgulanıyordu.
+- Kural eşleşmesi aynı açıklamayı bir kez normalleştirir.
+
+Bütün sayfalar ölçüldü: 42 adresin 34'ü 100 ms altındaydı. On iki sayfanın çıktısı iki sürümde aynıdır.
+Dokunulmayan en yavaş sayfa Düzenli işlemler'dir (271 ms): sürenin yarısı yıllık ödemeleri aramak için
+üç yıllık geçmişi gruplayan sorgudur. Önbellek, az önce girilen işlemi göstermeme riski yüzünden eklenmedi.
+
 ## Planlama ve finansal durum modülleri
 
 Tarih: 2026-12-23. "Önce" `c2fef1e`, "ilk hâli" ADR 0058–0065'in eniyileme öncesi, "son" bu sürümdür.

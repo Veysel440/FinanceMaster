@@ -41,36 +41,7 @@ class PlannedItems
     private function build(int $userId, CarbonImmutable $to, CarbonImmutable $today): array
     {
         $activeAccounts = Account::activeOf($userId)->modelKeys();
-
-        $rules = RecurringRule::allOf($userId)->whereNull('paused_at')->whereIn('account_id', $activeAccounts)
-            ->filter(fn (RecurringRule $r) => $r->next_run_on !== null && $r->next_run_on->toDateString() <= $to->toDateString());
-
-        // Model alanları kural başına bir kez okunur: uzun dönemde tekrar sayısı çoktur.
-        $planned = fn (RecurringRule $rule): array => [
-            'source' => 'recurring',
-            'ref_id' => $rule->id,
-            'rule_id' => $rule->id,
-            'title' => $rule->amount_varies ? __('recurring.estimated', ['name' => $rule->description ?: (string) $rule->category?->name]) : ($rule->description ?: (string) $rule->category?->name),
-            'type' => $rule->type,
-            'amount_minor' => $rule->amount->minor,
-            'currency' => $rule->currency,
-            'account_id' => $rule->account_id,
-            // Tutarı değişen fatura: gerçek tutar ödenince belli olur.
-            'estimated' => (bool) $rule->amount_varies,
-        ];
-        $items = [];
-        foreach ($rules as $rule) {
-            $item = $planned($rule);
-            foreach ($rule->pendingOccurrencesUntil($to) as $date) {
-                $items[] = ['date' => $date, ...$item];
-            }
-        }
-        // Günü gelmiş ama gerçek tutarı girilmemiş fatura hâlâ ödenecektir (ADR 0054).
-        foreach (RecurringPending::openOf($userId) as $pending) {
-            if ($pending->rule !== null && $pending->due_on->toDateString() <= $to->toDateString()) {
-                $items[] = ['date' => $pending->due_on, ...$planned($pending->rule)];
-            }
-        }
+        $items = $this->recurring($userId, $to);
 
         // $to'dan sonraki taksit pendingInstallments'tan zaten gelmez.
         foreach (InstallmentPlan::activeOf($userId)->whereIn('account_id', $activeAccounts) as $plan) {
@@ -133,6 +104,48 @@ class PlannedItems
         }
 
         usort($items, fn ($a, $b) => [$a['date'], $a['source'], $a['ref_id']] <=> [$b['date'], $b['source'], $b['ref_id']]);
+
+        return $items;
+    }
+
+    /**
+     * Yalnızca düzenli ödemeler: kuralların tekrarları ve tutarı beklenen faturalar. Sırasızdır.
+     *
+     * @param  list<int>|null  $ruleIds  Yalnızca bu kurallar; null hepsi.
+     * @return list<array{date: CarbonImmutable, source: 'recurring', ref_id: int, rule_id: int, title: string, type: string, amount_minor: int, currency: string, account_id: int, estimated: bool}>
+     */
+    public function recurring(int $userId, CarbonImmutable $to, ?array $ruleIds = null, int $limit = 400): array
+    {
+        $rules = RecurringRule::allOf($userId)->whereNull('paused_at')->whereIn('account_id', Account::activeOf($userId)->modelKeys())
+            ->when($ruleIds !== null, fn ($rules) => $rules->whereIn('id', $ruleIds))
+            ->filter(fn (RecurringRule $r) => $r->next_run_on !== null && $r->next_run_on->toDateString() <= $to->toDateString());
+
+        // Model alanları kural başına bir kez okunur: uzun dönemde tekrar sayısı çoktur.
+        $planned = fn (RecurringRule $rule): array => [
+            'source' => 'recurring',
+            'ref_id' => $rule->id,
+            'rule_id' => $rule->id,
+            'title' => $rule->amount_varies ? __('recurring.estimated', ['name' => $rule->description ?: (string) $rule->category?->name]) : ($rule->description ?: (string) $rule->category?->name),
+            'type' => $rule->type,
+            'amount_minor' => $rule->amount->minor,
+            'currency' => $rule->currency,
+            'account_id' => $rule->account_id,
+            // Tutarı değişen fatura: gerçek tutar ödenince belli olur.
+            'estimated' => (bool) $rule->amount_varies,
+        ];
+        $items = [];
+        foreach ($rules as $rule) {
+            $item = $planned($rule);
+            foreach ($rule->pendingOccurrencesUntil($to, $limit) as $date) {
+                $items[] = ['date' => $date, ...$item];
+            }
+        }
+        // Günü gelmiş ama gerçek tutarı girilmemiş fatura hâlâ ödenecektir (ADR 0054).
+        foreach (RecurringPending::openOf($userId) as $pending) {
+            if ($pending->rule !== null && ($ruleIds === null || in_array($pending->rule->id, $ruleIds, true)) && $pending->due_on->toDateString() <= $to->toDateString()) {
+                $items[] = ['date' => $pending->due_on, ...$planned($pending->rule)];
+            }
+        }
 
         return $items;
     }

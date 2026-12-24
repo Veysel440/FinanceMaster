@@ -130,6 +130,8 @@ class SaveTransactionRule
     private function scan(TransactionRule $rule): array
     {
         $set = new RuleSet([$rule]);
+        // Model alanı okumak satır sorgusundan pahalıdır; on binlerce satırda yinelenmez.
+        $byAmount = $rule->hasAmountCondition();
         $matched = 0;
         $ids = [];
         // Elle bölünmüş işlemin kategorisine kural dokunmaz (ADR 0038); adı değişebilir.
@@ -150,7 +152,7 @@ class SaveTransactionRule
             if ($row->installment_plan_id !== null || $row->recurring_rule_id !== null || $row->loan_id !== null) {
                 continue;
             }
-            $amount = Money::ofMinor((int) $row->amount_minor, Currency::from($row->currency));
+            $amount = $byAmount ? Money::ofMinor((int) $row->amount_minor, Currency::from($row->currency)) : null;
             if ($set->match($row->description, $row->type, (int) $row->account_id, $amount) === null) {
                 continue;
             }

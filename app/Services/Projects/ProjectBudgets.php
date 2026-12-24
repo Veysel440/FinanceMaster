@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Services\Planning\PlannedItems;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -35,7 +36,7 @@ final class ProjectBudgets
         }
         $spent = self::spent($projects, $today);
         $ends = $projects->mapWithKeys(fn (Project $p) => [$p->id => self::lastDay($p, $today)])->all();
-        $upcoming = $this->upcoming($userId, $projects, $ends, $today);
+        $upcoming = SharedReads::block(fn () => $this->upcoming($userId, $projects, $ends, $today));
 
         $out = [];
         foreach ($projects as $p) {
@@ -111,23 +112,22 @@ final class ProjectBudgets
      */
     private function upcoming(int $userId, Collection $projects, array $ends, CarbonImmutable $today): array
     {
-        $until = max(array_map(strval(...), $ends));
-        $projectOf = RecurringRule::allOf($userId)->whereIn('project_id', $projects->pluck('id'))->pluck('project_id', 'id');
-        if ($projectOf->isEmpty() || $until < $today->toDateString()) {
-            return [];
-        }
-        $projects = $projects->keyBy('id');
+        $rules = RecurringRule::allOf($userId)->whereNotNull('project_id')->groupBy('project_id');
         $month = $today->startOfMonth()->toDateString();
         $sums = [];
-        foreach ($this->planned->until($userId, CarbonImmutable::parse($until, $today->getTimezone()), $today) as $item) {
-            $project = $item['source'] === 'recurring' ? $projects->get($projectOf[$item['ref_id']] ?? 0) : null;
-            $date = $item['date']->toDateString();
-            if ($project === null || $item['type'] !== 'expense' || $item['currency'] !== $project->budget_currency
-                || Project::idFor($project, $date) === null || $date > (string) $ends[$project->id]
-                || ($project->isOngoing() && $date < $month)) {
+        foreach ($projects as $project) {
+            $end = $ends[$project->id];
+            if (! $rules->has($project->id) || $end === null || $end < $today->toDateString()) {
                 continue;
             }
-            $sums[$project->id] = ($sums[$project->id] ?? 0) + $item['amount_minor'];
+            // Takvimin 400 tekrar sınırı burada yoktur: uzun projede eksik toplam, günlük payı yüksek gösterirdi.
+            foreach ($this->planned->recurring($userId, CarbonImmutable::parse($end, $today->getTimezone()), $rules[$project->id]->modelKeys(), PHP_INT_MAX) as $item) {
+                $date = $item['date']->toDateString();
+                if ($item['type'] === 'expense' && $item['currency'] === $project->budget_currency
+                    && Project::idFor($project, $date) !== null && ! ($project->isOngoing() && $date < $month)) {
+                    $sums[$project->id] = ($sums[$project->id] ?? 0) + $item['amount_minor'];
+                }
+            }
         }
 
         return $sums;

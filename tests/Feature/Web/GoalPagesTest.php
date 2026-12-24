@@ -48,6 +48,25 @@ class GoalPagesTest extends TestCase
         ]);
     }
 
+    public function test_list_does_not_query_once_per_goal_without_contributions(): void
+    {
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($this->user)->get('/goals')->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $this->goal();
+        $count();
+        $one = $count();
+        $this->goal();
+        $this->goal();
+
+        $this->assertSame($one, $count());
+    }
+
     // --- Tahmin ---
 
     public function test_forecast_uses_ceiling_months_and_compares_with_deadline(): void
