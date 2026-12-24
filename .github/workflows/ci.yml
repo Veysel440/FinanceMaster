@@ -232,6 +232,8 @@ jobs:
           php artisan key:generate
           php artisan migrate --force
           php artisan db:seed --class=CategorySeeder --force
+          # Kurlar sayfası boş kalmasın: dar ekranda taşma ancak fiyat varken görülür.
+          php artisan tinker --execute='foreach (App\Domain\Market\MarketSymbol::cases() as $s) { DB::table("market_rates")->insert(["symbol" => $s->value, "buy" => $s->isCurrency() ? 513032 : 408870000, "sell" => $s->isCurrency() ? 514232 : 418870000, "change" => -125, "source" => "truncgil", "quoted_at" => now(), "fetched_at" => now()]); }'
           php artisan serve --no-reload > sunucu.log 2>&1 &
           timeout 30 sh -c 'until curl -fsS -o /dev/null http://localhost:8000/up; do sleep 1; done'
 
@@ -346,9 +348,9 @@ jobs:
       - name: Örnek veri, yedek, doğrulama ve geri yükleme provası
         run: |
           set -o pipefail
-          docker compose exec -T -e XDG_CONFIG_HOME=/tmp app php artisan tinker --execute='
-            $u = App\Models\User::forceCreate(["name" => "CI", "email" => "ci@example.test", "password" => bin2hex(random_bytes(16))]);
-            app(App\Services\Demo\DemoData::class)->populate($u->refresh(), 2);'
+          docker compose exec -T -e XDG_CONFIG_HOME=/tmp app php artisan tinker --execute="$(tail -n +2 docker/prova-verisi.php)" \
+            | tee "$RUNNER_TEMP/veri.out"
+          grep -q 'PROVA VERİSİ HAZIR' "$RUNNER_TEMP/veri.out"
           docker compose exec -T scheduler php artisan finance:backup
           # "compose cp" dosyayı root'a ait yazar; uygulama kullanıcısı okuyamaz.
           # Anahtar, kapsayıcı kullanıcısıyla ve yalnızca ona okunur biçimde aktarılır.
@@ -357,6 +359,7 @@ jobs:
           docker compose exec -T scheduler php artisan finance:backup:restore --key-file=/tmp/backup.key --database=finance_restore_check \
             | tee "$RUNNER_TEMP/drill.out"
           ! grep -q FARKLI "$RUNNER_TEMP/drill.out"
+          docker compose exec -T -e DB_DATABASE=finance_restore_check scheduler php artisan finance:ledger:check
           docker compose exec -T scheduler rm /tmp/backup.key
 
       # En sonda: aynı veriler ve birimlerle yalnızca arayüz değişir.
