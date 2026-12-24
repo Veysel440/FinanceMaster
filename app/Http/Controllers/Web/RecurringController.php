@@ -10,6 +10,7 @@ use App\Http\Requests\Web\PayOccurrenceForm;
 use App\Http\Requests\Web\StoreRecurringForm;
 use App\Http\Requests\Web\UpdateRecurringForm;
 use App\Models\Account;
+use App\Models\Project;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Services\CategoryService;
@@ -41,7 +42,7 @@ class RecurringController extends Controller
         $userId = (int) $request->user()->id;
         $today = BusinessDate::today();
 
-        $rules = RecurringRule::with('account:id,name,currency', 'category:id,name')
+        $rules = RecurringRule::with('account:id,name,currency', 'category:id,name', 'project')
             ->where('user_id', $userId)
             ->orderByRaw('paused_at IS NOT NULL')
             ->orderByRaw('next_run_on IS NULL')
@@ -78,6 +79,7 @@ class RecurringController extends Controller
             'categories' => $this->categories->getUserCategories()
                 ->sort(fn ($a, $b) => ((bool) $a->is_default <=> (bool) $b->is_default) ?: $collator->compare($a->name, $b->name))
                 ->values(),
+            'projects' => Project::listOf($userId),
             'today' => $today,
         ]);
     }

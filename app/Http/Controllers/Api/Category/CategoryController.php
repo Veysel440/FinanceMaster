@@ -11,9 +11,11 @@ use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\Category\CategoryResource;
 use App\Http\Resources\Category\CategorySuggestionResource;
 use App\Models\Account;
+use App\Models\Project;
 use App\Services\Categorization\CategorySuggester;
 use App\Services\CategoryService;
 use App\Services\Rules\TransactionRules;
+use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -51,7 +53,7 @@ class CategoryController extends Controller
 
         $rule = $rules->forUser($userId)->match($description, $type, $account?->id, $amount);
         $match = $rule !== null
-            ? ['category_id' => $rule->category_id, 'match' => 'rule', 'rule_id' => (int) $rule->id, 'rename_to' => $rule->rename_to]
+            ? ['category_id' => $rule->category_id, 'match' => 'rule', 'rule_id' => (int) $rule->id, 'rename_to' => $rule->rename_to, 'project_id' => Project::idFor($rule->project, BusinessDate::todayString())]
             : $suggester->history($userId)->match($description, $type);
 
         return response()->json(['data' => new CategorySuggestionResource($match)]);

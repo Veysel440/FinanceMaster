@@ -104,6 +104,7 @@
                                     @elseif ($max !== null) · {{ __('rules.sentence.atMost', ['max' => $max]) }}
                                     @endif
                                     → <span class="font-medium text-ink">{{ $rule->category->name ?? '—' }}</span>
+                                    @if ($rule->project) · {{ __('projects.transaction.filtered') }} {{ $rule->project->name }}@endif
                                     @if ($rule->rename_to) {{ __('rules.sentence.rename', ['name' => $rule->rename_to]) }}@endif
                                 </p>
                                 @if ($shadow)
@@ -141,6 +142,7 @@
                         <option value="{{ $category->id }}" @selected(\App\View\OldInput::text('category_id', $form?->category_id) === (string) $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </x-ui.select>
+                @include('projects._select', ['selected' => $form?->project_id, 'hint' => __('projects.auto.ruleHint')])
                 <x-ui.field name="rename_to" :label="__('rules.form.renameTo').' '.__('rules.form.optional')" :value="$form?->rename_to" maxlength="200" :placeholder="__('rules.form.renamePlaceholder')" />
 
                 <details @if ($narrowOpen) open @endif class="group rounded-[3px] border border-rule">

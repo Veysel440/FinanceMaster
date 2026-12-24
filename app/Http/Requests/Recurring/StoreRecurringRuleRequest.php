@@ -24,6 +24,8 @@ class StoreRecurringRuleRequest extends FormRequest
         return [
             'account_id' => ['required', 'integer', $this->ownActiveAccount()],
             'category_id' => ['required', 'integer', $this->usableCategory()],
+            /** Yazılan işlemlerin bağlanacağı proje: yalnızca projenin günlerine düşen tekrar bağlanır. Değişirse eski işlemler değişmez. */
+            'project_id' => ['sometimes', 'nullable', 'integer', Rule::exists('projects', 'id')->where('user_id', $this->user()->id)],
             'type' => ['required', 'in:income,expense'],
             'amount' => $this->positiveAmount(),
             /** Tutarı her dönem değişen fatura: işlem yazılmaz, günü gelen tekrar gerçek tutarı bekler. `amount` ilk tahmindir. */

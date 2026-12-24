@@ -10,6 +10,7 @@ use App\Domain\Money\Money;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Project;
 use App\Models\Transaction;
 use App\Services\AuditLogger;
 use App\Services\BudgetService;
@@ -53,7 +54,7 @@ class ImportTransactions
     ) {}
 
     /**
-     * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}>  $rows
+     * @param  list<array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null, project_id?: int|null}>  $rows
      * @param  array{headers: list<string|null>, mapping: array<string, mixed>, name?: string|null}|null  $template
      * @param  string|null  $asOf  Önizlemedeki son işlem ve transfer (ImportPreview::asOf). Verilirse sonradan eklenmiş aynı kayıt aranır.
      * @param  list<array{transaction_id: int, amount: string}>  $recurringUpdates  Düzenli kuralın yazdığı kayıtların bankadaki tutarı.
@@ -76,11 +77,20 @@ class ImportTransactions
             $this->assertOwnCategories($userId, $rows);
 
             $values = array_map(fn (array $row) => $this->values($userId, $account->id, $currency, $row), $rows);
+            // Önizlemeden sonra silinmiş (ya da başkasının) projesi olan satır projesiz yazılır.
+            $projects = Project::where('user_id', $userId)->whereIn('id', array_filter(array_column($values, 'project_id')))->sharedLock()->pluck('id')->flip();
+            $values = array_map(fn (array $v) => [...$v, 'project_id' => $projects->has($v['project_id'] ?? 0) ? $v['project_id'] : null], $values);
             if ($asOf !== null && $this->addedSince($account->id, $asOf, $values)) {
                 throw new DomainConflict('import_stale', __('import.stale'));
             }
             $this->correctRecurring($userId, $account->id, $recurringUpdates);
-            $settled = $this->settle($userId, $account->id, $values);
+            [$settled, $inherited] = $this->settle($userId, $account->id, $values);
+            // Projesi yazılmamış satıra karşıladığı düzenli ödemenin projesi geçer (ADR 0067).
+            foreach ($inherited as $i => $projectId) {
+                if (! array_key_exists('project_id', $rows[$i])) {
+                    $values[$i]['project_id'] = $projectId;
+                }
+            }
             $now = now(); // Kapanan tekrardan sonra: zam uyarısı ödemenin kuraldan yeni olmasına bakar.
             $snapshots = [];
             $spending = [];
@@ -120,21 +130,23 @@ class ImportTransactions
     /**
      * Satırların karşıladığı tekrarları kapatır; kurallar kimlik sırasıyla kilitlenir.
      *
-     * @param  list<array{type: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null}>  $values
-     * @return list<int> Kapanan tekrarların kuralları.
+     * @param  list<array{type: string, date: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null}>  $values
+     * @return array{0: list<int>, 1: array<int, int|null>} Kapanan tekrarların kuralları ve satır => kuralın projesi.
      */
     private function settle(int $userId, int $accountId, array $values): array
     {
         $links = array_filter($values, fn (array $v) => $v['recurring_rule_id'] !== null);
-        usort($links, fn (array $a, array $b) => [$a['recurring_rule_id'], $a['recurring_occurrence_on']] <=> [$b['recurring_rule_id'], $b['recurring_occurrence_on']]);
-        foreach ($links as $link) {
+        uasort($links, fn (array $a, array $b) => [$a['recurring_rule_id'], $a['recurring_occurrence_on']] <=> [$b['recurring_rule_id'], $b['recurring_occurrence_on']]);
+        $projects = [];
+        foreach ($links as $i => $link) {
             $rule = $this->settle->claim($userId, (int) $link['recurring_rule_id'], (string) $link['recurring_occurrence_on']);
             if ($rule->account_id !== $accountId || $rule->type !== $link['type']) {
                 throw ValidationException::withMessages(['rows' => __('validation.exists', ['attribute' => 'recurring_rule_id'])]);
             }
+            $projects[$i] = Project::idFor($rule->project, $link['date']);
         }
 
-        return array_values(array_unique(array_map(fn (array $l) => (int) $l['recurring_rule_id'], $links)));
+        return [array_values(array_unique(array_map(fn (array $l) => (int) $l['recurring_rule_id'], $links))), $projects];
     }
 
     /** @param  list<array{transaction_id: int, amount: string}>  $updates */
@@ -203,8 +215,8 @@ class ImportTransactions
      * Satırın veritabanı değerleri. Model olayı çalışmadığı için para birimi
      * ve kaynak burada, hesaptan ve sabitten yazılır.
      *
-     * @param  array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null}  $row
-     * @return array{user_id: int, account_id: int, category_id: int, type: string, amount_minor: int, currency: string, date: string, description: string|null, source: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null}
+     * @param  array{date: string, type: string, amount: string, description?: string|null, category_id: int, recurring_rule_id?: int|null, recurring_occurrence_on?: string|null, project_id?: int|null}  $row
+     * @return array{user_id: int, account_id: int, category_id: int, type: string, amount_minor: int, currency: string, date: string, description: string|null, source: string, recurring_rule_id: int|null, recurring_occurrence_on: string|null, project_id: int|null}
      */
     private function values(int $userId, int $accountId, Currency $currency, array $row): array
     {
@@ -226,6 +238,7 @@ class ImportTransactions
             'source' => Transaction::SOURCE_IMPORT,
             'recurring_rule_id' => isset($row['recurring_rule_id']) ? (int) $row['recurring_rule_id'] : null,
             'recurring_occurrence_on' => isset($row['recurring_rule_id']) ? $row['recurring_occurrence_on'] ?? null : null,
+            'project_id' => isset($row['project_id']) ? (int) $row['project_id'] : null,
         ];
     }
 

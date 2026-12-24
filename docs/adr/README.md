@@ -81,5 +81,6 @@ yeni kayda bağlantı verilir.
 | [0064](0064-senaryo-sablonlari.md) | Senaryo şablonları, hedeflere ve fona etkisi | Kabul edildi |
 | [0065](0065-genel-bakis-ve-menu.md) | Genel bakışın üst bölümü ve gruplu menü | Kabul edildi |
 | [0066](0066-projeler.md) | Projeler: kategorilere dağılan giderin toplam maliyeti | Kabul edildi |
+| [0067](0067-projeye-baglama.md) | İşlemleri projeye toplu ve kuralla bağlama | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

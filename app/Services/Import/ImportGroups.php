@@ -79,12 +79,12 @@ final class ImportGroups
     /**
      * Kaydedilecek satırlar ve kategorisi bulunamayan satır sayısı.
      *
-     * @param  list<array{line: int, date: string|null, description: string|null, type: string|null, amount: string|null, error: string|null, duplicate: bool, category_id: int|null, expected?: array{rule_id: int, date: string}|null}>  $rows
+     * @param  list<array{line: int, date: string|null, description: string|null, type: string|null, amount: string|null, error: string|null, duplicate: bool, category_id: int|null, project_id?: int|null, expected?: array{rule_id: int, date: string}|null}>  $rows
      * @param  list<int>  $flipped
      * @param  array<string, int|null>  $groupChoice  Öbek anahtarı → gönderilen kategori.
      * @param  array<string, int|null>  $groupDefault  Öbek anahtarı → önerilen kategori (sunucuda hesaplanan).
      * @param  list<int>  $unlinked  Beklenen ödemeye bağlanmayacak satırlar.
-     * @return array{rows: list<array{date: string, type: string, amount: string, description: string|null, category_id: int, recurring_rule_id: int|null, recurring_occurrence_on: string|null}>, missing: int}
+     * @return array{rows: list<array{date: string, type: string, amount: string, description: string|null, category_id: int, recurring_rule_id: int|null, recurring_occurrence_on: string|null, project_id?: int}>, missing: int}
      */
     public static function plan(array $rows, array $flipped, array $groupChoice, array $groupDefault, ?int $defaultCategory, array $unlinked = []): array
     {
@@ -115,6 +115,8 @@ final class ImportGroups
                 'category_id' => $category,
                 'recurring_rule_id' => $expected['rule_id'] ?? null,
                 'recurring_occurrence_on' => $expected['date'] ?? null,
+                // Yazılmazsa karşılanan düzenli ödemenin projesi geçer.
+                ...(isset($row['project_id']) ? ['project_id' => (int) $row['project_id']] : []),
             ];
         }
 

@@ -14,6 +14,9 @@ final class Projects
 {
     private const ATTEMPTS = 3;
 
+    /** Bir seferde listelenen ve bağlanan en fazla işlem. */
+    public const LINK_LIMIT = 200;
+
     public function __construct(private AuditLogger $audit) {}
 
     /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null}  $data */
@@ -49,6 +52,31 @@ final class Projects
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
             $this->audit->deleted('project', $locked, $this->audit->snapshot($locked));
             $locked->delete();
+        }, self::ATTEMPTS);
+    }
+
+    /**
+     * İşlemleri projeye bağlar. Yalnızca projesi boş olanlar: bu arada başka
+     * projeye bağlanan kayıt taşınmaz (ADR 0067).
+     *
+     * @param  list<int>  $ids
+     * @return int Bağlanan sayı.
+     */
+    public function link(Project $project, array $ids): int
+    {
+        return DB::transaction(function () use ($project, $ids) {
+            Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $changes = [];
+            foreach (Transaction::whereIn('id', $ids)->where('user_id', $project->user_id)->orderBy('id')->lockForUpdate()->get() as $transaction) {
+                if ($transaction->project_id !== null) {
+                    continue;
+                }
+                $before = $this->audit->snapshot($transaction);
+                $changes[] = [$transaction->forceFill(['project_id' => $project->id]), $before];
+            }
+            Transaction::whereIn('id', array_map(fn (array $c) => $c[0]->id, $changes))->update(['project_id' => $project->id, 'updated_at' => now()]);
+
+            return $this->audit->updatedMany('transaction', $changes);
         }, self::ATTEMPTS);
     }
 

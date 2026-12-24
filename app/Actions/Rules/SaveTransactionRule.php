@@ -6,6 +6,7 @@ use App\Actions\Transactions\RecordsTransactionEffects;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
+use App\Models\Project;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\User;
@@ -140,7 +141,7 @@ class SaveTransactionRule
             ->when($rule->account_id !== null, fn ($q) => $q->where('account_id', $rule->account_id))
             ->when($rule->hasAmountCondition(), fn ($q) => $q->where('currency', $rule->currency))
             ->orderByDesc('date')->orderByDesc('id')
-            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'installment_plan_id', 'recurring_rule_id', 'loan_id'])
+            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'project_id', 'date', 'installment_plan_id', 'recurring_rule_id', 'loan_id'])
             ->toBase()
             ->cursor();
 
@@ -154,7 +155,7 @@ class SaveTransactionRule
                 continue;
             }
             $matched++;
-            if ($this->changes($rule, (int) $row->category_id, $row->description, $split->has($row->id)) !== []) {
+            if ($this->changes($rule, (int) $row->category_id, $row->description, $split->has($row->id), $row->project_id !== null, substr($row->date, 0, 10)) !== []) {
                 $ids[] = (int) $row->id;
             }
         }
@@ -176,12 +177,13 @@ class SaveTransactionRule
         $changes = [];
         $recategorized = [];
         $renamed = [];
+        $linked = [];
         // Kilit altında yeniden denetlenir: tarama ile kilit arasında değişen kayıt atlanır.
         foreach (Transaction::whereIn('id', $ids)->where('user_id', $rule->user_id)->orderBy('id')->lockForUpdate()->withExists('splits')->get() as $t) {
             if ($set->match($t->description, $t->type, $t->account_id, $t->amount) === null) {
                 continue;
             }
-            $diff = $this->changes($rule, (int) $t->category_id, $t->description, (bool) $t->getAttribute('splits_exists'));
+            $diff = $this->changes($rule, (int) $t->category_id, $t->description, (bool) $t->getAttribute('splits_exists'), $t->project_id !== null, $t->date->toDateString());
             if ($diff === []) {
                 continue;
             }
@@ -195,6 +197,9 @@ class SaveTransactionRule
             if (isset($diff['description'])) {
                 $renamed[] = $t->id;
             }
+            if (isset($diff['project_id'])) {
+                $linked[] = $t->id;
+            }
         }
 
         $now = now();
@@ -203,6 +208,9 @@ class SaveTransactionRule
         }
         foreach (array_chunk($renamed, 500) as $chunk) {
             Transaction::whereIn('id', $chunk)->update(['description' => $rule->rename_to, 'updated_at' => $now]);
+        }
+        foreach (array_chunk($linked, 500) as $chunk) {
+            Transaction::whereIn('id', $chunk)->update(['project_id' => $rule->project_id, 'updated_at' => $now]);
         }
         $this->audit->updatedMany('transaction', $changes);
 
@@ -245,7 +253,7 @@ class SaveTransactionRule
     }
 
     /** @return array<string, mixed> */
-    private function changes(TransactionRule $rule, int $categoryId, ?string $description, bool $split): array
+    private function changes(TransactionRule $rule, int $categoryId, ?string $description, bool $split, bool $hasProject, string $date): array
     {
         $changes = [];
         if (! $split && $categoryId !== $rule->category_id) {
@@ -253,6 +261,10 @@ class SaveTransactionRule
         }
         if ($rule->rename_to !== null && $description !== $rule->rename_to) {
             $changes['description'] = $rule->rename_to;
+        }
+        // Kullanıcının seçtiği proje ezilmez (ADR 0067).
+        if (! $hasProject && ($project = Project::idFor($rule->project, $date)) !== null) {
+            $changes['project_id'] = $project;
         }
 
         return $changes;
@@ -262,7 +274,7 @@ class SaveTransactionRule
     private function fill(TransactionRule $rule, array $data): void
     {
         $rule->fill(array_intersect_key($data, array_flip([
-            'name', 'priority', 'is_active', 'match_type', 'pattern', 'type', 'account_id', 'category_id', 'rename_to',
+            'name', 'priority', 'is_active', 'match_type', 'pattern', 'type', 'account_id', 'category_id', 'project_id', 'rename_to',
         ])));
         foreach (['amount_min', 'amount_max'] as $field) {
             if (array_key_exists($field, $data)) {

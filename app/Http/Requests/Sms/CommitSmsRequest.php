@@ -41,6 +41,8 @@ class CommitSmsRequest extends FormRequest
             'items.*.category_id' => ['required_unless:items.*.action,reverse,correct', 'nullable', 'integer', Rule::exists('categories', 'id')->where(function ($query) {
                 $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
             })],
+            /** Bağlanacak proje (yalnızca `record`). Gönderilmezse karşılanan düzenli ödemenin projesi geçer; null bağlamaz. */
+            'items.*.project_id' => ['sometimes', 'nullable', 'integer', 'prohibited_unless:items.*.action,record', Rule::exists('projects', 'id')->where('user_id', $this->user()->id)],
             'items.*.date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$latest],
             /** Verilmezse SMS'in sınıfından (harcama → gider, gelen para → gelir). */
             'items.*.type' => ['sometimes', 'nullable', 'in:income,expense'],

@@ -22,7 +22,6 @@ use Collator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 /**
@@ -32,9 +31,6 @@ use Illuminate\View\View;
  */
 class TransactionController extends Controller
 {
-    /** Adres parametresi => API filtre adı; sıra önemli ("to", "from"a bakar). */
-    private const FILTERS = ['q' => 'q', 'type' => 'type', 'from' => 'from', 'to' => 'to', 'hesap' => 'account_id', 'kategori' => 'category_id', 'proje' => 'project_id'];
-
     public function __construct(
         private TransactionService $transactions,
         private AccountService $accounts,
@@ -43,7 +39,7 @@ class TransactionController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = $this->filters($request);
+        $filters = IndexTransactionRequest::fromAddress($request);
         $page = $this->transactions->getUserTransactions($filters)->withQueryString();
         $filteredAccount = isset($filters['account_id'])
             ? Account::where('user_id', $request->user()->id)->find((int) $filters['account_id'], ['id', 'name'])
@@ -117,29 +113,6 @@ class TransactionController extends Controller
         $delete->handle($model);
 
         return back()->with('status', __('transactions.toast.deleted'));
-    }
-
-    /**
-     * Her filtre API'nin kuralıyla tek tek denetlenir; geçmeyen düşer,
-     * diğerleri çalışmaya devam eder.
-     *
-     * @return array{type?: string, category_id?: string, account_id?: string, project_id?: string, q?: string, from?: string, to?: string}
-     */
-    private function filters(Request $request): array
-    {
-        $rules = (new IndexTransactionRequest)->rules();
-        $valid = [];
-        foreach (self::FILTERS as $param => $key) {
-            $value = $request->query($param);
-            if (! is_string($value) || ($value = trim($value)) === '') {
-                continue;
-            }
-            if (Validator::make([$key => $value] + $valid, [$key => $rules[$key]])->passes()) {
-                $valid[$key] = $value;
-            }
-        }
-
-        return $valid;
     }
 
     /** @return array<string, mixed> */

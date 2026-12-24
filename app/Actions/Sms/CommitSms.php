@@ -12,6 +12,7 @@ use App\Domain\Money\Money;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
+use App\Models\Project;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
@@ -195,6 +196,7 @@ class CommitSms
     {
         $ruleId = isset($item['recurring_rule_id']) ? (int) $item['recurring_rule_id'] : null;
         $dueOn = $ruleId === null ? null : (string) $item['recurring_occurrence_on'];
+        $projectId = $item['project_id'] ?? null;
         $type = $this->type($k, $parse, $item);
         if ($ruleId !== null) {
             try {
@@ -204,6 +206,9 @@ class CommitSms
             }
             if ($rule->account_id !== $account->id || $rule->type !== $type) {
                 $this->fail($k, 'recurring_rule_id', __('errors.sms.otherAccount'));
+            }
+            if (! array_key_exists('project_id', $item)) {
+                $projectId = Project::idFor($rule->project, (string) $item['date']);
             }
         }
 
@@ -217,6 +222,7 @@ class CommitSms
             'source' => Transaction::SOURCE_SMS,
             'recurring_rule_id' => $ruleId,
             'recurring_occurrence_on' => $dueOn,
+            'project_id' => $projectId,
         ]);
         if ($ruleId !== null) {
             $this->settle->learn([$ruleId]);

@@ -77,6 +77,17 @@ test('kritik akışlar', { timeout: 300000 }, async (t) => {
         await see('108.699,80');
     });
 
+    await step('geçmiş işlem projeye topluca bağlanır', async () => {
+        await page.goto('/projects');
+        await submit('form[action$="/projects"]', { name: 'Tadilat', kind: 'limited' });
+        const project = await page.run(() => location.pathname);
+        await page.goto(`${project}/islemler?type=expense`);
+        await page.run(() => document.querySelector('[x-data="checkAll"] button[type=button]').click());
+        assert.equal(await page.run(() => [...document.querySelectorAll('[name="transaction_ids[]"]')].every((box) => box.checked)), true);
+        await submit(`form[method="POST"][action$="${project}/islemler"]`, {});
+        await see('1 işlem projeye bağlandı.', '300,30');
+    });
+
     await step('bütçe ve devir', async () => {
         await page.goto('/budgets');
         await submit('form[action$="/budgets"]', { category_id: 'Market', amount: '1.000', month: day().slice(0, 7) });

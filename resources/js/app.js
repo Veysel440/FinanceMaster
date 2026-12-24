@@ -90,6 +90,16 @@ Alpine.data('confirmSubmit', () => ({
     },
 }));
 
+// "Hepsini seç": formdaki işaret kutularını birlikte açar; hepsi açıksa kapatır.
+Alpine.data('checkAll', () => ({
+    ready: true,
+    toggle() {
+        const boxes = [...this.$root.querySelectorAll('input[type="checkbox"]')];
+        const on = boxes.some((box) => !box.checked);
+        boxes.forEach((box) => { box.checked = on; });
+    },
+}));
+
 // Transfer formu: hedef listesinde yalnızca gönderen hesapla aynı para birimindeki
 // başka hesaplar seçilebilir. Sunucu aynı kuralı ayrıca denetler.
 Alpine.data('transferForm', () => ({

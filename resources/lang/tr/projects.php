@@ -40,7 +40,7 @@ return [
     ],
     'show' => [
         'addTransaction' => 'İşlem ekle',
-        'empty' => 'Bu projeye bağlı işlem yok. Yeni işlem ekleyin ya da işlem defterinden bir kaydı açıp projesini seçin.',
+        'empty' => 'Bu projeye bağlı işlem yok. Yeni işlem ekleyin ya da geçmiş işlemleri bağlayın.',
         'net' => 'Toplam maliyet',
         'refunds' => ':spent gider, :refunded iade',
         'daily' => 'Günlük ortalama',
@@ -63,6 +63,22 @@ return [
         'label' => 'Proje (isteğe bağlı)',
         'none' => 'Proje yok',
         'filtered' => 'Proje:',
+    ],
+    'link' => [
+        'title' => 'Geçmiş işlemleri bağla',
+        'back' => ':name projesine dön',
+        'note' => 'Projesi olmayan işlemlerden :name için olanları işaretleyin.',
+        'more' => 'İlk :count işlem gösteriliyor. Kalanlar için arama ya da tarihle daraltın.',
+        'empty' => 'Bu süzgece uyan, projesi olmayan işlem yok. Tarihleri genişletmeyi deneyin.',
+        'all' => 'Hepsini seç / kaldır',
+        'submit' => 'Seçilenleri bağla',
+        'nothing' => 'En az bir işlem seçin.',
+        'done' => '{0} Bağlanan işlem yok; seçtikleriniz bu arada başka projeye bağlanmış olabilir.|{1} 1 işlem projeye bağlandı.|[2,*] :count işlem projeye bağlandı.',
+    ],
+    'auto' => [
+        'ruleHint' => 'Uyan işlem, projesi yoksa ve tarihi projenin günlerindeyse bağlanır.',
+        'recurringHint' => 'Yazılan işlemler, tarihi projenin günlerindeyse bağlanır. Eski işlemler değişmez.',
+        'applyNote' => 'Projesi olmayan ve tarihi projenin günlerine düşen kayıtlar “:name” projesine bağlanır.',
     ],
     'toast' => [
         'created' => 'Proje eklendi.',
