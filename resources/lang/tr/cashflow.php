@@ -11,7 +11,9 @@ return [
     ],
     'currency' => 'Para birimi',
     'summary' => [
-        'start' => 'Bugünkü bakiye',
+        'start' => 'Hesaplardaki para',
+        'cardDebt' => 'Kart borcu :amount; son ödeme gününde düşer.',
+        'cardAfter' => 'Sonraya kalan kart borcu :amount; o da düşülünce :net.',
         'plannedIncome' => 'Beklenen gelir',
         'plannedExpense' => 'Planlanan gider',
         'variable' => 'Günlük harcama',
@@ -43,7 +45,12 @@ return [
         'tooltip' => ':low – :high',
         'planned' => 'Planlanan kalem',
     ],
+    'cards' => [
+        'title' => 'Kart ödemeleri',
+        'estimated' => 'tahmini',
+    ],
     'items' => [
+        'onCard' => 'karttan',
         'title' => 'Planlanan kalemler',
         'empty' => 'Bu dönemde planlanan düzenli işlem yok.',
         'emptyAction' => 'Düzenli işlem ekle',
@@ -51,9 +58,10 @@ return [
     ],
     'method' => [
         'title' => 'Nasıl hesaplanır?',
-        'body' => 'Başlangıç, aktif hesaplarınızın bugünkü toplam bakiyesidir. Düzenli işlemler planlandıkları günde eklenir ya da düşülür. Kurala bağlı olmayan günlük harcama, son üç tam ayın günlük ortalamalarından gelir: beklenen çizgi ortanca ayı, aralık en sakin ve en yoğun ayı kullanır.',
+        'body' => 'Başlangıç, kart dışındaki aktif hesaplarınızda bugün olan paradır. Düzenli işlemler planlandıkları günde eklenir ya da düşülür. Kurala bağlı olmayan günlük harcama, son üç tam ayın günlük ortalamalarından gelir: beklenen çizgi ortanca ayı, aralık en sakin ve en yoğun ayı kullanır.',
+        'card' => 'Kart harcaması yapıldığı gün değil, ekstrenin son ödeme gününde düşer. Kesim günü girilmemiş kartın borcu bugün ödenecek sayılır. Dönemden sonraya kalan kart borcu güvenli harcama payından ayrılır.',
         'irregular' => 'Düzensiz gelirler (prim, satış gibi) tahmine katılmaz; tahmin bilerek temkinlidir.',
-        'limits' => 'Hiç kayıt yazılmayan ay hesaba katılmaz. Kart borcu başlangıç bakiyesinden düşülmüş sayılır; ekstre ödemesi bu yüzden ayrıca düşülmez. Alacaklar ve arşivlenmiş hesapların düzenli işlemleri tahminde yoktur; para birimleri birbirine çevrilmez.',
+        'limits' => 'Hiç kayıt yazılmayan ay hesaba katılmaz. Alacaklar ve arşivlenmiş hesapların düzenli işlemleri tahminde yoktur; para birimleri birbirine çevrilmez.',
     ],
     'empty' => [
         'title' => 'Tahmin için hesap gerekiyor',

@@ -32,7 +32,8 @@ karttan ödenen düzenli kalemler. Son ödeme gününden sonra iki çizgi aynıd
 
 - Kesim günü bilinmeyen kartta erteleme yoktur; sonuç temkinli kalır.
 - Günlük değişken harcama hangi karttan yapılacağı bilinmediği için ertelenmez.
-- Nakit akışı sayfası ve API değişmez.
+- Nakit akışı sayfası ve API değişmez. ([ADR 0074](0074-nakit-akisinda-kart.md) ile onlar da
+  son ödeme gününü kullanır.)
 
 ### 4. Tek tahmin, bütün seçenekler
 

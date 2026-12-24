@@ -21,7 +21,7 @@ use Illuminate\View\View;
 /** Genel bakış: hesaplardaki para, önümüzdeki günlerin tahmini, bu ayın hikâyesi, günlük harita, bütçeler, son kayıtlar, 12 ay. */
 class DashboardController extends Controller
 {
-    /** Tahmin süresi; nakit akışı sayfasının ilk görünümüyle aynı sayı çıkar. */
+    /** Tahmin süresi, nakit akışı sayfasının ilk görünümü. Buradaki sonuç kart borcu düşülmüş bakiyedir; sayfa ikisini de yazar. */
     public const DAYS = CashflowController::RANGES[0];
 
     public function __invoke(Request $request, MonthOverview $overview, MarketRates $rates, CashflowForecast $forecast, TodaySummary $summary, SpendingProfile $profile): View

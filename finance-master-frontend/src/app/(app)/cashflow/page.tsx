@@ -140,7 +140,10 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
             <dl className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-rule bg-rule md:grid-cols-4 2xl:grid-cols-5">
                 <div className="bg-sheet px-4 py-3">
                     <dt className="text-xs text-ink-3">{t("summary.start")}</dt>
-                    <dd className="figures mt-0.5 text-lg font-semibold text-ink">{money(f.start_balance)}</dd>
+                    <dd className="figures mt-0.5 text-lg font-semibold text-ink">{money(f.start_cash)}</dd>
+                    {Number(f.start_cash) > Number(f.start_balance) && (
+                        <dd className="figures text-xs text-ink-3">{t("summary.cardDebt", { amount: money(f.card_debt) })}</dd>
+                    )}
                 </div>
                 <div className="bg-sheet px-4 py-3">
                     <dt className="text-xs text-ink-3">{t("summary.plannedIncome")}</dt>
@@ -161,6 +164,9 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
                     <dt className="text-xs text-ink-3">{t("summary.end", { date: shortDate(lastDate, locale) })}</dt>
                     <dd className={`figures mt-0.5 text-xl font-semibold ${Number(f.end_balance.expected) < 0 ? "text-danger" : "text-ink"}`}>{money(f.end_balance.expected)}</dd>
                     <dd className="figures text-xs text-ink-3">{t("summary.endRange", { low: money(f.end_balance.low), high: money(f.end_balance.high) })}</dd>
+                    {Number(f.card_debt_after) > 0 && (
+                        <dd className="figures text-xs text-ink-3">{t("summary.cardAfter", { amount: money(f.card_debt_after), net: money(f.end_balance.after_cards) })}</dd>
+                    )}
                 </div>
             </dl>
 
@@ -179,6 +185,23 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
                 </div>
             </Sheet>
 
+            {f.card_payments.length > 0 && (
+                <Sheet title={t("cards.title")} className="mb-5">
+                    <ul className="divide-y divide-rule">
+                        {f.card_payments.map((p) => (
+                            <li key={`${p.account_id}-${p.date}`} className="flex items-baseline gap-3 px-4 py-2.5 text-sm">
+                                <span className="figures w-16 shrink-0 text-ink-3">{shortDate(p.date, locale)}</span>
+                                <span className="min-w-0 flex-1 break-words text-ink">
+                                    {p.title}
+                                    {p.estimated && <span className="ml-2 text-xs text-ink-3">{t("cards.estimated")}</span>}
+                                </span>
+                                <Amount value={p.amount} currency={f.currency} locale={locale} kind="expense" className="shrink-0" />
+                            </li>
+                        ))}
+                    </ul>
+                </Sheet>
+            )}
+
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <Sheet title={t("items.title")}>
                     {f.items.length === 0 ? (
@@ -193,6 +216,7 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
                                     <span className="figures w-16 shrink-0 text-ink-3">{shortDate(i.date, locale)}</span>
                                     <span className="min-w-0 flex-1 break-words text-ink">
                                         {i.title}
+                                        {i.on_card && <span className="ml-2 text-xs text-ink-3">{t("items.onCard")}</span>}
                                         {i.date === today && <span className="ml-2 text-xs text-ink-3">{t("items.overdue")}</span>}
                                     </span>
                                     <Amount value={i.amount} currency={f.currency} locale={locale} kind={i.type} className="shrink-0" />
@@ -205,6 +229,7 @@ function ForecastView({ forecast: f, locale }: { forecast: Forecast; locale: str
                 <Sheet title={t("method.title")} className="self-start">
                     <div className="space-y-2 px-4 py-3 text-sm leading-relaxed text-ink-2">
                         <p>{t("method.body")}</p>
+                        <p>{t("method.card")}</p>
                         <p className="text-ink-3">{t("method.irregular")}</p>
                     </div>
                 </Sheet>

@@ -31,6 +31,13 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   günden itibaren geçerlidir. Kesim günü 29–31 olabilir (kısa ayda son gün). Son ödeme günü istenirse
   hafta sonu ve resmî tatilden sonraki iş gününe kayar; varsayılan kapalıdır. API: `due_shift`
   ([ADR 0073](docs/adr/0073-kart-dongusu.md)).
+- **Değişti:** Nakit akışı kart harcamasını yapıldığı gün değil, ekstrenin son ödeme gününde düşer; kart
+  ödemeleri ayrı listelenir, dönemden sonraya kalan borç yazılır ve güvenli harcama payından ayrılır.
+  API'de `points`, `lowest` ve `end_balance` artık hesaplardaki parayı gösterir; `start_cash`, `card_debt`,
+  `card_debt_after`, `card_payments`, `end_balance.after_cards` ve kalemlerde `on_card` eklendi
+  ([ADR 0074](docs/adr/0074-nakit-akisinda-kart.md)).
+- Düzeltildi: harcama planı karttaki fazla ödemeyi sonraki ekstreden düşmüyor, günlük limiti gereğinden
+  düşük gösteriyordu.
 - Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.
 - Düzeltildi: vadesi geçmiş kart ekstresi harcama planında ileri bir tarihe yazılıyor, günlük limit
   olduğundan yüksek çıkıyordu. Artık bugün düşülür ([ADR 0069](docs/adr/0069-kart-odeme-dagitimi.md)).

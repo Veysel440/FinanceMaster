@@ -46,7 +46,8 @@ Ekstrede "ödenen", yalnızca kesimden sonra karta gelen transferlerdi. Bu iki y
 - Banka ödemeyi başka bir sıraya göre (faiz, nakit avans, asgari tutar) dağıtabilir; uygulama bunu
   bilmez. Faiz hesaplanmaz.
 - Vadesi geçmiş ekstre için yeni hatırlatma gönderilmez; bildirim son ödeme gününden öncedir.
-- Nakit akışı sayfası kart harcamasını hâlâ yazıldığı gün düşer (ADR 0042). Harcama planı ve taksit
+- Nakit akışı sayfası kart harcamasını yazıldığı gün düşerdi; [ADR 0074](0074-nakit-akisinda-kart.md) ile
+  değişti. Harcama planı ve taksit
   denemesi bu dağıtımı kullanır.
 
 ## Kodda

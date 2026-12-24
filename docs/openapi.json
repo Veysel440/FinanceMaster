@@ -7192,7 +7192,7 @@
         "/cashflow/forecast": {
             "get": {
                 "operationId": "planning.forecast",
-                "summary": "Önümüzdeki `days` gün için para birimi başına bakiye tahmini: planlanan\ngelir/giderler (tekrarlayan kurallar) ve son 3 aydan çıkarılan günlük\ndeğişken harcama. Düzensiz gelirler tahmine girmez",
+                "summary": "Önümüzdeki `days` gün için para birimi başına bakiye tahmini: planlanan\ngelir/giderler (tekrarlayan kurallar) ve son 3 aydan çıkarılan günlük\ndeğişken harcama. Düzensiz gelirler tahmine girmez. Kart borcu ve karttan\nyapılan ödemeler ekstrenin son ödeme gününde düşer",
                 "tags": [
                     "Planning"
                 ],
@@ -14945,6 +14945,37 @@
                 ],
                 "title": "FinancialHealthResource"
             },
+            "ForecastCardPaymentResource": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "account_id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Kartın adı."
+                    },
+                    "amount": {
+                        "type": "string",
+                        "description": "Hesaptan çıkacak tutar; karttaki fazla ödeme düşülmüştür."
+                    },
+                    "estimated": {
+                        "type": "boolean",
+                        "description": "Ekstre henüz kesilmedi ya da kartın kesim günü bilinmiyor."
+                    }
+                },
+                "required": [
+                    "date",
+                    "account_id",
+                    "title",
+                    "amount",
+                    "estimated"
+                ],
+                "title": "ForecastCardPaymentResource"
+            },
             "ForecastItemResource": {
                 "type": "object",
                 "properties": {
@@ -14984,6 +15015,10 @@
                     },
                     "amount": {
                         "type": "string"
+                    },
+                    "on_card": {
+                        "type": "boolean",
+                        "description": "Karttan yapılır: para bu gün değil, `card_payments` içindeki ödemeyle çıkar."
                     }
                 },
                 "required": [
@@ -14993,7 +15028,8 @@
                     "rule_id",
                     "title",
                     "type",
-                    "amount"
+                    "amount",
+                    "on_card"
                 ],
                 "title": "ForecastItemResource"
             },
@@ -15044,7 +15080,15 @@
                     },
                     "start_balance": {
                         "type": "string",
-                        "description": "Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi."
+                        "description": "Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi; kart borcu düşülmüştür."
+                    },
+                    "start_cash": {
+                        "type": "string",
+                        "description": "Kart dışındaki hesaplarda bugün olan para. `points` buradan başlar."
+                    },
+                    "card_debt": {
+                        "type": "string",
+                        "description": "Bugünkü kart borcu; kartlardaki fazla ödeme düşülmüştür."
                     },
                     "planned_income": {
                         "type": "string",
@@ -15079,7 +15123,7 @@
                     },
                     "end_balance": {
                         "type": "object",
-                        "description": "Dönem sonu bakiye: kötümser (low), beklenen, iyimser (high).",
+                        "description": "Dönem sonunda hesaplardaki para: kötümser (low), beklenen, iyimser (high).",
                         "properties": {
                             "low": {
                                 "type": "string"
@@ -15089,13 +15133,22 @@
                             },
                             "high": {
                                 "type": "string"
+                            },
+                            "after_cards": {
+                                "type": "string",
+                                "description": "Beklenen bakiye, sonraya kalan kart borcu da düşülünce."
                             }
                         },
                         "required": [
                             "low",
                             "expected",
-                            "high"
+                            "high",
+                            "after_cards"
                         ]
+                    },
+                    "card_debt_after": {
+                        "type": "string",
+                        "description": "Dönemden sonraya kalan kart borcu; karttaki fazla ödeme eksi yazılır. `end_balance`'tan düşülünce borçsuz bakiye kalır."
                     },
                     "lowest": {
                         "type": "object",
@@ -15115,7 +15168,7 @@
                     },
                     "points": {
                         "type": "array",
-                        "description": "Gün gün bakiye.",
+                        "description": "Gün gün hesaplardaki para. Kart harcaması yapıldığı gün değil, ekstrenin son ödeme gününde düşer.",
                         "items": {
                             "$ref": "#/components/schemas/ForecastPointResource"
                         }
@@ -15126,6 +15179,13 @@
                         "items": {
                             "$ref": "#/components/schemas/ForecastItemResource"
                         }
+                    },
+                    "card_payments": {
+                        "type": "array",
+                        "description": "Dönemdeki kart ödemeleri; `points` bunları düşer.",
+                        "items": {
+                            "$ref": "#/components/schemas/ForecastCardPaymentResource"
+                        }
                     }
                 },
                 "required": [
@@ -15133,14 +15193,18 @@
                     "has_account",
                     "history_months",
                     "start_balance",
+                    "start_cash",
+                    "card_debt",
                     "planned_income",
                     "planned_expense",
                     "expected_expense",
                     "daily_variable",
                     "end_balance",
+                    "card_debt_after",
                     "lowest",
                     "points",
-                    "items"
+                    "items",
+                    "card_payments"
                 ],
                 "title": "ForecastResource"
             },
