@@ -22,7 +22,7 @@
         "editItem": "Edit: {item}",
         "delete": "Delete",
         "deleteItem": "Delete: {item}",
-        "reversal": "reversal"
+        "reversal": "refund/cancellation"
     },
     "pagination": {
         "label": "Pagination",

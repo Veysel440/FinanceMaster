@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 /**
  * Gelir ya da gider. Para birimi her zaman bağlı olduğu hesabınkidir;
  * istekten alınmaz. Hesaplar arası para hareketi Transfer'dir, işlem değil.
- * Tutar artıdır; yalnızca ters kayıt (banka iptali) eksi tutarlı giderdir (ADR 0071).
+ * Tutar artıdır; yalnızca ters kayıt (iade ya da banka iptali) eksi tutarlı giderdir (ADR 0071).
  *
  * @property Money $amount
  * @property string $currency ISO 4217 kodu; hesabın para birimi.
@@ -118,17 +118,36 @@ class Transaction extends Model
     }
 
     /**
-     * Yalnızca gerçekleşmiş hareketler: ters kayıtlar ve geri alınan işlemler
+     * Yalnızca gerçekleşmiş hareketler: ters kayıtlar ve tümüyle geri alınan işlemler
      * düşer. Toplamlar için gerekmez (onlar kendiliğinden netleşir); tek tek
      * kayda bakan kurallar (tekrar, düzenli ödeme, olağandışı harcama) kullanır.
+     * Kısmen iade edilen alışveriş yapılmıştır: kendi tutarıyla kalır.
      *
      * Ters kayıt işaretinden tanınır: "IS NULL" koşulu MySQL'e yanlış dizin seçtiriyor (bkz. RecurringDetector).
-     * shortcut: kısmen geri alınan işlem de düşer; kısmi iade gelince (ADR 0071) kalan tutarıyla sayılmalı.
      */
     public static function standing(Builder $query, string $table = 'transactions'): Builder
     {
-        return $query->where("{$table}.amount_minor", '>', 0)->whereNotExists(fn (Builder $q) => $q
-            ->selectRaw('1')->from('transactions as reversal')->whereColumn('reversal.reverses_transaction_id', "{$table}.id"));
+        return $query->where("{$table}.amount_minor", '>', 0)->whereRaw(self::remaining($table).' > 0');
+    }
+
+    /** Geri alınmamış tutarın SQL'i. */
+    public static function remaining(string $table = 'transactions'): string
+    {
+        return "{$table}.amount_minor + COALESCE((SELECT SUM(reversal.amount_minor) FROM transactions reversal WHERE reversal.reverses_transaction_id = {$table}.id), 0)";
+    }
+
+    /** Geri alınmış tutar (artı sayı). Liste sorgusu withSum ile yükler; yoksa ayrıca sorulur. */
+    public function reversedMinor(): int
+    {
+        $attributes = $this->getAttributes();
+
+        return -(int) (array_key_exists('reversals_sum_amount_minor', $attributes) ? $attributes['reversals_sum_amount_minor'] : $this->reversals()->sum('amount_minor'));
+    }
+
+    /** Tümüyle ya da kalan bölümüyle iade edilebilir mi? */
+    public function isRefundable(): bool
+    {
+        return $this->type === 'expense' && ! $this->isReversal() && $this->managedBy() === null && $this->reversedMinor() < $this->amount->minor;
     }
 
     /** @return HasMany<Transaction, $this> */

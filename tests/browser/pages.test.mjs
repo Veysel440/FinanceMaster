@@ -25,7 +25,7 @@ for (const locale of ['tr', 'en']) {
         await page.goto('/settings');
         await page.submit('form[action$="/settings"]', { locale });
         const pages = [...PAGES];
-        for (const [list, pattern] of [['/goals', '/goals/\\d+$'], ['/debts', '/debts/(kredi/)?\\d+$'], ['/net-worth', '/net-worth/\\d+$'], ['/accounts', '/mutabakat$'], ['/scenarios', '/scenarios/\\d+$'], ['/projects', '/projects/\\d+$']]) {
+        for (const [list, pattern] of [['/goals', '/goals/\\d+$'], ['/debts', '/debts/(kredi/)?\\d+$'], ['/net-worth', '/net-worth/\\d+$'], ['/accounts', '/mutabakat$'], ['/scenarios', '/scenarios/\\d+$'], ['/projects', '/projects/\\d+$'], ['/transactions', '/transactions/\\d+/iade$']]) {
             await page.goto(list);
             pages.push(...await page.run((p) => [...new Set([...document.querySelectorAll('main a[href]')].map((a) => new URL(a.href).pathname).filter((h) => new RegExp(p).test(h)))].slice(0, 2), pattern));
         }

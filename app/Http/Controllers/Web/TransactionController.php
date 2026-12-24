@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Web;
 
 use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\ReverseTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Exceptions\DomainConflict;
 use App\Exceptions\ReversalConflict;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\IndexTransactionRequest;
+use App\Http\Requests\Web\RefundTransactionForm;
 use App\Http\Requests\Web\StoreTransactionForm;
 use App\Http\Requests\Web\UpdateTransactionForm;
 use App\Models\Account;
@@ -103,6 +105,39 @@ class TransactionController extends Controller
         }
 
         return $this->done($request)->with('status', __('transactions.toast.updated'));
+    }
+
+    /** Harcamanın tam ya da kısmi iadesi (ADR 0071). */
+    public function refundForm(int $transaction): View|RedirectResponse
+    {
+        $model = $this->find($transaction);
+        Gate::authorize('update', $model);
+        if (! $model->isRefundable()) {
+            $reason = $model->managedBy() ?? ($model->type === 'expense' && ! $model->isReversal() ? ReversalConflict::exceedsRemaining() : ReversalConflict::notReversible());
+
+            return redirect()->route('transactions.index')->withErrors(['form' => $reason->getMessage()]);
+        }
+
+        return view('transactions.refund', [
+            'transaction' => $model,
+            'remaining' => $model->amount->minor - $model->reversedMinor(),
+            'incomes' => ReverseTransaction::incomesFor($model),
+            'date' => max(BusinessDate::todayString(), $model->date->toDateString()),
+        ]);
+    }
+
+    public function refund(RefundTransactionForm $request, int $transaction, ReverseTransaction $reverse): RedirectResponse
+    {
+        $model = $this->find($transaction);
+        Gate::authorize('update', $model);
+
+        try {
+            $reverse->refund($model, $request->validated());
+        } catch (DomainConflict $e) {
+            return back()->withInput()->withErrors(['form' => $e->getMessage()]);
+        }
+
+        return redirect()->route('transactions.index')->with('status', __('İade kaydedildi.'));
     }
 
     public function destroy(int $transaction, DeleteTransaction $delete): RedirectResponse

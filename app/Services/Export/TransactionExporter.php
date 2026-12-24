@@ -138,7 +138,7 @@ final class TransactionExporter
             ? [
                 'sheet' => 'Transactions',
                 'headers' => ['Date', 'Type', 'Description', 'Category', 'Account', 'Amount', 'Currency', 'Source'],
-                'types' => ['income' => 'Income', 'expense' => 'Expense', 'reversal' => 'Reversal'],
+                'types' => ['income' => 'Income', 'expense' => 'Expense', 'reversal' => 'Refund/cancellation'],
                 'sources' => [
                     Transaction::SOURCE_MANUAL => 'Manual', Transaction::SOURCE_IMPORT => 'Import', Transaction::SOURCE_SMS => 'SMS',
                     Transaction::SOURCE_RECURRING => 'Recurring', Transaction::SOURCE_INSTALLMENT => 'Instalment', Transaction::SOURCE_LOAN => 'Loan interest',
@@ -147,7 +147,7 @@ final class TransactionExporter
             : [
                 'sheet' => 'İşlemler',
                 'headers' => ['Tarih', 'Tür', 'Açıklama', 'Kategori', 'Hesap', 'Tutar', 'Para birimi', 'Kaynak'],
-                'types' => ['income' => 'Gelir', 'expense' => 'Gider', 'reversal' => 'İptal'],
+                'types' => ['income' => 'Gelir', 'expense' => 'Gider', 'reversal' => 'İade/iptal'],
                 'sources' => [
                     Transaction::SOURCE_MANUAL => 'Elle', Transaction::SOURCE_IMPORT => 'İçe aktarma', Transaction::SOURCE_SMS => 'SMS',
                     Transaction::SOURCE_RECURRING => 'Düzenli', Transaction::SOURCE_INSTALLMENT => 'Taksit', Transaction::SOURCE_LOAN => 'Kredi faizi',

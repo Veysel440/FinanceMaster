@@ -2185,6 +2185,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Harcamanın tümünü ya da bir bölümünü iade eder: harcama değişmez, iade gününe eksi tutarlı
+         *     bir gider yazılır (ADR 0071). İade gelir olarak kayıtlıysa `income_transaction_id` verilir ve o kayıt çevrilir
+         */
+        post: operations["transactions.refunds.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/{id}": {
         parameters: {
             query?: never;
@@ -4079,6 +4099,17 @@ export interface components {
             /** @description Bir sonraki beklenen tarih (bugün ya da sonrası); kuralın başlangıcı olarak önerilir. */
             next_date: string;
         };
+        /**
+         * RefundTransactionRequest
+         * @description Harcamanın iadesi: ya yeni tutar ve tarih, ya da iadenin gelir olarak kayıtlı işlemi.
+         */
+        RefundTransactionRequest: {
+            /** @description İade gelir olarak kayıtlıysa o işlem; yeni kayıt yazılmaz, tutar ve tarih ondan alınır. */
+            income_transaction_id?: number | null;
+            amount?: number | null;
+            /** Format: date-time */
+            date?: string | null;
+        };
         /** RenameScenarioRequest */
         RenameScenarioRequest: {
             name: string;
@@ -4984,7 +5015,9 @@ export interface components {
             loan_id: number | null;
             /** @description İşlemin ait olduğu proje; yoksa null (ADR 0066). */
             project_id: number | null;
-            /** @description Banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */
+            /** @description Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa "0.00". */
+            refunded_amount: string;
+            /** @description İadenin ya da banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */
             is_reversal: boolean;
             /** @description Ters kayıtsa geri aldığı işlem; değilse null. */
             reverses_transaction_id: number | null;
@@ -12177,6 +12210,64 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "transactions.refunds.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefundTransactionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["TransactionResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

@@ -82,7 +82,7 @@ class RecurringDetector
             ->get(['id', 'user_id', 'account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id', 'reverses_transaction_id'])
             ->each(function ($t) use (&$groups, &$reversed) {
                 if ($t->reverses_transaction_id !== null) {
-                    $reversed[(int) $t->reverses_transaction_id] = true;
+                    $reversed[(int) $t->reverses_transaction_id] = ($reversed[(int) $t->reverses_transaction_id] ?? 0) - (int) $t->amount_minor;
 
                     return;
                 }
@@ -97,9 +97,9 @@ class RecurringDetector
                 }
             });
 
-        // İptal edilen harcama ve ters kaydı seriye girmez (ADR 0071).
+        // Ters kayıt ve tümüyle geri alınan harcama seriye girmez (ADR 0071).
         if ($reversed !== []) {
-            $groups = array_filter(array_map(fn (array $series) => array_values(array_filter($series, fn ($t) => ! isset($reversed[(int) $t->id]))), $groups));
+            $groups = array_filter(array_map(fn (array $series) => array_values(array_filter($series, fn ($t) => ($reversed[(int) $t->id] ?? 0) < (int) $t->amount_minor)), $groups));
         }
 
         $rules = DB::table('recurring_rules')->whereIn('user_id', $userIds)->whereIn('account_id', $accounts->keys())

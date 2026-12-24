@@ -257,7 +257,8 @@ class SmsPreview
 
     /**
      * Olası tekrar (±1 gün, aynı hesap/tür/tutar) ve iptal edilen harcama, tek sorguyla.
-     * İptal edilmiş harcama ve ters kaydı aranmaz: yeniden yapılan alışveriş tekrar değildir.
+     * Tümüyle iptal edilmiş harcama aranmaz: yeniden yapılan alışveriş tekrar değildir.
+     * Elle yazılmış iade, bankanın iade SMS'inin tekrarıdır (ADR 0071).
      *
      * @param  array<int, array<string, mixed>>  $items
      * @param  list<Account>  $accounts
@@ -278,9 +279,10 @@ class SmsPreview
             $existing = Transaction::where('user_id', $userId)
                 ->whereIn('account_id', array_map(fn (Account $a) => $a->id, $accounts))
                 ->whereBetween('date', [$from, $to])
-                ->tap(fn ($q) => Transaction::standing($q->getQuery()))
+                ->where(fn ($q) => $q->where('amount_minor', '<', 0)->orWhere(fn ($w) => Transaction::standing($w->getQuery())))
                 ->orderByDesc('date')->orderByDesc('id')
-                ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id', 'source'])
+                ->select(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id', 'source'])
+                ->withSum('reversals', 'amount_minor')->get()
                 ->all();
         }
         $currencies = [];
@@ -322,8 +324,9 @@ class SmsPreview
                 continue;
             }
             foreach ($existing as $transaction) {
-                if (isset($used[$transaction->id]) || $transaction->account_id !== $account->id || $transaction->type !== $type
-                    || $transaction->amount->minor !== $item['amount']['minor']) {
+                $refund = $transaction->amount->isNegative();
+                if (isset($used[$transaction->id]) || $transaction->account_id !== $account->id || ($refund ? 'income' : $transaction->type) !== $type
+                    || abs($transaction->amount->minor) !== $item['amount']['minor']) {
                     continue;
                 }
                 $days = abs(CarbonImmutable::parse($transaction->date)->diffInDays(CarbonImmutable::parse($item['date'])));
@@ -452,7 +455,8 @@ class SmsPreview
         $until = CarbonImmutable::parse($date);
         $since = $until->subDays(self::REVERSAL_DAYS);
         foreach ($existing as $transaction) {
-            if (isset($used[$transaction->id]) || $transaction->type !== 'expense' || $transaction->managedBy() !== null) {
+            if (isset($used[$transaction->id]) || $transaction->type !== 'expense' || $transaction->managedBy() !== null
+                || ($transaction->getAttributes()['reversals_sum_amount_minor'] ?? null) !== null) {
                 continue;
             }
             $sameAccount = $accountId !== null

@@ -136,6 +136,8 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('transactions', [TransactionController::class, 'store'])->middleware(SubmitOnce::class)->name('transactions.store');
     Route::get('transactions/{transaction}/duzenle', [TransactionController::class, 'edit'])->whereNumber('transaction')->name('transactions.edit');
     Route::put('transactions/{transaction}', [TransactionController::class, 'update'])->whereNumber('transaction')->name('transactions.update');
+    Route::get('transactions/{transaction}/iade', [TransactionController::class, 'refundForm'])->whereNumber('transaction')->name('transactions.refund');
+    Route::post('transactions/{transaction}/iade', [TransactionController::class, 'refund'])->middleware(SubmitOnce::class)->whereNumber('transaction')->name('transactions.refund.store');
     Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])->whereNumber('transaction')->name('transactions.destroy');
 
     Route::get('budgets', [BudgetController::class, 'index'])->name('budgets.index');

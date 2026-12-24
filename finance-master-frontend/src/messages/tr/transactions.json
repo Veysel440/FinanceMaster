@@ -22,7 +22,7 @@
         "editItem": "Düzenle: {item}",
         "delete": "Sil",
         "deleteItem": "Sil: {item}",
-        "reversal": "iptal kaydı"
+        "reversal": "iade/iptal"
     },
     "pagination": {
         "label": "Sayfalama",

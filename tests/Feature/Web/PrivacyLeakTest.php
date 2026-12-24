@@ -72,7 +72,8 @@ class PrivacyLeakTest extends TestCase
         return [
             // Cüzdan: demo verisinde 45 TL farkla açık kalan mutabakat.
             'account' => (string) DB::table('reconciliations')->whereNull('completed_at')->value('account_id'),
-            'transaction' => $id(Transaction::class),
+            // İade sayfası yalnızca iade edilebilen harcamada açılır.
+            'transaction' => (string) Transaction::where('user_id', $this->user->id)->orderBy('id')->get()->firstOrFail(fn (Transaction $t) => $t->isRefundable())->id,
             'goal' => $id(Goal::class),
             'item' => $id(NetWorthItem::class),
             'scenario' => $id(Scenario::class),
