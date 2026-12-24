@@ -11,6 +11,7 @@ use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Http\Requests\Web\StoreTransactionForm;
 use App\Http\Requests\Web\UpdateTransactionForm;
 use App\Models\Account;
+use App\Models\Project;
 use App\Models\Transaction;
 use App\Services\AccountService;
 use App\Services\CategoryService;
@@ -26,13 +27,13 @@ use Illuminate\View\View;
 
 /**
  * İşlem defteri. Filtreler adreste durur (paylaşılabilir, geri tuşu çalışır):
- * q, type, from, to, hesap, kategori. Geçersiz filtre sessizce yok sayılır;
+ * q, type, from, to, hesap, kategori, proje. Geçersiz filtre sessizce yok sayılır;
  * liste sayfası hiçbir adres yüzünden hata vermez.
  */
 class TransactionController extends Controller
 {
     /** Adres parametresi => API filtre adı; sıra önemli ("to", "from"a bakar). */
-    private const FILTERS = ['q' => 'q', 'type' => 'type', 'from' => 'from', 'to' => 'to', 'hesap' => 'account_id', 'kategori' => 'category_id'];
+    private const FILTERS = ['q' => 'q', 'type' => 'type', 'from' => 'from', 'to' => 'to', 'hesap' => 'account_id', 'kategori' => 'category_id', 'proje' => 'project_id'];
 
     public function __construct(
         private TransactionService $transactions,
@@ -54,6 +55,9 @@ class TransactionController extends Controller
             'filters' => $filters,
             'filtering' => array_intersect_key($filters, array_flip(['q', 'type', 'from', 'to', 'category_id'])) !== [],
             'filteredAccount' => $filteredAccount,
+            'filteredProject' => isset($filters['project_id'])
+                ? Project::where('user_id', $request->user()->id)->find((int) $filters['project_id'], ['id', 'name'])
+                : null,
         ]);
     }
 
@@ -66,11 +70,12 @@ class TransactionController extends Controller
     {
         $create->handle((int) $request->user()->id, $request->validated());
 
-        // "Kaydet, yenisini yaz": aynı forma hesap ve tür korunarak dönülür.
+        // "Kaydet, yenisini yaz": aynı forma hesap, tür ve proje korunarak dönülür.
         if ($request->boolean('another')) {
             return redirect()->route('transactions.create', array_filter([
                 'hesap' => $request->integer('account_id') ?: null,
                 'tur' => $request->string('type')->value(),
+                'proje' => $request->integer('project_id') ?: null,
                 'mutabakat' => $request->integer('mutabakat') ?: null,
             ]))->with('status', __('transactions.toast.added'));
         }
@@ -118,7 +123,7 @@ class TransactionController extends Controller
      * Her filtre API'nin kuralıyla tek tek denetlenir; geçmeyen düşer,
      * diğerleri çalışmaya devam eder.
      *
-     * @return array{type?: string, category_id?: string, account_id?: string, q?: string, from?: string, to?: string}
+     * @return array{type?: string, category_id?: string, account_id?: string, project_id?: string, q?: string, from?: string, to?: string}
      */
     private function filters(Request $request): array
     {
@@ -152,9 +157,11 @@ class TransactionController extends Controller
             'transaction' => $transaction,
             'accounts' => $accounts,
             'categories' => $categories,
+            'projects' => Project::listOf($userId),
             'defaults' => [
                 'type' => $transaction !== null ? $transaction->type : (in_array($type, ['income', 'expense'], true) ? $type : 'expense'),
                 'account_id' => $transaction !== null ? $transaction->account_id : ($accounts->firstWhere('id', $request->integer('hesap'))->id ?? $accounts->first()?->id),
+                'project_id' => $transaction !== null ? $transaction->project_id : ($request->integer('proje') ?: null),
                 'date' => $transaction !== null ? $transaction->date->toDateString() : BusinessDate::todayString(),
             ],
         ];

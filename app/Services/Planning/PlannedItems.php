@@ -8,6 +8,7 @@ use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 
 /**
@@ -19,20 +20,30 @@ use Carbon\CarbonImmutable;
  */
 class PlannedItems
 {
+    private const SHARED_DAYS = 31;
+
     /**
-     * @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null}>
+     * @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null, estimated: bool}>
      */
     public function until(int $userId, CarbonImmutable $to, CarbonImmutable $today): array
     {
-        $activeAccounts = Account::where('user_id', $userId)->active()->pluck('id')->all();
+        // Ortak okumada bir aylık liste bir kez kurulur; daha kısa dönem ondan süzülür.
+        $month = $today->addDays(self::SHARED_DAYS);
+        if (! SharedReads::active() || $to > $month) {
+            return $this->build($userId, $to, $today);
+        }
+        $items = SharedReads::get('planned:'.$userId.':'.$today->toDateString(), fn () => $this->build($userId, $month, $today));
 
-        $rules = RecurringRule::with('category')
-            ->where('user_id', $userId)
-            ->whereNull('paused_at')
-            ->whereNotNull('next_run_on')
-            ->whereIn('account_id', $activeAccounts)
-            ->whereDate('next_run_on', '<=', $to->toDateString())
-            ->get();
+        return array_values(array_filter($items, fn (array $i) => $i['date']->toDateString() <= $to->toDateString()));
+    }
+
+    /** @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null, estimated: bool}> */
+    private function build(int $userId, CarbonImmutable $to, CarbonImmutable $today): array
+    {
+        $activeAccounts = Account::activeOf($userId)->modelKeys();
+
+        $rules = RecurringRule::allOf($userId)->whereNull('paused_at')->whereIn('account_id', $activeAccounts)
+            ->filter(fn (RecurringRule $r) => $r->next_run_on !== null && $r->next_run_on->toDateString() <= $to->toDateString());
 
         // Model alanları kural başına bir kez okunur: uzun dönemde tekrar sayısı çoktur.
         $planned = fn (RecurringRule $rule): array => [
@@ -44,6 +55,8 @@ class PlannedItems
             'amount_minor' => $rule->amount->minor,
             'currency' => $rule->currency,
             'account_id' => $rule->account_id,
+            // Tutarı değişen fatura: gerçek tutar ödenince belli olur.
+            'estimated' => (bool) $rule->amount_varies,
         ];
         $items = [];
         foreach ($rules as $rule) {
@@ -53,20 +66,14 @@ class PlannedItems
             }
         }
         // Günü gelmiş ama gerçek tutarı girilmemiş fatura hâlâ ödenecektir (ADR 0054).
-        foreach (RecurringPending::open($userId)->where('due_on', '<=', $to->toDateString())->get() as $pending) {
-            if ($pending->rule !== null) {
+        foreach (RecurringPending::openOf($userId) as $pending) {
+            if ($pending->rule !== null && $pending->due_on->toDateString() <= $to->toDateString()) {
                 $items[] = ['date' => $pending->due_on, ...$planned($pending->rule)];
             }
         }
 
-        $plans = InstallmentPlan::with('category')
-            ->where('user_id', $userId)
-            ->where('status', InstallmentPlan::ACTIVE)
-            ->whereIn('account_id', $activeAccounts)
-            ->whereDate('next_charge_on', '<=', $to->toDateString())
-            ->get();
-
-        foreach ($plans as $plan) {
+        // $to'dan sonraki taksit pendingInstallments'tan zaten gelmez.
+        foreach (InstallmentPlan::activeOf($userId)->whereIn('account_id', $activeAccounts) as $plan) {
             foreach ($plan->pendingInstallments($to) as $installment) {
                 $items[] = [
                     'date' => $installment['date'],
@@ -78,16 +85,17 @@ class PlannedItems
                     'amount_minor' => $installment['amount']->minor,
                     'currency' => $plan->currency,
                     'account_id' => $plan->account_id,
+                    'estimated' => false,
                 ];
             }
         }
 
         // Hesabı arşivde olsa da kredi borçtur: taksiti yazılmaz ama plandan düşmez (ADR 0047).
         // Vadesi geçmiş taksitleri bugün yazılmayacaktır; toplamı bugünün gideri sayılmaz.
-        $loans = Loan::where('user_id', $userId)
-            ->whereNotNull('next_due_on')->where('next_due_on', '<=', $to->toDateString())
-            ->get();
-        foreach ($loans as $loan) {
+        foreach (Loan::openOf($userId) as $loan) {
+            if ($loan->next_due_on === null || $loan->next_due_on->toDateString() > $to->toDateString()) {
+                continue;
+            }
             $archived = ! in_array((int) $loan->account_id, $activeAccounts, true);
             foreach ($loan->pending($to) as $installment) {
                 if ($archived && $installment['date']->lessThan($today)) {
@@ -103,6 +111,7 @@ class PlannedItems
                     'amount_minor' => $installment['amount_minor'],
                     'currency' => (string) $loan->currency,
                     'account_id' => (int) $loan->account_id,
+                    'estimated' => false,
                 ];
             }
         }
@@ -119,6 +128,7 @@ class PlannedItems
                 'amount_minor' => $debt['remaining'],
                 'currency' => $debt['currency'],
                 'account_id' => null,
+                'estimated' => false,
             ];
         }
 

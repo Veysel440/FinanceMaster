@@ -277,7 +277,25 @@ ortalamasını kullanır. Banka ödemeyi kuralın gününden önce çekerse de i
 giderlerin aylık ve yıllık yükünü, fiyat geçmişini ve zamları gösterir; yeni fiyat kurala
 tek tıkla yazılır. Yılda bir gelen ödemeler `/recurring` sayfasında önerilir.
 Kurala iptal için son gün yazılırsa (ücretsiz deneme, yenileme) ödeme hatırlatmasıyla
-önceden haber verilir ([ADR 0057](docs/adr/0057-iptal-gunu.md)).
+önceden haber verilir ([ADR 0057](docs/adr/0057-iptal-gunu.md)). Aynı sayfa yükün gelire
+oranını, kullanılmayanı kapatmanın yıllık etkisini ve iptalden sonra gelen çekimi gösterir;
+uygulama sağlayıcıda bir şey iptal etmez ([ADR 0063](docs/adr/0063-abonelik-merkezi.md)).
+
+**Gider sınıfları** ([ADR 0058](docs/adr/0058-gider-siniflari.md)). `/expense-classes` kategorileri
+zorunlu/isteğe bağlı ve sabit/değişken diye ayırır. Aşağıdaki dört modül bu ayrımı kullanır.
+
+**Harcama planı** ([belge](docs/spending-plan.md)). `/spending-plan` sonraki gelire kadar günlük
+limiti hesaplar. Kart borcu ödeme gününde düşer; gelecek maaş bugünün parası sayılmaz.
+
+**Acil durum fonu** ([belge](docs/emergency-fund.md)). `/emergency-fund` seçilen birikimin zorunlu
+giderleri kaç ay karşılayacağını gösterir.
+
+**Finansal sağlık** ([belge](docs/financial-health.md)). `/financial-health` altı bileşenden 0–100
+puan üretir. Hesaplanamayan bileşen sıfır sayılmaz. Kredi notu ya da tavsiye değildir. Her ay
+`finance:record-health` özeti saklar.
+
+**İçgörüler** ([belge](docs/financial-insights.md)). `/insights` on altı kuralla önemli değişiklikleri
+bulur; dış servis kullanmaz. `finance:refresh-insights` günde bir kez çalışır.
 
 **Yıl özeti** ([ADR 0056](docs/adr/0056-yil-ozeti.md)). `/year-review` seçilen yılı önceki
 yılla kıyaslar: gelir, gider, aylar, kategoriler, en büyük harcamalar.
@@ -1190,6 +1208,13 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 |--------|----------|------------|----------|
 | `GET`  | `/api/v1/calendar`          | `auth:sanctum` | `month=YYYY-AA` (varsayılan bu ay): günlük gerçekleşen toplamlar (`days`), planlanan tekrarlar ve hedef son tarihleri (`events`) |
 | `GET`  | `/api/v1/cashflow/forecast` | `auth:sanctum` | `days=7..90` (varsayılan 30): para birimi başına başlangıç bakiyesi, planlanan gelir/gider, günlük değişken harcama, dönem sonu bakiye aralığı, en düşük nokta, gün gün bakiye ve planlanan kalemler |
+
+| `GET` | `/api/v1/spending-plan` | `auth:sanctum` | Sonraki gelire kadar günlük limit; `PUT /settings` ayarlar |
+| `GET` | `/api/v1/emergency-fund` | `auth:sanctum` | Fon, aylık ihtiyaç, süre, hedef; `PUT /settings` ayarlar |
+| `GET` | `/api/v1/financial-health` | `auth:sanctum` | Puan, bileşenler, kapsam; `/history?months=6\|12` aylık özetler |
+| `GET` | `/api/v1/insights` | `auth:sanctum` | Sayfalı içgörüler; `/{id}`, `/{id}/read\|dismiss\|snooze\|restore`, `PUT /preferences` |
+| `GET` | `/api/v1/expense-classifications` | `auth:sanctum` | Kategorilerin sınıfı ve önerisi; `PUT /categories/{id}/classification` |
+| `GET` | `/api/v1/subscriptions/summary` | `auth:sanctum` | Yük, gelire oran, yenilemeler, iptaller; `/{id}/details\|cancel\|restart\|link` |
 
 ### 7.2.4 Kartlar ve taksitler
 

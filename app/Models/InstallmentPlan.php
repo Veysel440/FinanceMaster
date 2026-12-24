@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Casts\AsMoney;
 use App\Domain\Card\InstallmentSchedule;
 use App\Domain\Money\Money;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -156,5 +158,11 @@ class InstallmentPlan extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    /** @return Collection<int, InstallmentPlan> Süren taksitler, kategorileriyle; ortak okumada bir kez okunur. */
+    public static function activeOf(int $userId): Collection
+    {
+        return SharedReads::get('installments:'.$userId, fn () => Category::attachTo($userId, self::where('user_id', $userId)->where('status', self::ACTIVE)->orderBy('id')->get()));
     }
 }

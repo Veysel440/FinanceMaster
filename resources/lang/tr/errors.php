@@ -36,6 +36,7 @@ return [
         'inactive' => 'Bu taksit planı artık etkin değil.',
     ],
     'recurring' => [
+        'notMatching' => 'Bu gider bekleyen ödemeyle eşleşmiyor. Aynı hesapta ve en çok beş gün uzakta olmalı.',
         'limit' => 'En fazla :max tekrarlayan kural olabilir.',
         'currency' => 'Hesabın para birimi farklı; bu birimde yeni tutarı da gir.',
         'settled' => 'Bu ödeme bu arada kaydedilmiş, atlanmış ya da kuralı değişmiş. Sayfayı yenile.',

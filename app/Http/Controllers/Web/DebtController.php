@@ -84,14 +84,10 @@ class DebtController extends Controller
         return redirect()->route('debts.show', $model->id)->with('status', __('debts.toast.updated'));
     }
 
-    public function destroy(Request $request, int $debt): RedirectResponse|View
+    public function destroy(int $debt): RedirectResponse
     {
         $model = $this->find($debt);
         Gate::authorize('delete', $model);
-        // Geri alınamaz: tarayıcı onayı (JavaScript) çalışmadıysa onay sayfası gösterilir.
-        if (! $request->boolean('_confirmed')) {
-            return view('confirm-deletion');
-        }
         $this->debts->delete($model);
 
         return redirect()->route('debts.index')->with('status', __('debts.toast.deleted'));

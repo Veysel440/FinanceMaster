@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Domain\Debt\LoanSchedule;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -159,5 +161,11 @@ class Loan extends Model
     public function scopeDue(Builder $query, CarbonImmutable $today): void
     {
         $query->whereNotNull('next_due_on')->where('next_due_on', '<=', $today->toDateString());
+    }
+
+    /** @return Collection<int, Loan> Kapanmamış krediler; ortak okumada bir kez okunur. */
+    public static function openOf(int $userId): Collection
+    {
+        return SharedReads::get('loans:'.$userId, fn () => self::where('user_id', $userId)->whereNull('closed_on')->orderBy('id')->get());
     }
 }

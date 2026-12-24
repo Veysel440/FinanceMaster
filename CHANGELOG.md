@@ -6,6 +6,44 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Planlama ve finansal durum
+- Yeni sayfa: Projelerim. Tatil, araba, ev gibi bir amacın kategorilere dağılan giderleri tek
+  toplamda; günlük ya da aylık ortalama. Kategori, bütçe ve raporlar değişmez
+  ([ADR 0066](docs/adr/0066-projeler.md)).
+- Yeni sayfa: Harcama planım. Sonraki gelire kadar günlük limit, ödemelerin dökümü ve paranın
+  yetmeyebileceği ilk gün ([ADR 0059](docs/adr/0059-harcama-plani.md)).
+- Yeni sayfa: Acil durum fonum. Zorunlu giderleri kaç ay karşıladığınız, hedef ve varış tarihi
+  ([ADR 0060](docs/adr/0060-acil-durum-fonu.md)).
+- Yeni sayfa: Finansal sağlığım. Altı bileşenli, nedenleri açık 0–100 puan; kredi notu değildir.
+  Eksik bilgi sıfır sayılmaz ([ADR 0061](docs/adr/0061-finansal-saglik.md)).
+- Yeni sayfa: İçgörüler. On altı kural tabanlı bulgu; okundu, gizle, ertele ve tercihler
+  ([ADR 0062](docs/adr/0062-icgoruler.md)).
+- Giderler zorunlu ve isteğe bağlı diye sınıflanabilir. Uygulama öneri gösterir, kendiliğinden
+  kaydetmez ([ADR 0058](docs/adr/0058-gider-siniflari.md)).
+- Abonelikler: gelire oranı, kullanım ve önem işareti, deneme bitişi, fiyat karşılaştırma, iptal
+  sonrası çekim ve tasarruf, elle yazılmış giderle bekleyen faturayı onayla eşleştirme
+  ([ADR 0063](docs/adr/0063-abonelik-merkezi.md)).
+- Senaryolar: on iki şablon, ayarlanabilir tutar, yüzde ve süre; hedeflere ve acil durum fonuna
+  etkisi ([ADR 0064](docs/adr/0064-senaryo-sablonlari.md)).
+- Değişti: "Gelirsiz kalma" senaryosu altı yerine üç ay, "zam" yüzde 20 ile başlar. Kayıtlı
+  senaryolar değişmez.
+- Genel bakış "Bugün" bölümüyle başlar; menü sekiz gruba ayrıldı
+  ([ADR 0065](docs/adr/0065-genel-bakis-ve-menu.md)).
+- API: `spending-plan`, `emergency-fund`, `financial-health`, `insights`,
+  `expense-classifications`, `categories/{id}/classification`, `subscriptions/summary` ve
+  `subscriptions/{id}/details|cancel|restart|link`. Mevcut uçlar değişmedi.
+- Yükseltme: yedi yeni göç vardır, hepsi geri alınabilir ve var olan finansal kaydı değiştirmez.
+
+### Kapatılan teknik borçlar
+- Rapor API'si kırılım tutarlarını metin olarak da döndürür (`amounts`, `income_amounts`, `expense_amounts`); eski sayı
+  alanları durur.
+- Düzeltildi: Bütçe hızı, ileri tarihli harcamayı bugün harcanmış sayıyordu.
+- Düzeltildi: "Kredi faizi" kategorisi dil değişince ikinci kez oluşuyordu; reddedilen kredi boş
+  kategori bırakabiliyordu.
+- API durum iletileri kullanıcının dilindedir; `code` alanları değişmedi.
+- Bütçesi silinmiş kategorideki devir kuralı silinebilir. Denetim kaydı süzgeci bütün kayıt
+  türlerini kabul eder. OpenAPI, senaryo değişikliğinin koşullu alanlarını doğru gösterir.
+
 ### Finansal doğruluk
 - Düzeltildi: Hesabı silinen otomatik birikim planı sessizce yalnız katkı yazan plana
   dönüşüyordu. Artık durur ve bildirir. Bağı olan hesap silinmez, arşivlenir

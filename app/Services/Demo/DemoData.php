@@ -18,12 +18,19 @@ use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\BudgetRollover;
 use App\Models\Category;
+use App\Models\EmergencyFundSetting;
+use App\Models\FinancialHealthSnapshot;
 use App\Models\Goal;
 use App\Models\PersonalDebt;
+use App\Models\Project;
 use App\Models\RecurringRule;
+use App\Models\SpendingPlanSetting;
+use App\Models\SubscriptionDetail;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Categorization\ExpenseClasses;
+use App\Services\CategoryService;
 use App\Services\Debts\Loans;
 use App\Services\Debts\PersonalDebts;
 use App\Services\Market\RateHistory;
@@ -176,6 +183,16 @@ class DemoData
             'starts_month' => $today->copy()->subMonthsNoOverflow(4)->startOfMonth()->toDateString(),
         ])->save();
 
+        // Örnek geçmiş: gerçek hesapta bu kayıtları ayda bir finance:record-health yazar.
+        foreach ([[71, 100, 62, 21, 100, 60, 75], [71, 100, 60, 24, 100, 50, 75], [73, 100, 58, 27, 100, 60, 85], [74, 100, 57, 30, 100, 60, 85], [76, 100, 56, 33, 100, 70, 90], [77, 100, 55, 36, 100, 70, 90]] as $i => [$score, $flow, $debt, $reserve, $saving, $budget, $payment]) {
+            FinancialHealthSnapshot::create([
+                'user_id' => $user->id, 'currency' => 'TRY', 'month' => $today->copy()->startOfMonth()->subMonths(6 - $i)->toDateString(), 'version' => config('financial_health.version'), 'score' => $score, 'coverage' => 100,
+                'components' => ['cash_flow' => $flow, 'debt_load' => $debt, 'emergency_fund' => $reserve, 'savings_rate' => $saving, 'budget_discipline' => $budget, 'payment_regularity' => $payment],
+            ]);
+        }
+        EmergencyFundSetting::create(['user_id' => $user->id, 'currency' => 'TRY', 'target_months' => 6, 'monthly_minor' => 400000]);
+        SpendingPlanSetting::create(['user_id' => $user->id, 'currency' => 'TRY', 'reserve_minor' => 500000]);
+
         // Düzenli ödemeler: takvim, nakit akışı tahmini ve "Düzenli" sayfası boş kalmasın.
         // Kurallar ileri tarihten başlar; geçmiş tekrarlar yukarıda zaten işlem olarak var.
         $nextDay = fn (int $d) => $today->day < $d
@@ -210,6 +227,7 @@ class DemoData
         };
         $recent('eglence', ['229.99', '229.99', '289.99'], 'Dizi aboneliği', false);
         $recent('fatura', ['310.40', '356.10'], 'Su faturası', true);
+        SubscriptionDetail::create(['user_id' => $user->id, 'recurring_rule_id' => RecurringRule::where('user_id', $user->id)->where('description', 'Dizi aboneliği')->value('id'), 'usage' => 'sometimes', 'importance' => 'low', 'alternative_minor' => 249900, 'alternative_period' => 'yearly']);
 
         // Senaryo: "Senaryolar" sayfası boş kalmasın; maaş kuralını ve büyük bir alışverişi kullanır.
         $scenarios = app(Scenarios::class);
@@ -256,10 +274,17 @@ class DemoData
         $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
         $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
 
+        // Gider sınıfları; "Ev" ve "Elektronik" bilerek seçilmemiş kalır.
+        app(ExpenseClasses::class)->save($user->id, [
+            $c['kira']->id => 'mandatory_fixed', $c['market']->id => 'mandatory_variable', $c['fatura']->id => 'mandatory_variable',
+            $c['ulasim']->id => 'mandatory_variable', $c['saglik']->id => 'mandatory_variable',
+            $c['eglence']->id => 'optional_variable', $c['kafe']->id => 'optional_variable',
+        ]);
+
         // Kredi ve elden borçlar: geçmiş taksitler ödenmiş sayılır, hesap bakiyesi değişmez.
         $first = $today->copy()->startOfDay()->subMonthsNoOverflow(7)->addDays(6);
         app(Loans::class)->create($user->id, [
-            'account_id' => $a['banka']->id, 'category_id' => $own('Kredi faizi')->id, 'name' => 'İhtiyaç kredisi', 'currency' => 'TRY',
+            'account_id' => $a['banka']->id, 'category_id' => app(CategoryService::class)->loanInterest($user->id)->id, 'name' => 'İhtiyaç kredisi', 'currency' => 'TRY',
             'principal_minor' => 15000000, 'installment_minor' => 859000, 'installment_count' => 24, 'paid_count' => 7,
             'opened_on' => $first->copy()->subMonthNoOverflow()->toDateString(), 'first_due_on' => $first->toDateString(),
         ], null, null);
@@ -270,6 +295,12 @@ class DemoData
         ], null);
         $people->pay($person(PersonalDebt::LENT, 'Elif', 800000, 40, 12, 'Taşınma masrafı'), 300000, $today->copy()->subDays(9)->toDateString(), null);
         $person(PersonalDebt::BORROWED, 'Mert', 250000, 15, 20);
+
+        // Projeler (ADR 0066): süren ev giderleri ve bitmiş bir tedavi. Var olan işlemler bağlanır, tutarlar değişmez.
+        $project = fn (string $name, string $kind, array $dates = []) => Project::create(['user_id' => $user->id, 'name' => $name, 'kind' => $kind, ...$dates])->id;
+        Transaction::where('user_id', $user->id)->whereIn('category_id', [$c['kira']->id, $c['fatura']->id])->update(['project_id' => $project('Ev', Project::ONGOING)]);
+        $dentist = Transaction::where('user_id', $user->id)->where('description', 'Diş kontrolü')->firstOrFail();
+        $dentist->update(['project_id' => $project('Diş tedavisi', Project::LIMITED, ['starts_on' => $dentist->date->toDateString(), 'ends_on' => $dentist->date->copy()->addDays(6)->toDateString()])]);
 
         // Kategori kuralları: ekstre içe aktarılırken banka metinleri kendiliğinden
         // kategorilenir ve temizlenir ("MIGROS SANAL 1234" → "Migros").

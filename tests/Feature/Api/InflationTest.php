@@ -426,14 +426,14 @@ class InflationTest extends TestCase
     public function test_ledger_query_reads_only_the_covering_index(): void
     {
         $columns = collect(DB::connection()->getSchemaBuilder()->getIndexes('transactions'))
-            ->firstWhere('name', 'transactions_user_ledger_cover_index')['columns'] ?? null;
+            ->firstWhere('name', 'transactions_user_class_cover_index')['columns'] ?? null;
 
-        $this->assertSame(['user_id', 'currency', 'date', 'type', 'category_id', 'amount_minor'], $columns);
+        $this->assertSame(['user_id', 'currency', 'date', 'type', 'category_id', 'expense_class', 'loan_id', 'amount_minor'], $columns);
         if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
             $plan = DB::selectOne("EXPLAIN select t.user_id, t.currency, t.date, t.type, t.category_id, SUM(t.amount_minor) total
                 from transactions t where t.type in ('income','expense') and t.date between '2025-12-01' and '2026-11-30' and t.user_id = ? and t.currency = 'TRY'
                 group by t.user_id, t.currency, t.date, t.type, t.category_id", [$this->user->id]);
-            $this->assertSame('transactions_user_ledger_cover_index', $plan->key);
+            $this->assertSame('transactions_user_class_cover_index', $plan->key);
             // Tabloya hiç gidilmez: gereken her sütun dizinde.
             $this->assertStringContainsString('Using index', preg_replace('/Using index condition/', '', (string) $plan->Extra));
         }

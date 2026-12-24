@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Transaction;
 
+use App\Domain\Expense\ExpenseClass;
 use App\Http\Requests\Concerns\MoneyRules;
 use App\Http\Requests\Concerns\SplitRules;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,6 +28,10 @@ class UpdateTransactionRequest extends FormRequest
                         ->orWhere('is_default', true);
                 }),
             ],
+            /** Yalnızca bu işlemin gider sınıfı; null siler, gönderilmezse korunur. */
+            'expense_class' => ['sometimes', 'nullable', 'string', Rule::in(ExpenseClass::values())],
+            /** İşlemin projesi; null bağı kaldırır, gönderilmezse korunur. */
+            'project_id' => ['sometimes', 'nullable', 'integer', Rule::exists('projects', 'id')->where('user_id', auth()->id())],
             'type' => 'required|in:income,expense',
             'amount' => $this->positiveAmount(),
             'date' => 'required|date',

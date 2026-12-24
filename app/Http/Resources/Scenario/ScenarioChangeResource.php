@@ -21,7 +21,7 @@ class ScenarioChangeResource extends JsonResource
 
         return [
             'id' => (int) $change->id,
-            /** @var 'once_out'|'once_in'|'monthly_out'|'monthly_in'|'rule_amount'|'rule_percent'|'rule_stop'|'spending' */
+            /** @var 'once_out'|'once_in'|'monthly_out'|'monthly_in'|'monthly_save'|'rule_amount'|'rule_percent'|'rule_stop'|'spending' */
             'kind' => $change->kind->value,
             /** @var string|null */
             'label' => $change->label,

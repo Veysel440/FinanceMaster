@@ -1,0 +1,2 @@
+@php($day = fn ($d) => $d->locale(app()->getLocale())->translatedFormat('j M Y'))
+{{ __('projects.kinds.'.$project->kind) }}@if ($project->starts_on && $project->ends_on) · {{ __('projects.dates.both', ['start' => $day($project->starts_on), 'end' => $day($project->ends_on)]) }}@elseif ($project->starts_on) · {{ __('projects.dates.from', ['start' => $day($project->starts_on)]) }}@elseif ($project->ends_on) · {{ __('projects.dates.until', ['end' => $day($project->ends_on)]) }}@endif

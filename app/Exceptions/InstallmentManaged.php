@@ -9,7 +9,7 @@ class InstallmentManaged extends DomainConflict
     {
         parent::__construct(
             'installment_managed',
-            'Bu işlem bir taksit planına ait; tutar, tarih ve hesap plandan yönetilir. Planı iptal edebilir ya da silebilirsin.',
+            __('Bu işlem bir taksit planına ait; tutar, tarih ve hesap plandan yönetilir. Planı iptal edebilir ya da silebilirsin.'),
         );
     }
 }

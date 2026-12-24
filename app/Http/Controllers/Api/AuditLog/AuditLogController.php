@@ -7,6 +7,7 @@ use App\Http\Resources\AuditLog\AuditLogResource;
 use App\Models\AuditLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Kullanıcının kendi finansal kayıtlarındaki değişikliklerin geçmişi (salt okunur). */
 class AuditLogController extends Controller
@@ -15,7 +16,7 @@ class AuditLogController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'subject_type' => ['nullable', 'in:transaction,transfer,account,budget,goal'],
+            'subject_type' => ['nullable', Rule::in(AuditLog::SUBJECTS)],
             'subject_id' => ['nullable', 'integer', 'required_with:subject_type'],
         ]);
 

@@ -19,6 +19,7 @@ class IndexTransactionRequest extends FormRequest
             'type' => ['nullable', 'in:income,expense'],
             'category_id' => ['nullable', 'integer'],
             'account_id' => ['nullable', 'integer'],
+            'project_id' => ['nullable', 'integer'],
             /** Açıklamada ya da kategori adında geçen metin. */
             'q' => ['nullable', 'string', 'max:100'],
             /** Bu tarihten itibaren (dahil), YYYY-MM-DD. */

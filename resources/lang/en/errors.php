@@ -36,6 +36,7 @@ return [
         'inactive' => 'This instalment plan is no longer active.',
     ],
     'recurring' => [
+        'notMatching' => 'This expense does not match the waiting payment. It must be in the same account and at most five days away.',
         'limit' => 'You can have at most :max recurring rules.',
         'currency' => 'The account uses a different currency; enter a new amount in that currency too.',
         'settled' => 'This payment has since been recorded or skipped, or its rule has changed. Reload the page.',

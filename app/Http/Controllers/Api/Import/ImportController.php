@@ -73,7 +73,7 @@ class ImportController extends Controller
         $count = $import->handle($request->user()->id, $request->integer('account_id'), $request->validated('rows') ?? [], $request->validated('template'), $request->validated('as_of'), $updates);
 
         return response()->json([
-            'message' => "{$count} işlem içe aktarıldı.",
+            'message' => __(':count işlem içe aktarıldı.', ['count' => $count]),
             'data' => ['imported' => $count, 'updated' => count($updates)],
         ], 201);
     }
@@ -82,20 +82,20 @@ class ImportController extends Controller
     public static function message(string $reason): string
     {
         return match ($reason) {
-            InvalidStatementFile::BINARY => 'Dosya tanınmadı. Bankanızın CSV, Excel (.xlsx) ya da PDF ekstresini yükleyin.',
-            InvalidStatementFile::XLSX_LEGACY => "Dosya eski Excel (.xls) biçiminde ya da parolalı. Excel'in \"Farklı Kaydet\" komutuyla parolasız .xlsx ya da CSV olarak kaydedip yükleyin.",
-            InvalidStatementFile::XLSX_TOO_LARGE => 'Excel dosyası açıldığında çok büyük.',
-            InvalidStatementFile::XLSX_NO_SHEET => 'Excel dosyasında okunacak bir sayfa yok.',
-            InvalidStatementFile::XLSX_UNREADABLE => 'Excel dosyası okunamadı. Dosya bozuk ya da .xlsx değil.',
-            InvalidStatementFile::LINE_TOO_LONG => 'Dosyada çok uzun bir satır var (en fazla '.StatementParser::MAX_LINE_BYTES.' bayt). Kapanmamış bir tırnak işareti olabilir.',
-            InvalidStatementFile::TOO_MANY_COLUMNS => 'Dosyada çok fazla sütun var (en fazla '.StatementParser::MAX_COLUMNS.').',
-            InvalidStatementFile::CSV_TOO_LARGE => 'CSV dosyası en fazla 2 MB olabilir.',
-            InvalidStatementFile::PDF_ENCRYPTED => 'PDF parolalı. Bankanızdan parolasız ekstre indirin.',
-            InvalidStatementFile::PDF_TOO_MANY_PAGES => 'PDF en fazla '.PdfStatementExtractor::MAX_PAGES.' sayfa olabilir.',
-            InvalidStatementFile::PDF_TOO_COMPLEX => 'PDF okunamayacak kadar büyük ya da karmaşık.',
-            InvalidStatementFile::PDF_UNAVAILABLE => 'Bu sunucuda PDF okunamıyor. Bankanızın CSV ya da Excel (.xlsx) ekstresini yükleyin.',
-            InvalidStatementFile::PDF_NO_TEXT => 'PDF içinde metin yok (taranmış görüntü olabilir). Bankanın dijital ekstresini yükleyin.',
-            default => 'PDF okunamadı. Dosya bozuk olabilir.',
+            InvalidStatementFile::BINARY => __('Dosya tanınmadı. Bankanızın CSV, Excel (.xlsx) ya da PDF ekstresini yükleyin.'),
+            InvalidStatementFile::XLSX_LEGACY => __("Dosya eski Excel (.xls) biçiminde ya da parolalı. Excel'in \"Farklı Kaydet\" komutuyla parolasız .xlsx ya da CSV olarak kaydedip yükleyin."),
+            InvalidStatementFile::XLSX_TOO_LARGE => __('Excel dosyası açıldığında çok büyük.'),
+            InvalidStatementFile::XLSX_NO_SHEET => __('Excel dosyasında okunacak bir sayfa yok.'),
+            InvalidStatementFile::XLSX_UNREADABLE => __('Excel dosyası okunamadı. Dosya bozuk ya da .xlsx değil.'),
+            InvalidStatementFile::LINE_TOO_LONG => __('Dosyada çok uzun bir satır var (en fazla :max bayt). Kapanmamış bir tırnak işareti olabilir.', ['max' => StatementParser::MAX_LINE_BYTES]),
+            InvalidStatementFile::TOO_MANY_COLUMNS => __('Dosyada çok fazla sütun var (en fazla :max).', ['max' => StatementParser::MAX_COLUMNS]),
+            InvalidStatementFile::CSV_TOO_LARGE => __('CSV dosyası en fazla 2 MB olabilir.'),
+            InvalidStatementFile::PDF_ENCRYPTED => __('PDF parolalı. Bankanızdan parolasız ekstre indirin.'),
+            InvalidStatementFile::PDF_TOO_MANY_PAGES => __('PDF en fazla :max sayfa olabilir.', ['max' => PdfStatementExtractor::MAX_PAGES]),
+            InvalidStatementFile::PDF_TOO_COMPLEX => __('PDF okunamayacak kadar büyük ya da karmaşık.'),
+            InvalidStatementFile::PDF_UNAVAILABLE => __('Bu sunucuda PDF okunamıyor. Bankanızın CSV ya da Excel (.xlsx) ekstresini yükleyin.'),
+            InvalidStatementFile::PDF_NO_TEXT => __('PDF içinde metin yok (taranmış görüntü olabilir). Bankanın dijital ekstresini yükleyin.'),
+            default => __('PDF okunamadı. Dosya bozuk olabilir.'),
         };
     }
 }

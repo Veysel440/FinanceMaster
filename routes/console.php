@@ -138,6 +138,19 @@ Schedule::command('finance:backfill-rates')
     ->withoutOverlapping(30)
     ->onOneServer();
 
+// Finansal sağlık (ADR 0061): kullanıcı başına ayda bir kayıt. Saatlik ve sınırlı:
+// ayın ilk gününün yükü güne yayılır, kaydı olan kullanıcı atlanır.
+Schedule::command('finance:record-health')
+    ->hourlyAt(50)
+    ->withoutOverlapping(45)
+    ->onOneServer();
+
+// Finansal içgörüler (ADR 0062): günde bir kez, saatlik ve sınırlı.
+Schedule::command('finance:refresh-insights')
+    ->hourlyAt(25)
+    ->withoutOverlapping(45)
+    ->onOneServer();
+
 // Hedefe otomatik birikim: vadesi gelen planlar, ayda bir kez (ADR 0025).
 Schedule::command('finance:run-goal-autosaves')
     ->dailyAt('06:00')

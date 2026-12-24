@@ -38,7 +38,7 @@ class GoalController extends Controller
         $goal = $this->goalService->createGoal($request->validated());
 
         return response()->json([
-            'message' => 'Hedef başarıyla eklendi.',
+            'message' => __('Hedef başarıyla eklendi.'),
             'data' => new GoalResource($goal),
         ], 201);
     }
@@ -65,7 +65,7 @@ class GoalController extends Controller
         $this->goalService->updateGoal($goal, $request->validated());
 
         return response()->json([
-            'message' => 'Hedef başarıyla güncellendi.',
+            'message' => __('Hedef başarıyla güncellendi.'),
             'data' => new GoalResource($goal),
         ]);
     }
@@ -87,8 +87,8 @@ class GoalController extends Controller
 
         return response()->json([
             'message' => $result === 'archived'
-                ? 'Hedefin birikim geçmişi olduğu için silinmedi, arşivlendi.'
-                : 'Hedef başarıyla silindi.',
+                ? __('Hedefin birikim geçmişi olduğu için silinmedi, arşivlendi.')
+                : __('Hedef başarıyla silindi.'),
             /** @var 'archived'|'deleted' */
             'result' => $result,
         ]);
@@ -109,7 +109,7 @@ class GoalController extends Controller
         $this->goalService->restoreGoal($goal);
 
         return response()->json([
-            'message' => 'Hedef arşivden çıkarıldı.',
+            'message' => __('Hedef arşivden çıkarıldı.'),
             'data' => new GoalResource($goal->refresh()->load('autosave')),
         ]);
     }
@@ -148,7 +148,7 @@ class GoalController extends Controller
         $run = $reverse->handle($goal, $runId);
 
         return response()->json([
-            'message' => 'Otomatik birikim geri alındı.',
+            'message' => __('Otomatik birikim geri alındı.'),
             'data' => new GoalAutosaveRunResource($run),
             'goal' => new GoalResource($goal->refresh()->load('autosave')),
         ]);
@@ -188,7 +188,7 @@ class GoalController extends Controller
         $contribution = $record->add($goal, $request->validated());
 
         return response()->json([
-            'message' => 'Katkı eklendi.',
+            'message' => __('Katkı eklendi.'),
             'data' => new GoalContributionResource($contribution),
             'goal' => new GoalResource($goal->refresh()),
         ], 201);
@@ -211,7 +211,7 @@ class GoalController extends Controller
         $plans->save($goal, $request->validated());
 
         return response()->json([
-            'message' => 'Otomatik birikim kaydedildi.',
+            'message' => __('Otomatik birikim kaydedildi.'),
             'data' => new GoalResource($goal->refresh()->load('autosave')),
         ]);
     }
@@ -230,7 +230,7 @@ class GoalController extends Controller
         }
 
         return response()->json([
-            'message' => 'Otomatik birikim kaldırıldı.',
+            'message' => __('Otomatik birikim kaldırıldı.'),
             'data' => new GoalResource($goal->refresh()->load('autosave')),
         ]);
     }
@@ -252,7 +252,7 @@ class GoalController extends Controller
         $record->remove($contribution);
 
         return response()->json([
-            'message' => 'Katkı silindi.',
+            'message' => __('Katkı silindi.'),
             'goal' => new GoalResource($goal->refresh()),
         ]);
     }

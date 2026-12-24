@@ -39,13 +39,13 @@ class NotificationController extends Controller
             ->findOrFail($id)
             ->markAsRead();
 
-        return response()->json(['message' => 'Bildirim okundu olarak işaretlendi.']);
+        return response()->json(['message' => __('Bildirim okundu olarak işaretlendi.')]);
     }
 
     public function markAllAsRead(Request $request): JsonResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
-        return response()->json(['message' => 'Tüm bildirimler okundu olarak işaretlendi.']);
+        return response()->json(['message' => __('Tüm bildirimler okundu olarak işaretlendi.')]);
     }
 }

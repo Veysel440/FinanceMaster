@@ -269,4 +269,40 @@ class BudgetPagesTest extends TestCase
             $this->assertStringNotContainsString($secret, $html);
         }
     }
+
+    /** İleri tarihli harcama hıza girmez; tahmine bir kez eklenir. */
+    public function test_pace_does_not_multiply_spending_dated_later(): void
+    {
+        $today = CarbonImmutable::parse('2026-12-10');
+        // 10 günde 100 TL + ayın 25'ine yazılmış 500 TL: 31 günde 310 + 500.
+        $p = BudgetPace::of(60000, 100000, $today->startOfMonth(), $today, upcoming: 50000);
+        $this->assertSame([81000, 'ok', 50000, 40000], [$p['projected'], $p['state'], $p['upcoming'], $p['remaining']]);
+
+        $this->budget('1000');
+        $this->spend('100');
+        $this->spend('500', '2026-12-25');
+        $this->actingAs($this->user)->get('/budgets')->assertOk()
+            ->assertSee('₺600,00')->assertSee('₺810,00')->assertDontSee('₺1.860,00')
+            ->assertSee(__('budgets.list.upcoming', ['amount' => '₺500,00']));
+        $this->get('/budgets?ay=2026-11')->assertOk()->assertDontSee('₺500,00');
+    }
+
+    public function test_rollover_rule_left_without_a_budget_can_be_removed(): void
+    {
+        $budget = $this->budget();
+        $this->actingAs($this->user)->put("/budgets/{$budget->id}/devir", ['mode' => 'both', 'starts' => '2026-11', 'cap' => ''])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('budget_rollovers', 1);
+        $url = route('budgets.rollover.destroy', $this->market->id);
+        $this->get('/budgets')->assertDontSee($url, false);
+
+        $budget->delete();
+        $this->get('/budgets')->assertOk()->assertSee(__('budgets.rollover.idleTitle'))->assertSee('action="'.$url.'"', false);
+
+        $this->actingAs(User::factory()->create())->delete($url)->assertNotFound();
+        $this->assertDatabaseCount('budget_rollovers', 1);
+        $this->actingAs($this->user)->from('/budgets')->delete($url)->assertRedirect('/budgets')->assertSessionHas('status', __('budgets.rollover.removed'));
+        $this->assertDatabaseCount('budget_rollovers', 0);
+        $this->assertSame('budget.rollover', AuditLog::where('user_id', $this->user->id)->latest('id')->value('action'));
+        $this->delete($url)->assertNotFound();
+    }
 }

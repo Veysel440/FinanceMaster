@@ -54,7 +54,7 @@ final class RecurringMatcher
                 }
                 $difference = abs($line['minor'] - $record['minor']);
                 $varies = $record['varies'] ?? false;
-                $near = $varies || max($line['minor'], $record['minor']) <= self::MAX_RATIO * min($line['minor'], $record['minor']);
+                $near = $varies || self::nearAmount($line['minor'], $record['minor']);
                 $sameName = $near && array_any($names, fn (array $name) => self::sameName($name, $record['name']));
                 $rank = match (true) {
                     $sameName => $difference === 0 ? 0 : 1,
@@ -77,6 +77,18 @@ final class RecurringMatcher
         }
 
         return $matches;
+    }
+
+    /** İki açıklama aynı işyerini mi anlatıyor? */
+    public static function sameText(?string $a, ?string $b): bool
+    {
+        return self::sameName(self::name($a), self::name($b));
+    }
+
+    /** Tutarlar aynı ödemenin eski ve zamlı hâli olacak kadar yakın mı? */
+    public static function nearAmount(int $a, int $b): bool
+    {
+        return max($a, $b) <= self::MAX_RATIO * min($a, $b);
     }
 
     /**

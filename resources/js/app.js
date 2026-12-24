@@ -64,7 +64,7 @@ Alpine.data('mobileMenu', () => ({
     },
     // Menü açıkken Tab arkadaki sayfaya geçmez, başa ya da sona döner.
     trap(event) {
-        const items = [...this.$refs.dialog.querySelectorAll('a[href], button')].filter((el) => el.offsetParent !== null);
+        const items = [...this.$refs.dialog.querySelectorAll('a[href], button, summary')].filter((el) => el.checkVisibility());
         const edge = event.shiftKey ? items[0] : items.at(-1);
         if (document.activeElement === edge) {
             event.preventDefault();
@@ -297,6 +297,26 @@ Alpine.data('autosaveForm', () => ({
     },
     isPercent() {
         return this.mode === 'percent';
+    },
+}));
+
+// Harcama planı: gelir gününün kaynağına göre tarih, kural ya da süre alanı görünür.
+Alpine.data('planForm', () => ({
+    source: '',
+    init() {
+        this.sync();
+    },
+    sync() {
+        this.source = this.$refs.source ? this.$refs.source.value : '';
+    },
+    isDate() {
+        return this.source === 'date';
+    },
+    isRule() {
+        return this.source === 'rule';
+    },
+    isPeriod() {
+        return this.source === 'period';
     },
 }));
 

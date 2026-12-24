@@ -9,6 +9,7 @@ use App\Models\Budget;
 use App\Models\BudgetAlert;
 use App\Models\BudgetRollover;
 use App\Support\BusinessDate;
+use App\Support\SharedReads;
 use Illuminate\Support\Collection;
 
 /**
@@ -29,7 +30,7 @@ class Rollovers
     public function rules(int $userId, array $categoryIds): Collection
     {
         return $categoryIds === [] ? collect()
-            : BudgetRollover::where('user_id', $userId)->whereIn('category_id', array_values(array_unique($categoryIds)))->get()->keyBy('category_id')->toBase();
+            : SharedReads::get('rollovers:'.$userId, fn () => BudgetRollover::where('user_id', $userId)->get()->keyBy('category_id')->toBase())->only($categoryIds);
     }
 
     /**
@@ -42,7 +43,7 @@ class Rollovers
     {
         $targets = [];
         foreach ($budgets as $budget) {
-            $targets[(int) $budget->category_id][(string) $budget->month->format('Y-m')] = $budget;
+            $targets[(int) $budget->category_id][$budget->period()] = $budget;
         }
         $rules ??= $this->rules($userId, array_keys($targets));
         $starts = $ends = [];
@@ -68,17 +69,18 @@ class Rollovers
 
         // Zincir: başlangıçtan, sorulan son dönemin bir öncesine kadar olan bütçeler.
         $chain = min($starts) < max($ends)
-            ? Budget::where('user_id', $userId)->whereIn('category_id', array_keys($targets))
-                ->where('month', '>=', min($starts).'-01')->where('month', '<', max($ends).'-01')
-                ->get()
+            ? (SharedReads::active() && min($starts) >= Budget::recentFrom()
+                ? Budget::recentOf($userId)->whereIn('category_id', array_keys($targets))
+                : Budget::where('user_id', $userId)->whereIn('category_id', array_keys($targets))
+                    ->where('month', '>=', min($starts).'-01')->where('month', '<', max($ends).'-01')->get())
                 ->filter(fn (Budget $b) => $b->currency === $rules[$b->category_id]->currency
-                    && $b->month->format('Y-m') >= $starts[$b->category_id] && $b->month->format('Y-m') < $ends[$b->category_id])
+                    && $b->period() >= $starts[$b->category_id] && $b->period() < $ends[$b->category_id])
             : collect();
         $spent += $this->budgets->getSpentMinorForBudgets($userId, $chain->reject(fn (Budget $b) => isset($spent[$b->id])));
 
         $months = [];
         foreach ($chain as $b) {
-            $months[$b->category_id][$b->month->format('Y-m')] = ['limit' => $b->amount->minor, 'spent' => $spent[$b->id] ?? 0];
+            $months[$b->category_id][$b->period()] = ['limit' => $b->amount->minor, 'spent' => $spent[$b->id] ?? 0];
         }
         $current = $periods->containing(BusinessDate::today())->month;
         $result = [];

@@ -72,7 +72,7 @@ class ReconciliationController extends Controller
         $result = $this->reconciliations->start($model, (string) $request->validated('statement_on'), $request->signedMinor($model));
 
         return response()->json([
-            'message' => $result->completed_at !== null ? 'Bakiyeler tutuyor, mutabakat tamamlandı.' : 'Bakiyeler tutmuyor.',
+            'message' => $result->completed_at !== null ? __('Bakiyeler tutuyor, mutabakat tamamlandı.') : __('Bakiyeler tutmuyor.'),
             'data' => $this->state($model),
         ]);
     }
@@ -94,7 +94,7 @@ class ReconciliationController extends Controller
         $this->reconciliations->complete($model, $request->pending(), $request->fix(), $request->seenGap());
 
         return response()->json([
-            'message' => 'Mutabakat tamamlandı.',
+            'message' => __('Mutabakat tamamlandı.'),
             'data' => $this->state($model->refresh()),
         ]);
     }
@@ -116,7 +116,7 @@ class ReconciliationController extends Controller
         }
 
         return response()->json([
-            'message' => 'Mutabakat silindi.',
+            'message' => __('Mutabakat silindi.'),
             'data' => $this->state($model),
         ]);
     }

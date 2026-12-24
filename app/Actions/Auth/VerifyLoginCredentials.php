@@ -45,7 +45,7 @@ class VerifyLoginCredentials
             $this->lockout->loginFailed($email, $user);
 
             throw ValidationException::withMessages([
-                'email' => 'E-posta veya şifre hatalı.',
+                'email' => __('E-posta veya şifre hatalı.'),
             ]);
         }
 

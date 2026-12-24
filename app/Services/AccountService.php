@@ -13,6 +13,7 @@ use App\Models\Transfer;
 use App\Models\User;
 use App\Services\Goals\GoalAutosavePlans;
 use App\Support\BusinessDate;
+use App\Support\SharedReads;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -123,6 +124,24 @@ class AccountService
         }
 
         $ids = $accounts->modelKeys();
+        $userId = (int) $accounts->first()->user_id;
+        $shared = SharedReads::active() ? SharedReads::get('balances:'.$userId, fn () => $this->sums(Account::activeOf($userId)->modelKeys())) : [];
+        // Arşivli hesap ortak okumada yoktur; sıfır sayılmaz, ayrıca hesaplanır.
+        $sums = array_diff($ids, array_keys($shared)) === [] ? $shared : $this->sums($ids);
+        foreach ($accounts as $account) {
+            $currency = $account->opening_balance->currency;
+            $sum = $sums[$account->id] ?? ['net' => 0, 'upcoming' => 0];
+            $account->balance = Money::ofMinor($account->opening_balance->minor + $sum['net'], $currency);
+            $account->upcoming = Money::ofMinor($sum['upcoming'], $currency);
+        }
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, array{net: int, upcoming: int}> Açılış bakiyesi hariç.
+     */
+    private function sums(array $ids): array
+    {
         $today = BusinessDate::todayString();
         $signed = "CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END";
 
@@ -137,14 +156,13 @@ class AccountService
         $in = $transfers('to_account_id');
 
         $part = fn ($rows, int $id, string $key): int => $rows->has($id) ? (int) $rows->get($id)->{$key} : 0;
-        foreach ($accounts as $account) {
-            $id = $account->id;
-            $currency = $account->opening_balance->currency;
-            $minor = $account->opening_balance->minor + $part($flows, $id, 'net') + $part($in, $id, 'net') - $part($out, $id, 'net');
-            $upcoming = $part($flows, $id, 'upcoming') + $part($in, $id, 'upcoming') - $part($out, $id, 'upcoming');
-            $account->balance = Money::ofMinor($minor, $currency);
-            $account->upcoming = Money::ofMinor($upcoming, $currency);
+        $sums = [];
+        foreach ($ids as $id) {
+            $sum = fn (string $key): int => $part($flows, $id, $key) + $part($in, $id, $key) - $part($out, $id, $key);
+            $sums[$id] = ['net' => $sum('net'), 'upcoming' => $sum('upcoming')];
         }
+
+        return $sums;
     }
 
     /** @param  array{name: string, type: string, currency?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null, card_last_four?: string|null}  $data */

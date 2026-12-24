@@ -43,7 +43,7 @@ class ExportOpenApi extends Command
             return self::FAILURE;
         }
 
-        $document = $this->withErrorEnvelope($document);
+        $document = $this->withErrorEnvelope($this->withoutMessageTexts($document));
         $document['servers'] = [['url' => '/api/v1', 'description' => 'Bu sunucu']];
 
         $json = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n";
@@ -68,6 +68,25 @@ class ExportOpenApi extends Command
         $this->info("OpenAPI belgesi yazıldı: {$this->option('path')}");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * İletiler kullanıcının dilinde döner: Scramble'ın `message` alanına sabit değer
+     * olarak yazdığı metin, belgeyi üreten makinenin dilini sözleşme gibi gösterirdi.
+     *
+     * @param  array<array-key, mixed>  $node
+     * @return array<array-key, mixed>
+     */
+    private function withoutMessageTexts(array $node): array
+    {
+        foreach ($node as $key => $value) {
+            if ($key === 'message' && is_array($value) && ($value['type'] ?? null) === 'string') {
+                unset($value['const'], $value['enum']);
+            }
+            $node[$key] = is_array($value) ? $this->withoutMessageTexts($value) : $value;
+        }
+
+        return $node;
     }
 
     /**

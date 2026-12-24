@@ -356,4 +356,40 @@ class LoanApiTest extends TestCase
             $this->json($method, '/api/v1'.$path, $data)->assertUnauthorized()->assertJsonPath('code', 'unauthenticated');
         }
     }
+
+    /** Faiz kategorisi dilden ve adından bağımsız bulunur; dil değişince ikincisi açılmaz. */
+    public function test_interest_category_is_found_by_its_key_in_every_language(): void
+    {
+        $first = $this->loan(['category_id' => null]);
+        $category = Loan::findOrFail($first)->category_id;
+        $this->assertDatabaseHas('categories', ['id' => $category, 'name' => 'Kredi faizi', 'system_key' => 'loan_interest']);
+
+        $this->user->update(['locale' => 'en']);
+        $this->assertSame($category, Loan::findOrFail($this->loan(['category_id' => null]))->category_id);
+        Category::whereKey($category)->update(['name' => 'Banka faizi']);
+        $this->assertSame($category, Loan::findOrFail($this->loan(['category_id' => null]))->category_id);
+        $this->assertSame(1, Category::where('user_id', $this->user->id)->whereNotNull('system_key')->count());
+    }
+
+    /** Anahtardan önce açılmış kategori yeniden kullanılır; başkasınınkine ve farklı adlıya dokunulmaz. */
+    public function test_older_interest_category_is_adopted_not_duplicated(): void
+    {
+        $other = User::factory()->create();
+        Category::factory()->create(['user_id' => $other->id, 'name' => 'Loan interest']);
+        $unused = Category::factory()->create(['user_id' => $this->user->id, 'name' => 'Loan interest']);
+        $used = Category::factory()->create(['user_id' => $this->user->id, 'name' => 'Kredi faizi']);
+        $this->loan(['category_id' => $used->id]);
+        $this->user->update(['locale' => 'en']);
+
+        $this->assertSame($used->id, Loan::findOrFail($this->loan(['category_id' => null]))->category_id);
+        $this->assertSame([$used->id], Category::whereNotNull('system_key')->pluck('id')->all());
+        $this->assertSame('Loan interest', $unused->fresh()->name);
+    }
+
+    public function test_rejected_loan_leaves_no_empty_category(): void
+    {
+        $this->bank->update(['archived_at' => now()]);
+        $this->send('POST', '/loans', $this->input(['category_id' => null, 'account_id' => $this->bank->id, 'replaces_id' => 999999]))->assertStatus(422);
+        $this->assertDatabaseMissing('categories', ['system_key' => 'loan_interest']);
+    }
 }

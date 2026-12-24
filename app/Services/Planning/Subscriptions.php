@@ -27,7 +27,7 @@ final class Subscriptions
      */
     public static function of(int $userId): array
     {
-        $rules = RecurringRule::with('account:id,name,currency', 'category:id,name')
+        $rules = RecurringRule::with('account:id,name,currency', 'category:id,name', 'detail')
             ->where('user_id', $userId)->where('type', 'expense')->whereNotNull('next_run_on')
             ->whereHas('account', fn ($q) => $q->whereNull('archived_at'))
             ->orderBy('id')->get();

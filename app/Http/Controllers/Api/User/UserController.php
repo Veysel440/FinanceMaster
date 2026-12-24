@@ -45,7 +45,7 @@ class UserController extends Controller
         $result = $this->userService->updateProfile($user->id, $request->profileData());
 
         if (! $result) {
-            return response()->json(['message' => 'Profil güncellenemedi.', 'code' => 'profile_update_failed'], 400);
+            return response()->json(['message' => __('Profil güncellenemedi.'), 'code' => 'profile_update_failed'], 400);
         }
 
         $newEmail = $request->newEmail();
@@ -53,12 +53,12 @@ class UserController extends Controller
             $changeEmail->request($user, $newEmail);
 
             return response()->json([
-                'message' => 'Profil güncellendi. Yeni e-posta adresine doğrulama bağlantısı gönderildi.',
+                'message' => __('Profil güncellendi. Yeni e-posta adresine doğrulama bağlantısı gönderildi.'),
                 'data' => ['email_change_pending' => true],
             ]);
         }
 
-        return response()->json(['message' => 'Profil güncellendi.', 'data' => ['email_change_pending' => false]]);
+        return response()->json(['message' => __('Profil güncellendi.'), 'data' => ['email_change_pending' => false]]);
     }
 
     /** Bekleyen e-posta değişikliğini iptal eder. */
@@ -66,7 +66,7 @@ class UserController extends Controller
     {
         $changeEmail->cancel(Auth::user());
 
-        return response()->json(['message' => 'E-posta değişikliği iptal edildi.']);
+        return response()->json(['message' => __('E-posta değişikliği iptal edildi.')]);
     }
 
     /**
@@ -77,7 +77,7 @@ class UserController extends Controller
     {
         $changeEmail->confirm((string) $request->validated('token'));
 
-        return response()->json(['message' => 'E-posta adresiniz güncellendi.']);
+        return response()->json(['message' => __('E-posta adresiniz güncellendi.')]);
     }
 
     /**
@@ -92,10 +92,10 @@ class UserController extends Controller
             $audit->account($user, 'user.password_changed');
             $user->notify(new AccountSecurityNotification(AccountSecurityNotification::PASSWORD_CHANGED));
 
-            return response()->json(['message' => 'Şifren değiştirildi.']);
+            return response()->json(['message' => __('Şifren değiştirildi.')]);
         }
 
-        return response()->json(['message' => 'Şifre değiştirilemedi.', 'code' => 'password_update_failed'], 400);
+        return response()->json(['message' => __('Şifre değiştirilemedi.'), 'code' => 'password_update_failed'], 400);
     }
 
     /**
@@ -138,10 +138,10 @@ class UserController extends Controller
         $result = $this->userService->updateSettings($userId, $request->validated());
 
         if ($result) {
-            return response()->json(['message' => 'Ayarlar güncellendi.']);
+            return response()->json(['message' => __('Ayarlar güncellendi.')]);
         }
 
-        return response()->json(['message' => 'Ayarlar güncellenemedi.', 'code' => 'settings_update_failed'], 400);
+        return response()->json(['message' => __('Ayarlar güncellenemedi.'), 'code' => 'settings_update_failed'], 400);
     }
 
     /**
@@ -155,10 +155,10 @@ class UserController extends Controller
         $result = $this->userService->updateProfilePhoto($userId, $file);
 
         if ($result) {
-            return response()->json(['message' => 'Profil fotoğrafı güncellendi.']);
+            return response()->json(['message' => __('Profil fotoğrafı güncellendi.')]);
         }
 
-        return response()->json(['message' => 'Profil fotoğrafı güncellenemedi.', 'code' => 'photo_update_failed'], 400);
+        return response()->json(['message' => __('Profil fotoğrafı güncellenemedi.'), 'code' => 'photo_update_failed'], 400);
     }
 
     /**
@@ -170,9 +170,9 @@ class UserController extends Controller
         $result = $this->userService->deleteProfilePhoto($userId);
 
         if ($result) {
-            return response()->json(['message' => 'Profil fotoğrafı silindi.']);
+            return response()->json(['message' => __('Profil fotoğrafı silindi.')]);
         }
 
-        return response()->json(['message' => 'Profil fotoğrafı silinemedi.', 'code' => 'photo_delete_failed'], 400);
+        return response()->json(['message' => __('Profil fotoğrafı silinemedi.'), 'code' => 'photo_delete_failed'], 400);
     }
 }
