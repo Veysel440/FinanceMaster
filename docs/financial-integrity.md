@@ -1,6 +1,6 @@
 # Finansal tutarlılık
 
-Tarih: 2026-12-22.
+Tarih: 2026-12-23.
 
 ## Korunan kurallar
 
@@ -20,6 +20,22 @@ dizileriyle aşağıdakileri her adımda denetler.
 | Aynı istek iki kez gelirse bir kez yazılır | `Idempotency-Key`, web'de `SubmitOnce` |
 | Para birimleri çevrilmeden toplanmaz | Toplamlar birim başınadır; çevirme yalnızca net varlıkta ve kurla |
 
+## Tahmin ve gerçek ayrımı
+
+Planlama modülleri hiçbir finansal kaydı değiştirmez; yalnızca kendi ayarlarını, aylık sağlık
+özetini ve içgörü kaydını yazar.
+
+| Kural | Uygulama |
+|-------|----------|
+| Gelecek maaş bugünün parası değildir | Harcama planı gelir gününden bir gün önce biter |
+| Kart borcu bir kez düşülür | Harcama gününde değil son ödeme gününde (`CashLine`) |
+| Kredi anaparası tüketim değildir | `SpendingProfile` ayrı alanda tutar |
+| Hesaplanamayan değer sıfır değildir | `null` ve nedeni döner |
+| Zamanlayıcının kaydı ödeme kanıtı değildir | `PaymentRegularity` saymaz |
+| Beklenen ve gerçekleşen tasarruf toplanmaz | `SubscriptionCenter` iki ayrı alan |
+| Eşleştirme kullanıcı onayı ister | `SettleOccurrence::link`, işlem tutarı değişmez |
+| Modüller aynı sayıyı gösterir | Genel bakış aynı servisleri çağırır (`DashboardTodayTest`) |
+
 ## Düzeltilen tutarsızlıklar
 
 | Konu | Etki | Mevcut veriye etkisi |
@@ -30,6 +46,8 @@ dizileriyle aşağıdakileri her adımda denetler.
 | Nakit akışı ortalaması | Beklenen gider düşük çıkıyordu | Yalnızca hesap; kayıt değişmez |
 | Fiyat tazeliği | Eski fiyat güncel görünüyordu | Yok |
 | Bütçede aşılmış devir | Kullanılabilir tutar yanlıştı | Yok |
+| Bütçe hızı | İleri tarihli harcama bugün harcanmış sayılıyordu | Yalnızca hesap |
+| "Kredi faizi" kategorisi | Dil değişince ikincisi oluşuyordu | Göç bir anahtar sütunu ekler; var olan kategoriler birleştirilmez |
 | Next.js toplamları | Farklı birimler toplanıyordu | Yalnızca gösterim |
 
 Hiçbir finansal kayıt sessizce dönüştürülmedi. Tek göç
@@ -37,7 +55,7 @@ Hiçbir finansal kayıt sessizce dönüştürülmedi. Tek göç
 
 ## Bilinen sınırlar
 
-- Rapor API'si (`/reports`) kırılım tutarlarını sayı (kayan nokta) olarak döndürür.
-  Hesap tamsayıyladır, yalnızca gösterim biçimidir; eski istemciler için korundu.
-- Bütçe hızı tahmini, gelecek tarihli harcamayı bugüne kadar harcanmış sayar.
+- Rapor API'sinin eski kırılım alanları sayıdır (kayan nokta). Kesin değer için metin
+  alanları kullanılmalıdır.
+- Harcama planı ve nakit akışı tahmindir; plansız gelecek harcamayı bilemez.
 - Ekstre önizlemesi sırasında henüz tamamlanmamış bir ekleme görülmeyebilir (ADR 0046).

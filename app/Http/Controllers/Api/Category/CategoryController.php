@@ -62,7 +62,7 @@ class CategoryController extends Controller
         $category = $this->categoryService->createCategory($request->validated());
 
         return response()->json([
-            'message' => 'Kategori başarıyla eklendi.',
+            'message' => __('Kategori başarıyla eklendi.'),
             'data' => new CategoryResource($category),
         ], 201);
     }
@@ -89,7 +89,7 @@ class CategoryController extends Controller
         $this->categoryService->updateCategory($category, $request->validated());
 
         return response()->json([
-            'message' => 'Kategori güncellendi.',
+            'message' => __('Kategori güncellendi.'),
             'data' => new CategoryResource($category),
         ]);
     }
@@ -104,13 +104,13 @@ class CategoryController extends Controller
 
         if ($this->categoryService->hasTransactions($category)) {
             return response()->json([
-                'message' => 'Bu kategoride işlemler var; önce işlemleri başka kategoriye taşı veya sil.',
+                'message' => __('Bu kategoride işlemler var; önce işlemleri başka kategoriye taşı veya sil.'),
                 'code' => 'category_in_use',
             ], 409);
         }
 
         $this->categoryService->deleteCategory($category);
 
-        return response()->json(['message' => 'Kategori silindi.']);
+        return response()->json(['message' => __('Kategori silindi.')]);
     }
 }

@@ -45,7 +45,7 @@ class TwoFactorController extends Controller
         $codes = $this->twoFactor->confirm($request->user(), $validated['code']);
 
         return response()->json([
-            'message' => 'İki adımlı doğrulama açıldı.',
+            'message' => __('İki adımlı doğrulama açıldı.'),
             'data' => ['recovery_codes' => $codes],
         ]);
     }
@@ -60,7 +60,7 @@ class TwoFactorController extends Controller
 
         $this->twoFactor->disable($request->user(), $validated['code']);
 
-        return response()->json(['message' => 'İki adımlı doğrulama kapatıldı.']);
+        return response()->json(['message' => __('İki adımlı doğrulama kapatıldı.')]);
     }
 
     /** Yeni kurtarma kodları üretir; eskilerin hepsi geçersiz olur. */
@@ -69,7 +69,7 @@ class TwoFactorController extends Controller
         $request->validate(['password' => ['required', 'string', new CurrentPassword($request->user())]]);
 
         return response()->json([
-            'message' => 'Kurtarma kodları yenilendi.',
+            'message' => __('Kurtarma kodları yenilendi.'),
             'data' => ['recovery_codes' => $this->twoFactor->regenerateRecoveryCodes($request->user())],
         ]);
     }

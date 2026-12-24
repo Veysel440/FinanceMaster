@@ -7,6 +7,7 @@ return [
     'note' => 'Kira, maaş, abonelik gibi her dönem tekrarlayan kayıtlar. Vadesi gelen tekrar kendiliğinden işlenir.',
     'estimated' => ':name (tahmini)',
     'pending' => [
+        'none' => 'Tutarını bekleyen fatura yok.',
         'title' => 'Bekleyen ödemeler',
         'hint' => 'Günü gelen ama tutarı girilmemiş faturalar. Ekstre ya da banka SMS\'i yüklerseniz eşleşen fatura kendiliğinden kapanır. Zaten kaydettiyseniz ya da bu dönem ödeme yoksa atlayın.',
         'estimate' => 'tahmin :amount',

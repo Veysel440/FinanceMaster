@@ -6,7 +6,6 @@ use App\Domain\Debt\LoanSchedule;
 use App\Domain\Money\Money;
 use App\Http\Requests\Concerns\MoneyRules;
 use App\Models\Account;
-use App\Models\Category;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Services\CategoryService;
@@ -104,12 +103,10 @@ class StoreLoanRequest extends FormRequest
         ];
     }
 
-    /** Seçilen kategori; seçilmediyse faiz için ortak kategori. */
+    /** Seçilen kategori; seçilmediyse kredi faizi kategorisi. */
     public function categoryId(CategoryService $categories): int
     {
-        return $this->optionalId('category_id')
-            ?? Category::where('user_id', $this->user()->id)->where('name', __('debts.loan.interestCategory'))->value('id')
-            ?? $categories->createCategory(['name' => __('debts.loan.interestCategory')])->id;
+        return $this->optionalId('category_id') ?? $categories->loanInterest((int) $this->user()->id)->id;
     }
 
     public function optionalId(string $field): ?int

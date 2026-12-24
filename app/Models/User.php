@@ -53,6 +53,7 @@ class User extends Authenticatable
         'spending_alerts' => 'boolean',
         'recurring_suggestions' => 'boolean',
         'inflation_notifications' => 'boolean',
+        'muted_insights' => 'array',
         'demo_claimed_at' => 'datetime',
         'deletion_scheduled_at' => 'datetime',
         // APP_KEY ile şifrelenir: veritabanı sızsa bile gizli anahtar okunamaz.

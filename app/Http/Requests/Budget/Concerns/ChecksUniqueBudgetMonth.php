@@ -30,7 +30,7 @@ trait ChecksUniqueBudgetMonth
                 );
 
                 if ($exists) {
-                    $validator->errors()->add('month', 'Bu kategori için bu ayda zaten bir bütçe var.');
+                    $validator->errors()->add('month', __('Bu kategori için bu ayda zaten bir bütçe var.'));
                 }
             },
         ];

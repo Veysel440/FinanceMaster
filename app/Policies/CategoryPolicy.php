@@ -21,12 +21,12 @@ class CategoryPolicy extends OwnedResourcePolicy
 
     public function update(User $user, Model $model): Response
     {
-        return $this->ownCustomCategory($user, $model, 'Varsayılan kategoriler düzenlenemez.');
+        return $this->ownCustomCategory($user, $model, __('Varsayılan kategoriler düzenlenemez.'));
     }
 
     public function delete(User $user, Model $model): Response
     {
-        return $this->ownCustomCategory($user, $model, 'Varsayılan kategoriler silinemez.');
+        return $this->ownCustomCategory($user, $model, __('Varsayılan kategoriler silinemez.'));
     }
 
     private function ownCustomCategory(User $user, Model $model, string $defaultMessage): Response

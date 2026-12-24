@@ -54,7 +54,7 @@ class ReportRepository implements ReportRepositoryInterface
         }
         usort($totals, fn ($a, $b) => $b['total'] <=> $a['total']);
 
-        return array_map(fn (array $c) => ['category' => $c['category'], 'total' => self::units($c['total'])], $totals);
+        return $totals;
     }
 
     public function getTrendData(int $userId, string $currency, string $period, ?string $startDate = null, ?string $endDate = null): array
@@ -75,8 +75,8 @@ class ReportRepository implements ReportRepositoryInterface
 
         return [
             'labels' => $results->pluck('period')->toArray(),
-            'income' => $results->pluck('income')->map(fn ($v) => self::units($v))->values()->all(),
-            'expense' => $results->pluck('expense')->map(fn ($v) => self::units($v))->values()->all(),
+            'income' => $results->pluck('income')->map(fn ($v) => (int) $v)->values()->all(),
+            'expense' => $results->pluck('expense')->map(fn ($v) => (int) $v)->values()->all(),
         ];
     }
 
@@ -90,17 +90,8 @@ class ReportRepository implements ReportRepositoryInterface
             ->groupBy('day')
             ->orderBy('day')
             ->pluck('total', 'day')
-            ->map(fn ($v) => self::units($v))
-            ->toArray();
-    }
-
-    /**
-     * Grafik serileri için alt birimden ana birime (kuruş → lira). Sonuç yalnızca
-     * çizim içindir; tutar gösterilen ya da hesaplanan yerlerde Money kullanılır.
-     */
-    private static function units(int|float|string|null $minor): float
-    {
-        return ((int) $minor) / 100;
+            ->map(fn ($v) => (int) $v)
+            ->all();
     }
 
     /**

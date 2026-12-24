@@ -71,7 +71,7 @@ class PortfolioController extends Controller
         $trade = $this->trades->create((int) $request->user()->id, $request->trade(), $request->accountId());
 
         return response()->json([
-            'message' => $trade->side === 'sell' ? 'Satış eklendi.' : 'Alış eklendi.',
+            'message' => $trade->side === 'sell' ? __('Satış eklendi.') : __('Alış eklendi.'),
             'data' => new PortfolioTradeResource($this->withGain($trade)),
             'suggested_price' => $this->suggested($request),
         ], 201);
@@ -103,7 +103,7 @@ class PortfolioController extends Controller
         $this->trades->update($trade, $request->trade(), $request->accountId());
 
         return response()->json([
-            'message' => 'Portföy kaydı güncellendi.',
+            'message' => __('Portföy kaydı güncellendi.'),
             'data' => new PortfolioTradeResource($this->withGain($trade->refresh())),
             'suggested_price' => $this->suggested($request),
         ]);
@@ -125,7 +125,7 @@ class PortfolioController extends Controller
 
         $this->trades->delete($trade);
 
-        return response()->json(['message' => 'Portföy kaydı silindi.']);
+        return response()->json(['message' => __('Portföy kaydı silindi.')]);
     }
 
     /** @return array{price: string, day: string}|null */

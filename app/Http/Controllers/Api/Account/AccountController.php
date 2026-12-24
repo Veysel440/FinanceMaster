@@ -32,7 +32,7 @@ class AccountController extends Controller
         $this->accounts->attachBalances(new Collection([$account]));
 
         return response()->json([
-            'message' => 'Hesap eklendi.',
+            'message' => __('Hesap eklendi.'),
             'data' => new AccountResource($account),
         ], 201);
     }
@@ -60,7 +60,7 @@ class AccountController extends Controller
         $account = $this->accounts->findFor($request->user()->id, $id);
 
         return response()->json([
-            'message' => 'Hesap güncellendi.',
+            'message' => __('Hesap güncellendi.'),
             'data' => new AccountResource($account),
         ]);
     }
@@ -77,7 +77,7 @@ class AccountController extends Controller
         $this->accounts->restore($account);
 
         return response()->json([
-            'message' => 'Hesap geri açıldı.',
+            'message' => __('Hesap geri açıldı.'),
             'data' => new AccountResource($this->accounts->findFor($request->user()->id, $id)),
         ]);
     }
@@ -95,8 +95,8 @@ class AccountController extends Controller
 
         return response()->json([
             'message' => $result === 'archived'
-                ? 'Hesapta hareket olduğu için silinmedi, arşivlendi.'
-                : 'Hesap silindi.',
+                ? __('Hesapta hareket olduğu için silinmedi, arşivlendi.')
+                : __('Hesap silindi.'),
             /** @var 'archived'|'deleted' */
             'result' => $result,
         ]);

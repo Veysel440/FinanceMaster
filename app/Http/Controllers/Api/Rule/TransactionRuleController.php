@@ -36,7 +36,7 @@ class TransactionRuleController extends Controller
         $rule = $save->create($request->user()->id, $request->validated());
 
         return response()->json([
-            'message' => 'Kural eklendi.',
+            'message' => __('Kural eklendi.'),
             'data' => new TransactionRuleResource($rule->load('account', 'category')),
         ], 201);
     }
@@ -61,7 +61,7 @@ class TransactionRuleController extends Controller
         $rule = $save->update($rule, $request->validated());
 
         return response()->json([
-            'message' => 'Kural güncellendi.',
+            'message' => __('Kural güncellendi.'),
             'data' => new TransactionRuleResource($rule->load('account', 'category')),
         ]);
     }
@@ -76,7 +76,7 @@ class TransactionRuleController extends Controller
 
         $save->delete($rule);
 
-        return response()->json(['message' => 'Kural silindi.']);
+        return response()->json(['message' => __('Kural silindi.')]);
     }
 
     /**

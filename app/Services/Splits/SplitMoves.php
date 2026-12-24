@@ -2,6 +2,7 @@
 
 namespace App\Services\Splits;
 
+use App\Support\SharedReads;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -26,6 +27,10 @@ final class SplitMoves
      */
     public static function rows(int|array $userIds, Closure $scope): Collection
     {
+        // Ortak okumada, hiç bölünmüş işlemi olmayan kullanıcı için tek yoklama yeter.
+        if (is_int($userIds) && SharedReads::active() && ! SharedReads::get('splits:'.$userIds, fn () => DB::table('transaction_splits')->where('user_id', $userIds)->exists())) {
+            return new Collection;
+        }
         $query = DB::table('transaction_splits')
             ->join('transactions', 'transactions.id', '=', 'transaction_splits.transaction_id')
             ->join('categories', 'categories.id', '=', 'transaction_splits.category_id')

@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Scenario\StoreScenarioRequest;
 use App\Http\Requests\Web\SaveScenarioChangeForm;
+use App\Http\Requests\Web\StoreScenarioForm;
 use App\Models\Account;
+use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Services\Planning\Scenarios\ChangeKind;
+use App\Services\Planning\Scenarios\ScenarioImpact;
 use App\Services\Planning\Scenarios\Scenarios;
 use App\Support\BusinessDate;
 use App\View\ScenarioChart;
@@ -47,10 +49,14 @@ class ScenarioController extends Controller
             'groups' => $groups,
             'currencies' => Account::where('user_id', $userId)->active()->distinct()->orderBy('currency')->pluck('currency'),
             'months' => self::DEFAULT_RANGE,
+            'template' => in_array($request->query('sablon'), Scenarios::TEMPLATES, true) ? $request->query('sablon') : 'purchase',
+            'ruleId' => $request->integer('kural'),
+            'rules' => RecurringRule::with('category:id,name')->where('user_id', $userId)->where('type', 'expense')->whereNull('paused_at')->whereNotNull('next_run_on')
+                ->whereHas('account', fn ($q) => $q->whereNull('archived_at'))->orderByDesc('amount_minor')->get(),
         ]);
     }
 
-    public function store(StoreScenarioRequest $request): RedirectResponse
+    public function store(StoreScenarioForm $request): RedirectResponse
     {
         $data = $request->validated();
         $template = (string) $data['template'];
@@ -59,20 +65,17 @@ class ScenarioController extends Controller
             $data['name'] ?? __('scenarios.template.'.$template.'.name'),
             (string) $data['currency'],
             $template,
+            $request->options(),
         );
 
-        // Tutarı kullanıcıdan gelecek şablonlarda form doğru türle açılır.
-        $kind = match ($template) {
-            'purchase' => ChangeKind::OnceOut->value,
-            'loan' => ChangeKind::MonthlyOut->value,
-            default => null,
-        };
+        // İlk değişiklik eklenemediyse (tutar ya da kural eksik) form doğru türle açılır.
+        $kind = $scenario->adjustments()->exists() ? null : Scenarios::templateKind($template)?->value;
 
         return redirect()->route('scenarios.show', array_filter(['scenario' => $scenario->id, 'tur' => $kind]))
             ->with('status', __('scenarios.toast.created'));
     }
 
-    public function show(Request $request, int $scenario): View
+    public function show(Request $request, int $scenario, ScenarioImpact $impact): View
     {
         $model = $this->find($scenario);
         Gate::authorize('view', $model);
@@ -98,6 +101,7 @@ class ScenarioController extends Controller
             'plan' => $plan,
             'result' => $result,
             'chart' => $chart,
+            'impact' => $impact->for($model, $months, $today),
             // Düzeltilen değişikliğin kuralı artık kullanılamıyorsa da seçenek olarak kalır.
             'rules' => $editing?->rule !== null && ! $rules->contains('id', $editing->recurring_rule_id) ? $rules->push($editing->rule) : $rules,
             'editing' => $editing,

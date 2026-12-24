@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Casts\AsMoney;
 use App\Domain\Card\StatementCycle;
 use App\Domain\Money\Money;
+use App\Support\SharedReads;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -102,5 +104,11 @@ class Account extends Model
     public function scopeActive(Builder $query): void
     {
         $query->whereNull('archived_at');
+    }
+
+    /** @return Collection<int, Account> Kullanıcının arşivlenmemiş hesapları; ortak okumada bir kez okunur. */
+    public static function activeOf(int $userId): Collection
+    {
+        return SharedReads::get('accounts:'.$userId, fn () => self::where('user_id', $userId)->active()->orderBy('id')->get());
     }
 }

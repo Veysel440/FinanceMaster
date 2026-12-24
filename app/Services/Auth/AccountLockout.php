@@ -75,7 +75,7 @@ final class AccountLockout
     {
         if (RateLimiter::increment($key, $decay) > $max) {
             throw new ThrottleRequestsException(
-                'Bu hesap için çok fazla hatalı deneme yapıldı. Biraz bekleyip yeniden deneyin.',
+                __('Bu hesap için çok fazla hatalı deneme yapıldı. Biraz bekleyip yeniden deneyin.'),
                 null,
                 ['Retry-After' => (string) max(1, RateLimiter::availableIn($key))],
             );

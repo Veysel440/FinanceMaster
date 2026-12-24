@@ -77,14 +77,10 @@ class NetWorthController extends Controller
         return redirect()->route('net-worth.show', $model->id)->with('status', __('networth.toast.updated'));
     }
 
-    public function destroy(Request $request, int $item): RedirectResponse|View
+    public function destroy(int $item): RedirectResponse
     {
         $model = $this->find($item);
         Gate::authorize('delete', $model);
-        // Geri alınamaz: tarayıcı onayı (JavaScript) çalışmadıysa onay sayfası gösterilir.
-        if (! $request->boolean('_confirmed')) {
-            return view('confirm-deletion');
-        }
         $this->items->delete($model);
 
         return redirect()->route('net-worth.index')->with('status', __('networth.toast.deleted'));

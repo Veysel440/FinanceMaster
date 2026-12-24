@@ -12,15 +12,21 @@ use App\Http\Controllers\Api\Card\InstallmentTrialController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Debt\LoanController;
 use App\Http\Controllers\Api\Debt\PersonalDebtController;
+use App\Http\Controllers\Api\Expense\ExpenseClassificationController;
 use App\Http\Controllers\Api\Goal\GoalController;
+use App\Http\Controllers\Api\Health\FinancialHealthController;
 use App\Http\Controllers\Api\Import\ImportController;
 use App\Http\Controllers\Api\Import\ImportTemplateController;
 use App\Http\Controllers\Api\Inflation\InflationController;
+use App\Http\Controllers\Api\Insight\InsightController;
 use App\Http\Controllers\Api\Market\MarketRateController;
 use App\Http\Controllers\Api\NetWorth\NetWorthController;
 use App\Http\Controllers\Api\Notification\NotificationController;
+use App\Http\Controllers\Api\Planning\EmergencyFundController;
 use App\Http\Controllers\Api\Planning\PlanningController;
+use App\Http\Controllers\Api\Planning\SpendingPlanController;
 use App\Http\Controllers\Api\Portfolio\PortfolioController;
+use App\Http\Controllers\Api\Project\ProjectController;
 use App\Http\Controllers\Api\Reconciliation\ReconciliationController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Recurring\SubscriptionController;
@@ -120,6 +126,11 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('api.accounts.restore');
     Route::apiResource('transfers', TransferController::class)->names('api.transfers')->only(['index', 'destroy']);
     Route::get('subscriptions', [SubscriptionController::class, 'index'])->middleware('throttle:60,1,subscriptions');
+    Route::get('subscriptions/summary', [SubscriptionController::class, 'summary'])->middleware('throttle:60,1,subscriptions-summary');
+    Route::put('subscriptions/{recurring_rule}/details', [SubscriptionController::class, 'updateDetail'])->whereNumber('recurring_rule')->middleware('throttle:60,1,subscriptions-details');
+    Route::post('subscriptions/{recurring_rule}/cancel', [SubscriptionController::class, 'cancel'])->whereNumber('recurring_rule')->middleware('throttle:30,1,subscriptions-cancel');
+    Route::post('subscriptions/{recurring_rule}/restart', [SubscriptionController::class, 'restart'])->whereNumber('recurring_rule')->middleware('throttle:30,1,subscriptions-restart');
+    Route::post('subscriptions/{recurring_rule}/link', [SubscriptionController::class, 'link'])->whereNumber('recurring_rule')->middleware('throttle:30,1,subscriptions-link');
     Route::get('year-review', YearReviewController::class)->middleware('throttle:60,1,year-review');
     Route::get('recurring-rules/pending', [RecurringRuleController::class, 'pending']);
     Route::post('recurring-rules/{id}/occurrences/{date}/skip', [RecurringRuleController::class, 'skip'])
@@ -157,6 +168,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('loans/{loan}/undo', [LoanController::class, 'undo'])->whereNumber('loan')->middleware('throttle:20,1,loans-undo')->name('api.loans.undo');
         Route::post('personal-debts', [PersonalDebtController::class, 'store'])->middleware('throttle:30,1,debts-create')->name('api.personal-debts.store');
         Route::post('personal-debts/{debt}/payments', [PersonalDebtController::class, 'pay'])->whereNumber('debt')->middleware('throttle:30,1,debts-pay')->name('api.personal-debts.payments.store');
+        Route::post('projects', [ProjectController::class, 'store'])->middleware('throttle:30,1,projects-create')->name('api.projects.store');
         Route::post('portfolio/trades', [PortfolioController::class, 'store'])->middleware('throttle:30,1,portfolio-create')->name('api.portfolio.trades.store');
     });
     // Krediler ve kişilerle borç (ADR 0043).
@@ -169,6 +181,11 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('personal-debts/{debt}', [PersonalDebtController::class, 'update'])->whereNumber('debt')->middleware('throttle:30,1,debts-update');
     Route::delete('personal-debts/{debt}', [PersonalDebtController::class, 'destroy'])->whereNumber('debt')->middleware('throttle:30,1,debts-delete');
     Route::delete('personal-debts/{debt}/payments/{payment}', [PersonalDebtController::class, 'destroyPayment'])->whereNumber(['debt', 'payment'])->middleware('throttle:30,1,debts-pay-delete');
+    // Projeler (ADR 0066).
+    Route::get('projects', [ProjectController::class, 'index'])->middleware('throttle:60,1,projects-index');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->whereNumber('project')->middleware('throttle:60,1,projects-show');
+    Route::put('projects/{project}', [ProjectController::class, 'update'])->whereNumber('project')->middleware('throttle:30,1,projects-update');
+    Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->whereNumber('project')->middleware('throttle:30,1,projects-delete');
     // Altın ve döviz portföyü (ADR 0040) ve piyasa fiyatları (ADR 0034).
     Route::get('portfolio', [PortfolioController::class, 'overview'])->middleware('throttle:60,1,portfolio-overview');
     Route::get('portfolio/trades', [PortfolioController::class, 'index'])->middleware('throttle:60,1,portfolio-index');
@@ -219,13 +236,32 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('budget-periods/{month}', [BudgetRuleController::class, 'movePeriod'])->where('month', '(20\d{2}|2100)-(0[1-9]|1[0-2])')
         ->middleware('throttle:20,1,budget-period-move')->name('api.budget-periods.update');
     Route::get('budget-rollovers', [BudgetRuleController::class, 'rollovers'])->name('api.budget-rollovers.index');
+    Route::delete('budget-rollovers/{category}', [BudgetRuleController::class, 'destroyRollover'])->whereNumber('category')
+        ->middleware('throttle:20,1,budget-rollover-remove')->name('api.budget-rollovers.destroy');
     Route::put('budgets/{budget}/rollover', [BudgetRuleController::class, 'saveRollover'])->whereNumber('budget')
         ->middleware('throttle:20,1,budget-rollover')->name('api.budgets.rollover.update');
     Route::delete('budgets/{budget}/rollover', [BudgetRuleController::class, 'removeRollover'])->whereNumber('budget')
         ->middleware('throttle:20,1,budget-rollover')->name('api.budgets.rollover.destroy');
 
+    Route::get('expense-classifications', [ExpenseClassificationController::class, 'index'])->middleware('throttle:60,1,expense-classifications');
+    Route::put('categories/{category}/classification', [ExpenseClassificationController::class, 'update'])->whereNumber('category')
+        ->middleware('throttle:60,1,category-classification');
+
     Route::get('calendar', [PlanningController::class, 'calendar']);
     Route::get('cashflow/forecast', [PlanningController::class, 'forecast']);
+    Route::get('insights', [InsightController::class, 'index'])->middleware('throttle:60,1,insights');
+    Route::put('insights/preferences', [InsightController::class, 'preferences'])->middleware('throttle:30,1,insights-preferences');
+    Route::get('insights/{insight}', [InsightController::class, 'show'])->whereNumber('insight')->middleware('throttle:60,1,insights-show');
+    Route::post('insights/{insight}/read', [InsightController::class, 'read'])->whereNumber('insight')->middleware('throttle:60,1,insights-read');
+    Route::post('insights/{insight}/dismiss', [InsightController::class, 'dismiss'])->whereNumber('insight')->middleware('throttle:60,1,insights-dismiss');
+    Route::post('insights/{insight}/snooze', [InsightController::class, 'snooze'])->whereNumber('insight')->middleware('throttle:60,1,insights-snooze');
+    Route::post('insights/{insight}/restore', [InsightController::class, 'restore'])->whereNumber('insight')->middleware('throttle:60,1,insights-restore');
+    Route::get('financial-health', [FinancialHealthController::class, 'show'])->middleware('throttle:60,1,financial-health');
+    Route::get('financial-health/history', [FinancialHealthController::class, 'history'])->middleware('throttle:60,1,financial-health-history');
+    Route::get('emergency-fund', [EmergencyFundController::class, 'show'])->middleware('throttle:60,1,emergency-fund');
+    Route::put('emergency-fund/settings', [EmergencyFundController::class, 'update'])->middleware('throttle:30,1,emergency-fund-settings');
+    Route::get('spending-plan', [SpendingPlanController::class, 'show'])->middleware('throttle:60,1,spending-plan');
+    Route::put('spending-plan/settings', [SpendingPlanController::class, 'update'])->middleware('throttle:30,1,spending-plan-settings');
 
     Route::prefix('reports')->group(function () {
         Route::get('summary', [ReportController::class, 'summary']);

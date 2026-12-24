@@ -29,6 +29,6 @@ class UpdateGoalRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['current_amount.prohibited' => 'Biriken tutar doğrudan değiştirilemez; hedefe katkı ekleyin.'];
+        return ['current_amount.prohibited' => __('Biriken tutar doğrudan değiştirilemez; hedefe katkı ekleyin.')];
     }
 }

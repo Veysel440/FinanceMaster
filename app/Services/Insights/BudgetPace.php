@@ -11,7 +11,8 @@ use Carbon\CarbonImmutable;
  * - Geçmiş ay: sonuç kesindir; tahmin yapılmaz.
  * - Bu ay: doğrusal hız tahmini. Bugüne kadarki harcama, geçen gün sayısına
  *   bölünüp ayın gün sayısıyla çarpılır (önce çarpma, sonra tam sayı bölme;
- *   ara sonuç kuruş × 31'i aşmaz). Kalan tutar, bugün dahil kalan günlere
+ *   ara sonuç kuruş × 31'i aşmaz). İleri tarihli yazılmış harcama hıza girmez;
+ *   tahmine olduğu gibi bir kez eklenir. Kalan tutar, bugün dahil kalan günlere
  *   bölünerek "günlük pay" bulunur (aşağı yuvarlanır: pay hiçbir zaman
  *   gerçekte kalandan fazla gösterilmez).
  * - Gelecek ay: yalnızca plan.
@@ -21,13 +22,14 @@ final class BudgetPace
     public const NEAR_PERCENT = 80;
 
     /**
+     * @param  int  $upcoming  $spent içindeki, bugünden sonraya yazılmış pay.
      * @param  CarbonImmutable  $start  Dönemin ilk günü; $end verilmezse o takvim ayı.
      * @return array{
-     *     phase: 'past'|'current'|'future', spent: int, limit: int, remaining: int, percent: int,
+     *     phase: 'past'|'current'|'future', spent: int, upcoming: int, limit: int, remaining: int, percent: int,
      *     state: 'exceeded'|'pace'|'near'|'ok', projected: int|null, dailyLeft: int|null, progress: int|null
      * }
      */
-    public static function of(int $spent, int $limit, CarbonImmutable $start, CarbonImmutable $today, ?CarbonImmutable $end = null): array
+    public static function of(int $spent, int $limit, CarbonImmutable $start, CarbonImmutable $today, ?CarbonImmutable $end = null, int $upcoming = 0): array
     {
         if ($end === null) {
             $start = $start->startOfMonth();
@@ -44,7 +46,7 @@ final class BudgetPace
         if ($phase === 'current') {
             $days = (int) $start->diffInDays($end) + 1;
             $elapsed = (int) $start->diffInDays($today) + 1;
-            $projected = intdiv($spent * $days, $elapsed);
+            $projected = intdiv(($spent - $upcoming) * $days, $elapsed) + $upcoming;
             $dailyLeft = $remaining > 0 ? intdiv($remaining, $days - $elapsed + 1) : 0;
             $progress = intdiv($elapsed * 100, $days);
         }
@@ -54,6 +56,7 @@ final class BudgetPace
         return [
             'phase' => $phase,
             'spent' => $spent,
+            'upcoming' => $upcoming,
             'limit' => $limit,
             'remaining' => $remaining,
             'percent' => $percent,

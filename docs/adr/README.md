@@ -72,5 +72,14 @@ yeni kayda bağlantı verilir.
 | [0055](0055-abonelikler.md) | Abonelikler sayfası: yıllık yük, fiyat geçmişi, zam uyarısı ve yıllık öneri | Kabul edildi |
 | [0056](0056-yil-ozeti.md) | Yıl özeti: yalnız okuyan, raporlarla aynı sayıları kullanan yıllık görünüm | Kabul edildi |
 | [0057](0057-iptal-gunu.md) | İptal için son gün: deneme ve yenileme öncesi hatırlatma | Kabul edildi |
+| [0058](0058-gider-siniflari.md) | Gider sınıfları: zorunlu ve isteğe bağlı; öneri kullanıcı kaydetmeden kullanılmaz | Kabul edildi |
+| [0059](0059-harcama-plani.md) | Harcama planı: sonraki gelire kadar günlük limit | Kabul edildi |
+| [0060](0060-acil-durum-fonu.md) | Acil durum fonu: zorunlu gider kaç ay karşılanır | Kabul edildi |
+| [0061](0061-finansal-saglik.md) | Finansal sağlık puanı: eksik veri sıfır sayılmaz, kurallar sürümlüdür | Kabul edildi |
+| [0062](0062-icgoruler.md) | Kural tabanlı finansal içgörüler | Kabul edildi |
+| [0063](0063-abonelik-merkezi.md) | Abonelik merkezi: işaretler, iptal sonrası ve fatura eşleştirme | Kabul edildi |
+| [0064](0064-senaryo-sablonlari.md) | Senaryo şablonları, hedeflere ve fona etkisi | Kabul edildi |
+| [0065](0065-genel-bakis-ve-menu.md) | Genel bakışın üst bölümü ve gruplu menü | Kabul edildi |
+| [0066](0066-projeler.md) | Projeler: kategorilere dağılan giderin toplam maliyeti | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).
