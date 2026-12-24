@@ -112,6 +112,10 @@ class PrivacyLeakTest extends TestCase
         $html = (string) preg_replace([
             '/\s(?:d|class)="[^"]*"/', '/\b\d{2}\.\d{2}\.20\d{2}\b/', '/(?<![\d.,])0[.,]00(?!\d)/', '/1\.299,99 ₺|₺1,299\.99/u',
         ], '', $html);
+        // Her çizimde değişen kimlik ve belirteçler: içlerindeki haneler rastgele bir tutara denk gelebilir.
+        $html = (string) preg_replace([
+            '/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/', '/(name="(?:_token|_once)" value=")[A-Za-z0-9]{40}(?=")/', '/\snonce="[^"]*"/',
+        ], ['', '$1', ''], $html);
         // Piyasa fiyatı herkese açıktır; portföyde görünür kalır.
         $html = str_replace(array_map(fn (int $price) => MarketRateText::price($price, app()->getLocale()), self::MARKET), '', $html);
         preg_match_all('/(?<![\d.,%\/-])\d{1,3}(?:(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d*[.,]\d{2})(?![\d%])|[₺$€]\s?\d[\d.,]*|\d[\d.,]*\s?(?:₺|€|TL\b|TRY\b)/u', $html, $formatted);
@@ -192,6 +196,19 @@ class PrivacyLeakTest extends TestCase
     public static function locales(): array
     {
         return ['tr' => ['tr'], 'en' => ['en']];
+    }
+
+    public function test_the_scan_ignores_random_ids_but_not_amounts_next_to_them(): void
+    {
+        $this->raw = [22000];
+        $token = str_repeat('a', 17).'22000'.str_repeat('b', 18);
+        $random = '<script nonce="ab22000cd"></script><form action="/notifications/0f22000b-1a2b-4c3d-8e4f-a22000bcdef0/open">'
+            .'<input type="hidden" name="_token" value="'.$token.'" autocomplete="off"><input type="hidden" name="_once" value="'.$token.'">';
+
+        $this->assertSame([], $this->leaks($random));
+        foreach (['22000', 'data-minor="22000"', '<input name="amount" value="22000">', '<a href="/x/22000">'] as $leak) {
+            $this->assertSame(['22000'], $this->leaks($random.$leak), $leak);
+        }
     }
 
     /** Denetimin kendisi çalışıyor mu: mod kapalıyken aynı sayfalar tutar gösterir. */
