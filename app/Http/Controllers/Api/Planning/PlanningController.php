@@ -7,7 +7,7 @@ use App\Http\Requests\Planning\CalendarRequest;
 use App\Http\Requests\Planning\ForecastRequest;
 use App\Http\Resources\Planning\CalendarResource;
 use App\Http\Resources\Planning\ForecastResource;
-use App\Services\Planning\CashflowForecast;
+use App\Services\Cards\CashLine;
 use App\Services\Planning\FinancialCalendar;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -34,14 +34,15 @@ class PlanningController extends Controller
     /**
      * Önümüzdeki `days` gün için para birimi başına bakiye tahmini: planlanan
      * gelir/giderler (tekrarlayan kurallar) ve son 3 aydan çıkarılan günlük
-     * değişken harcama. Düzensiz gelirler tahmine girmez.
+     * değişken harcama. Düzensiz gelirler tahmine girmez. Kart borcu ve karttan
+     * yapılan ödemeler ekstrenin son ödeme gününde düşer.
      */
-    public function forecast(ForecastRequest $request, CashflowForecast $forecast): JsonResponse
+    public function forecast(ForecastRequest $request, CashLine $line): JsonResponse
     {
         $days = $request->integer('days', 30);
 
         return response()->json([
-            'data' => ForecastResource::collection($forecast->forecast($request->user()->id, $days)),
+            'data' => ForecastResource::collection($line->forecasts($request->user()->id, $days, BusinessDate::today())),
             'meta' => ['days' => $days],
         ]);
     }

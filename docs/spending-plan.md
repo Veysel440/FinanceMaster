@@ -46,7 +46,7 @@ Plan tek para birimindedir. Başka birimdeki hesaplar toplanmaz; birim seçilere
 
 ## Sınır durumları
 
-Kart fazla ödemesi nakit sayılmaz. Harcama hesapları arasındaki transfer toplamı değiştirmez. Geçmişte kalmış elle girilen gelir tarihi kullanılmaz. Para yetmezse limit sıfırdır ve ilk sorunlu gün yazılır.
+Kart fazla ödemesi nakit sayılmaz; sonraki ekstreyi karşılar. Harcama hesapları arasındaki transfer toplamı değiştirmez. Geçmişte kalmış elle girilen gelir tarihi kullanılmaz. Para yetmezse limit sıfırdır ve ilk sorunlu gün yazılır.
 
 ## Performans yaklaşımı
 

@@ -9,8 +9,8 @@ use App\Models\Budget;
 use App\Models\Goal;
 use App\Services\Budget\BudgetCalendar;
 use App\Services\Budget\Rollovers;
+use App\Services\Cards\CashLine;
 use App\Services\Categorization\ExpenseClasses;
-use App\Services\Planning\CashflowForecast;
 use App\Services\Planning\EmergencyFund;
 use App\Services\Planning\PaymentReminders;
 use App\Services\Planning\RecurringSuggestions;
@@ -41,7 +41,7 @@ final class InsightFinder
         private SpendingProfile $profile,
         private ExpenseClasses $classes,
         private SpendingPlan $plan,
-        private CashflowForecast $forecast,
+        private CashLine $line,
         private EmergencyFund $fund,
         private PaymentReminders $payments,
         private RecurringSuggestions $suggestions,
@@ -227,7 +227,7 @@ final class InsightFinder
 
             return [self::make(InsightType::CashShortfall, substr($plan['critical_on'], 0, 7), $below ? 'high' : 'medium', $plan['lowest']['minor'], ['date' => $plan['critical_on'], 'lowest_on' => $plan['lowest']['date'], 'below_zero' => $below])];
         }
-        $f = array_column($this->forecast->forecast($userId, 30, $today, onlyRules: true), null, 'currency')[$currency] ?? null;
+        $f = array_column($this->line->forecasts($userId, 30, $today), null, 'currency')[$currency] ?? null;
 
         return $f !== null && $f['has_account'] && $f['start_minor'] > 0 && $f['lowest']['minor'] < 0
             ? [self::make(InsightType::CashShortfall, substr($f['lowest']['date'], 0, 7), 'high', $f['lowest']['minor'], ['date' => $f['lowest']['date'], 'lowest_on' => $f['lowest']['date'], 'below_zero' => true])] : [];

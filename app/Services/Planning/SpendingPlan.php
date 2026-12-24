@@ -122,9 +122,7 @@ final class SpendingPlan
         foreach ($this->transfers($userId, $spending, $cardIds, $today, $endDate) as $t) {
             $move($t['out'] ? 'saving' : 'income', $t['date'], $t['title'], $t['out'] ? 'expense' : 'income', $t['minor'], null);
         }
-        if ($credit > 0) {
-            $extra[] = ['day' => 0, 'minor' => $credit];
-        }
+        $extra = [...$extra, ...$line['credits']];
         usort($items, fn (array $a, array $b) => [$a['date'], $a['type'] === 'income' ? 0 : 1, $a['kind'], (int) $a['ref_id']] <=> [$b['date'], $b['type'] === 'income' ? 0 : 1, $b['kind'], (int) $b['ref_id']]);
 
         $points = CashTiming::pay($line['points'], $extra);

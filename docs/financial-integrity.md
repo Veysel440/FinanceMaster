@@ -38,6 +38,7 @@ Planlama modülleri hiçbir finansal kaydı değiştirmez; yalnızca kendi ayarl
 | Gelecek maaş bugünün parası değildir | Harcama planı gelir gününden bir gün önce biter |
 | Kart borcu bir kez düşülür | Harcama gününde değil son ödeme gününde, vadesi geçen bugün (`CashLine`) |
 | Kart ayarı değişince kesilmiş ekstre değişmez | Ayar geçerlilik tarihlidir, `card_cycles` ([ADR 0073](adr/0073-kart-dongusu.md)) |
+| Nakit akışında dönem sonu parası − sonraya kalan kart borcu = kart düşülmüş bakiye | Aynı kart harcaması iki kez düşülmez, kaybolmaz ([ADR 0074](adr/0074-nakit-akisinda-kart.md)) |
 | Kart borcu = devreden + ekstre kalanları + açık dönem − artı bakiye | Ödemeler en eski borçtan düşer (`StatementSettlement`) |
 | Kredi anaparası tüketim değildir | `SpendingProfile` ayrı alanda tutar |
 | Hesaplanamayan değer sıfır değildir | `null` ve nedeni döner |

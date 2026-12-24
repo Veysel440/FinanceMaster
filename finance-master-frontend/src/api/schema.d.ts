@@ -1421,7 +1421,8 @@ export interface paths {
         /**
          * Önümüzdeki `days` gün için para birimi başına bakiye tahmini: planlanan
          *     gelir/giderler (tekrarlayan kurallar) ve son 3 aydan çıkarılan günlük
-         *     değişken harcama. Düzensiz gelirler tahmine girmez
+         *     değişken harcama. Düzensiz gelirler tahmine girmez. Kart borcu ve karttan
+         *     yapılan ödemeler ekstrenin son ödeme gününde düşer
          */
         get: operations["planning.forecast"];
         put?: never;
@@ -2984,6 +2985,17 @@ export interface components {
             /** @description Puana en çok katacak bileşenler, sırayla. */
             suggestions: string[];
         };
+        /** ForecastCardPaymentResource */
+        ForecastCardPaymentResource: {
+            date: string;
+            account_id: number;
+            /** @description Kartın adı. */
+            title: string;
+            /** @description Hesaptan çıkacak tutar; karttaki fazla ödeme düşülmüştür. */
+            amount: string;
+            /** @description Ekstre henüz kesilmedi ya da kartın kesim günü bilinmiyor. */
+            estimated: boolean;
+        };
         /** ForecastItemResource */
         ForecastItemResource: {
             date: string;
@@ -2997,6 +3009,8 @@ export interface components {
             /** @enum {string} */
             type: "income" | "expense";
             amount: string;
+            /** @description Karttan yapılır: para bu gün değil, `card_payments` içindeki ödemeyle çıkar. */
+            on_card: boolean;
         };
         /** ForecastPointResource */
         ForecastPointResource: {
@@ -3015,8 +3029,12 @@ export interface components {
             has_account: boolean;
             /** @description Günlük harcamanın hesaplandığı, kayıt bulunan ay sayısı (en çok 3). 0 ise günlük harcama bilinmiyor. */
             history_months: number;
-            /** @description Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi. */
+            /** @description Bu para birimindeki aktif hesapların bugünkü toplam bakiyesi; kart borcu düşülmüştür. */
             start_balance: string;
+            /** @description Kart dışındaki hesaplarda bugün olan para. `points` buradan başlar. */
+            start_cash: string;
+            /** @description Bugünkü kart borcu; kartlardaki fazla ödeme düşülmüştür. */
+            card_debt: string;
             /** @description Dönem içinde tekrarlayan kurallar, taksitler ve ileri tarihli işlemlerden beklenen gelir ve gider. */
             planned_income: string;
             planned_expense: string;
@@ -3028,21 +3046,27 @@ export interface components {
                 expected: string;
                 high: string;
             };
-            /** @description Dönem sonu bakiye: kötümser (low), beklenen, iyimser (high). */
+            /** @description Dönem sonunda hesaplardaki para: kötümser (low), beklenen, iyimser (high). */
             end_balance: {
                 low: string;
                 expected: string;
                 high: string;
+                /** @description Beklenen bakiye, sonraya kalan kart borcu da düşülünce. */
+                after_cards: string;
             };
+            /** @description Dönemden sonraya kalan kart borcu; karttaki fazla ödeme eksi yazılır. `end_balance`'tan düşülünce borçsuz bakiye kalır. */
+            card_debt_after: string;
             /** @description Beklenen bakiyenin en düşük olduğu gün. */
             lowest: {
                 date: string;
                 balance: string;
             };
-            /** @description Gün gün bakiye. */
+            /** @description Gün gün hesaplardaki para. Kart harcaması yapıldığı gün değil, ekstrenin son ödeme gününde düşer. */
             points: components["schemas"]["ForecastPointResource"][];
             /** @description Dönemdeki planlanan kalemler. */
             items: components["schemas"]["ForecastItemResource"][];
+            /** @description Dönemdeki kart ödemeleri; `points` bunları düşer. */
+            card_payments: components["schemas"]["ForecastCardPaymentResource"][];
         };
         /** GoalAutosaveResource */
         GoalAutosaveResource: {

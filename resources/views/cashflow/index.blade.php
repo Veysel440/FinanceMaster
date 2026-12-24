@@ -58,12 +58,14 @@
                 <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div class="rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.start') }}</dt>
-                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($f['start_minor']) }}</dd>
+                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($f['start_cash_minor']) }}</dd>
+                        @if ($f['start_cash_minor'] > $f['start_minor'])<dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.cardDebt', ['amount' => $money($f['start_cash_minor'] - $f['start_minor'])]) }}</dd>@endif
                     </div>
                     <div class="rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.end', ['date' => $date(end($f['points'])['date'])]) }}</dt>
                         <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($f['end_minor']['expected']) }}</dd>
                         <dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.endRange', ['low' => $money($f['end_minor']['low']), 'high' => $money($f['end_minor']['high'])]) }}</dd>
+                        @if ($f['card_debt_after_minor'] > 0)<dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.cardAfter', ['amount' => $money($f['card_debt_after_minor']), 'net' => $money($f['end_minor']['expected'] - $f['card_debt_after_minor'])]) }}</dd>@endif
                     </div>
                     <div @class(['rounded-[4px] border p-4', 'border-accent bg-accent/5' => $chart['safe'] > 0, 'border-danger bg-danger-wash' => $chart['safe'] === 0])>
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('web.cashflow.safe') }}</dt>
@@ -133,6 +135,20 @@
                     </figure>
                 @endunless
 
+                @if ($f['card_payments'] !== [])
+                    <x-ui.sheet :title="__('cashflow.cards.title')" id="kart-odemeleri">
+                        <ul class="divide-y divide-rule">
+                            @foreach ($f['card_payments'] as $p)
+                                <li class="flex items-baseline gap-3 px-4 py-2.5 text-sm">
+                                    <time datetime="{{ $p['date'] }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $date($p['date'], 'j M') }}</time>
+                                    <span class="min-w-0 flex-1 truncate text-ink">{{ $p['title'] }}@if ($p['estimated'])<span class="ml-2 text-xs text-ink-3">{{ __('cashflow.cards.estimated') }}</span>@endif</span>
+                                    <x-ui.amount :minor="$p['amount_minor']" :currency="$cur" kind="expense" />
+                                </li>
+                            @endforeach
+                        </ul>
+                    </x-ui.sheet>
+                @endif
+
                 <x-ui.sheet :title="__('cashflow.items.title')" id="kalemler">
                     @if ($f['items'] === [])
                         <div class="p-4 text-sm text-ink-2">
@@ -144,7 +160,7 @@
                             @foreach ($f['items'] as $item)
                                 <li class="flex items-baseline gap-3 px-4 py-2.5 text-sm">
                                     <time datetime="{{ $item['date'] }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $date($item['date'], 'j M') }}</time>
-                                    <span class="min-w-0 flex-1 truncate text-ink">{{ DebtText::planned($item['source'], $item['title']) }}</span>
+                                    <span class="min-w-0 flex-1 truncate text-ink">{{ DebtText::planned($item['source'], $item['title']) }}@if ($item['on_card'])<span class="ml-2 text-xs text-ink-3">{{ __('cashflow.items.onCard') }}</span>@endif</span>
                                     <x-ui.amount :minor="$item['amount_minor']" :currency="$cur" :kind="$item['type']" />
                                 </li>
                             @endforeach
@@ -165,6 +181,7 @@
                 <section aria-labelledby="yontem-baslik">
                     <h2 id="yontem-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('cashflow.method.title') }}</h2>
                     <p class="mt-2 text-ink-2">{{ __('cashflow.method.body') }}</p>
+                    <p class="mt-2 text-ink-2">{{ __('cashflow.method.card') }}</p>
                     <p class="mt-2 text-ink-2">{{ __('cashflow.method.irregular') }}</p>
                     <p class="mt-2 text-ink-2">{{ __('cashflow.method.limits') }}</p>
                 </section>

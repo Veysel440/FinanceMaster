@@ -10,6 +10,7 @@ namespace App\View;
  *   noktalarını aynı tutarda düşürür. Kötümser çizginin en düşük noktası,
  *   bakiye hiç eksiye düşmeden bugün harcanabilecek en büyük tutardır:
  *   max(0, min(low)). Kötümser çizgi zaten eksiye iniyorsa pay 0'dır.
+ *   Dönemden sonraya kalan kart borcu da paydan ayrılır: o para harcanmıştır.
  * - İlk eksi gün: beklenen çizginin ilk kez sıfırın altına indiği gün.
  */
 final class ForecastChart
@@ -24,7 +25,7 @@ final class ForecastChart
      * @param  list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>  $points
      * @return array{expected: string, band: string, zeroY: int|null, safe: int, firstNegative: string|null, weekly: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, x: array<string, int>}
      */
-    public static function build(array $points): array
+    public static function build(array $points, int $cardDebtAfter = 0): array
     {
         if ($points === []) {
             return ['expected' => '', 'band' => '', 'zeroY' => null, 'safe' => 0, 'firstNegative' => null, 'weekly' => [], 'x' => []];
@@ -69,7 +70,7 @@ final class ForecastChart
             'expected' => implode(' ', $expected),
             'band' => implode(' ', [...$upper, ...array_reverse($lower)]),
             'zeroY' => $y(0),
-            'safe' => max(0, $lowest),
+            'safe' => max(0, min($lowest, $points[$n - 1]['low_minor'] - $cardDebtAfter)),
             'firstNegative' => $firstNegative,
             'weekly' => $weekly,
             'x' => $xs,
