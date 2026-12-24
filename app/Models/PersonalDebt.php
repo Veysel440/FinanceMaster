@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -55,8 +56,7 @@ class PersonalDebt extends Model
     public static function unpaid(int $userId, CarbonImmutable $until, string $direction): array
     {
         $result = [];
-        $debts = self::with('payments')->where('user_id', $userId)->where('direction', $direction)
-            ->whereNotNull('due_on')->where('due_on', '<=', $until->toDateString())->orderBy('due_on')->orderBy('id')->get();
+        $debts = self::datedOf($userId, $direction)->filter(fn (self $d) => $d->dueDay() <= $until->toDateString());
         foreach ($debts as $debt) {
             $remaining = $debt->remaining();
             if ($remaining > 0 && $debt->due_on !== null) {
@@ -65,6 +65,19 @@ class PersonalDebt extends Model
         }
 
         return $result;
+    }
+
+    /** Son gün, "Y-m-d"; kayıtlı metinden okunur. */
+    public function dueDay(): string
+    {
+        return substr((string) $this->getRawOriginal('due_on'), 0, 10);
+    }
+
+    /** @return Collection<int, PersonalDebt> Günü belli borçlar ya da alacaklar, ödemeleriyle; ortak okumada bir kez okunur. */
+    public static function datedOf(int $userId, string $direction): Collection
+    {
+        return SharedReads::get('debts:'.$direction.':'.$userId, fn () => self::with('payments')->where('user_id', $userId)->where('direction', $direction)
+            ->whereNotNull('due_on')->orderBy('due_on')->orderBy('id')->get());
     }
 
     public function isLent(): bool

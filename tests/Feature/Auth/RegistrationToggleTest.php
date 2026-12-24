@@ -42,6 +42,7 @@ class RegistrationToggleTest extends TestCase
     public function test_closed_registration_rejects_new_accounts(): void
     {
         config(['accounts.registration_enabled' => false]);
+        app()->setLocale('tr');
 
         $this->postJson('/api/v1/register', $this->payload())
             ->assertForbidden()

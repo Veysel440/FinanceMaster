@@ -4,7 +4,9 @@
 --}}
 <x-layouts.app :title="__('categories.header.title')">
     <div class="max-w-3xl">
-        <x-ui.page-header :title="__('categories.header.title')" :note="__('categories.header.note')" />
+        <x-ui.page-header :title="__('categories.header.title')" :note="__('categories.header.note')">
+            <x-slot:action><x-ui.button variant="link" :href="route('expense-classes.index')">{{ __('expenses.title') }}</x-ui.button></x-slot:action>
+        </x-ui.page-header>
 
         @error('category')
             <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>

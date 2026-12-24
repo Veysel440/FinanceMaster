@@ -139,8 +139,8 @@ class ScenarioApiTest extends TestCase
             ->assertJsonPath('data.name', 'İşten ayrılırsam')
             ->assertJsonPath('data.changes.0.kind', 'rule_stop')
             ->assertJsonPath('data.changes.0.recurring_rule_id', $this->salary->id)
-            ->assertJsonPath('data.changes.0.months', 6)
-            ->assertJsonPath('data.difference', '-30000.00');
+            ->assertJsonPath('data.changes.0.months', 3)
+            ->assertJsonPath('data.difference', '-15000.00');
         $this->assertSame($this->user->id, Scenario::sole()->user_id);
     }
 
@@ -262,5 +262,17 @@ class ScenarioApiTest extends TestCase
         $account = Account::factory()->create(['user_id' => $other->id]);
         $rule = $this->rule('income', '1', '2027-01-01', $account);
         $this->change($mine, ['kind' => 'rule_stop', 'recurring_rule_id' => $rule->id, 'starts_on' => '2026-12-20'])->assertUnprocessable()->assertJsonValidationErrors('recurring_rule_id');
+    }
+
+    /** Belge, yalnızca bazı türlerde gereken alanları her türde zorunlu göstermesin. */
+    public function test_openapi_lists_only_the_always_required_change_fields(): void
+    {
+        $schemas = json_decode((string) file_get_contents(base_path('docs/openapi.json')), true)['components']['schemas'];
+        $change = $schemas['SaveScenarioChangeRequest'];
+        $this->assertSame([], array_intersect(['amount', 'direction', 'percent', 'recurring_rule_id'], $change['required'] ?? []));
+        $this->assertContains('kind', $change['required']);
+
+        $this->change($this->scenario(), ['kind' => 'once_out', 'starts_on' => '2026-12-20'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount' => __('validation.required', ['attribute' => __('validation.attributes.amount')])]);
     }
 }

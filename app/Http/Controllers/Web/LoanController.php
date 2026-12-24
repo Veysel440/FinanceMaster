@@ -14,7 +14,7 @@ use App\Services\Debts\Loans;
 use App\Services\NetWorth\ItemKind;
 use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -37,10 +37,11 @@ class LoanController extends Controller
 
     public function store(SaveLoanForm $request): RedirectResponse
     {
-        $loan = $this->loans->create(
+        // Kredi reddedilirse onun için açılan kategori de geri alınır.
+        $loan = DB::transaction(fn () => $this->loans->create(
             (int) $request->user()->id, $request->newLoan($request->categoryId($this->categories)),
             $request->optionalId('deposit_account_id'), $request->optionalId('replaces_id'),
-        );
+        ), Loans::ATTEMPTS);
 
         return redirect()->route('loans.show', $loan->id)->with('status', __('debts.toast.loan'));
     }
@@ -70,14 +71,10 @@ class LoanController extends Controller
         return redirect()->route('loans.show', $model->id)->with('status', __('debts.toast.updated'));
     }
 
-    public function destroy(Request $request, int $loan): RedirectResponse|View
+    public function destroy(int $loan): RedirectResponse
     {
         $model = $this->find($loan);
         Gate::authorize('delete', $model);
-        // Geri alınamaz: tarayıcı onayı (JavaScript) çalışmadıysa onay sayfası gösterilir.
-        if (! $request->boolean('_confirmed')) {
-            return view('confirm-deletion');
-        }
         $this->loans->delete($model);
 
         return redirect()->route('debts.index')->with('status', __('debts.toast.loanDeleted'));

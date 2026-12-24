@@ -96,7 +96,7 @@ class CommitSms
                     }
                     $account = $accounts->get((int) $item['account_id']);
                     if ($account === null) {
-                        $this->fail($k, 'account_id', 'Hesap bulunamadı.');
+                        $this->fail($k, 'account_id', __('Hesap bulunamadı.'));
                     }
 
                     $seen = $known[$entry['fingerprint']] ?? null;
@@ -159,23 +159,23 @@ class CommitSms
             try {
                 $normalized = SmsText::normalize((string) $item['message']);
             } catch (InvalidSms) {
-                $this->fail($k, 'message', 'SMS okunamadı.');
+                $this->fail($k, 'message', __('SMS okunamadı.'));
             }
             $parse = $this->parser->parse($normalized);
             if ($parse->class === SmsParse::OTP) {
-                $this->fail($k, 'message', 'Doğrulama kodu içeren SMS kaydedilmez.');
+                $this->fail($k, 'message', __('Doğrulama kodu içeren SMS kaydedilmez.'));
             }
             if (in_array($parse->class, SmsParse::IGNORED, true)) {
-                $this->fail($k, 'message', 'Bu SMS bir işlem bildirmiyor.');
+                $this->fail($k, 'message', __('Bu SMS bir işlem bildirmiyor.'));
             }
             $isReversal = $parse->class === SmsParse::REVERSAL;
             if ($isReversal !== ($item['action'] === 'reverse')) {
-                $this->fail($k, 'action', $isReversal ? 'İptal SMS\'i yalnızca harcamayı geri almak için kullanılabilir.' : 'Bu SMS bir iptal bildirmiyor.');
+                $this->fail($k, 'action', $isReversal ? __('İptal SMS\'i yalnızca harcamayı geri almak için kullanılabilir.') : __('Bu SMS bir iptal bildirmiyor.'));
             }
 
             $digest = $this->keys->digest($userId, $normalized);
             if (isset($seen[$digest])) {
-                $this->fail($k, 'message', 'Aynı SMS listede iki kez var.');
+                $this->fail($k, 'message', __('Aynı SMS listede iki kez var.'));
             }
             $seen[$digest] = true;
 
@@ -229,14 +229,14 @@ class CommitSms
     private function installment(int $k, int $userId, Account $account, SmsParse $parse, array $item, CarbonImmutable $today): InstallmentPlan
     {
         if (! $account->isCreditCard()) {
-            $this->fail($k, 'account_id', 'Taksit yalnızca kredi kartına eklenebilir.');
+            $this->fail($k, 'account_id', __('Taksit yalnızca kredi kartına eklenebilir.'));
         }
         if ($this->type($k, $parse, $item) !== 'expense') {
-            $this->fail($k, 'type', 'Taksit yalnızca harcama olabilir.');
+            $this->fail($k, 'type', __('Taksit yalnızca harcama olabilir.'));
         }
         $count = isset($item['installment_count']) ? (int) $item['installment_count'] : $parse->installments;
         if ($count === null || $count < 2 || $count > 36) {
-            $this->fail($k, 'installment_count', 'Taksit sayısı 2 ile 36 arasında olmalı.');
+            $this->fail($k, 'installment_count', __('Taksit sayısı 2 ile 36 arasında olmalı.'));
         }
 
         return $this->plans->create($userId, [
@@ -278,7 +278,7 @@ class CommitSms
             ->get()->all();
         $match = SmsPreview::findReversal($candidates, $account->id, [], ['minor' => $amount->minor, 'currency' => $account->currency], $date->toDateString());
         if ($match === null) {
-            $this->fail($k, 'message', 'İptal edilen harcama bulunamadı.');
+            $this->fail($k, 'message', __('İptal edilen harcama bulunamadı.'));
         }
         $this->delete->handle($match);
 
@@ -344,7 +344,7 @@ class CommitSms
     {
         $type = $item['type'] ?? $parse->type();
         if ($type !== 'income' && $type !== 'expense') {
-            $this->fail($k, 'type', 'İşlem türünü seçin.');
+            $this->fail($k, 'type', __('İşlem türünü seçin.'));
         }
 
         return $type;
@@ -364,10 +364,10 @@ class CommitSms
         $index = isset($item['amount_index']) ? (int) $item['amount_index'] : $parse->amountIndex;
         $amount = $index === null ? null : ($parse->amounts[$index] ?? null);
         if ($amount === null || $amount['minor'] <= 0) {
-            $this->fail($k, 'amount', 'Tutarı girin.');
+            $this->fail($k, 'amount', __('Tutarı girin.'));
         }
         if ($amount['currency'] !== $account->currency) {
-            $this->fail($k, 'amount', 'SMS\'teki tutar '.$amount['currency'].'; hesabın biriminde ('.$account->currency.') tutar girin.');
+            $this->fail($k, 'amount', __('SMS\'teki tutar :from; hesabın biriminde (:to) tutar girin.', ['from' => $amount['currency'], 'to' => $account->currency]));
         }
 
         return Money::ofMinor($amount['minor'], $currency);

@@ -12,9 +12,13 @@ use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DebtController;
 use App\Http\Controllers\Web\EmailChangeController;
+use App\Http\Controllers\Web\EmergencyFundController;
+use App\Http\Controllers\Web\ExpenseClassController;
+use App\Http\Controllers\Web\FinancialHealthController;
 use App\Http\Controllers\Web\GoalController;
 use App\Http\Controllers\Web\ImportController;
 use App\Http\Controllers\Web\InflationController;
+use App\Http\Controllers\Web\InsightController;
 use App\Http\Controllers\Web\InstallmentTrialController;
 use App\Http\Controllers\Web\LoanController;
 use App\Http\Controllers\Web\NetWorthController;
@@ -23,6 +27,7 @@ use App\Http\Controllers\Web\PortfolioController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ProfilePhotoFileController;
+use App\Http\Controllers\Web\ProjectController;
 use App\Http\Controllers\Web\RateController;
 use App\Http\Controllers\Web\ReconciliationController;
 use App\Http\Controllers\Web\RecurringController;
@@ -31,14 +36,20 @@ use App\Http\Controllers\Web\RuleController;
 use App\Http\Controllers\Web\ScenarioController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
+use App\Http\Controllers\Web\SpendingPlanController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Controllers\Web\WelcomeController;
 use App\Http\Controllers\Web\YearReviewController;
+use App\Http\Middleware\ConfirmDeletion;
 use App\Http\Middleware\ResolveLocale;
 use App\Http\Middleware\RestrictDemoWeb;
 use App\Http\Middleware\SubmitOnce;
+use App\Models\Loan;
+use App\Models\NetWorthItem;
+use App\Models\PersonalDebt;
+use App\Models\Project;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -135,6 +146,8 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->middleware('throttle:20,1,web-budget-move')->name('budgets.period.move');
     Route::put('budgets/{budget}/devir', [BudgetController::class, 'rollover'])->whereNumber('budget')
         ->middleware('throttle:20,1,web-budget-rollover')->name('budgets.rollover');
+    Route::delete('budgets/devir/{category}', [BudgetController::class, 'removeRollover'])->whereNumber('category')
+        ->middleware('throttle:20,1,web-budget-rollover-remove')->name('budgets.rollover.destroy');
     Route::put('budgets/{budget}', [BudgetController::class, 'update'])->whereNumber('budget')->name('budgets.update');
     Route::delete('budgets/{budget}', [BudgetController::class, 'destroy'])->whereNumber('budget')->name('budgets.destroy');
 
@@ -168,11 +181,32 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,web-recurring-suggestion-dismiss')->name('recurring.suggestions.dismiss');
 
     Route::get('subscriptions', [SubscriptionController::class, 'index'])->middleware('throttle:60,1,web-subscriptions')->name('subscriptions.index');
+    Route::put('subscriptions/{recurring_rule}/isaretler', [SubscriptionController::class, 'updateDetail'])->whereNumber('recurring_rule')->middleware('throttle:60,1,web-subscriptions-detail')->name('subscriptions.detail');
+    Route::post('subscriptions/{recurring_rule}/iptal', [SubscriptionController::class, 'cancel'])->whereNumber('recurring_rule')->middleware('throttle:30,1,web-subscriptions-cancel')->name('subscriptions.cancel');
+    Route::post('subscriptions/{recurring_rule}/yeniden-baslat', [SubscriptionController::class, 'restart'])->whereNumber('recurring_rule')->middleware('throttle:30,1,web-subscriptions-restart')->name('subscriptions.restart');
+    Route::post('subscriptions/{recurring_rule}/eslestir', [SubscriptionController::class, 'link'])->whereNumber('recurring_rule')->middleware('throttle:30,1,web-subscriptions-link')->name('subscriptions.link');
     Route::post('subscriptions/{recurring_rule}/fiyat', [SubscriptionController::class, 'applyPrice'])->whereNumber('recurring_rule')->name('subscriptions.price');
     Route::get('year-review', YearReviewController::class)->middleware('throttle:60,1,web-year-review')->name('year-review.index');
 
+    Route::get('expense-classes', [ExpenseClassController::class, 'show'])->middleware('throttle:60,1,web-expense-classes')->name('expense-classes.index');
+    Route::post('expense-classes/onizleme', [ExpenseClassController::class, 'preview'])->middleware('throttle:60,1,web-expense-classes-preview')->name('expense-classes.preview');
+    Route::put('expense-classes', [ExpenseClassController::class, 'update'])->middleware('throttle:30,1,web-expense-classes-save')->name('expense-classes.update');
+
     Route::get('calendar', CalendarController::class)->name('calendar.index');
     Route::get('cashflow', CashflowController::class)->middleware('throttle:60,1,web-cashflow')->name('cashflow.index');
+    Route::get('spending-plan', [SpendingPlanController::class, 'index'])->middleware('throttle:60,1,web-spending-plan')->name('spending-plan.index');
+    Route::get('insights', [InsightController::class, 'index'])->middleware('throttle:60,1,web-insights')->name('insights.index');
+    Route::post('insights/yenile', [InsightController::class, 'refresh'])->middleware('throttle:10,1,web-insights-refresh')->name('insights.refresh');
+    Route::put('insights/tercihler', [InsightController::class, 'preferences'])->middleware('throttle:30,1,web-insights-preferences')->name('insights.preferences');
+    Route::post('insights/{insight}/okundu', [InsightController::class, 'read'])->whereNumber('insight')->middleware('throttle:60,1,web-insights-read')->name('insights.read');
+    Route::post('insights/{insight}/gizle', [InsightController::class, 'dismiss'])->whereNumber('insight')->middleware('throttle:60,1,web-insights-dismiss')->name('insights.dismiss');
+    Route::post('insights/{insight}/ertele', [InsightController::class, 'snooze'])->whereNumber('insight')->middleware('throttle:60,1,web-insights-snooze')->name('insights.snooze');
+    Route::post('insights/{insight}/geri-al', [InsightController::class, 'restore'])->whereNumber('insight')->middleware('throttle:60,1,web-insights-restore')->name('insights.restore');
+    Route::get('financial-health', FinancialHealthController::class)->middleware('throttle:60,1,web-financial-health')->name('financial-health.index');
+    Route::get('emergency-fund', [EmergencyFundController::class, 'index'])->middleware('throttle:60,1,web-emergency-fund')->name('emergency-fund.index');
+    Route::put('emergency-fund', [EmergencyFundController::class, 'update'])->middleware('throttle:30,1,web-emergency-fund-save')->name('emergency-fund.update');
+    Route::post('emergency-fund/hedef', [EmergencyFundController::class, 'goal'])->middleware('throttle:10,1,web-emergency-fund-goal')->name('emergency-fund.goal');
+    Route::put('spending-plan', [SpendingPlanController::class, 'update'])->middleware('throttle:30,1,web-spending-plan-save')->name('spending-plan.update');
 
     // Senaryolar (ADR 0035): her görüntüleme yeni tahmin hesaplar, sınır nakit akışınınkiyle aynı.
     Route::get('net-worth', [NetWorthController::class, 'index'])->middleware('throttle:60,1,web-net-worth')->name('net-worth.index');
@@ -180,7 +214,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::prefix('net-worth/{item}')->whereNumber(['item', 'value'])->group(function () {
         Route::get('/', [NetWorthController::class, 'show'])->middleware('throttle:60,1,web-net-worth-item')->name('net-worth.show');
         Route::put('/', [NetWorthController::class, 'update'])->middleware('throttle:30,1,web-net-worth-item-edit')->name('net-worth.update');
-        Route::delete('/', [NetWorthController::class, 'destroy'])->middleware('throttle:30,1,web-net-worth-item-edit')->name('net-worth.destroy');
+        Route::delete('/', [NetWorthController::class, 'destroy'])->middleware(['throttle:30,1,web-net-worth-item-edit', ConfirmDeletion::class.':'.NetWorthItem::class])->name('net-worth.destroy');
         Route::post('deger', [NetWorthController::class, 'storeValue'])->middleware('throttle:60,1,web-net-worth-value')->name('net-worth.values.store');
         Route::delete('deger/{value}', [NetWorthController::class, 'destroyValue'])->middleware('throttle:30,1,web-net-worth-value-delete')->name('net-worth.values.destroy');
     });
@@ -202,6 +236,15 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         ->whereNumber('category')->middleware('throttle:60,1,web-inflation-category')->name('inflation.categories.update');
     Route::post('inflation/butce/{category}', [InflationController::class, 'applyBudget'])
         ->whereNumber('category')->middleware('throttle:20,1,web-inflation-budget')->name('inflation.budgets.apply');
+    // Projelerim (ADR 0066)
+    Route::get('projects', [ProjectController::class, 'index'])->middleware('throttle:60,1,web-projects')->name('projects.index');
+    Route::post('projects', [ProjectController::class, 'store'])->middleware(['throttle:30,1,web-project-create', SubmitOnce::class])->name('projects.store');
+    Route::prefix('projects/{project}')->whereNumber('project')->group(function () {
+        Route::get('/', [ProjectController::class, 'show'])->middleware('throttle:60,1,web-project')->name('projects.show');
+        Route::put('/', [ProjectController::class, 'update'])->middleware('throttle:30,1,web-project-edit')->name('projects.update');
+        Route::delete('/', [ProjectController::class, 'destroy'])->middleware(['throttle:30,1,web-project-edit', ConfirmDeletion::class.':'.Project::class])->name('projects.destroy');
+    });
+
     Route::get('debts', [DebtController::class, 'index'])->middleware('throttle:60,1,web-debts')->name('debts.index');
     Route::post('debts', [DebtController::class, 'store'])->middleware(['throttle:30,1,web-debt-create', SubmitOnce::class])->name('debts.store');
     Route::get('debts/fazladan', [DebtController::class, 'payoff'])->middleware('throttle:30,1,web-payoff')->name('debts.payoff');
@@ -211,14 +254,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::prefix('debts/kredi/{loan}')->whereNumber('loan')->group(function () {
         Route::get('/', [LoanController::class, 'show'])->middleware('throttle:60,1,web-loan')->name('loans.show');
         Route::put('/', [LoanController::class, 'update'])->middleware('throttle:30,1,web-loan-edit')->name('loans.update');
-        Route::delete('/', [LoanController::class, 'destroy'])->middleware('throttle:20,1,web-loan-delete')->name('loans.destroy');
+        Route::delete('/', [LoanController::class, 'destroy'])->middleware(['throttle:20,1,web-loan-delete', ConfirmDeletion::class.':'.Loan::class])->name('loans.destroy');
         Route::post('odeme', [LoanController::class, 'pay'])->middleware(['throttle:20,1,web-loan-pay', SubmitOnce::class])->name('loans.pay');
         Route::delete('son-odeme', [LoanController::class, 'undo'])->middleware('throttle:20,1,web-loan-undo')->name('loans.undo');
     });
     Route::prefix('debts/{debt}')->whereNumber(['debt', 'payment'])->group(function () {
         Route::get('/', [DebtController::class, 'show'])->middleware('throttle:60,1,web-debt')->name('debts.show');
         Route::put('/', [DebtController::class, 'update'])->middleware('throttle:30,1,web-debt-edit')->name('debts.update');
-        Route::delete('/', [DebtController::class, 'destroy'])->middleware('throttle:30,1,web-debt-edit')->name('debts.destroy');
+        Route::delete('/', [DebtController::class, 'destroy'])->middleware(['throttle:30,1,web-debt-edit', ConfirmDeletion::class.':'.PersonalDebt::class])->name('debts.destroy');
         Route::post('odeme', [DebtController::class, 'pay'])->middleware(['throttle:30,1,web-debt-pay', SubmitOnce::class])->name('debts.pay');
         Route::delete('odeme/{payment}', [DebtController::class, 'destroyPayment'])->middleware('throttle:30,1,web-debt-pay-delete')->name('debts.payments.destroy');
     });

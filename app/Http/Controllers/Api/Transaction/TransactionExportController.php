@@ -28,7 +28,7 @@ class TransactionExportController extends Controller
     public function __invoke(ExportTransactionRequest $request, TransactionExporter $exporter, AuditLogger $audit): StreamedResponse|BinaryFileResponse
     {
         $user = $request->user();
-        $filters = $request->safe()->only(['type', 'category_id', 'account_id', 'q', 'from', 'to']);
+        $filters = $request->safe()->only(['type', 'category_id', 'account_id', 'project_id', 'q', 'from', 'to']);
         $format = (string) $request->validated('format');
         $max = (int) config('exports.transactions_max_rows', 100000);
 

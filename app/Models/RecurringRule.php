@@ -4,13 +4,16 @@ namespace App\Models;
 
 use App\Casts\AsMoney;
 use App\Domain\Money\Money;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Tekrarlayan gelir/gider. Para birimi hesabınkidir. Takvim alanları
@@ -114,6 +117,12 @@ class RecurringRule extends Model
         return $dates;
     }
 
+    /** @return HasOne<SubscriptionDetail, $this> */
+    public function detail(): HasOne
+    {
+        return $this->hasOne(SubscriptionDetail::class);
+    }
+
     public function isPaused(): bool
     {
         return $this->paused_at !== null;
@@ -170,5 +179,11 @@ class RecurringRule extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    /** @return Collection<int, RecurringRule> Kullanıcının bütün kuralları, kategorileriyle; ortak okumada bir kez okunur. */
+    public static function allOf(int $userId): Collection
+    {
+        return SharedReads::get('rules:'.$userId, fn () => Category::attachTo($userId, self::where('user_id', $userId)->orderBy('id')->get()));
     }
 }

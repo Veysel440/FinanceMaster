@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Services\Projects;
+
+use App\Models\Project;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Services\AuditLogger;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/** Projeleri yazar ve toplamlarını okur (ADR 0066). */
+final class Projects
+{
+    private const ATTEMPTS = 3;
+
+    public function __construct(private AuditLogger $audit) {}
+
+    /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null}  $data */
+    public function create(int $userId, array $data): Project
+    {
+        return DB::transaction(function () use ($userId, $data) {
+            User::whereKey($userId)->lockForUpdate()->firstOrFail();
+            if (Project::where('user_id', $userId)->count() >= Project::MAX_PER_USER) {
+                throw ValidationException::withMessages(['form' => __('projects.limit', ['max' => Project::MAX_PER_USER])]);
+            }
+            $project = Project::create([...$data, 'user_id' => $userId]);
+            $this->audit->created('project', $project);
+
+            return $project;
+        }, self::ATTEMPTS);
+    }
+
+    /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null}  $data */
+    public function update(Project $project, array $data): void
+    {
+        DB::transaction(function () use ($project, $data) {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $before = $this->audit->snapshot($locked);
+            $locked->update($data);
+            $this->audit->updated('project', $locked, $before);
+        }, self::ATTEMPTS);
+    }
+
+    /** İşlemler durur; yabancı anahtar yalnızca bağlarını kaldırır. */
+    public function delete(Project $project): void
+    {
+        DB::transaction(function () use ($project) {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->audit->deleted('project', $locked, $this->audit->snapshot($locked));
+            $locked->delete();
+        }, self::ATTEMPTS);
+    }
+
+    /**
+     * Kullanıcının bütün projelerinin toplamı, tek sorguyla. Para birimleri toplanmaz.
+     *
+     * @return array<int, array<string, array{spent: int, refunded: int, count: int}>> Proje => para birimi => toplam.
+     */
+    public static function totals(int $userId): array
+    {
+        $rows = Transaction::where('user_id', $userId)->whereNotNull('project_id')->toBase()
+            ->groupBy('project_id', 'currency', 'type')->orderBy('currency')
+            ->selectRaw('project_id, currency, type, SUM(amount_minor) as total, COUNT(*) as items')->get();
+        $totals = [];
+        foreach ($rows as $row) {
+            $totals[(int) $row->project_id][$row->currency] ??= ['spent' => 0, 'refunded' => 0, 'count' => 0];
+            $totals[(int) $row->project_id][$row->currency][$row->type === 'income' ? 'refunded' : 'spent'] += (int) $row->total;
+            $totals[(int) $row->project_id][$row->currency]['count'] += (int) $row->items;
+        }
+
+        return $totals;
+    }
+}

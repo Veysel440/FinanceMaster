@@ -1,6 +1,6 @@
 # SaaS hazırlığı
 
-Tarih: 2026-12-22. Bu belge yalnızca teknik değerlendirmedir. Ödeme, abonelik,
+Tarih: 2026-12-23. Bu belge yalnızca teknik değerlendirmedir. Ödeme, abonelik,
 kiracı (tenant) paketi ve sağlayıcı seçimi yapılmadı; ücretsiz özellikler ve
 lisans değişmedi. Hukuki görüş içermez.
 
@@ -19,6 +19,14 @@ lisans değişmedi. Hukuki görüş içermez.
 | Yedek | Şifreli, denetlenen, provası yapılan tam yedek. Tek kullanıcıyı geri yükleme yok | `BackupManager` |
 | Yönetim paneli ve destek aracı | Yok | – |
 | İzleme | Sağlık adresi, zamanlayıcı ve kuyruk uyarısı var; merkezî ölçüm ve izleme yok | `finance:ops:check` |
+
+## Yeni modüller ve gelecekteki haklar
+
+Harcama planı, acil durum fonu, finansal sağlık, içgörüler ve abonelik merkezi ücretsizdir;
+hiçbirine kilit konmadı. Her modülün hesabı tek servistedir ve web ile API aynı servisi çağırır.
+İleride bir hak denetimi gerekirse yeri bu servislerin çağrıldığı iki denetleyicidir; hesaplar
+plan kavramını bilmez. Yeni modüller dış servise veri göndermez, Redis ya da sürekli çalışan
+işçi istemez.
 
 ## Verilen karar
 

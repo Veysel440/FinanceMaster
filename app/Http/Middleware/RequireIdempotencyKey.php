@@ -17,7 +17,7 @@ class RequireIdempotencyKey
     {
         if ($request->header(EnsureIdempotency::HEADER) === null) {
             return response()->json([
-                'message' => 'Bu istek için Idempotency-Key başlığı gerekli.',
+                'message' => __('Bu istek için Idempotency-Key başlığı gerekli.'),
                 'code' => 'idempotency_key_required',
             ], 428);
         }

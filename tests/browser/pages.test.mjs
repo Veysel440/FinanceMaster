@@ -10,7 +10,8 @@ const base = process.env.BASE_URL ?? 'http://localhost:8000';
 const PAGES = [
     '/', '/transactions', '/transactions/yeni', '/accounts', '/budgets', '/goals', '/recurring', '/subscriptions', '/calendar', '/cashflow',
     '/net-worth', '/scenarios', '/reports', '/year-review', '/inflation', '/debts', '/debts/fazladan', '/debts/kredi/yeni', '/portfolio', '/rates',
-    '/settings', '/notifications', '/profile', '/sms', '/import', '/cards', '/cards/dene', '/rules', '/categories', '/gizlilik',
+    '/settings', '/notifications', '/profile', '/sms', '/import', '/cards', '/cards/dene', '/rules', '/categories', '/expense-classes', '/gizlilik',
+    '/spending-plan', '/emergency-fund', '/financial-health', '/insights', '/projects',
 ];
 let browser;
 before(async () => { browser = await launch(); });
@@ -24,7 +25,7 @@ for (const locale of ['tr', 'en']) {
         await page.goto('/settings');
         await page.submit('form[action$="/settings"]', { locale });
         const pages = [...PAGES];
-        for (const [list, pattern] of [['/goals', '/goals/\\d+$'], ['/debts', '/debts/(kredi/)?\\d+$'], ['/net-worth', '/net-worth/\\d+$'], ['/accounts', '/mutabakat$'], ['/scenarios', '/scenarios/\\d+$']]) {
+        for (const [list, pattern] of [['/goals', '/goals/\\d+$'], ['/debts', '/debts/(kredi/)?\\d+$'], ['/net-worth', '/net-worth/\\d+$'], ['/accounts', '/mutabakat$'], ['/scenarios', '/scenarios/\\d+$'], ['/projects', '/projects/\\d+$']]) {
             await page.goto(list);
             pages.push(...await page.run((p) => [...new Set([...document.querySelectorAll('main a[href]')].map((a) => new URL(a.href).pathname).filter((h) => new RegExp(p).test(h)))].slice(0, 2), pattern));
         }

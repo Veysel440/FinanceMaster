@@ -7,6 +7,7 @@ return [
     'note' => 'Rent, salary, subscriptions: entries that repeat every period. Each one is recorded automatically when it falls due.',
     'estimated' => ':name (estimated)',
     'pending' => [
+        'none' => 'No bills are waiting for their amount.',
         'title' => 'Waiting payments',
         'hint' => 'Bills that are due but have no amount yet. If you import a statement or a bank SMS, the matching bill is settled for you. Skip it if you already recorded it or there is no payment this period.',
         'estimate' => 'estimate :amount',

@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\User;
 use App\Services\AccountService;
 use App\Support\BusinessDate;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -39,14 +40,34 @@ class CashflowForecast
      * $onlyRules: `items` yalnızca düzenli kuralların kalemleridir (senaryolar yalnızca onları
      * değiştirir); ileri tarihli işlemler gün gün toplanmış okunur. Bakiye çizgisi aynıdır.
      *
-     * @return list<array{currency: string, has_account: bool, history_months: int, start_minor: int, planned_income_minor: int, planned_expense_minor: int, expected_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int|null}>}>
+     * $accountIds: yalnızca bu hesaplar (harcama planı). Hesaba bağlı olmayan ya da hesabı
+     * arşivlenmiş borçlar yine girer: hangi hesaptan ödeneceği belli değildir ama ödenecektir.
+     *
+     * @param  list<int>|null  $accountIds
+     * @return list<array{currency: string, has_account: bool, history_months: int, start_minor: int, planned_income_minor: int, planned_expense_minor: int, expected_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int|null, estimated: bool}>}>
      */
-    public function forecast(int $userId, int $days, ?CarbonImmutable $today = null, bool $onlyRules = false): array
+    public function forecast(int $userId, int $days, ?CarbonImmutable $today = null, bool $onlyRules = false, ?array $accountIds = null): array
+    {
+        return SharedReads::block(fn () => $this->build($userId, $days, $today, $onlyRules, $accountIds));
+    }
+
+    /**
+     * $onlyRules: `items` yalnızca düzenli kuralların kalemleridir (senaryolar yalnızca onları
+     * değiştirir); ileri tarihli işlemler gün gün toplanmış okunur. Bakiye çizgisi aynıdır.
+     *
+     * $accountIds: yalnızca bu hesaplar (harcama planı). Hesaba bağlı olmayan ya da hesabı
+     * arşivlenmiş borçlar yine girer: hangi hesaptan ödeneceği belli değildir ama ödenecektir.
+     *
+     * @param  list<int>|null  $accountIds
+     * @return list<array{currency: string, has_account: bool, history_months: int, start_minor: int, planned_income_minor: int, planned_expense_minor: int, expected_expense_minor: int, daily_variable_minor: array{low: int, expected: int, high: int}, end_minor: array{low: int, expected: int, high: int}, lowest: array{date: string, minor: int}, points: list<array{date: string, expected_minor: int, low_minor: int, high_minor: int}>, items: list<array{date: string, source: string, ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, account_id: int|null, estimated: bool}>}>
+     */
+    private function build(int $userId, int $days, ?CarbonImmutable $today, bool $onlyRules, ?array $accountIds): array
     {
         $today = ($today ?? BusinessDate::today())->startOfDay();
         $horizon = $today->addDays($days);
 
-        $accounts = Account::where('user_id', $userId)->active()->get();
+        $all = Account::activeOf($userId);
+        $accounts = $accountIds === null ? $all : $all->whereIn('id', $accountIds)->values();
         $this->accounts->attachBalances($accounts);
         $balances = [];
         foreach ($accounts as $account) {
@@ -56,9 +77,14 @@ class CashflowForecast
 
         // İleri tarihli girilmiş işlemler bakiyeye girmez (ADR 0022); tahminde
         // kendi günlerinde planlanmış kalem olarak yer alır.
-        $planned = [...$this->planned->until($userId, $horizon, $today), ...$this->futureTransactions($accounts->modelKeys(), $today, $horizon, $onlyRules)];
+        $planned = $this->planned->until($userId, $horizon, $today);
+        if ($accountIds !== null) {
+            $outside = array_flip(array_diff($all->modelKeys(), $accounts->modelKeys()));
+            $planned = array_values(array_filter($planned, fn (array $i) => ! isset($outside[$i['account_id'] ?? 0])));
+        }
+        $planned = [...$planned, ...$this->futureTransactions($accounts->modelKeys(), $today, $horizon, $onlyRules)];
 
-        $history = $this->variableHistory($userId, $today);
+        $history = $this->variableHistory($userId, $today, $accountIds === null ? null : $accounts->modelKeys());
         $result = [];
         $offsets = [];
         foreach ($balances + array_fill_keys(array_column($planned, 'currency'), 0) as $currency => $start) {
@@ -123,12 +149,13 @@ class CashflowForecast
                     'type' => $i['type'],
                     'amount_minor' => $i['amount_minor'],
                     'account_id' => $i['account_id'],
+                    'estimated' => $i['estimated'],
                 ], $onlyRules ? array_values(array_filter($items, fn ($i) => $i['rule_id'] !== null)) : $items),
             ];
         }
 
         // Kullanıcının ana para birimi önce.
-        $main = (string) User::whereKey($userId)->value('currency');
+        $main = (string) SharedReads::get('currency:'.$userId, fn () => User::whereKey($userId)->value('currency'));
         usort($result, fn ($a, $b) => [$a['currency'] !== $main, $a['currency']] <=> [$b['currency'] !== $main, $b['currency']]);
 
         return $result;
@@ -136,7 +163,7 @@ class CashflowForecast
 
     /**
      * @param  list<int>  $accountIds
-     * @return list<array{date: CarbonImmutable, source: 'transaction', ref_id: int, rule_id: null, title: string, type: string, amount_minor: int, currency: string, account_id: int}>
+     * @return list<array{date: CarbonImmutable, source: 'transaction', ref_id: int, rule_id: null, title: string, type: string, amount_minor: int, currency: string, account_id: int, estimated: false}>
      */
     private function futureTransactions(array $accountIds, CarbonImmutable $today, CarbonImmutable $horizon, bool $daily): array
     {
@@ -168,6 +195,7 @@ class CashflowForecast
                 'amount_minor' => (int) $t->amount_minor,
                 'currency' => (string) $t->currency,
                 'account_id' => (int) $t->account_id,
+                'estimated' => false,
             ];
         }
 
@@ -178,25 +206,29 @@ class CashflowForecast
      * Kullanıcının elle ya da ekstreyle kayıt yazdığı son tam aylar ve o
      * aylarda birim başına, kurala bağlı olmayan giderin günlük ortalaması.
      *
+     * @param  list<int>|null  $accountIds
      * @return list<array{daily: array<string, int>}>
      */
-    private function variableHistory(int $userId, CarbonImmutable $today): array
+    private function variableHistory(int $userId, CarbonImmutable $today, ?array $accountIds): array
     {
         $first = $today->startOfMonth()->subMonthsNoOverflow(self::VARIABLE_MONTHS);
         // Düzenli işlem, taksit ve kredi faizi planlı kalemdir; değişken harcamaya ikinci kez sayılmaz.
         // Koşul toplamın içinde: WHERE'de olunca MySQL yanlış dizini seçebiliyor (bkz. RecurringDetector).
         $own = 'recurring_rule_id IS NULL AND installment_plan_id IS NULL AND loan_id IS NULL';
-        $rows = DB::table('transactions')->where('user_id', $userId)
+        // Hesap başına toplanır: harcama planı bir bölümünü, genel tahmin hepsini aynı okumadan alır.
+        $rows = SharedReads::get('history:'.$userId.':'.$first->toDateString(), fn () => DB::table('transactions')->where('user_id', $userId)
             ->whereBetween('date', [$first->toDateString(), $today->startOfMonth()->subDay()->toDateString()])
-            ->groupByRaw('currency, YEAR(date), MONTH(date)')
-            ->selectRaw("currency, YEAR(date) AS y, MONTH(date) AS m, SUM(CASE WHEN {$own} THEN 1 ELSE 0 END) AS own, SUM(CASE WHEN {$own} AND type = 'expense' THEN amount_minor ELSE 0 END) AS spent")
-            ->get()->groupBy(fn (object $r) => sprintf('%04d-%02d', $r->y, $r->m));
+            ->groupByRaw('account_id, currency, YEAR(date), MONTH(date)')
+            ->selectRaw("account_id, currency, YEAR(date) AS y, MONTH(date) AS m, SUM(CASE WHEN {$own} THEN 1 ELSE 0 END) AS own, SUM(CASE WHEN {$own} AND type = 'expense' THEN amount_minor ELSE 0 END) AS spent")
+            ->get())
+            ->when($accountIds !== null, fn ($rows) => $rows->whereIn('account_id', $accountIds))
+            ->groupBy(fn (object $r) => sprintf('%04d-%02d', $r->y, $r->m));
 
         $months = [];
         foreach ($rows as $key => $currencies) {
             if ((int) $currencies->sum('own') > 0) {
                 $days = CarbonImmutable::parse($key.'-01')->daysInMonth;
-                $months[] = ['daily' => $currencies->mapWithKeys(fn (object $r) => [(string) $r->currency => intdiv((int) $r->spent, $days)])->all()];
+                $months[] = ['daily' => $currencies->groupBy('currency')->map(fn ($rows) => intdiv((int) $rows->sum(fn (object $r) => (int) $r->spent), $days))->all()];
             }
         }
 

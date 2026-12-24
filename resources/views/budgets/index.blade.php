@@ -136,6 +136,9 @@
                                     @endif
                                 </p>
                             @endif
+                            @if ($p['upcoming'] > 0)
+                                <p class="mt-1 text-xs text-ink-3">{{ __('budgets.list.upcoming', ['amount' => $money($p['upcoming'], $code)]) }}</p>
+                            @endif
                             @if ($carry !== null)
                                 @php
                                     $signed = fn (int $minor) => ($minor < 0 ? '−' : '').$money($minor, $code);
@@ -237,6 +240,25 @@
                 </form>
             @elseif ($rows->isNotEmpty() && $rows->every(fn ($r) => $r['carry'] === null))
                 <p class="text-sm text-ink-2">{{ __('budgets.rollover.hint') }}</p>
+            @endif
+
+            @if ($idleRules->isNotEmpty())
+                <section id="bos-devirler" aria-labelledby="bos-devirler-baslik" class="scroll-mt-20">
+                    <h2 id="bos-devirler-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('budgets.rollover.idleTitle') }}</h2>
+                    <p class="mt-2 text-sm text-ink-2">{{ __('budgets.rollover.idleNote') }}</p>
+                    <ul class="mt-2 divide-y divide-rule text-sm">
+                        @foreach ($idleRules as $idle)
+                            <li class="flex items-center justify-between gap-3 py-2">
+                                <span class="min-w-0 break-words text-ink">{{ $idle->category->name ?? __('budgets.list.budgetFallback') }}</span>
+                                <form method="POST" action="{{ route('budgets.rollover.destroy', $idle->category_id) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.button variant="danger">{{ __('budgets.rollover.remove') }}<span class="sr-only">: {{ $idle->category->name ?? '' }}</span></x-ui.button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
             @endif
 
             <section id="donem" aria-labelledby="donem-baslik" class="scroll-mt-20 space-y-4">
