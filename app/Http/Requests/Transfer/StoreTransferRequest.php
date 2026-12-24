@@ -22,6 +22,8 @@ class StoreTransferRequest extends FormRequest
             'to_account_id' => ['required', 'integer', 'different:from_account_id', $this->ownActiveAccount()],
             /** Gönderen hesabın para biriminde. */
             'amount' => $this->positiveAmount(),
+            /** Alan hesabın para biriminde, hesaba giren tutar. Para birimleri farklıysa zorunludur (ADR 0076). */
+            'to_amount' => ['nullable', ...array_slice($this->positiveAmount(), 1)],
             'date' => ['required', 'date'],
             'description' => ['nullable', 'string', 'max:255'],
         ];

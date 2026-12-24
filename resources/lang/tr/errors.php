@@ -53,6 +53,8 @@ return [
         'noRecurring' => 'Tutarı düzeltilecek düzenli kayıt bu hesapta bulunamadı.',
     ],
     'transfer' => [
+        'toAmount' => 'Hesaplar farklı para biriminde (:from → :to). Hesaba giren tutarı da yaz.',
+        'sameCurrency' => 'Hesaplar aynı para biriminde; giren tutar çıkan tutarla aynı olmalı.',
         'accounts' => 'Hesaplar aktif ve senin olmalı.',
         'autosaveLinked' => 'Bu transfer otomatik birikimle bir hedefe bağlı. Hedefin katkılarından otomatik birikimi geri al.',
         'portfolioLinked' => 'Bu transfer bir altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.',

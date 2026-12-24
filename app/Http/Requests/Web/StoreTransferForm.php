@@ -12,6 +12,6 @@ class StoreTransferForm extends StoreTransferRequest
 
     protected function localAmountFields(): array
     {
-        return ['amount'];
+        return ['amount', 'to_amount'];
     }
 }

@@ -41,6 +41,8 @@ final readonly class Position
         public ?string $valuedOn = null,
         /** @var array<int, int> Ölçüm sırası → bir öncekinden beri hesaptan ödenen anapara; net varlığı değiştirmez (ADR 0075). */
         public array $repaid = [],
+        /** @var array<int, int> Ölçüm sırası → bir öncekinden beri başka birime bozdurulan ya da ondan gelen; nedeni kur farkıdır (ADR 0076). */
+        public array $exchanged = [],
     ) {}
 
     /** Bugünkü değer. */

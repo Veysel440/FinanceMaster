@@ -214,8 +214,8 @@ açılış + gelir − gider ± transferler. Kredi kartında eksi bakiye borçtu
 hesabı yoksa "Ana hesap" kendiliğinden açılır. Hareketi olan hesap silinmez,
 arşivlenir.
 
-**Transferler.** Aynı para birimindeki iki aktif hesap arasında yapılır;
-gelir/gider sayılmaz, raporlara girmez. Eşzamanlı transferlerde kilitlenme
+**Transferler.** İki aktif hesap arasında yapılır; gelir/gider sayılmaz, raporlara
+girmez. Para birimleri farklıysa çıkan ve giren tutar birlikte yazılır (ADR 0076). Eşzamanlı transferlerde kilitlenme
 olmasın diye hesaplar kimlik sırasıyla kilitlenir. Düzenleme yoktur: yanlış
 transfer silinip yenisi girilir.
 
@@ -1180,7 +1180,7 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 | `DELETE` | `/api/v1/accounts/{id}`     | `auth:sanctum` | Hareket varsa arşivler, yoksa siler; yanıtta `result: archived\|deleted` |
 | `POST`   | `/api/v1/accounts/{id}/restore` | `auth:sanctum` | Arşivlenen hesabı geri açar (denetim kaydı `account.restored`) |
 | `GET`    | `/api/v1/transfers`         | `auth:sanctum` | Transfer listesi (20/sayfa) |
-| `POST`   | `/api/v1/transfers`         | `auth:sanctum` | Aynı birimdeki iki aktif hesap arasında transfer. `Idempotency-Key` desteklenir |
+| `POST`   | `/api/v1/transfers`         | `auth:sanctum` | İki aktif hesap arasında transfer; birimler farklıysa `to_amount` zorunlu. `Idempotency-Key` desteklenir |
 | `DELETE` | `/api/v1/transfers/{id}`    | `auth:sanctum` | Transferi sil (iki bakiye de geri döner) |
 | `GET`    | `/api/v1/audit-log`         | `auth:sanctum` | Kullanıcının denetim kaydı (`subject_type`, `subject_id` filtre) |
 

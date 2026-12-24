@@ -38,6 +38,9 @@ class TransferConstraintsTest extends TestCase
     /** Sonraki göç de hesabın (id, currency) anahtarını kullanır; geri alma ondan başlar. */
     private Migration $later;
 
+    /** Döviz bozdurma göçü alan hesabın kısıtını değiştirir; ilk o geri alınır. */
+    private Migration $exchange;
+
     private bool $constrained = true;
 
     protected function setUp(): void
@@ -50,6 +53,7 @@ class TransferConstraintsTest extends TestCase
         $this->accounts['user'] = $user->id;
         $this->migration = require database_path('migrations/2027_01_20_090000_constrain_transfers.php');
         $this->later = require database_path('migrations/2027_01_21_090000_add_reversals_to_transactions.php');
+        $this->exchange = require database_path('migrations/2027_01_23_090000_add_exchange_to_transfers.php');
     }
 
     protected function tearDown(): void
@@ -61,6 +65,9 @@ class TransferConstraintsTest extends TestCase
         }
         if (! Schema::hasColumn('transactions', 'reverses_transaction_id')) {
             $this->later->up();
+        }
+        if (! Schema::hasColumn('transfers', 'to_currency')) {
+            $this->exchange->up();
         }
         $this->truncateTablesForAllConnections();
         parent::tearDown();
@@ -88,7 +95,7 @@ class TransferConstraintsTest extends TestCase
                 $this->transfer($change);
                 $this->fail("Yazılmamalıydı: {$case}");
             } catch (QueryException $e) {
-                $this->assertStringContainsString($constraint, $e->getMessage(), $case);
+                $this->assertStringContainsString(str_replace('transfers_to_account_', 'transfers_received_', $constraint), $e->getMessage(), $case);
             }
         }
         $this->assertSame(3, DB::table('transfers')->count());
@@ -100,6 +107,7 @@ class TransferConstraintsTest extends TestCase
 
     public function test_dirty_data_stops_the_migration_and_the_check_lists_the_rows(): void
     {
+        $this->exchange->down();
         $this->later->down();
         $this->migration->down();
         $this->constrained = false;
@@ -128,9 +136,12 @@ class TransferConstraintsTest extends TestCase
     {
         $this->transfer();
         $this->transfer(['from' => null]);
-        $rows = DB::table('transfers')->orderBy('id')->get()->toArray();
+        // Bu göçlerin dokunmadığı sütunlar; giren tutarın sütunları geri almada zaten kalkar.
+        $read = fn () => DB::table('transfers')->orderBy('id')->get(['id', 'user_id', 'from_account_id', 'to_account_id', 'amount_minor', 'currency', 'date', 'description', 'created_at', 'updated_at'])->toArray();
+        $rows = $read();
         $schema = fn () => [(array) DB::selectOne('SHOW CREATE TABLE transfers'), (array) DB::selectOne('SHOW CREATE TABLE accounts')];
         $strip = fn (array $tables) => array_map(fn (array $t) => preg_replace('/ AUTO_INCREMENT=\d+/', '', implode('', $t)), $tables);
+        $this->exchange->down();
         $this->later->down();
         $with = $strip($schema());
 
@@ -145,6 +156,27 @@ class TransferConstraintsTest extends TestCase
         $this->migration->up();
         $this->constrained = true;
         $this->assertSame($with, $strip($schema()));
-        $this->assertEquals($rows, DB::table('transfers')->orderBy('id')->get()->toArray());
+        $this->assertEquals($rows, $read());
+    }
+
+    public function test_the_exchange_migration_is_reversible_but_never_drops_a_received_amount(): void
+    {
+        $schema = fn () => preg_replace('/ AUTO_INCREMENT=\d+/', '', implode('', (array) DB::selectOne('SHOW CREATE TABLE transfers')));
+        $id = $this->transfer(['to' => 'birikim']);
+        $with = $schema();
+        $this->exchange->down();
+        $this->assertStringNotContainsString('received', $schema());
+        $this->assertStringContainsString('transfers_to_account_currency_foreign', $schema());
+        $this->exchange->up();
+        $this->assertSame($with, $schema());
+        $this->assertSame([500, 'TRY'], [(int) DB::table('transfers')->find($id)->received_minor, DB::table('transfers')->find($id)->received_currency]);
+
+        DB::table('transfers')->where('id', $id)->update(['to_account_id' => $this->accounts['dolar'], 'to_amount_minor' => 12, 'to_currency' => 'USD']);
+        try {
+            $this->exchange->down();
+            $this->fail('Geri alma durmalıydı.');
+        } catch (RuntimeException) {
+            $this->assertSame(12, (int) DB::table('transfers')->find($id)->to_amount_minor);
+        }
     }
 }

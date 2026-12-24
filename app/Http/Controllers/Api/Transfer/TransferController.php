@@ -48,7 +48,7 @@ class TransferController extends Controller
         ]);
     }
 
-    /** Aynı para birimindeki iki aktif hesap arasında. İsteğe bağlı `Idempotency-Key` başlığı desteklenir. */
+    /** İki aktif hesap arasında. Para birimleri farklıysa `to_amount` zorunludur (ADR 0076). İsteğe bağlı `Idempotency-Key` başlığı desteklenir. */
     public function store(StoreTransferRequest $request, CreateTransfer $create): JsonResponse
     {
         $transfer = $create->handle($request->user()->id, $request->validated());

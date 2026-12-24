@@ -103,8 +103,7 @@ Alpine.data('checkAll', () => ({
 // Transfer formu: hedef listesinde yalnızca gönderen hesapla aynı para birimindeki
 // başka hesaplar seçilebilir. Sunucu aynı kuralı ayrıca denetler.
 Alpine.data('transferForm', () => ({
-    currency: '',
-    noTargets: false,
+    exchange: false,
     init() {
         this.sync();
     },
@@ -114,17 +113,19 @@ Alpine.data('transferForm', () => ({
         if (!from || !to) return;
         const chosen = from.selectedOptions[0];
         const currency = chosen ? chosen.dataset.currency || '' : '';
-        let open = 0;
         for (const option of to.options) {
             if (!option.value) continue;
-            option.disabled = !currency || option.value === from.value || option.dataset.currency !== currency;
-            if (!option.disabled) open++;
+            option.disabled = !currency || option.value === from.value;
         }
-        this.currency = currency;
-        this.noTargets = currency !== '' && open === 0;
         if (to.selectedOptions[0] && to.selectedOptions[0].disabled) {
             to.value = '';
         }
+        // Giren tutar yalnızca para birimleri farklıyken sorulur (ADR 0076).
+        const target = to.selectedOptions[0];
+        this.exchange = Boolean(currency && target && target.dataset.currency && target.dataset.currency !== currency);
+        const received = this.$refs.received;
+        received.disabled = !this.exchange;
+        received.required = this.exchange;
     },
 }));
 

@@ -74,13 +74,16 @@ class CheckLedger extends Command
     {
         // Kirli veri ters kayıt göçünü durdurduysa komut sütun eklenmeden önce de çalışmalı.
         $reversible = Schema::hasColumn('transactions', 'reverses_transaction_id');
+        // Döviz bozdurma göçünden önce giren birim çıkanınkidir.
+        $exchangeable = Schema::hasColumn('transfers', 'received_currency');
+        $received = $exchangeable ? 'received_currency' : 'currency';
         $rules = [
             'transfer.amount' => ['Transfer tutarı artı olmalı', $this->rows('transfers', fn (Builder $q) => $q->where('transfers.amount_minor', '<=', 0))],
             'transfer.accounts' => ['Transferin en az bir ucu dolu ve uçları farklı olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->whereNull('from_account_id')->whereNull('to_account_id'))->orWhereColumn('from_account_id', 'to_account_id'))],
             'transfer.account_match' => ['Transferin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->join('accounts as a', fn ($j) => $j->on('a.id', '=', 'transfers.from_account_id')->orOn('a.id', '=', 'transfers.to_account_id'))
-                ->where(fn (Builder $w) => $this->mismatch($w, 'transfers')))],
+                ->whereRaw("a.user_id <> transfers.user_id OR a.currency <> CASE WHEN a.id = transfers.from_account_id THEN transfers.currency ELSE transfers.{$received} END"))],
             'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi ya da portföy kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->whereNull('from_account_id')->orWhereNull('to_account_id'))
                 ->whereRaw('('.implode(' + ', array_map(
@@ -120,6 +123,11 @@ class CheckLedger extends Command
                 ->whereRaw('goals.current_amount_minor <> COALESCE(s.total, 0)'))],
         ];
 
+        if ($exchangeable) {
+            $rules['transfer.exchange'] = ['Döviz bozdurmada iki hesap, iki farklı birim ve artı giren tutar olmalı', $this->rows('transfers', fn (Builder $q) => $q
+                ->whereRaw('(to_amount_minor IS NULL) <> (to_currency IS NULL)')
+                ->orWhereRaw('to_currency IS NOT NULL AND (to_amount_minor <= 0 OR to_currency = currency OR from_account_id IS NULL OR to_account_id IS NULL)'))];
+        }
         if (Schema::hasTable('card_cycles')) {
             $rules['card.cycle'] = ['Kartın bugünkü ekstre ayarı, geçmişindeki son ayar olmalı', $this->rows('accounts', fn (Builder $q) => $q
                 ->leftJoin('card_cycles as c', fn ($j) => $j->on('c.account_id', '=', 'accounts.id')

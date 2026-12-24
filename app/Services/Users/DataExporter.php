@@ -150,6 +150,8 @@ class DataExporter
                 'id' => $t->id,
                 'date' => $this->date($t->date),
                 ...$this->money('amount', $t->amount),
+                'to_amount' => $t->received()->toDecimal(),
+                'to_currency' => $t->received()->currency->value,
                 'from_account_id' => $t->from_account_id,
                 'from_account' => $this->accountNames[$t->from_account_id] ?? null,
                 'to_account_id' => $t->to_account_id,

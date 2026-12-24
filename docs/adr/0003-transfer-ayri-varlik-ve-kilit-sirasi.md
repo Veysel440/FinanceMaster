@@ -14,7 +14,8 @@ birbirini bekleyebilir (deadlock).
 
 - Transfer `transfers` tablosunda ayrı bir varlıktır; gelir ya da gider
   sayılmaz, raporlara ve bütçelere girmez, yalnızca bakiyeleri etkiler.
-- Yalnızca aynı para birimindeki iki **aktif** hesap arasında yapılır.
+- İki **aktif** hesap arasında yapılır. Para birimleri farklıysa hesaba giren tutar da yazılır
+  ([ADR 0076](0076-doviz-bozdurma.md); önceden yalnızca aynı birimde yapılıyordu).
 - İki hesap tek sorguda, **kimlik sırasıyla** (`ORDER BY id ... FOR UPDATE`)
   kilitlenir. Böylece hangi yönde gelirse gelsin kilit sırası aynıdır.
 - Sahiplik ve arşiv durumu kilit altında yeniden denetlenir (istekten bu
@@ -27,7 +28,6 @@ birbirini bekleyebilir (deadlock).
 - Raporlar gerçek gelir/gideri gösterir.
 - Eşzamanlı ters yönlü transferler kilitlenmez.
 - Hata olursa (ör. denetim kaydı yazılamazsa) işlem bütünüyle geri alınır.
-- Bedeli: farklı para birimleri arası transfer yoktur (kur verisi gerekir).
 
 ## Kodda
 

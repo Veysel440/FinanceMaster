@@ -18,7 +18,8 @@ use App\Domain\Money\CurrencyConverter;
  *
  * Nedenler dönem sonu kuruyla çevrilir; kalan, dönem başındaki yabancı paranın
  * kur farkıdır (fx). Böylece nedenlerin toplamı her zaman değişimin kendisidir
- * ve tek para biriminde fx tam olarak sıfırdır.
+ * ve tek para biriminde fx tam olarak sıfırdır. Döviz bozdururken piyasa kuruyla
+ * bankanın kuru arasındaki fark da kalana, yani fx'e düşer (ADR 0076).
  *
  * Ödenen borç anaparası (repaid) bir neden değildir: hesaptaki para ve borç aynı
  * tutarda azalır. Toplama girmez, ayrı döner (ADR 0075).
@@ -79,7 +80,7 @@ final class NetWorthTimeline
                     default => 'scope',
                 };
                 $reasons[$flowReason][$p->currency] = ($reasons[$flowReason][$p->currency] ?? 0) + $flow;
-                $reasons[$rest][$p->currency] = ($reasons[$rest][$p->currency] ?? 0) + $delta - $flow;
+                $reasons[$rest][$p->currency] = ($reasons[$rest][$p->currency] ?? 0) + $delta - $flow - ($p->exchanged[$k] ?? 0);
             }
 
             $sum = fn (array $byCurrency): int => array_sum(array_map(

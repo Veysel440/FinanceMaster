@@ -78,7 +78,7 @@ class CheckLedgerTest extends TestCase
         });
 
         $this->assertSame([0, []], $this->check());
-        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 18 kural denetlendi.')->assertSuccessful();
+        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 19 kural denetlendi.')->assertSuccessful();
         $this->assertSame(0, $writes);
     }
 
