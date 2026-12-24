@@ -287,6 +287,17 @@ class InflationTest extends TestCase
         ]);
     }
 
+    public function test_budget_suggestion_is_exact_where_floating_point_rounded_one_step_up(): void
+    {
+        $this->rates(['general' => 0.35]);
+        [$market] = $this->basket();
+        Budget::factory()->create(['user_id' => $this->user->id, 'category_id' => $market->id, 'amount' => '20000', 'month' => '2026-12-01']);
+
+        // 20.000 × 1,0035 = 20.070 tam; kayan noktada 20.070,000…4 → 20.080 oluyordu.
+        $budget = $this->show()['plans']['budgets'][0];
+        $this->assertSame(['20070.00', 0.35], [$budget['suggested'], $budget['monthly_rate']]);
+    }
+
     public function test_profile_reflects_new_data_after_import(): void
     {
         $this->rates(['general' => 2.0]);

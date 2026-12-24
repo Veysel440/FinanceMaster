@@ -2,6 +2,8 @@
 
 namespace App\Services\Insights;
 
+use App\Domain\Money\MoneyAllocator;
+
 /**
  * Kartların ödeme aciliyeti ve limit çubuğunun bölümleri.
  *
@@ -54,28 +56,12 @@ final class CardUrgency
         $debt = max(0, $debt);
         $pending = max(0, $pending);
         $available = max(0, $limit - $debt - $pending);
-        $scale = $debt + $pending + $available;
-        if ($scale === 0) {
+        if ($debt + $pending + $available === 0) {
             return ['debt' => 0, 'pending' => 0, 'available' => 100];
         }
 
-        $parts = ['debt' => $debt, 'pending' => $pending, 'available' => $available];
-        $out = [];
-        $rest = [];
-        foreach ($parts as $k => $v) {
-            // 100·v / ölçek. Tek tutar en çok ~10^11 kuruş; toplamlarda bile 100·v int64 sınırının çok altında.
-            $out[$k] = intdiv($v * 100, $scale);
-            $rest[$k] = ($v * 100) % $scale;
-        }
-        $missing = 100 - array_sum($out);
-        arsort($rest);
-        foreach (array_keys($rest) as $k) {
-            if ($missing-- <= 0) {
-                break;
-            }
-            $out[$k]++;
-        }
+        [$debt, $pending, $available] = MoneyAllocator::split(100, [$debt, $pending, $available]);
 
-        return $out;
+        return ['debt' => $debt, 'pending' => $pending, 'available' => $available];
     }
 }

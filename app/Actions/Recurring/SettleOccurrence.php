@@ -4,6 +4,7 @@ namespace App\Actions\Recurring;
 
 use App\Actions\Transactions\CreateTransaction;
 use App\Domain\Money\Currency;
+use App\Domain\Money\IntegerMath;
 use App\Domain\Money\Money;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
@@ -116,7 +117,7 @@ class SettleOccurrence
         foreach (RecurringRule::whereIn('id', $ruleIds)->where('amount_varies', true)->orderBy('id')->get() as $rule) {
             $recent = $rule->transactions()->where('currency', $rule->currency)->latest('recurring_occurrence_on')->limit(self::ESTIMATE_FROM)->pluck('amount_minor');
             if ($recent->isNotEmpty()) {
-                $rule->amount = Money::ofMinor((int) round($recent->sum() / $recent->count()), Currency::from($rule->currency));
+                $rule->amount = Money::ofMinor(IntegerMath::mulDiv((int) $recent->sum(), 1, $recent->count()), Currency::from($rule->currency));
                 $rule->save();
             }
         }

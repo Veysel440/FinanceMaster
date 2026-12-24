@@ -16,6 +16,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Proje bütçesi: süreli projede toplam, sürekli projede aylık. Kalan tutar, yaklaşan düzenli ödemeler
   ve günlük harcama payı görünür; %80'de ve aşımda uygulama içi bildirim gelir
   ([ADR 0068](docs/adr/0068-proje-butcesi.md)).
+- Düzeltildi: enflasyona göre bütçe önerisi, kayan nokta yuvarlaması yüzünden bazı oranlarda 10 birim
+  fazla çıkıyordu ([ADR 0072](docs/adr/0072-kurus-dagitimi.md)).
 - Transfer kuralları artık veritabanında da korunur. `php artisan finance:ledger:check` muhasebe
   değişmezlerini salt okunur denetler ([ADR 0070](docs/adr/0070-muhasebe-degismezleri.md)).
   **Göçten önce çalıştırın:** kurala uymayan transfer varsa göç durur ve veriyi değiştirmez.

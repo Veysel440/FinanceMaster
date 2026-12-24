@@ -124,6 +124,14 @@ class PendingPaymentsTest extends TestCase
         $this->assertSame(1, Transaction::count());
     }
 
+    public function test_the_estimate_rounds_half_a_minor_unit_up(): void
+    {
+        $rule = $this->rule('2026-02-15');
+        $this->pay($rule, '2026-02-15', '100.00')->assertCreated();
+        $this->pay($rule, '2026-03-15', '100.01')->assertCreated();
+        $this->assertSame(10001, $rule->refresh()->amount->minor);
+    }
+
     public function test_the_estimate_follows_the_last_three_payments(): void
     {
         $rule = $this->rule('2025-12-15');
