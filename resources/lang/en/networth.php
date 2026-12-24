@@ -39,6 +39,11 @@ return [
             'scope' => 'Items added or closed',
         ],
     ],
+    'repaid' => [
+        'month' => 'Debt principal repaid this month',
+        'period' => 'Debt principal repaid since :date',
+        'note' => 'Not part of the total: repaying principal lowers your money and your debt by the same amount, so net worth stays the same. Counts the principal in loan instalments and what you paid back to people; card payments are not counted.',
+    ],
     'list' => [
         'noAssets' => 'No assets yet.',
         'noDebts' => 'No debts.',

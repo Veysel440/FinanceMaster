@@ -53,6 +53,8 @@ Hedefler eklenmez: o para zaten hesaplardadır.
 | Kur farkı | Dönem başındaki yabancı paranın kur değişimi |
 | Eklenen ve kapanan kalemler | Yeni ya da kapanan hesap ve kalemler |
 
+Ödenen borç anaparası neden değildir, toplamın dışında yazar ([ADR 0075](0075-net-varlikta-borc-azalmasi.md)).
+
 İlk üçü ve sonuncusu kalemin kendi biriminde hesaplanıp dönem sonu kuruyla
 çevrilir. Kur farkı kalandır. Nedenlerin toplamı bu yüzden her zaman değişimin
 kendisidir; tek para biriminde kur farkı tam sıfırdır. Testler bunu 200 rastgele

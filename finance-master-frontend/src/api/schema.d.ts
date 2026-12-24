@@ -3735,6 +3735,11 @@ export interface components {
                 fx: string;
                 scope: string;
             } | null;
+            /**
+             * @description Önceki ölçümden beri hesaptan ödenen kredi anaparası ve elden borç. `change` toplamına GİRMEZ:
+             *     hesaptaki para ile borç aynı tutarda azalır. İlk ölçümde null.
+             */
+            debt_repaid: string | null;
         };
         /** NetWorthPositionResource */
         NetWorthPositionResource: {

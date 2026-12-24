@@ -27,6 +27,8 @@
     foreach (NetWorthTimeline::REASONS as $reason) {
         $period[$reason] = array_sum(array_column($h['changes'], $reason));
     }
+    $repaidMonth = $h['repaid'] === [] ? 0 : $h['repaid'][array_key_last($h['repaid'])];
+    $repaidPeriod = array_sum($h['repaid']);
     $kinds = ['assets' => [], 'debts' => []];
     foreach (ItemKind::cases() as $k) {
         $kinds[$k->isDebt() ? 'debts' : 'assets'][] = $k;
@@ -151,6 +153,16 @@
                                 </tr>
                             </tfoot>
                         </table>
+                        @if ($repaidPeriod > 0)
+                            {{-- Toplamın dışında: tabloya satır olarak konmaz (ADR 0075). --}}
+                            <dl class="figures mt-4 rounded-[3px] bg-paper-2 px-3 py-2.5 text-xs sm:text-sm">
+                                <div class="flex items-baseline justify-between gap-3"><dt class="text-ink-2">{{ __('networth.repaid.month') }}</dt><dd class="whitespace-nowrap text-ink">{{ $money($repaidMonth) }}</dd></div>
+                                @if ($showPeriod)
+                                    <div class="mt-1 flex items-baseline justify-between gap-3"><dt class="text-ink-2">{{ __('networth.repaid.period', ['date' => $date($h['dates'][0], 'j M y')]) }}</dt><dd class="whitespace-nowrap text-ink">{{ $money($repaidPeriod) }}</dd></div>
+                                @endif
+                            </dl>
+                            <p class="mt-2 text-xs text-ink-3">{{ __('networth.repaid.note') }}</p>
+                        @endif
                     </div>
                 </x-ui.sheet>
             @endif

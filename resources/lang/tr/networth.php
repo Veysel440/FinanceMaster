@@ -39,6 +39,11 @@ return [
             'scope' => 'Eklenen ve kapanan kalemler',
         ],
     ],
+    'repaid' => [
+        'month' => 'Bu ay ödediğin borç anaparası',
+        'period' => ':date tarihinden beri ödediğin borç anaparası',
+        'note' => 'Toplama girmez: anapara ödeyince hesaptaki para ve borç aynı tutarda azalır, net varlık değişmez. Kredi taksitlerinin anapara payı ile kişilere geri ödediklerin sayılır; kart ödemeleri sayılmaz.',
+    ],
     'list' => [
         'noAssets' => 'Henüz varlık yok.',
         'noDebts' => 'Borç görünmüyor.',

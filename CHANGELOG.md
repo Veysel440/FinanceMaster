@@ -36,6 +36,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   API'de `points`, `lowest` ve `end_balance` artık hesaplardaki parayı gösterir; `start_cash`, `card_debt`,
   `card_debt_after`, `card_payments`, `end_balance.after_cards` ve kalemlerde `on_card` eklendi
   ([ADR 0074](docs/adr/0074-nakit-akisinda-kart.md)).
+- Net varlık sayfası, hesaplarından ödediğin borç anaparasını bu ay ve dönem için ayrıca yazar. Net varlık
+  toplamına girmez. API: `debt_repaid` ([ADR 0075](docs/adr/0075-net-varlikta-borc-azalmasi.md)).
 - Düzeltildi: harcama planı karttaki fazla ödemeyi sonraki ekstreden düşmüyor, günlük limiti gereğinden
   düşük gösteriyordu.
 - Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.

@@ -19,6 +19,9 @@ use App\Domain\Money\CurrencyConverter;
  * Nedenler dönem sonu kuruyla çevrilir; kalan, dönem başındaki yabancı paranın
  * kur farkıdır (fx). Böylece nedenlerin toplamı her zaman değişimin kendisidir
  * ve tek para biriminde fx tam olarak sıfırdır.
+ *
+ * Ödenen borç anaparası (repaid) bir neden değildir: hesaptaki para ve borç aynı
+ * tutarda azalır. Toplama girmez, ayrı döner (ADR 0075).
  */
 final class NetWorthTimeline
 {
@@ -27,7 +30,7 @@ final class NetWorthTimeline
     /**
      * @param  list<Position>  $positions
      * @param  non-empty-list<CurrencyConverter>  $converters  Ölçüm başına bir çevirici.
-     * @return array{points: list<array{assets: int, debts: int, net: int, empty: bool}>, changes: array<int, array<string, int>>, missing: list<string>}
+     * @return array{points: list<array{assets: int, debts: int, net: int, empty: bool}>, changes: array<int, array<string, int>>, repaid: array<int, int>, missing: list<string>}
      */
     public static function build(array $positions, array $converters, string $target): array
     {
@@ -44,9 +47,10 @@ final class NetWorthTimeline
 
         $points = [];
         $changes = [];
+        $repaid = [];
         foreach ($converters as $k => $converter) {
             // Birim başına toplanıp bir kez çevrilir: yuvarlama kalem sayısıyla büyümez.
-            $assets = $debts = $reasons = [];
+            $assets = $debts = $reasons = $paid = [];
             $empty = true;
             foreach ($usable as $p) {
                 $now = $p->balances[$k];
@@ -57,6 +61,7 @@ final class NetWorthTimeline
                     $debts[$p->currency] = ($debts[$p->currency] ?? 0) - $now;
                 }
 
+                $paid[$p->currency] = ($paid[$p->currency] ?? 0) + ($p->repaid[$k] ?? 0);
                 $before = $k === 0 ? null : $p->balances[$k - 1];
                 $flow = $p->flows[$k] ?? 0;
                 if ($k === 0 || ($now === null && $before === null && $flow === 0)) {
@@ -89,9 +94,10 @@ final class NetWorthTimeline
                 }
                 $change['fx'] = $point['net'] - $points[$k - 1]['net'] - array_sum($change);
                 $changes[$k] = $change;
+                $repaid[$k] = $sum($paid);
             }
         }
 
-        return ['points' => $points, 'changes' => $changes, 'missing' => array_keys($missing)];
+        return ['points' => $points, 'changes' => $changes, 'repaid' => $repaid, 'missing' => array_keys($missing)];
     }
 }

@@ -34,7 +34,7 @@ final class NetWorth
     public function __construct(private RateHistory $rates, private Portfolio $portfolio, private MarketRates $current) {}
 
     /**
-     * @return array{dates: list<string>, points: list<array{assets: int, debts: int, net: int, empty: bool}>, changes: array<int, array<string, int>>, missing: list<string>, exact: bool, positions: list<Position>, converter: CurrencyConverter}
+     * @return array{dates: list<string>, points: list<array{assets: int, debts: int, net: int, empty: bool}>, changes: array<int, array<string, int>>, repaid: array<int, int>, missing: list<string>, exact: bool, positions: list<Position>, converter: CurrencyConverter}
      */
     public function for(int $userId, string $currency, int $months, ?CarbonImmutable $today = null): array
     {
@@ -64,6 +64,8 @@ final class NetWorth
             'dates' => array_map(fn (CarbonImmutable $d) => $d->toDateString(), array_slice($dates, $start)),
             'points' => array_slice($timeline['points'], $start),
             'changes' => array_slice($timeline['changes'], $start),
+            // Değişimle aynı sırada; toplama girmeyen bilgi (ADR 0075).
+            'repaid' => array_slice($timeline['repaid'], $start),
             'missing' => $timeline['missing'],
             'exact' => ! in_array(false, [...array_column(array_slice($converters, $start), 'exact'), ...array_column($assets, 'exact')], true),
             'positions' => array_values(array_filter($positions, fn (Position $p) => ($p->current() ?? 0) !== 0 || ($p->source === Position::ITEM && $p->current() !== null))),
@@ -210,6 +212,11 @@ final class NetWorth
             DB::table('loan_payments')->whereIn('loan_id', $loans->modelKeys())->where('paid_on', '<=', $today->toDateString()),
             'loan_id', 'principal_minor', 'paid_on',
         );
+        // Kredi eklenmeden önce ödenen taksitin transferi yoktur: o para izlenen bir hesaptan çıkmadı.
+        $fromAccount = $this->monthly(
+            DB::table('loan_payments')->whereIn('loan_id', $loans->modelKeys())->where('paid_on', '<=', $today->toDateString())->whereNotNull('transfer_id'),
+            'loan_id', 'principal_minor', 'paid_on',
+        );
 
         $positions = [];
         foreach ($loans as $loan) {
@@ -219,6 +226,13 @@ final class NetWorth
                 $k = $this->bucket($month);
                 $later[$k] = ($later[$k] ?? 0) + $minor;
             }
+            $repaid = [];
+            foreach ($fromAccount[$loan->id] ?? [] as $month => $minor) {
+                $k = $this->bucket($month);
+                if ($k >= $first) {
+                    $repaid[$k] = ($repaid[$k] ?? 0) + $minor;
+                }
+            }
             $remaining = $loan->remaining();
             $balances = [];
             for ($k = $this->last; $k >= 0; $k--) {
@@ -226,7 +240,7 @@ final class NetWorth
                 $remaining += $later[$k] ?? 0;
             }
             ksort($balances);
-            $positions[] = new Position(Position::LOAN, (string) $loan->currency, array_values($balances), [], (string) $loan->name, 'loan', $loan->id);
+            $positions[] = new Position(Position::LOAN, (string) $loan->currency, array_values($balances), [], (string) $loan->name, 'loan', $loan->id, repaid: $repaid);
         }
 
         return $positions;
@@ -246,12 +260,16 @@ final class NetWorth
         $returned = DB::table('personal_debt_payments')->join('personal_debts', 'personal_debts.id', '=', 'personal_debt_payments.personal_debt_id')
             ->where('personal_debts.user_id', $userId)->where('personal_debt_payments.paid_on', '<=', $until)
             ->groupBy('personal_debts.direction', 'personal_debts.currency', 'ym')
-            ->selectRaw('personal_debts.direction, personal_debts.currency, EXTRACT(YEAR_MONTH FROM personal_debt_payments.paid_on) AS ym, -SUM(personal_debt_payments.amount_minor) AS minor')->get();
+            ->selectRaw('personal_debts.direction, personal_debts.currency, EXTRACT(YEAR_MONTH FROM personal_debt_payments.paid_on) AS ym, -SUM(personal_debt_payments.amount_minor) AS minor, SUM(CASE WHEN personal_debt_payments.transfer_id IS NULL THEN 0 ELSE personal_debt_payments.amount_minor END) AS repaid')->get();
 
         $moves = [];
+        $repaid = [];
         foreach ([...$opened, ...$returned] as $row) {
             $k = $this->bucket(intdiv((int) $row->ym, 100) * 12 + (int) $row->ym % 100);
             $moves[$row->direction][$row->currency][$k] = ($moves[$row->direction][$row->currency][$k] ?? 0) + (int) $row->minor;
+            if ($row->direction === PersonalDebt::BORROWED) {
+                $repaid[$row->currency][$k] = ($repaid[$row->currency][$k] ?? 0) + (int) ($row->repaid ?? 0);
+            }
         }
 
         $positions = [];
@@ -265,7 +283,7 @@ final class NetWorth
                     $sum += $perPoint[$k] ?? 0;
                     $balances[] = $k >= $first ? $sign * $sum : null;
                 }
-                $positions[] = new Position(Position::PEOPLE, (string) $currency, $balances, [], '', (string) $direction);
+                $positions[] = new Position(Position::PEOPLE, (string) $currency, $balances, [], '', (string) $direction, repaid: $sign === -1 ? $repaid[$currency] ?? [] : []);
             }
         }
 

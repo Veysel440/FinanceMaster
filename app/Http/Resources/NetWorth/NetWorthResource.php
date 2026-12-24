@@ -28,7 +28,7 @@ class NetWorthResource extends JsonResource
         $points = [];
         foreach ($r['points'] as $i => $point) {
             // Değişim iki ölçüm arasındadır: ilk ölçümün değişimi yoktur.
-            $points[] = [...$point, 'date' => $r['dates'][$i], 'change' => $i === 0 ? null : $r['changes'][$i - 1], 'currency' => $c];
+            $points[] = [...$point, 'date' => $r['dates'][$i], 'change' => $i === 0 ? null : $r['changes'][$i - 1], 'debt_repaid' => $i === 0 ? null : $r['repaid'][$i - 1], 'currency' => $c];
         }
 
         return [
