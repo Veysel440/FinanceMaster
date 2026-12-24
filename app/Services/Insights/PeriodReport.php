@@ -2,6 +2,7 @@
 
 namespace App\Services\Insights;
 
+use App\Domain\Money\MoneyAllocator;
 use App\Models\Transaction;
 use App\Services\Splits\SplitMoves;
 use Carbon\CarbonImmutable;
@@ -148,22 +149,8 @@ final class PeriodReport
         if ($sum <= 0) {
             return array_fill(0, count($values), 0);
         }
-        $out = [];
-        $rest = [];
-        foreach ($values as $i => $v) {
-            $out[$i] = intdiv($v * 100, $sum);
-            $rest[$i] = ($v * 100) % $sum;
-        }
-        $missing = 100 - array_sum($out);
-        arsort($rest);
-        foreach (array_keys($rest) as $i) {
-            if ($missing-- <= 0) {
-                break;
-            }
-            $out[$i]++;
-        }
 
-        return $out;
+        return MoneyAllocator::split(100, $values);
     }
 
     /** @return list<array{month: CarbonImmutable, income: int, expense: int}> */

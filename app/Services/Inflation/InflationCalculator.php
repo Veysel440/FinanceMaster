@@ -410,8 +410,8 @@ final class InflationCalculator
                 'target_minor' => $target,
                 'current_minor' => $current,
                 'inflated_target_minor' => $inflated,
-                'monthly_minor' => (int) ceil(($target - $current) / $monthsLeft),
-                'monthly_inflated_minor' => (int) ceil(($inflated - $current) / $monthsLeft),
+                'monthly_minor' => intdiv($target - $current + $monthsLeft - 1, $monthsLeft),
+                'monthly_inflated_minor' => intdiv($inflated - $current + $monthsLeft - 1, $monthsLeft),
             ];
         }
 
@@ -440,9 +440,12 @@ final class InflationCalculator
                 continue;
             }
             $group = CpiGroup::tryFrom($chosen[(int) $b->category_id] ?? '') ?? CpiGroupGuesser::guess((string) $b->name);
-            $rate = array_sum(array_map(fn ($m) => $rates[$group->value][$m] ?? $general[$m], $recent)) / count($recent);
+            // Oranlar dört ondalıklıdır: on binde bir puanla tam sayı. Kayan noktada %0,35'lik artış 10 ₺ fazla çıkabiliyordu.
+            $points = array_sum(array_map(fn ($m) => (int) round(($rates[$group->value][$m] ?? $general[$m]) * 10_000), $recent));
+            $whole = 1_000_000 * count($recent); // %100, aynı puan biriminde
             $limit = (int) $b->amount_minor;
-            $suggested = (int) (ceil($limit * (1 + $rate / 100) / self::BUDGET_ROUND_MINOR) * self::BUDGET_ROUND_MINOR);
+            $step = $whole * self::BUDGET_ROUND_MINOR;
+            $suggested = intdiv($limit * ($whole + $points) + $step - 1, $step) * self::BUDGET_ROUND_MINOR;
             if ($suggested <= $limit) {
                 continue;
             }
@@ -451,7 +454,7 @@ final class InflationCalculator
                 'category_id' => (int) $b->category_id,
                 'category' => (string) $b->name,
                 'group' => $group->value,
-                'monthly_rate' => $rate,
+                'monthly_rate' => $points / (10_000 * count($recent)),
                 'limit_minor' => $limit,
                 'suggested_minor' => $suggested,
                 'month' => $nextMonth->format('Y-m'),

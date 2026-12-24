@@ -19,6 +19,7 @@ dizileriyle aşağıdakileri her adımda denetler.
 | Geri alma ve silme önceki duruma tam döner | Aynı veritabanı işlemi |
 | Ana para birimini değiştirmek kayıtları değiştirmez | Birim kayıtta saklanır |
 | Aynı istek iki kez gelirse bir kez yazılır | `Idempotency-Key`, web'de `SubmitOnce` |
+| Oranla dağıtılan tutar kuruş kaybetmez | `MoneyAllocator`, en büyük kalan ([ADR 0072](adr/0072-kurus-dagitimi.md)) |
 | Para birimleri çevrilmeden toplanmaz | Toplamlar birim başınadır; çevirme yalnızca net varlıkta ve kurla |
 
 Üretim verisinde aynı eşitlikleri `php artisan finance:ledger:check` denetler: salt okunurdur,
