@@ -6,6 +6,7 @@ use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Kategorilere dağılan gider ve iadeleri tek amaç altında toplar (ADR 0066).
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property 'limited'|'ongoing' $kind
  * @property CarbonImmutable|null $starts_on
+ * @property int|null $budget_minor Süreli projede toplam, süren projede aylık bütçe (ADR 0068).
  * @property CarbonImmutable|null $ends_on Geçtiyse proje bitmiştir; geç gelen gider yine bağlanabilir.
  */
 class Project extends Model
@@ -27,9 +29,15 @@ class Project extends Model
 
     public const MAX_PER_USER = 100;
 
-    protected $fillable = ['user_id', 'name', 'kind', 'starts_on', 'ends_on'];
+    protected $fillable = ['user_id', 'name', 'kind', 'starts_on', 'ends_on', 'budget_minor', 'budget_currency'];
 
-    protected $casts = ['starts_on' => 'immutable_date', 'ends_on' => 'immutable_date'];
+    protected $casts = ['starts_on' => 'immutable_date', 'ends_on' => 'immutable_date', 'budget_minor' => 'integer'];
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function isOngoing(): bool
     {

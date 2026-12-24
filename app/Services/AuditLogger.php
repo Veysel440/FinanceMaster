@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 class AuditLogger
 {
     /** Kayıtta tutulmayan teknik sütunlar. */
-    private const IGNORED = ['created_at', 'updated_at'];
+    private const IGNORED = ['created_at', 'updated_at', 'budget_alert_level', 'budget_alert_month'];
 
     /** @return array<string, mixed> */
     public function snapshot(Model $model): array

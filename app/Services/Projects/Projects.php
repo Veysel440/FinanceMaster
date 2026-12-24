@@ -19,7 +19,7 @@ final class Projects
 
     public function __construct(private AuditLogger $audit) {}
 
-    /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null}  $data */
+    /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null, budget_minor: int|null, budget_currency: string|null}  $data */
     public function create(int $userId, array $data): Project
     {
         return DB::transaction(function () use ($userId, $data) {
@@ -34,13 +34,18 @@ final class Projects
         }, self::ATTEMPTS);
     }
 
-    /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null}  $data */
+    /** @param  array{name: string, kind: string, starts_on: string|null, ends_on: string|null, budget_minor: int|null, budget_currency: string|null}  $data */
     public function update(Project $project, array $data): void
     {
         DB::transaction(function () use ($project, $data) {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
             $before = $this->audit->snapshot($locked);
-            $locked->update($data);
+            $locked->fill($data);
+            // Yeni bütçe yeni sayaçtır: eşikler baştan uyarır (ADR 0068).
+            if ($locked->isDirty(['kind', 'budget_minor', 'budget_currency'])) {
+                $locked->forceFill(['budget_alert_level' => 0, 'budget_alert_month' => null]);
+            }
+            $locked->save();
             $this->audit->updated('project', $locked, $before);
         }, self::ATTEMPTS);
     }

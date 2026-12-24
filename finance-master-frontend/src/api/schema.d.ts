@@ -3936,6 +3936,27 @@ export interface components {
             status: "open" | "finished";
             starts_on: string | null;
             ends_on: string | null;
+            /** @description Yazılan bütçe: limited projede toplam, ongoing projede aylık. Yoksa null. */
+            budget: {
+                amount: string;
+                /** @enum {string} */
+                currency: "TRY" | "USD" | "EUR";
+            } | null;
+            /**
+             * @description Bütçenin durumu: proje boyunca ya da bu ay. Bütçesi olmayan ve bitmiş süren projede null.
+             *     `daily_allowance`: kalandan `upcoming` (henüz yazılmamış düzenli ödemeler) düşülüp kalan güne bölünür;
+             *     bitiş günü yoksa ya da geçtiyse null.
+             */
+            budget_status: {
+                /** @enum {string} */
+                period: "project" | "month";
+                spent: string;
+                remaining: string;
+                percent: number;
+                upcoming: string;
+                days_left: number | null;
+                daily_allowance: string | null;
+            } | null;
             /** @description Gider, iade ve net maliyet; ondalık metin. Para birimleri toplanmaz. */
             totals: {
                 /** @enum {string} */
@@ -4152,6 +4173,9 @@ export interface components {
              * @description Geçtiyse proje bitmiş sayılır.
              */
             ends_on?: string | null;
+            /** @description limited: projenin toplam, ongoing: her takvim ayının bütçesi. null bütçeyi kaldırır. */
+            budget?: number | null;
+            budget_currency?: components["schemas"]["Currency"] | null;
         };
         /**
          * SaveScenarioChangeRequest

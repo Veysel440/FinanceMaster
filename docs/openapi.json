@@ -18234,6 +18234,79 @@
                             "null"
                         ]
                     },
+                    "budget": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Yazılan bütçe: limited projede toplam, ongoing projede aylık. Yoksa null.",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "currency": {
+                                "type": "string",
+                                "enum": [
+                                    "TRY",
+                                    "USD",
+                                    "EUR"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "amount",
+                            "currency"
+                        ]
+                    },
+                    "budget_status": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Bütçenin durumu: proje boyunca ya da bu ay. Bütçesi olmayan ve bitmiş süren projede null.\n`daily_allowance`: kalandan `upcoming` (henüz yazılmamış düzenli ödemeler) düşülüp kalan güne bölünür;\nbitiş günü yoksa ya da geçtiyse null.",
+                        "properties": {
+                            "period": {
+                                "type": "string",
+                                "enum": [
+                                    "project",
+                                    "month"
+                                ]
+                            },
+                            "spent": {
+                                "type": "string"
+                            },
+                            "remaining": {
+                                "type": "string"
+                            },
+                            "percent": {
+                                "type": "integer"
+                            },
+                            "upcoming": {
+                                "type": "string"
+                            },
+                            "days_left": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "daily_allowance": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "period",
+                            "spent",
+                            "remaining",
+                            "percent",
+                            "upcoming",
+                            "days_left",
+                            "daily_allowance"
+                        ]
+                    },
                     "totals": {
                         "type": "array",
                         "description": "Gider, iade ve net maliyet; ondalık metin. Para birimleri toplanmaz.",
@@ -18278,6 +18351,8 @@
                     "status",
                     "starts_on",
                     "ends_on",
+                    "budget",
+                    "budget_status",
                     "totals"
                 ],
                 "title": "ProjectResource"
@@ -18914,6 +18989,26 @@
                         ],
                         "format": "date",
                         "description": "Geçtiyse proje bitmiş sayılır."
+                    },
+                    "budget": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "limited: projenin toplam, ongoing: her takvim ayının bütçesi. null bütçeyi kaldırır.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "budget_currency": {
+                        "anyOf": [
+                            {
+                                "description": "Bütçenin para birimi; gönderilmezse kullanıcınınki. Yalnızca bu birimdeki işlemler sayılır.",
+                                "$ref": "#/components/schemas/Currency"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [

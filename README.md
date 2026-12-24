@@ -350,6 +350,10 @@ hedefte kalanı aşmaz, hedefe ulaşınca plan durur; kaynak bakiyesi yetmezse o
 ay atlanır. Plan, hedef ve hesaplar kilitlenir; bir ay iki kez ayrılmaz
 (ADR 0025).
 
+**Proje bütçesi uyarısı.** Her 15 dakikada `finance:check-project-budgets`
+bütçesinin %80'i dolan ya da bütçesini aşan projeler için uygulama içi bildirim
+yazar; her eşik bir kez, sürekli projede ayda bir kez uyarır (ADR 0068).
+
 **Olağandışı harcama uyarısı.** Her 15 dakikada `finance:scan-spending` yeni
 giderleri birincil anahtar üzerinde ilerleyen bir imleçle tarar; elle, SMS ve
 içe aktarma yolu (toplu insert) aynı şekilde görülür. Bir gider, aynı kategori

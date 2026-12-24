@@ -28,7 +28,7 @@ tutuyor?" sorularının giderleri ise birkaç kategoriye dağılır.
 - Aylar takvim ayıdır; maaş gününe göre bütçe dönemi (ADR 0039) kullanılmaz.
 - Kullanıcı başına en çok 100 proje.
 - Toplu bağlama, kural ve düzenli ödemeden bağlama: [ADR 0067](0067-projeye-baglama.md). Proje
-  bütçesi sonraki aşamadadır.
+  bütçesi: [ADR 0068](0068-proje-butcesi.md).
 
 ## Kodda
 
