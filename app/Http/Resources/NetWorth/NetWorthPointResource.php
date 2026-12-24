@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Net varlığın bir ölçüm günündeki değeri.
  *
- * @property array{date: string, assets: int, debts: int, net: int, change: array<string, int>|null, currency: string} $resource
+ * @property array{date: string, assets: int, debts: int, net: int, change: array<string, int>|null, debt_repaid: int|null, currency: string} $resource
  */
 class NetWorthPointResource extends JsonResource
 {
@@ -30,6 +30,13 @@ class NetWorthPointResource extends JsonResource
              * @var array{savings: string, installments: string, valuation: string, market: string, fx: string, scope: string}|null
              */
             'change' => $r['change'] === null ? null : array_map($m, $r['change']),
+            /**
+             * Önceki ölçümden beri hesaptan ödenen kredi anaparası ve elden borç. `change` toplamına GİRMEZ:
+             * hesaptaki para ile borç aynı tutarda azalır. İlk ölçümde null.
+             *
+             * @var string|null
+             */
+            'debt_repaid' => $r['debt_repaid'] === null ? null : $m($r['debt_repaid']),
         ];
     }
 }

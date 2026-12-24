@@ -89,5 +89,6 @@ yeni kayda bağlantı verilir.
 | [0072](0072-kurus-dagitimi.md) | Kuruş dağıtımı tek yerdedir | Kabul edildi |
 | [0073](0073-kart-dongusu.md) | Kart döngüsü geçerlilik tarihlidir | Kabul edildi |
 | [0074](0074-nakit-akisinda-kart.md) | Nakit akışında kart son ödeme gününde düşer | Kabul edildi |
+| [0075](0075-net-varlikta-borc-azalmasi.md) | Net varlıkta ödenen borç anaparası ayrı bilgidir | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

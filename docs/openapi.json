@@ -17522,6 +17522,13 @@
                             "fx",
                             "scope"
                         ]
+                    },
+                    "debt_repaid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Önceki ölçümden beri hesaptan ödenen kredi anaparası ve elden borç. `change` toplamına GİRMEZ:\nhesaptaki para ile borç aynı tutarda azalır. İlk ölçümde null."
                     }
                 },
                 "required": [
@@ -17529,7 +17536,8 @@
                     "assets",
                     "debts",
                     "net",
-                    "change"
+                    "change",
+                    "debt_repaid"
                 ],
                 "title": "NetWorthPointResource"
             },

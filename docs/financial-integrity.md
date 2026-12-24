@@ -17,6 +17,7 @@ dizileriyle aşağıdakileri her adımda denetler.
 | İade kendi gününün giderini ve bütçesini azaltır; gelir olarak kayıtlıysa ikinci kez yazılmaz | `ReverseTransaction::fromIncome` |
 | Bölünmüş işlemin parçaları toplamı aşmaz | Yazarken denetlenir |
 | Kredi ödemesinde yalnızca faiz giderdir | Anapara transfer, faiz işlemdir |
+| Ödenen anapara net varlık değişimine katılmaz | Toplamın dışında ayrı yazılır ([ADR 0075](adr/0075-net-varlikta-borc-azalmasi.md)) |
 | Borç = verilen − geri ödenen | Ödemelerden hesaplanır |
 | Portföyde eldekinden çok satılamaz | Defter yeniden oynatılır |
 | Geri alma ve silme önceki duruma tam döner | Aynı veritabanı işlemi |

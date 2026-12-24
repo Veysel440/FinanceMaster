@@ -39,6 +39,8 @@ final readonly class Position
         public ?int $id = null,
         /** Elle izlenen kalemin son değer tarihi. */
         public ?string $valuedOn = null,
+        /** @var array<int, int> Ölçüm sırası → bir öncekinden beri hesaptan ödenen anapara; net varlığı değiştirmez (ADR 0075). */
+        public array $repaid = [],
     ) {}
 
     /** Bugünkü değer. */
