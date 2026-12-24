@@ -60,7 +60,9 @@
         "cardTitle": "Card settings",
         "statementDay": "Statement day",
         "paymentDueDays": "Payment due (days)",
-        "statementDayHint": "Statement day is 1–28; payment is due this many days after it. Statements and the installment calendar use these.",
+        "statementDayHint": "Statement day is 1–31; in shorter months it is the last day. Payment is due this many days after it. A change applies from today on; closed statements stay the same.",
+        "dueShift": "If the due date is a weekend or holiday",
+        "dueShiftOptions": { "none": "Keep the date", "after": "Move to the next business day" },
         "creditLimit": "Credit limit",
         "cardLastFour": "Card last 4 digits (optional)",
         "cardLastFourHint": "When recording from SMS, “****1234” in the message selects this account. Never enter the full card number."

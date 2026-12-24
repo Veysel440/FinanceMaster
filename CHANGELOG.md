@@ -27,6 +27,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Tam ya da kısmi iade harcamaya bağlanır: harcama değişmez, iade kendi gününün giderini ve bütçesini
   azaltır. Gelir olarak kaydedilmiş iade de çevrilebilir, para iki kez sayılmaz. API:
   `POST /transactions/{id}/refunds` ve `refunded_amount`.
+- Düzeltildi: kartın kesim günü değişince geçmiş ekstreler yeniden bölünüyordu. Ayar artık değiştiği
+  günden itibaren geçerlidir. Kesim günü 29–31 olabilir (kısa ayda son gün). Son ödeme günü istenirse
+  hafta sonu ve resmî tatilden sonraki iş gününe kayar; varsayılan kapalıdır. API: `due_shift`
+  ([ADR 0073](docs/adr/0073-kart-dongusu.md)).
 - Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.
 - Düzeltildi: vadesi geçmiş kart ekstresi harcama planında ileri bir tarihe yazılıyor, günlük limit
   olduğundan yüksek çıkıyordu. Artık bugün düşülür ([ADR 0069](docs/adr/0069-kart-odeme-dagitimi.md)).

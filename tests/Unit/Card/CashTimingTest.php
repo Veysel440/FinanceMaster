@@ -29,7 +29,7 @@ class CashTimingTest extends TestCase
     public function test_due_day_follows_the_statement(): void
     {
         $timing = new CashTiming($this->today);
-        $cycle = new StatementCycle(15, 10);
+        $cycle = StatementCycle::fixed(15, 10);
 
         // 15 Aralık ekstresi → 25 Aralık; 16 Aralık sonraki ekstreye girer → 25 Ocak.
         $this->assertSame(15, $timing->dueDay($cycle, $this->today->addDays(5)));

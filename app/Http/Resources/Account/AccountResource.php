@@ -32,10 +32,16 @@ class AccountResource extends JsonResource
              */
             'upcoming' => $this->upcoming?->toDecimal() ?? '0.00',
             'archived' => $this->archived_at !== null,
-            /** Yalnızca kredi kartında dolu: hesap kesim günü (1–28). */
+            /** Yalnızca kredi kartında dolu: hesap kesim günü (1–31); kısa ayda ayın son günü. */
             'statement_day' => $this->statement_day,
             /** Yalnızca kredi kartında dolu: son ödeme, kesimden kaç gün sonra. */
             'payment_due_days' => $this->payment_due_days,
+            /**
+             * Son ödeme günü tatile gelirse: `none` kaymaz, `after` sonraki iş gününe kayar.
+             *
+             * @var 'none'|'after'
+             */
+            'due_shift' => $this->due_shift->value,
             /** Yalnızca kredi kartında dolu: kart limiti, ondalık metin. */
             'credit_limit' => $this->credit_limit?->toDecimal(),
             /** Kartın son 4 hanesi; SMS'teki kart bu alanla eşleşir (ADR 0021). */

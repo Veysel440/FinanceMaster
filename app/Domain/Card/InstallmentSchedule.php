@@ -27,6 +27,8 @@ final readonly class InstallmentSchedule
         public int $count,
         public CarbonImmutable $purchaseDate,
         public ?CarbonImmutable $anchor,
+        /** Kartın kesim günü; kısa ayda kesilen ekstrenin taksitleri sonraki aylarda bu güne döner. */
+        public ?int $anchorDay = null,
     ) {
         if ($count < self::MIN_COUNT || $count > self::MAX_COUNT) {
             throw new InvalidArgumentException("Taksit sayısı 2–36 olmalı: {$count}");
@@ -59,9 +61,12 @@ final readonly class InstallmentSchedule
             return $purchase;
         }
 
-        return $this->anchor !== null
-            ? $this->anchor->startOfDay()->addMonths($index - 1)
-            : $purchase->addMonthsNoOverflow($index - 1);
+        if ($this->anchor === null) {
+            return $purchase->addMonthsNoOverflow($index - 1);
+        }
+        $month = $this->anchor->startOfMonth()->addMonths($index - 1);
+
+        return $month->setDay(min($this->anchorDay ?? $this->anchor->day, $month->daysInMonth));
     }
 
     /**

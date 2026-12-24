@@ -2,6 +2,7 @@
 
 namespace App\Services\Cards;
 
+use App\Domain\Card\StatementBalance;
 use App\Domain\Card\StatementCycle;
 use App\Domain\Card\StatementSettlement;
 use App\Domain\Money\Money;
@@ -40,16 +41,15 @@ class CardOverview
         $today = ($today ?? BusinessDate::today())->startOfDay();
         // Bakiye yalnızca kartlar için hesaplanır.
         $cards = Account::activeOf($userId)->where('type', Account::CREDIT_CARD)->values();
+        $cards->loadMissing('cardCycles');
         $this->accounts->attachBalances($cards);
         $until = $today->startOfMonth()->addMonths(self::SCHEDULE_MONTHS)->subDay();
 
-        // Son iki ekstrenin başından bugüne. İkincisi gerekir: son ödeme süresi 31 güne kadar
-        // olduğundan önceki ekstrenin vadesi gelmemiş olabilir; daha eskisininki hep geçmiştir.
         $from = $today;
         foreach ($cards as $card) {
             $cycle = $card->statementCycle();
             if ($cycle !== null) {
-                $from = $from->min($cycle->periodStart($cycle->lastClosing($today)->subMonth()));
+                $from = $from->min($cycle->periodStart(self::firstOpenClosing($cycle, $today)));
             }
         }
         $ledger = CardLedger::forUser($userId, $from, $today);
@@ -82,9 +82,13 @@ class CardOverview
             $limit = $card->credit_limit;
 
             $cycle = $card->statementCycle();
-            $settlement = $cycle ? $this->settlement($ledger, $card, $cycle, $cycle->lastClosing($today)->subMonth(), $today) : null;
-            $previous = $settlement->statements[0] ?? null;
-            $lapsed = $previous !== null && $previous->dueOn->lessThan($today) ? $previous->remaining : 0;
+            $settlement = $cycle ? $this->settlement($ledger, $card, $cycle, self::firstOpenClosing($cycle, $today), $today) : null;
+            // Son ekstreden öncekiler; vadesi gelmemiş olanlar en erken vadeyle birlikte ödenir.
+            $previous = array_slice($settlement->statements ?? [], 0, -1);
+            $waiting = array_values(array_filter($previous, fn (StatementBalance $s) => $s->dueOn >= $today && $s->remaining > 0));
+            $unpaid = array_sum(array_column($previous, 'remaining'));
+            $upcoming = array_sum(array_column($waiting, 'remaining'));
+            $lapsed = $unpaid - $upcoming;
             $older = $settlement->openingRemaining ?? 0;
             $result[] = [
                 'account_id' => $card->id,
@@ -98,12 +102,14 @@ class CardOverview
                 // Taksitler bankada limiti alışveriş anında bloke eder.
                 'available_minor' => $limit?->minus($debt)->minus($pending)->minor,
                 'statement_day' => $card->statement_day,
-                'payment_due_days' => $cycle?->paymentDueDays,
+                'payment_due_days' => $cycle ? $card->payment_due_days ?? Account::DEFAULT_PAYMENT_DUE_DAYS : null,
+                // Yalnızca hesap içindir; API'ye yazılmaz.
+                'cycle' => $cycle,
                 // Son ekstreden önceki dönemlerden ödenmeden kalan. Vadesi geçen kısmı bugünün
                 // borcudur; önceki ekstrenin vadesi gelmemiş kalanı kendi son ödeme gününde.
-                'carried_over_minor' => $older + ($previous->remaining ?? 0),
+                'carried_over_minor' => $older + $unpaid,
                 'overdue_minor' => $older + $lapsed,
-                'previous_due' => $previous !== null && $lapsed === 0 && $previous->remaining > 0 ? ['days_left' => (int) $today->diffInDays($previous->dueOn, false), 'remaining_minor' => $previous->remaining] : null,
+                'previous_due' => $waiting === [] ? null : ['days_left' => (int) $today->diffInDays(min(array_column($waiting, 'dueOn')), false), 'remaining_minor' => $upcoming],
                 // Açılış borcunun vadesi bilinmez: ödenecek sayılır ama "gecikti" denmez.
                 'past_due' => $lapsed > 0 || $older > max(0, -$card->opening_balance->minor),
                 'last_statement' => $settlement ? $this->lastStatement($ledger, $card, $cycle, $settlement, $today) : null,
@@ -128,6 +134,20 @@ class CardOverview
     }
 
     /**
+     * Ayrı izlenecek ilk ekstre: en az son iki ekstre, vadesi hâlâ gelmemiş daha
+     * eskisi varsa ondan başlanır. Ondan öncekilerin vadesi geçmiştir.
+     */
+    private static function firstOpenClosing(StatementCycle $cycle, CarbonImmutable $today): CarbonImmutable
+    {
+        $first = $cycle->lastClosing($cycle->lastClosing($today));
+        while ($cycle->dueFor($previous = $cycle->lastClosing($first)) >= $today) {
+            $first = $previous;
+        }
+
+        return $first;
+    }
+
+    /**
      * $first kesiminden son kesime kadarki ekstreler ve açık dönem. Dönem
      * başındaki borç bugünkü bakiyeden geriye bulunur; geçmişin tamamı okunmaz.
      */
@@ -135,7 +155,7 @@ class CardOverview
     {
         $start = $cycle->periodStart($first);
         $statements = [];
-        for ($closing = $first, $last = $cycle->lastClosing($today); $closing->lessThanOrEqualTo($last); $closing = $closing->addMonth()) {
+        for ($closing = $first, $last = $cycle->lastClosing($today); $closing->lessThanOrEqualTo($last); $closing = $cycle->nextClosing($closing)) {
             $statements[] = ['closing' => $closing, 'due' => $cycle->dueFor($closing), 'charged' => $ledger->charged($card->id, $cycle->periodStart($closing), $closing)];
         }
         $credits = $ledger->credited($card->id, $start, $today);
@@ -213,6 +233,7 @@ class CardOverview
         $cards = Account::where('user_id', $userId)->active()
             ->where('type', Account::CREDIT_CARD)
             ->whereNotNull('statement_day')
+            ->with('cardCycles')
             ->orderBy('id')
             ->get();
         if ($cards->isEmpty()) {
@@ -228,11 +249,7 @@ class CardOverview
             if ($cycle === null) {
                 continue;
             }
-            // Son ödemesi aralığa düşebilecek ilk kesimden başlayıp ilerle.
-            for ($closing = $cycle->closingFor($from->subDays($cycle->paymentDueDays)); $cycle->dueFor($closing)->lessThanOrEqualTo($to); $closing = $closing->addMonth()) {
-                if ($cycle->dueFor($closing)->lessThan($from)) {
-                    continue;
-                }
+            foreach ($cycle->closingsDueBetween($from, $to) as $closing) {
                 $periods[] = [$card, $cycle, $closing];
                 $first[$card->id] ??= $closing->min($cycle->lastClosing($today));
                 $windowStart = $windowStart->min($cycle->periodStart($first[$card->id]));

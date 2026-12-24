@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Money $total
  * @property CarbonImmutable $purchase_date
  * @property CarbonImmutable|null $anchor_on
+ * @property int|null $anchor_day Kartın kesim günü; boşsa anchor_on'un günü.
  * @property CarbonImmutable|null $next_charge_on
  */
 class InstallmentPlan extends Model
@@ -40,7 +41,7 @@ class InstallmentPlan extends Model
 
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'description', 'total',
-        'installment_count', 'purchase_date', 'anchor_on', 'posted_count', 'status',
+        'installment_count', 'purchase_date', 'anchor_on', 'anchor_day', 'posted_count', 'status',
     ];
 
     protected $casts = [
@@ -49,6 +50,7 @@ class InstallmentPlan extends Model
         'posted_count' => 'integer',
         'purchase_date' => 'immutable_date',
         'anchor_on' => 'immutable_date',
+        'anchor_day' => 'integer',
         'next_charge_on' => 'immutable_date',
     ];
 
@@ -74,6 +76,7 @@ class InstallmentPlan extends Model
             $this->installment_count,
             CarbonImmutable::parse($this->purchase_date),
             $this->anchor_on ? CarbonImmutable::parse($this->anchor_on) : null,
+            $this->anchor_day,
         );
     }
 

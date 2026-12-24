@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Card\DueShift;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -165,7 +166,7 @@ class AccountService
         return $sums;
     }
 
-    /** @param  array{name: string, type: string, currency?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null, card_last_four?: string|null}  $data */
+    /** @param  array{name: string, type: string, currency?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, due_shift?: string|null, credit_limit?: string|int|float|null, card_last_four?: string|null}  $data */
     public function create(int $userId, array $data): Account
     {
         return DB::transaction(function () use ($userId, $data) {
@@ -189,7 +190,7 @@ class AccountService
     /**
      * Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı.
      *
-     * @param  array{name?: string, type?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, credit_limit?: string|int|float|null, card_last_four?: string|null}  $data
+     * @param  array{name?: string, type?: string, opening_balance?: string|int|float, statement_day?: int|null, payment_due_days?: int|null, due_shift?: string|null, credit_limit?: string|int|float|null, card_last_four?: string|null}  $data
      */
     public function update(Account $account, array $data): Account
     {
@@ -206,7 +207,7 @@ class AccountService
             $this->ensureTypeChange($account, $type);
             if ($type !== Account::CREDIT_CARD) {
                 // Kart olmaktan çıkan hesapta kart ayarları kalmaz.
-                $data = [...$data, 'statement_day' => null, 'payment_due_days' => null, 'credit_limit' => null];
+                $data = [...$data, 'statement_day' => null, 'payment_due_days' => null, 'due_shift' => DueShift::None, 'credit_limit' => null];
             } else {
                 $data = [...$data, ...$this->cardFields($type, $data, $currency, onlyGiven: true)];
             }
@@ -236,12 +237,12 @@ class AccountService
      * Kredi kartı ayarları; başka hesap türünde hepsi null.
      *
      * @param  array<string, mixed>  $data
-     * @return array{statement_day?: int|null, payment_due_days?: int|null, credit_limit?: Money|null}
+     * @return array{statement_day?: int|null, payment_due_days?: int|null, due_shift?: DueShift, credit_limit?: Money|null}
      */
     private function cardFields(string $type, array $data, Currency $currency, bool $onlyGiven = false): array
     {
         if ($type !== Account::CREDIT_CARD) {
-            return ['statement_day' => null, 'payment_due_days' => null, 'credit_limit' => null];
+            return ['statement_day' => null, 'payment_due_days' => null, 'due_shift' => DueShift::None, 'credit_limit' => null];
         }
 
         $fields = [];
@@ -249,6 +250,9 @@ class AccountService
             if (! $onlyGiven || array_key_exists($key, $data)) {
                 $fields[$key] = isset($data[$key]) ? (int) $data[$key] : null;
             }
+        }
+        if (! $onlyGiven || array_key_exists('due_shift', $data)) {
+            $fields['due_shift'] = DueShift::from($data['due_shift'] ?? DueShift::None->value);
         }
         if (! $onlyGiven || array_key_exists('credit_limit', $data)) {
             $fields['credit_limit'] = isset($data['credit_limit']) ? Money::of($data['credit_limit'], $currency) : null;

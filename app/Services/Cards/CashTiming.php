@@ -34,7 +34,7 @@ final class CashTiming
             return $this->day($postedOn);
         }
 
-        return $this->dueDays[$cycle->statementDay.'|'.$cycle->paymentDueDays.'|'.$postedOn->toDateString()]
+        return $this->dueDays[$cycle->key.'|'.$postedOn->toDateString()]
             ??= $this->day($cycle->dueFor($cycle->closingFor($postedOn)));
     }
 

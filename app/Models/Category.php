@@ -58,7 +58,7 @@ class Category extends Model
      */
     public static function attachTo(int $userId, Collection $models): Collection
     {
-        $visible = SharedReads::get('categories:'.$userId, fn () => self::where('user_id', $userId)->orWhere('is_default', true)->get()->keyBy('id'));
+        $visible = self::visibleTo($userId);
         foreach ($models as $model) {
             if (isset($visible[$model->getAttribute('category_id')])) {
                 $model->setRelation('category', $visible[$model->getAttribute('category_id')]);
@@ -66,5 +66,26 @@ class Category extends Model
         }
 
         return $models->loadMissing('category');
+    }
+
+    /**
+     * Kategori adları. Ortak okumada bütün kategoriler zaten yüklüdür; ayrıca sorulmaz.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    public static function namesFor(int $userId, array $ids): array
+    {
+        return match (true) {
+            $ids === [] => [],
+            SharedReads::active() => self::visibleTo($userId)->only($ids)->pluck('name', 'id')->all(),
+            default => self::whereIn('id', $ids)->pluck('name', 'id')->all(),
+        };
+    }
+
+    /** @return Collection<int, Category> Kimliğine göre; ortak okumada bir kez okunur. */
+    private static function visibleTo(int $userId): Collection
+    {
+        return SharedReads::get('categories:'.$userId, fn () => self::where('user_id', $userId)->orWhere('is_default', true)->get()->keyBy('id'));
     }
 }

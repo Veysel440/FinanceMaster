@@ -59,6 +59,8 @@ class SaveInstallmentPlan
                 throw ValidationException::withMessages(['amount' => __('errors.installment.tooSmall')]);
             }
 
+            $cycle = $card->statementCycle();
+            $anchor = $cycle?->closingFor($purchase);
             $plan = InstallmentPlan::create([
                 'user_id' => $userId,
                 'account_id' => $card->id,
@@ -67,7 +69,8 @@ class SaveInstallmentPlan
                 'total' => $total,
                 'installment_count' => $count,
                 'purchase_date' => $purchase,
-                'anchor_on' => $card->statementCycle()?->closingFor($purchase),
+                'anchor_on' => $anchor,
+                'anchor_day' => $anchor === null ? null : $cycle->ruleAt($anchor)->statementDay,
                 'posted_count' => min((int) ($data['already_charged'] ?? 0), $count - 1),
                 'status' => InstallmentPlan::ACTIVE,
             ]);

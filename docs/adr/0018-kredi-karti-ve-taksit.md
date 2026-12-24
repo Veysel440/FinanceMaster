@@ -28,7 +28,8 @@ Seçenekler:
 Üçüncü seçenek; tekrarlayan işlemlerin (ADR 0008) kanıtlanmış düzeni.
 
 **Kart ayarları.** `credit_card` türündeki hesap üç isteğe bağlı alan
-taşır: kesim günü (`statement_day`, 1–28), son ödeme için kesimden sonraki
+taşır: kesim günü (`statement_day`, 1–28; [ADR 0073](0073-kart-dongusu.md)
+ile 1–31 ve geçmişli), son ödeme için kesimden sonraki
 gün sayısı (`payment_due_days`, varsayılan 10) ve limit. Kesim günü 28'le
 sınırlıdır; böylece her ay aynı günde kesilir, ay sonu taşması olmaz.
 Kart olmayan hesapta bu alanlar boşaltılır.
@@ -78,7 +79,8 @@ taksitleri planlanan gider sayar ve değişken harcama hızından çıkarır.
 - Bilinen sınırlar: asgari ödeme, faiz, gecikme cezası ve nakit avans
   modellenmez. Ekstre tutarı dönem hareketlerinden hesaplanır; bankanın
   ekstresiyle önceki dönemden devreden borç kadar farklı olabilir.
-  Kesim günü hafta sonu/tatile göre kaydırılmaz.
+  Kesim günü hafta sonu/tatile göre kaydırılmaz; son ödeme günü isteğe
+  bağlı kayar ([ADR 0073](0073-kart-dongusu.md)).
 - Kesim günü sonradan değişirse var olan planların `anchor_on` tarihi
   değişmez; yeni alışverişler yeni günü kullanır.
 

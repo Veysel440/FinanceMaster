@@ -60,7 +60,9 @@
         "cardTitle": "Kart ayarları",
         "statementDay": "Hesap kesim günü",
         "paymentDueDays": "Son ödeme (gün)",
-        "statementDayHint": "Kesim günü 1–28 arası; son ödeme kesimden kaç gün sonra. Ekstre ve taksit takvimi bunlarla hesaplanır.",
+        "statementDayHint": "Kesim günü 1–31; kısa ayda ayın son günü sayılır. Son ödeme, kesimden kaç gün sonra olduğudur. Değişiklik bugünden itibaren geçerlidir, kesilmiş ekstreler değişmez.",
+        "dueShift": "Son ödeme günü tatile gelirse",
+        "dueShiftOptions": { "none": "Aynı gün kalır", "after": "Sonraki iş gününe kayar" },
         "creditLimit": "Kart limiti",
         "cardLastFour": "Kartın son 4 hanesi (isteğe bağlı)",
         "cardLastFourHint": "SMS ile kayıtta, SMS’teki “****1234” bu hesabı seçer. Kart numarasının tamamını girmeyin."

@@ -73,17 +73,15 @@ final class PaymentRegularity
     {
         $periods = [];
         $start = $today;
-        $cards = Account::activeOf($userId)->where('type', Account::CREDIT_CARD)->where('currency', $currency)->whereNotNull('statement_day')->values();
+        $cards = Account::activeOf($userId)->where('type', Account::CREDIT_CARD)->where('currency', $currency)->whereNotNull('statement_day')->values()->loadMissing('cardCycles');
         foreach ($cards as $card) {
             $cycle = $card->statementCycle();
             if ($cycle === null) {
                 continue;
             }
-            for ($closing = $cycle->closingFor($from->subDays($cycle->paymentDueDays)); $cycle->dueFor($closing) <= $until; $closing = $closing->addMonth()) {
-                if ($cycle->dueFor($closing) >= $from) {
-                    $periods[] = [$card, $cycle->periodStart($closing), $closing, $cycle->dueFor($closing)];
-                    $start = $start->min($cycle->periodStart($closing));
-                }
+            foreach ($cycle->closingsDueBetween($from, $until) as $closing) {
+                $periods[] = [$card, $cycle->periodStart($closing), $closing, $cycle->dueFor($closing)];
+                $start = $start->min($cycle->periodStart($closing));
             }
         }
         if ($periods === []) {

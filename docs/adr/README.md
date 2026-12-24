@@ -87,5 +87,6 @@ yeni kayda bağlantı verilir.
 | [0070](0070-muhasebe-degismezleri.md) | Muhasebe değişmezleri: veritabanı kısıtı ve denetim komutu | Kabul edildi |
 | [0071](0071-ters-kayit.md) | Banka iptali ve iade ters kayıttır | Kabul edildi |
 | [0072](0072-kurus-dagitimi.md) | Kuruş dağıtımı tek yerdedir | Kabul edildi |
+| [0073](0073-kart-dongusu.md) | Kart döngüsü geçerlilik tarihlidir | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).
