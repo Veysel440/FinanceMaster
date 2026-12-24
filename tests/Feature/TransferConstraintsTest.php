@@ -81,6 +81,7 @@ class TransferConstraintsTest extends TestCase
         return DB::table('transfers')->insertGetId([
             'user_id' => $this->accounts['user'], 'from_account_id' => $this->accounts[$row['from']] ?? null, 'to_account_id' => $this->accounts[$row['to']] ?? null,
             'amount_minor' => $row['amount_minor'], 'currency' => $row['currency'], 'date' => '2026-12-15',
+            ...(Schema::hasColumn('transfers', 'to_currency') ? ['to_amount_minor' => $row['amount_minor'], 'to_currency' => $row['currency']] : []),
         ]);
     }
 
@@ -165,11 +166,11 @@ class TransferConstraintsTest extends TestCase
         $id = $this->transfer(['to' => 'birikim']);
         $with = $schema();
         $this->exchange->down();
-        $this->assertStringNotContainsString('received', $schema());
+        $this->assertStringNotContainsString('to_amount_minor', $schema());
         $this->assertStringContainsString('transfers_to_account_currency_foreign', $schema());
         $this->exchange->up();
         $this->assertSame($with, $schema());
-        $this->assertSame([500, 'TRY'], [(int) DB::table('transfers')->find($id)->received_minor, DB::table('transfers')->find($id)->received_currency]);
+        $this->assertSame([500, 'TRY'], [(int) DB::table('transfers')->find($id)->to_amount_minor, DB::table('transfers')->find($id)->to_currency]);
 
         DB::table('transfers')->where('id', $id)->update(['to_account_id' => $this->accounts['dolar'], 'to_amount_minor' => 12, 'to_currency' => 'USD']);
         try {

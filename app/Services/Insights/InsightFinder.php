@@ -317,7 +317,7 @@ final class InsightFinder
         }
         $range = [$today->subDays(89)->toDateString(), $today->toDateString()];
         $moves = DB::table('transactions')->where('user_id', $userId)->whereIn('account_id', $ids)->whereBetween('date', $range)->groupBy('account_id')->selectRaw("account_id, SUM(CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END) as net")->pluck('net', 'account_id');
-        $in = DB::table('transfers')->where('user_id', $userId)->whereIn('to_account_id', $ids)->whereBetween('date', $range)->groupBy('to_account_id')->selectRaw('to_account_id, SUM(received_minor) as total')->pluck('total', 'to_account_id');
+        $in = DB::table('transfers')->where('user_id', $userId)->whereIn('to_account_id', $ids)->whereBetween('date', $range)->groupBy('to_account_id')->selectRaw('to_account_id, SUM(to_amount_minor) as total')->pluck('total', 'to_account_id');
         $out = DB::table('transfers')->where('user_id', $userId)->whereIn('from_account_id', $ids)->whereBetween('date', $range)->groupBy('from_account_id')->selectRaw('from_account_id, SUM(amount_minor) as total')->pluck('total', 'from_account_id');
         // Fonda olduğu gibi eksideki hesap sıfır sayılır; bu yüzden önceki tutar hesap hesap bulunur.
         $before = 0;

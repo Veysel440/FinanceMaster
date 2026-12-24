@@ -12,13 +12,14 @@ olarak yazıyordu; ikisi de raporları şişiriyordu.
 ## Karar
 
 1. Bozdurma tek bir transferdir. Çıkan tutar `amount_minor` / `currency`, giren tutar `to_amount_minor` /
-   `to_currency` içindedir. Aynı birimdeki transferde giren alanlar boştur; eski satırlar değişmez.
+   `to_currency` içindedir. Aynı birimdeki transferde giren alanlar çıkanla aynıdır; eski kayıtlar böyle
+   doldurulur, çıkan tutarları değişmez.
 2. **Kur saklanmaz.** Bankanın uyguladığı kur iki tutarın oranıdır; üçüncü bir değer onlarla çelişebilirdi.
    Uygulama kur önermez ve tutarı kendisi hesaplamaz, kullanıcı bankanın yazdığı iki tutarı girer.
-3. Giren tarafı okuyan her sorgu `received_minor` okur. Bu ve `received_currency` veritabanının ürettiği
-   sütunlardır: giren alan boşsa çıkan tutarın kendisi.
-4. Kurallar veritabanındadır: giren tutar ve birim birlikte dolu ya da boştur, tutar artıdır, iki birim
-   farklıdır, iki hesap da doludur, giren birim alan hesabınkidir.
+3. Giren tarafı okuyan her sorgu `to_amount_minor` okur. Üretilmiş (generated) sütun denendi ve bırakıldı:
+   MariaDB'nin döküm aracı MySQL'de onu da yazıyor, yedek geri yüklenemiyordu.
+4. Kurallar veritabanındadır: aynı birimde iki tutar eşittir; farklı birimde giren tutar artıdır ve iki
+   hesap da doludur; giren birim her zaman alan hesabınkidir.
 5. Gelir ve gider değildir. Net varlıkta, piyasa kuru ile bankanın kuru arasındaki fark "Kur farkı"
    nedenine yazılır.
 6. API'de `to_amount`, para birimleri farklıysa zorunludur; yoksa eskisi gibi `to_account_id` hatası döner.
@@ -34,5 +35,5 @@ olarak yazıyordu; ikisi de raporları şişiriyordu.
 
 ## Kodda
 
-`CreateTransfer`, `Transfer::received`, `finance:ledger:check` (`transfer.exchange`);
+`CreateTransfer`, `Transfer::isExchange`, `finance:ledger:check` (`transfer.exchange`);
 `tests/Feature/TransferExchangeTest.php`, `tests/Feature/TransferConstraintsTest.php`

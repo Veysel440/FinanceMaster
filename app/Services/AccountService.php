@@ -96,7 +96,7 @@ class AccountService
         $row = DB::selectOne(
             "SELECT
                 (SELECT COALESCE(SUM(CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END), 0) FROM transactions WHERE account_id = ? AND date <= ?) AS flows,
-                (SELECT COALESCE(SUM(received_minor), 0) FROM transfers WHERE to_account_id = ? AND date <= ?) AS incoming,
+                (SELECT COALESCE(SUM(to_amount_minor), 0) FROM transfers WHERE to_account_id = ? AND date <= ?) AS incoming,
                 (SELECT COALESCE(SUM(amount_minor), 0) FROM transfers WHERE from_account_id = ? AND date <= ?) AS outgoing",
             [$account->id, $today, $account->id, $today, $account->id, $today],
         );
@@ -154,7 +154,7 @@ class AccountService
             ->selectRaw("{$column} as account_id, SUM(CASE WHEN date <= ? THEN {$amount} ELSE 0 END) as net, SUM(CASE WHEN date > ? THEN {$amount} ELSE 0 END) as upcoming", [$today, $today])
             ->toBase()->get()->keyBy('account_id');
         $out = $transfers('from_account_id', 'amount_minor');
-        $in = $transfers('to_account_id', 'received_minor');
+        $in = $transfers('to_account_id', 'to_amount_minor');
 
         $part = fn ($rows, int $id, string $key): int => $rows->has($id) ? (int) $rows->get($id)->{$key} : 0;
         $sums = [];

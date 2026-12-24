@@ -186,9 +186,9 @@ class ImportTransactions
             || DB::table('transfers')->leftJoin('loan_payments', 'loan_payments.transfer_id', '=', 'transfers.id')
                 ->where('transfers.id', '>', $lastTransfer)
                 ->where(fn ($q) => $q->where('from_account_id', $accountId)->orWhere('to_account_id', $accountId))
-                ->get(['transfers.date', 'from_account_id', 'transfers.amount_minor', 'transfers.received_minor', 'loan_payments.interest_minor'])
+                ->get(['transfers.date', 'from_account_id', 'transfers.amount_minor', 'transfers.to_amount_minor', 'loan_payments.interest_minor'])
                 ->contains(function ($t) use ($isWanted, $accountId) {
-                    [$type, $minor] = (int) $t->from_account_id === $accountId ? ['expense', (int) $t->amount_minor] : ['income', (int) $t->received_minor];
+                    [$type, $minor] = (int) $t->from_account_id === $accountId ? ['expense', (int) $t->amount_minor] : ['income', (int) $t->to_amount_minor];
 
                     return $isWanted((string) $t->date, $type, $minor)
                         || $isWanted((string) $t->date, $type, $minor + (int) $t->interest_minor);

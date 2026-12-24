@@ -52,7 +52,7 @@ class CardLedgerTest extends TestCase
             }
         }
         Transaction::insert($rows);
-        Transfer::insert($transfers);
+        Transfer::insert(array_map(fn (array $t) => [...$t, 'to_amount_minor' => $t['amount_minor'], 'to_currency' => 'TRY'], $transfers));
 
         $ledger = CardLedger::load($cards->modelKeys(), $base, $base->addDays(89));
 

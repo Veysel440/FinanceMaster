@@ -426,7 +426,7 @@ class ImportPreview
         }
         foreach (Transfer::where(fn ($q) => $q->where('from_account_id', $account->id)->orWhere('to_account_id', $account->id))
             ->whereBetween('date', $range)->orderBy('id')
-            ->toBase()->selectRaw('id, date, from_account_id, CASE WHEN from_account_id = ? THEN amount_minor ELSE received_minor END as amount_minor, description', [$account->id])->get() as $t) {
+            ->toBase()->selectRaw('id, date, from_account_id, CASE WHEN from_account_id = ? THEN amount_minor ELSE to_amount_minor END as amount_minor, description', [$account->id])->get() as $t) {
             if (! isset($paidTransfers[$t->id])) {
                 $add($records, $t, (int) $t->from_account_id === $account->id ? 'expense' : 'income', 'transfer', false);
             }

@@ -75,8 +75,8 @@ class CheckLedger extends Command
         // Kirli veri ters kayıt göçünü durdurduysa komut sütun eklenmeden önce de çalışmalı.
         $reversible = Schema::hasColumn('transactions', 'reverses_transaction_id');
         // Döviz bozdurma göçünden önce giren birim çıkanınkidir.
-        $exchangeable = Schema::hasColumn('transfers', 'received_currency');
-        $received = $exchangeable ? 'received_currency' : 'currency';
+        $exchangeable = Schema::hasColumn('transfers', 'to_currency');
+        $received = $exchangeable ? 'to_currency' : 'currency';
         $rules = [
             'transfer.amount' => ['Transfer tutarı artı olmalı', $this->rows('transfers', fn (Builder $q) => $q->where('transfers.amount_minor', '<=', 0))],
             'transfer.accounts' => ['Transferin en az bir ucu dolu ve uçları farklı olmalı', $this->rows('transfers', fn (Builder $q) => $q
@@ -124,9 +124,9 @@ class CheckLedger extends Command
         ];
 
         if ($exchangeable) {
-            $rules['transfer.exchange'] = ['Döviz bozdurmada iki hesap, iki farklı birim ve artı giren tutar olmalı', $this->rows('transfers', fn (Builder $q) => $q
-                ->whereRaw('(to_amount_minor IS NULL) <> (to_currency IS NULL)')
-                ->orWhereRaw('to_currency IS NOT NULL AND (to_amount_minor <= 0 OR to_currency = currency OR from_account_id IS NULL OR to_account_id IS NULL)'))];
+            $rules['transfer.exchange'] = ['Giren tutar aynı birimde çıkanla aynı, döviz bozdurmada artı olmalı ve iki uç da dolu olmalı', $this->rows('transfers', fn (Builder $q) => $q
+                ->whereRaw('(to_currency = currency AND to_amount_minor <> amount_minor)'
+                    .' OR (to_currency <> currency AND (to_amount_minor <= 0 OR from_account_id IS NULL OR to_account_id IS NULL))'))];
         }
         if (Schema::hasTable('card_cycles')) {
             $rules['card.cycle'] = ['Kartın bugünkü ekstre ayarı, geçmişindeki son ayar olmalı', $this->rows('accounts', fn (Builder $q) => $q

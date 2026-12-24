@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * İki hesap arasında para hareketi. Hesapların para birimi farklıysa hesaba
- * giren tutar to_amount'tadır (ADR 0076); aynıysa boştur. Altın ve döviz alış/satışında karşı uç
+ * giren tutar to_amount'tadır (ADR 0076); aynıysa çıkanla aynıdır. Altın ve döviz alış/satışında karşı uç
  * hesap değil portföydür ve boştur (ADR 0040).
  *
  * @property Money $amount
- * @property Money|null $to_amount
+ * @property Money $to_amount
  * @property int|null $from_account_id
  * @property int|null $to_account_id
  */
@@ -29,10 +29,17 @@ class Transfer extends Model
         'date' => 'date',
     ];
 
-    /** Alan hesaba giren tutar. */
-    public function received(): Money
+    protected static function booted(): void
     {
-        return $this->to_amount ?? $this->amount;
+        // Yalnızca döviz bozdurma giren tutarı ayrıca verir.
+        static::creating(function (self $transfer) {
+            $transfer->to_amount ??= $transfer->amount;
+        });
+    }
+
+    public function isExchange(): bool
+    {
+        return $this->to_amount->currency !== $this->amount->currency;
     }
 
     /** @return BelongsTo<User, $this> */

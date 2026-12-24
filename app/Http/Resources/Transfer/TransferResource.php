@@ -25,9 +25,9 @@ class TransferResource extends JsonResource
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $this->currency,
             /** Alan hesaba giren tutar; para birimleri aynıysa `amount` ile aynıdır (ADR 0076). */
-            'to_amount' => $this->received()->toDecimal(),
+            'to_amount' => $this->to_amount->toDecimal(),
             /** @var 'TRY'|'USD'|'EUR' */
-            'to_currency' => $this->received()->currency->value,
+            'to_currency' => $this->to_amount->currency->value,
             'date' => $this->date->format('Y-m-d'),
             'description' => $this->description,
             /**

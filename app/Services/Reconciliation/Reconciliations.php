@@ -351,7 +351,7 @@ final class Reconciliations
         foreach ($tx as $t) {
             $rows[] = new Movement('t'.$t->id, $t->type === 'income' ? (int) $t->amount_minor : -(int) $t->amount_minor, substr((string) $t->date, 0, 10), (string) ($t->description ?: $t->name));
         }
-        foreach (['to_account_id' => ['from_account_id', 1, '← ', 'received_minor'], 'from_account_id' => ['to_account_id', -1, '→ ', 'amount_minor']] as $mine => [$other, $sign, $arrow, $amount]) {
+        foreach (['to_account_id' => ['from_account_id', 1, '← ', 'to_amount_minor'], 'from_account_id' => ['to_account_id', -1, '→ ', 'amount_minor']] as $mine => [$other, $sign, $arrow, $amount]) {
             $moves = $transfers(DB::table('transfers')->leftJoin('accounts', 'accounts.id', '=', "transfers.{$other}")
                 ->where("transfers.{$mine}", $account->id)->where('transfers.date', '<=', $day))
                 ->orderByDesc('transfers.date')->orderByDesc('transfers.id')->limit($limit)

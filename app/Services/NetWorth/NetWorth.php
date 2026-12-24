@@ -115,12 +115,12 @@ final class NetWorth
 
         $until = $today->toDateString();
         $flows = $this->monthly(DB::table('transactions')->whereIn('account_id', $ids)->where('date', '<=', $until), 'account_id', "CASE WHEN type = 'income' THEN amount_minor ELSE -amount_minor END");
-        $in = $this->monthly(DB::table('transfers')->whereIn('to_account_id', $ids)->where('date', '<=', $until), 'to_account_id', 'received_minor');
+        $in = $this->monthly(DB::table('transfers')->whereIn('to_account_id', $ids)->where('date', '<=', $until), 'to_account_id', 'to_amount_minor');
         $out = $this->monthly(DB::table('transfers')->whereIn('from_account_id', $ids)->where('date', '<=', $until), 'from_account_id', '-amount_minor');
         // Döviz bozdurma iki birimde birbirini götürmez; ayrıca okunur ki kur farkına yazılsın (ADR 0076).
         $exchanges = fn (string $column, string $amount): array => $accounts->pluck('currency')->unique()->count() < 2 ? []
-            : $this->monthly(DB::table('transfers')->whereIn($column, $ids)->whereNotNull('to_currency')->where('date', '<=', $until), $column, $amount);
-        $bought = $exchanges('to_account_id', 'received_minor');
+            : $this->monthly(DB::table('transfers')->whereIn($column, $ids)->whereColumn('to_currency', '<>', 'currency')->where('date', '<=', $until), $column, $amount);
+        $bought = $exchanges('to_account_id', 'to_amount_minor');
         $sold = $exchanges('from_account_id', '-amount_minor');
 
         $positions = [];

@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class AuditLogger
 {
-    /** Kayıtta tutulmayan teknik ve üretilmiş sütunlar. */
-    private const IGNORED = ['created_at', 'updated_at', 'budget_alert_level', 'budget_alert_month', 'received_minor', 'received_currency'];
+    /** Kayıtta tutulmayan teknik sütunlar. */
+    private const IGNORED = ['created_at', 'updated_at', 'budget_alert_level', 'budget_alert_month'];
 
     /** @return array<string, mixed> */
     public function snapshot(Model $model): array

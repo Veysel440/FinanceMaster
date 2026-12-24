@@ -104,8 +104,8 @@ class CreateTransfer
         }
     }
 
-    /** Farklı birimdeki hesaba giren tutar; aynı birimde çıkanla aynıdır ve saklanmaz. */
-    private function toAmount(Money $amount, Account $to, string|int|float|null $received): ?Money
+    /** Farklı birimdeki hesaba giren tutar; aynı birimde çıkanla aynıdır. */
+    private function toAmount(Money $amount, Account $to, string|int|float|null $received): Money
     {
         $currency = Currency::from($to->currency);
         if ($currency !== $amount->currency) {
@@ -117,6 +117,6 @@ class CreateTransfer
             throw ValidationException::withMessages(['to_amount' => __('errors.transfer.sameCurrency')]);
         }
 
-        return null;
+        return $amount;
     }
 }

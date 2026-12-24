@@ -85,7 +85,6 @@ class TransferExchangeTest extends TestCase
         $this->assertSame(['500.00', '1000.00'], [$this->balance($this->dollar), $this->balance($this->lira)]);
         $deleted = AuditLog::where('action', 'transfer.deleted')->sole()->before;
         $this->assertSame([412550, 'TRY'], [$deleted['to_amount_minor'], $deleted['to_currency']]);
-        $this->assertArrayNotHasKey('received_minor', $deleted);
     }
 
     public function test_the_received_amount_is_required_only_between_currencies(): void
@@ -101,9 +100,9 @@ class TransferExchangeTest extends TestCase
         }
         $this->assertSame(0, Transfer::count());
 
-        // Aynı birimde eşit tutar kabul edilir ama ikinci kez saklanmaz.
+        // Aynı birimde eşit tutar kabul edilir; bozdurma sayılmaz.
         $send($other, ['to_amount' => '10.00'])->assertCreated()->assertJsonPath('data.to_amount', '10.00');
-        $this->assertNull(Transfer::sole()->to_amount);
+        $this->assertFalse(Transfer::sole()->isExchange());
     }
 
     public function test_card_in_another_currency_is_paid_with_the_amount_it_received(): void
@@ -166,7 +165,7 @@ class TransferExchangeTest extends TestCase
         $buy = $this->exchange(from: $this->lira, to: $this->dollar, amount: '4130', received: '100');
         $cross = $this->exchange(to: $this->account('Avro', 'EUR'), amount: '110', received: '100');
 
-        $rate = fn (Transfer $t, string $locale) => MoneyFormatter::rate($t->amount, $t->received(), $locale);
+        $rate = fn (Transfer $t, string $locale) => MoneyFormatter::rate($t->amount, $t->to_amount, $locale);
         $this->assertSame(['1 USD = 41,2500 TRY', '1 USD = 41.3000 TRY', '1 USD = 0,9091 EUR'], [$rate($sell, 'tr'), $rate($buy, 'en'), $rate($cross, 'tr')]);
     }
 
@@ -181,10 +180,8 @@ class TransferExchangeTest extends TestCase
     /** @return iterable<string, array{0: string, 1: array<string, mixed>}> */
     public static function broken(): iterable
     {
-        yield 'tutar var birim yok' => ['transfers_exchange_complete', ['to_currency' => null]];
-        yield 'birim var tutar yok' => ['transfers_exchange_complete', ['to_amount_minor' => null]];
         yield 'giren tutar sıfır' => ['transfers_exchange_valid', ['to_amount_minor' => 0]];
-        yield 'aynı birim' => ['transfers_exchange_valid', ['to_currency' => 'USD']];
+        yield 'aynı birimde farklı tutar' => ['transfers_exchange_valid', ['to_currency' => 'USD']];
         yield 'çıkan hesap yok' => ['transfers_exchange_valid', ['from_account_id' => null]];
         yield 'hesabın birimi değil' => ['transfers_received_currency_foreign', ['to_currency' => 'EUR']];
     }

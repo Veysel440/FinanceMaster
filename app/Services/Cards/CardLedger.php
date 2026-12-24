@@ -62,7 +62,7 @@ final class CardLedger
             ->groupBy($column, 'date')
             ->selectRaw("'{$column}' as leg, {$column} as account_id, date, SUM({$amount}) as net")
             ->toBase();
-        $transfers = $leg('to_account_id', 'received_minor')->unionAll($leg('from_account_id', 'amount_minor'))->orderBy('account_id')->orderBy('date')->get()->groupBy('leg');
+        $transfers = $leg('to_account_id', 'to_amount_minor')->unionAll($leg('from_account_id', 'amount_minor'))->orderBy('account_id')->orderBy('date')->get()->groupBy('leg');
 
         return new self(
             self::prefix($spent),
