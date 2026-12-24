@@ -88,7 +88,8 @@ class ProjectController extends Controller
         if (! $request->has('from') && ! $request->has('to')) {
             $filters += array_filter(['from' => $model->starts_on?->toDateString(), 'to' => $model->ends_on?->toDateString()]);
         }
-        $found = TransactionFilters::apply(Transaction::with('category', 'account')->where('transactions.user_id', $model->user_id)->whereNull('transactions.project_id'), $model->user_id, $filters)
+        $found = TransactionFilters::apply(Transaction::with('category', 'account')->where('transactions.user_id', $model->user_id)->whereNull('transactions.project_id')
+            ->where('transactions.amount_minor', '>', 0), $model->user_id, $filters) // Ters kayıt tek başına bağlanmaz; asıl işlemi izler.
             ->latest('date')->latest('id')->limit(Projects::LINK_LIMIT + 1)->get();
 
         return view('projects.link', [

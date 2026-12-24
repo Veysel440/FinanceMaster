@@ -341,7 +341,7 @@ class BudgetService
     /** Devir sınırı tüketmişse oran tanımsızdır; aşılmış bütçe %100 sayılır. */
     private static function percent(Money $spent, Money $limit): string
     {
-        return $limit->minor <= 0 && $spent->compare($limit) > 0 ? '100.00' : $spent->percentOf($limit);
+        return $limit->minor <= 0 && $spent->compare($limit) > 0 ? '100.00' : ($spent->isNegative() ? '0.00' : $spent->percentOf($limit));
     }
 
     /**

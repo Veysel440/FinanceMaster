@@ -3,6 +3,7 @@
 namespace App\Actions\Transactions;
 
 use App\Domain\Money\Money;
+use App\Exceptions\ReversalConflict;
 use App\Models\Transaction;
 use App\Services\AuditLogger;
 use App\Services\BudgetService;
@@ -20,6 +21,7 @@ class UpdateTransaction
         private AuditLogger $audit,
         private FinancialLogger $log,
         private SyncTransactionSplits $splits,
+        private SyncReversals $reversals,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -39,6 +41,13 @@ class UpdateTransaction
             if ($managed !== null && $this->touchesManaged($transaction, $data)) {
                 throw $managed;
             }
+            if ($transaction->isReversal()) {
+                throw ReversalConflict::managed();
+            }
+            $reversed = $transaction->reversals()->lockForUpdate()->exists();
+            if ($reversed && $this->touchesManaged($transaction, $data)) {
+                throw ReversalConflict::hasReversal();
+            }
 
             $before = $this->audit->snapshot($transaction);
             $transaction->update(Arr::except($data, 'splits'));
@@ -46,6 +55,9 @@ class UpdateTransaction
 
             // "splits" hiç gönderilmediyse paylar korunur; null ya da boş liste bölmeyi kaldırır.
             $this->splits->handle($transaction, array_key_exists('splits', $data) ? $data['splits'] ?? [] : null);
+            if ($reversed) {
+                $this->reversals->handle([$transaction->id]);
+            }
 
             $this->deliverAlertsAfterCommit($this->budgets->recordCrossedThresholds($transaction, array_keys($this->splits->stored($transaction))));
         });
@@ -57,7 +69,8 @@ class UpdateTransaction
 
     /**
      * Taksit işleminin tutarı, tarihi, türü ve hesabı plandan gelir; elle
-     * değişirse plan toplamı ve kart ekstresi bozulur. Kategori ve açıklama serbest.
+     * değişirse plan toplamı ve kart ekstresi bozulur. İptal edilen işlemde de
+     * aynı alanlar kilitlidir. Kategori ve açıklama serbest.
      *
      * @param  array<string, mixed>  $data
      */

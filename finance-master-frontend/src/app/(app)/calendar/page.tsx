@@ -216,7 +216,7 @@ function DayCell({
     const details = [
         ...days.flatMap((d) => [
             Number(d.income) > 0 && t("income", { amount: formatMoney(d.income, d.currency, locale) }),
-            Number(d.expense) > 0 && t("expense", { amount: formatMoney(d.expense, d.currency, locale) }),
+            Number(d.expense) !== 0 && t(Number(d.expense) > 0 ? "expense" : "refund", { amount: formatMoney(Math.abs(Number(d.expense)), d.currency, locale) }),
         ]),
         events.length > 0 && t("events", { count: events.length }),
     ].filter(Boolean).join(", ") || t("nothing");
@@ -256,7 +256,7 @@ function DayCell({
             {/* Geniş ekran: tutarlar ve olaylar */}
             <span className="hidden min-w-0 flex-col gap-px sm:flex" aria-hidden>
                 {income > 0 && <span className="figures truncate text-[0.72rem] text-income">+{compactMoney(income, locale)}</span>}
-                {expense > 0 && <span className="figures truncate text-[0.72rem] text-ink">−{compactMoney(expense, locale)}</span>}
+                {expense !== 0 && <span className="figures truncate text-[0.72rem] text-ink">{expense > 0 ? "−" : "+"}{compactMoney(Math.abs(expense), locale)}</span>}
                 {shown.map((e, i) => (
                     <span
                         key={i}
@@ -300,9 +300,9 @@ function DayDetail({ title, days, events, locale }: { title: string; days: Calen
                                         <dd><Amount value={d.income} currency={d.currency} locale={locale} kind="income" /></dd>
                                     </div>
                                 ),
-                                Number(d.expense) > 0 && (
+                                Number(d.expense) !== 0 && (
                                     <div key={`${d.currency}-e`} className="flex items-baseline justify-between gap-3 text-sm">
-                                        <dt className="text-ink-2">{t("expense")}</dt>
+                                        <dt className="text-ink-2">{t(Number(d.expense) > 0 ? "expense" : "refund")}</dt>
                                         <dd><Amount value={d.expense} currency={d.currency} locale={locale} kind="expense" /></dd>
                                     </div>
                                 ),

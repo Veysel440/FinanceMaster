@@ -273,6 +273,8 @@ final class InflationCalculator
             $spend[$categoryId] = ($spend[$categoryId] ?? 0) + $amount;
             $names[$categoryId] = $r->name;
         }
+        // İadesi giderini geçen kategori eksi ağırlık olamaz: sepetten düşer.
+        $spend = array_filter($spend, fn (int $minor) => $minor > 0);
         $total = array_sum($spend);
         $expenseMonths = count(array_filter($expense, fn (int $v) => $v > 0));
         if ($total <= 0 || $expenseMonths < self::MIN_EXPENSE_MONTHS) {

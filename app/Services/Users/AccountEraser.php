@@ -97,6 +97,8 @@ class AccountEraser
             RecurringRule::where('user_id', $user->id)->delete();
             // Bölme payları kategoriye (restrict) bağlıdır; işlemle birlikte gider (ADR 0038).
             TransactionSplit::where('user_id', $user->id)->delete();
+            // Ters kayıt asıl işleme RESTRICT ile bağlıdır (ADR 0071): önce onlar.
+            Transaction::where('user_id', $user->id)->whereNotNull('reverses_transaction_id')->delete();
             Transaction::where('user_id', $user->id)->delete();
             Project::where('user_id', $user->id)->delete();
             // Taksit planı karta (restrict) bağlıdır: hesaplardan önce silinir.

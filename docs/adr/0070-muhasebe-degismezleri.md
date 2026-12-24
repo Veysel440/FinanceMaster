@@ -23,7 +23,7 @@ yazabilirdi. Satırlar arası eşitlikler (bölme, kredi, borç, hedef) üretim 
 4. **Göç veri düzeltmez.** Kurala uymayan transfer varsa hiçbir şeyi değiştirmeden durur, sayıyı ve
    komutu yazar. Finansal kayıt tahminle düzeltilmez.
 5. İşlem ve bölme paylarının `CHECK` kısıtı bu kararda yoktur: ters kayıt eksi tutarlı gider getirecek,
-   kısıt onunla birlikte gelecektir. O zamana kadar komut denetler.
+   kısıt onunla birlikte gelecektir. O zamana kadar komut denetler. (Geldi: [ADR 0071](0071-ters-kayit.md); komut artık on yedi kuraldır.)
 
 ## Sonuçlar
 

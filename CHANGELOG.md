@@ -20,7 +20,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   fazla çıkıyordu ([ADR 0072](docs/adr/0072-kurus-dagitimi.md)).
 - Transfer kuralları artık veritabanında da korunur. `php artisan finance:ledger:check` muhasebe
   değişmezlerini salt okunur denetler ([ADR 0070](docs/adr/0070-muhasebe-degismezleri.md)).
-  **Göçten önce çalıştırın:** kurala uymayan transfer varsa göç durur ve veriyi değiştirmez.
+  **Göçten önce çalıştırın:** kurala uymayan transfer ya da işlem varsa göç durur ve veriyi değiştirmez.
+- **Değişti:** iptal SMS'i harcamayı artık silmez, iptal gününe eksi tutarlı bir ters kayıt yazar;
+  geçmiş bakiye ve mutabakat bozulmaz. API'de bu kaydın tutarı eksidir, `is_reversal` ve
+  `reverses_transaction_id` alanları eklendi ([ADR 0071](docs/adr/0071-ters-kayit.md)).
 - Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.
 - Düzeltildi: vadesi geçmiş kart ekstresi harcama planında ileri bir tarihe yazılıyor, günlük limit
   olduğundan yüksek çıkıyordu. Artık bugün düşülür ([ADR 0069](docs/adr/0069-kart-odeme-dagitimi.md)).

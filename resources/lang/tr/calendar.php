@@ -25,6 +25,7 @@ return [
         'nothing' => 'kayıt yok',
         'income' => 'gelir :amount',
         'expense' => 'gider :amount',
+        'refund' => 'iade :amount',
         'events' => '{1} :count planlanan olay|[0,*] :count planlanan olay',
     ],
     'legend' => [
@@ -40,6 +41,7 @@ return [
         'empty' => 'Bu gün için kayıt ya da plan yok.',
         'income' => 'Gelir',
         'expense' => 'Gider',
+        'refund' => 'İade',
         'recurring' => 'Düzenli',
         'goalDeadline' => 'Hedefin son günü',
         'cancelBy' => 'İptal için son gün',

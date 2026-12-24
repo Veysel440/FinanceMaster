@@ -5,7 +5,8 @@ namespace App\Actions\Sms;
 use App\Actions\Installments\SaveInstallmentPlan;
 use App\Actions\Recurring\SettleOccurrence;
 use App\Actions\Transactions\CreateTransaction;
-use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\ReversalReason;
+use App\Actions\Transactions\ReverseTransaction;
 use App\Actions\Transactions\UpdateTransaction;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
@@ -40,7 +41,7 @@ use Illuminate\Validation\ValidationException;
  *
  * - record: işlem (kaynak: sms); beklenen bir ödemeyi karşılıyorsa o tekrar kapanır (ADR 0054).
  * - installment: kredi kartında taksit planı (ADR 0018).
- * - reverse: provizyon iptali; eşleşen harcama silinir.
+ * - reverse: provizyon iptali; eşleşen harcama silinmez, ters kaydı yazılır (ADR 0071).
  * - correct: düzenli kuralın yazdığı kaydın tutarı SMS'tekiyle düzeltilir (ADR 0053).
  *
  * Aynı işlemde SMS'in izi yazılır (aynı SMS ikinci kez kaydedilemez) ve
@@ -52,7 +53,7 @@ class CommitSms
         private SmsParser $parser,
         private SmsKeys $keys,
         private CreateTransaction $create,
-        private DeleteTransaction $delete,
+        private ReverseTransaction $reverse,
         private SaveInstallmentPlan $plans,
         private UpdateTransaction $update,
         private SettleOccurrence $settle,
@@ -86,7 +87,6 @@ class CommitSms
 
                 $result = ['recorded' => 0, 'installments' => 0, 'reversed' => 0, 'corrected' => 0];
                 $receipts = [];
-                $deleted = [];
                 $now = now();
                 foreach ($prepared as $k => $entry) {
                     $item = $entry['item'];
@@ -108,7 +108,7 @@ class CommitSms
                     $receipt = ['user_id' => $userId, 'digest' => $entry['digest'], 'transaction_id' => null, 'installment_plan_id' => null, 'created_at' => $now];
                     switch ($item['action']) {
                         case 'reverse':
-                            $deleted[] = $this->reverse($k, $userId, $account, $parse, $item);
+                            $receipt['transaction_id'] = $this->reverse($k, $userId, $account, $parse, $item)->id;
                             $result['reversed']++;
                             break;
                         case 'installment':
@@ -132,9 +132,8 @@ class CommitSms
                 }
 
                 // İzler tek sorguda; benzersizlik dizini eşzamanlı ikinci kaydı yine durdurur.
-                // Aynı listede iptal edilen harcamanın izi, işlemiyle birlikte düşer
-                // (izin yabancı anahtarı işlem silinince izi de siler).
-                SmsReceipt::insert(array_values(array_filter($receipts, fn (array $r) => ! in_array($r['transaction_id'], $deleted, true))));
+                // Harcamanın izi iptalden sonra da durur; iptal SMS'inin izi ters kayda bağlıdır.
+                SmsReceipt::insert($receipts);
                 $this->makeRoom($userId, $patterns->filter(fn (SmsPattern $p) => ! $p->exists)->count(), $fingerprints);
                 $patterns->each(fn (SmsPattern $p) => $p->isDirty() ? $p->save() : null);
 
@@ -268,17 +267,19 @@ class CommitSms
     }
 
     /** @param  array<string, mixed>  $item */
-    private function reverse(int $k, int $userId, Account $account, SmsParse $parse, array $item): int
+    private function reverse(int $k, int $userId, Account $account, SmsParse $parse, array $item): Transaction
     {
         $amount = $this->money($k, $account, $parse, $item);
         $date = CarbonImmutable::parse((string) $item['date']);
-        // Önizlemede gösterilen harcama verildiyse o silinir (arada aynı tutarda
+        // Önizlemede gösterilen harcama verildiyse o geri alınır (arada aynı tutarda
         // yeni bir harcama girilmiş olsa da); yine aynı kurallardan geçer:
         // kullanıcının, aynı hesabın, aynı tutarlı, taksitsiz, süre içindeki gideri.
+        // Daha önce iptal edilmiş harcama aday değildir; kesin denetim kilit altında ReverseTransaction'dadır.
         $candidates = Transaction::where('user_id', $userId)
             ->where('account_id', $account->id)
             ->when(isset($item['reversal_of']), fn ($q) => $q->whereKey((int) $item['reversal_of']))
             ->whereBetween('date', [$date->subDays(SmsPreview::REVERSAL_DAYS)->toDateString(), $date->toDateString()])
+            ->tap(fn ($q) => Transaction::standing($q->getQuery()))
             ->orderByDesc('date')->orderByDesc('id')
             ->lockForUpdate()
             ->get()->all();
@@ -286,9 +287,11 @@ class CommitSms
         if ($match === null) {
             $this->fail($k, 'message', __('İptal edilen harcama bulunamadı.'));
         }
-        $this->delete->handle($match);
-
-        return $match->id;
+        try {
+            return $this->reverse->handle($match, $amount, $date, ReversalReason::BankCancellation);
+        } catch (DomainConflict $e) {
+            $this->fail($k, 'message', $e->getMessage());
+        }
     }
 
     /**

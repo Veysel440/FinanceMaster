@@ -30,7 +30,7 @@ class CommitSmsRequest extends FormRequest
             'items' => ['required', 'array', 'min:1', 'max:'.PreviewSmsRequest::MAX_MESSAGES],
             /** SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */
             'items.*.message' => ['required', 'string', 'max:'.SmsText::MAX_LENGTH],
-            /** record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamayı sil; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt. */
+            /** record: işlem; installment: kredi kartında taksit planı; reverse: iptal edilen harcamanın eksi tutarlı ters kaydını yaz; correct: düzenli kuralın yazdığı kaydın tutarını SMS'tekiyle düzelt. */
             'items.*.action' => ['required', 'in:record,installment,reverse,correct'],
             /** Tutarı düzeltilecek kayıt (önizlemedeki `recurring.transaction_id`). */
             'items.*.transaction_id' => ['required_if:items.*.action,correct', 'nullable', 'integer', 'min:1', 'distinct'],
@@ -53,7 +53,7 @@ class CommitSmsRequest extends FormRequest
             /** SMS'teki işyeri adaylarından hangisi (önizlemedeki `merchants` sırası). */
             'items.*.merchant_group' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:99'],
             'items.*.description' => ['sometimes', 'nullable', 'string', 'max:255', self::NO_CONTROL],
-            /** İptalde silinecek harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar. */
+            /** İptalde geri alınacak harcama (önizlemedeki `reversal_of.transaction_id`); verilmezse sunucu yeniden arar. */
             'items.*.reversal_of' => ['sometimes', 'nullable', 'integer', 'min:1', 'prohibited_unless:items.*.action,reverse'],
             /** Taksit sayısı; verilmezse SMS'teki. */
             'items.*.installment_count' => ['sometimes', 'nullable', 'integer', 'min:2', 'max:36'],

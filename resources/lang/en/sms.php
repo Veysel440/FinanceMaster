@@ -91,7 +91,7 @@ return [
             'record' => 'Save as a separate transaction',
             'skip' => 'Don\'t save',
         ],
-        'reversal' => 'Reversal: the record “:description” of :date (:amount) will be deleted.',
+        'reversal' => 'Reversal: the record “:description” of :date (:amount) stays; a reversal with a negative amount is written on the day of the reversal.',
         'lowConfidence' => 'Not sure; please check.',
         'fromPattern' => 'Recognised this bank\'s SMS format.',
         'missing' => 'Missing: :fields',

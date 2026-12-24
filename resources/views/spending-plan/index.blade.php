@@ -85,12 +85,12 @@
                                 ['loans', $p['payments']['loans'], '−', $p['payments']['loans'] > 0],
                                 ['cards', $p['payments']['cards'], '−', $p['payments']['cards'] !== 0],
                                 ['debts', $p['payments']['debts'], '−', $p['payments']['debts'] > 0],
-                                ['other', $p['payments']['other'], '−', $p['payments']['other'] > 0],
+                                ['other', $p['payments']['other'], '−', $p['payments']['other'] !== 0],
                                 ['savings', $p['savings_minor'], '−', $p['savings_minor'] > 0],
                                 ['reserve', $p['reserve_minor'], '−', $p['reserve_minor'] > 0],
                             ] as [$key, $minor, $sign, $show])
                                 @if ($show)
-                                    <div class="flex items-baseline justify-between gap-4 py-2"><dt class="text-ink-2">{{ __('plan.sum.'.$key) }}</dt><dd class="text-ink">{{ $sign }}{{ $money($minor) }}</dd></div>
+                                    <div class="flex items-baseline justify-between gap-4 py-2"><dt class="text-ink-2">{{ __('plan.sum.'.$key) }}</dt><dd class="text-ink">{{ $sign === '−' && $minor < 0 ? '+' : $sign }}{{ $money($sign === '−' ? abs($minor) : $minor) }}</dd></div>
                                 @endif
                             @endforeach
                             <div class="flex items-baseline justify-between gap-4 py-2 font-semibold"><dt class="text-ink">{{ __('plan.free') }}</dt><dd @class(['text-danger' => $p['free_minor'] < 0, 'text-ink' => $p['free_minor'] >= 0])>{{ $money($p['free_minor']) }}</dd></div>

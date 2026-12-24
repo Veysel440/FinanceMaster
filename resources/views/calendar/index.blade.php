@@ -60,7 +60,7 @@
                                         $details = [];
                                         foreach ($cell['actual'] as $c => $a) {
                                             if ($a['income'] > 0) { $details[] = __('calendar.grid.income', ['amount' => $money($a['income'], $c)]); }
-                                            if ($a['expense'] > 0) { $details[] = __('calendar.grid.expense', ['amount' => $money($a['expense'], $c)]); }
+                                            if ($a['expense'] !== 0) { $details[] = __($a['expense'] > 0 ? 'calendar.grid.expense' : 'calendar.grid.refund', ['amount' => $money(abs($a['expense']), $c)]); }
                                         }
                                         if ($cell['events'] !== []) { $details[] = trans_choice('calendar.grid.events', count($cell['events']), ['count' => count($cell['events'])]); }
                                         $dayLabel = __('calendar.grid.dayLabel', ['date' => $cell['date']->locale($locale)->translatedFormat('j F l'), 'details' => $details === [] ? __('calendar.grid.nothing') : implode(', ', $details)]);
@@ -72,7 +72,7 @@
                                             <span @class(['figures text-xs', 'inline-flex size-5 items-center justify-center rounded-full bg-accent font-semibold text-accent-ink' => $cell['isToday'], 'text-ink-3' => $cell['isPast'] && ! $cell['isToday'], 'text-ink' => ! $cell['isPast'] && ! $cell['isToday']])>{{ $cell['date']->day }}</span>
                                             @if ($mine && ! $masked)
                                                 @if ($mine['income'] > 0)<span class="figures hidden truncate text-[0.7rem] text-income sm:block">+{{ $money($mine['income'], $mainCurrency) }}</span>@endif
-                                                @if ($mine['expense'] > 0)<span class="figures hidden truncate text-[0.7rem] text-ink-2 sm:block">−{{ $money($mine['expense'], $mainCurrency) }}</span>@endif
+                                                @if ($mine['expense'] !== 0)<span class="figures hidden truncate text-[0.7rem] text-ink-2 sm:block">{{ $mine['expense'] > 0 ? '−' : '+' }}{{ $money(abs($mine['expense']), $mainCurrency) }}</span>@endif
                                             @endif
                                             @if ($cell['events'] !== [])
                                                 <span class="mt-auto flex flex-wrap gap-0.5" aria-hidden="true">
@@ -130,7 +130,7 @@
                         <dl class="figures mt-1 grid grid-cols-[1fr_auto] gap-y-1 text-sm">
                             @foreach ($selectedCell['actual'] as $cur => $a)
                                 @if ($a['income'] > 0)<dt class="text-ink-2">{{ __('calendar.day.income') }}</dt><dd class="text-right text-income">+{{ $money($a['income'], $cur) }}</dd>@endif
-                                @if ($a['expense'] > 0)<dt class="text-ink-2">{{ __('calendar.day.expense') }}</dt><dd class="text-right text-ink">−{{ $money($a['expense'], $cur) }}</dd>@endif
+                                @if ($a['expense'] !== 0)<dt class="text-ink-2">{{ __($a['expense'] > 0 ? 'calendar.day.expense' : 'calendar.day.refund') }}</dt><dd class="text-right text-ink">{{ $a['expense'] > 0 ? '−' : '+' }}{{ $money(abs($a['expense']), $cur) }}</dd>@endif
                             @endforeach
                         </dl>
                         <a href="{{ route('transactions.index', ['from' => $selected, 'to' => $selected]) }}" class="mt-1 inline-block text-xs text-accent underline underline-offset-2">{{ __('common.nav.transactions') }}</a>

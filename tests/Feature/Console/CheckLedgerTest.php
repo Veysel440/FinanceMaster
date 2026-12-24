@@ -2,24 +2,30 @@
 
 namespace Tests\Feature\Console;
 
+use App\Actions\Transactions\ReversalReason;
+use App\Actions\Transactions\ReverseTransaction;
 use App\Domain\Market\MarketSymbol;
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Goal;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Debts\Loans;
 use App\Services\Debts\PersonalDebts;
 use App\Services\Demo\DemoData;
 use App\Services\Portfolio\PortfolioTrades;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Muhasebe değişmezlerinin salt okunur denetimi (ADR 0070). Transfer satırı kuralları: TransferConstraintsTest. */
+/** Muhasebe değişmezlerinin salt okunur denetimi (ADR 0070). Veritabanının da koruduğu satır kuralları: TransferConstraintsTest, ReversalConstraintsTest. */
 class CheckLedgerTest extends TestCase
 {
     use RefreshDatabase;
@@ -56,6 +62,8 @@ class CheckLedgerTest extends TestCase
         $debt = $debts->create($this->user->id, ['person' => 'Elif', 'direction' => 'lent', 'amount_minor' => 50_000, 'currency' => 'TRY', 'opened_on' => '2026-11-01', 'due_on' => null, 'note' => null], $bank->id);
         $debts->pay($debt, 50_000, '2026-12-01', $bank->id);
         app(PortfolioTrades::class)->create($this->user->id, ['symbol' => MarketSymbol::Quarter, 'side' => 'buy', 'traded_on' => '2026-12-01', 'quantity' => 10_000, 'price' => 90_000_000, 'fee_minor' => 5, 'note' => null], $bank->id);
+        $refunded = Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $bank->id, 'category_id' => $market->id, 'type' => 'expense', 'amount' => '50', 'date' => '2026-12-10']);
+        app(ReverseTransaction::class)->handle($refunded, Money::ofMinor(5_000, Currency::TRY), CarbonImmutable::parse('2026-12-12'), ReversalReason::BankCancellation);
         $goal = $this->postJson('/api/v1/goals', ['title' => 'Tatil', 'target_amount' => '12000', 'end_date' => '2027-12-31'])->assertCreated()->json('data.id');
         $this->postJson("/api/v1/goals/{$goal}/contributions", ['amount' => '250', 'date' => '2026-12-10'])->assertCreated();
     }
@@ -70,7 +78,7 @@ class CheckLedgerTest extends TestCase
         });
 
         $this->assertSame([0, []], $this->check());
-        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 15 kural denetlendi.')->assertSuccessful();
+        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 17 kural denetlendi.')->assertSuccessful();
         $this->assertSame(0, $writes);
     }
 
@@ -78,9 +86,10 @@ class CheckLedgerTest extends TestCase
     public static function breaks(): array
     {
         return [
-            'işlem tutarı' => [['transaction.amount', 'split.total'], 'transactions', "UPDATE transactions SET amount_minor = -1 WHERE id = {id} AND type = 'expense'"],
-            'işlemin para birimi' => [['transaction.account_match'], 'transactions', "UPDATE transactions SET currency = 'USD' WHERE id = {id}"],
-            'bölme payı' => [['split.amount'], 'transaction_splits', 'UPDATE transaction_splits SET amount_minor = 0 WHERE id = {id}'],
+            'ters kaydın kategorisi' => [['reversal.match'], 'transactions', 'UPDATE transactions r JOIN transaction_splits s ON s.transaction_id = {id} SET r.category_id = s.category_id WHERE r.reverses_transaction_id IS NOT NULL'],
+            'ters kaydın tarihi' => [['reversal.match'], 'transactions', "UPDATE transactions SET date = '2026-12-01' WHERE reverses_transaction_id IS NOT NULL AND id > {id}"],
+            'fazla iptal' => [['reversal.total'], 'transactions', 'UPDATE transactions SET amount_minor = -5001 WHERE reverses_transaction_id IS NOT NULL AND id > {id}'],
+            'bölme payının işareti' => [['split.amount'], 'transaction_splits', 'UPDATE transaction_splits SET amount_minor = -1 WHERE id = {id}'],
             'pay toplamı' => [['split.total'], 'transaction_splits', 'UPDATE transaction_splits SET amount_minor = 10000 WHERE id = {id}'],
             'ana kategori payı' => [['split.main_category'], 'transaction_splits', 'UPDATE transactions t JOIN transaction_splits s ON s.transaction_id = t.id SET t.category_id = s.category_id WHERE s.id = {id}'],
             'faiz' => [['loan.interest'], 'loan_payments', 'UPDATE loan_payments SET interest_minor = interest_minor + 1 WHERE id = {id}'],
@@ -129,9 +138,13 @@ class CheckLedgerTest extends TestCase
     public function test_examples_are_limited_but_the_count_is_complete(): void
     {
         $this->records();
+        // Bir kuruşluk harcamanın 25 kez iki kuruşluk iptali.
         $row = (array) DB::table('transactions')->where('type', 'expense')->whereNull('loan_id')->first();
-        unset($row['id']);
-        DB::table('transactions')->insert(array_fill(0, 25, [...$row, 'amount_minor' => 0]));
+        $last = (int) DB::table('transactions')->max('id');
+        for ($i = 1; $i <= 25; $i++) {
+            DB::table('transactions')->insert([...$row, 'id' => $last + $i, 'amount_minor' => 1]);
+            DB::table('transactions')->insert([...$row, 'id' => $last + 100 + $i, 'amount_minor' => -2, 'reverses_transaction_id' => $last + $i]);
+        }
 
         [, $findings] = $this->check();
         $this->assertSame([25, 10], [$findings[0]['count'], count($findings[0]['ids'])]);

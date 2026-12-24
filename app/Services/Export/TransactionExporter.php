@@ -45,7 +45,7 @@ final class TransactionExporter
             ->limit($limit)
             ->select([
                 'transactions.id', 'transactions.date', 'transactions.type', 'transactions.description',
-                'transactions.amount_minor', 'transactions.currency', 'transactions.source',
+                'transactions.amount_minor', 'transactions.currency', 'transactions.source', 'transactions.reverses_transaction_id',
                 'categories.name as category', 'accounts.name as account',
             ]);
 
@@ -107,7 +107,7 @@ final class TransactionExporter
     {
         return new ExportRow(
             date: (string) $row->date,
-            type: (string) $row->type,
+            type: $row->reverses_transaction_id === null ? (string) $row->type : 'reversal',
             description: $row->description === null ? null : (string) $row->description,
             category: $category,
             account: $row->account === null ? null : (string) $row->account,
@@ -138,7 +138,7 @@ final class TransactionExporter
             ? [
                 'sheet' => 'Transactions',
                 'headers' => ['Date', 'Type', 'Description', 'Category', 'Account', 'Amount', 'Currency', 'Source'],
-                'types' => ['income' => 'Income', 'expense' => 'Expense'],
+                'types' => ['income' => 'Income', 'expense' => 'Expense', 'reversal' => 'Reversal'],
                 'sources' => [
                     Transaction::SOURCE_MANUAL => 'Manual', Transaction::SOURCE_IMPORT => 'Import', Transaction::SOURCE_SMS => 'SMS',
                     Transaction::SOURCE_RECURRING => 'Recurring', Transaction::SOURCE_INSTALLMENT => 'Instalment', Transaction::SOURCE_LOAN => 'Loan interest',
@@ -147,7 +147,7 @@ final class TransactionExporter
             : [
                 'sheet' => 'İşlemler',
                 'headers' => ['Tarih', 'Tür', 'Açıklama', 'Kategori', 'Hesap', 'Tutar', 'Para birimi', 'Kaynak'],
-                'types' => ['income' => 'Gelir', 'expense' => 'Gider'],
+                'types' => ['income' => 'Gelir', 'expense' => 'Gider', 'reversal' => 'İptal'],
                 'sources' => [
                     Transaction::SOURCE_MANUAL => 'Elle', Transaction::SOURCE_IMPORT => 'İçe aktarma', Transaction::SOURCE_SMS => 'SMS',
                     Transaction::SOURCE_RECURRING => 'Düzenli', Transaction::SOURCE_INSTALLMENT => 'Taksit', Transaction::SOURCE_LOAN => 'Kredi faizi',

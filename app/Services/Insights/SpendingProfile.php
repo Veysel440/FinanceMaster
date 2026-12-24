@@ -81,8 +81,8 @@ final class SpendingProfile
         $sum = fn (array $bucket, callable $test) => array_sum(array_map(fn (ExpenseClass $c) => $test($c) ? $bucket['classes'][$c->value] : 0, ExpenseClass::cases()));
         $row = fn (int $minor, int $previous) => [
             'minor' => $minor, 'previous' => $previous,
-            'share' => $now['expense'] > 0 ? intdiv($minor * 100, $now['expense']) : null,
-            'of_income' => $now['income'] > 0 ? intdiv($minor * 100, $now['income']) : null,
+            'share' => $now['expense'] > 0 ? max(0, min(100, intdiv($minor * 100, $now['expense']))) : null,
+            'of_income' => $now['income'] > 0 ? max(0, intdiv($minor * 100, $now['income'])) : null,
             'change' => PeriodReport::change($minor, $previous),
         ];
         $groups = [];

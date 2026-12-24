@@ -3,6 +3,7 @@
 namespace App\Actions\Installments;
 
 use App\Actions\Transactions\DeleteTransaction;
+use App\Actions\Transactions\DeletionReason;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -128,7 +129,7 @@ class SaveInstallmentPlan
             $before = $this->audit->snapshot($locked);
 
             foreach ($locked->transactions()->get() as $transaction) {
-                $this->deleteTransaction->handle($transaction);
+                $this->deleteTransaction->handle($transaction, DeletionReason::InstallmentPlan);
             }
             $locked->delete();
 

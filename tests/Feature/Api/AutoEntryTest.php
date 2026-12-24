@@ -169,9 +169,9 @@ class AutoEntryTest extends TestCase
         }
     }
 
-    // --- A6: iptal, önizlemede gösterilen harcamayı siler ---
+    // --- A6: iptal, önizlemede gösterilen harcamayı geri alır ---
 
-    public function test_reversal_deletes_the_purchase_the_user_confirmed(): void
+    public function test_reversal_targets_the_purchase_the_user_confirmed(): void
     {
         $this->commitSms([$this->smsItem(self::PURCHASE)])->assertCreated();
         $older = Transaction::sole();
@@ -184,8 +184,8 @@ class AutoEntryTest extends TestCase
         $this->commitSms([$this->smsItem(self::REVERSAL, ['action' => 'reverse', 'date' => '2026-03-20', 'category_id' => null, 'reversal_of' => $older->id])])
             ->assertCreated()->assertJsonPath('data.reversed', 1);
 
-        $this->assertModelMissing($older);
-        $this->assertModelExists($newer);
+        $this->assertSame([-123456], $older->reversals()->get()->map(fn (Transaction $t) => $t->amount->minor)->all());
+        $this->assertFalse($newer->reversals()->exists());
     }
 
     public function test_reversal_target_must_be_a_matching_purchase_of_the_user(): void

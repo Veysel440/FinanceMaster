@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Muhasebe değişmezlerini bütün kayıtlarda denetler (ADR 0070): tek satır
@@ -70,6 +71,8 @@ class CheckLedger extends Command
     /** @return array<string, array{string, Closure(): array{count: int, ids: list<int>}}> */
     private function rules(): array
     {
+        // Kirli veri ters kayıt göçünü durdurduysa komut sütun eklenmeden önce de çalışmalı.
+        $reversible = Schema::hasColumn('transactions', 'reverses_transaction_id');
         $rules = [
             'transfer.amount' => ['Transfer tutarı artı olmalı', $this->rows('transfers', fn (Builder $q) => $q->where('transfers.amount_minor', '<=', 0))],
             'transfer.accounts' => ['Transferin en az bir ucu dolu ve uçları farklı olmalı', $this->rows('transfers', fn (Builder $q) => $q
@@ -84,13 +87,25 @@ class CheckLedger extends Command
                 )).') <> 1'))],
             'transfer.owner_amount' => ['Bağlı transferin tutarı kaydınkiyle aynı olmalı', $this->ownerAmounts()],
             'portfolio.transfer' => ['Portföy transferinin tutarı ve yönü alış ya da satışınki olmalı', $this->portfolioTransfers()],
-            'transaction.amount' => ['İşlem tutarı artı olmalı', $this->rows('transactions', fn (Builder $q) => $q->where('transactions.amount_minor', '<=', 0))],
+            'transaction.amount' => ['İşlem tutarı artı, ters kayıtta eksi olmalı', $this->rows('transactions', fn (Builder $q) => $q
+                ->whereRaw($reversible ? '(amount_minor > 0) <> (reverses_transaction_id IS NULL) OR amount_minor = 0' : 'amount_minor <= 0'))],
             'transaction.account_match' => ['İşlemin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transactions', fn (Builder $q) => $q
                 ->join('accounts as a', 'a.id', '=', 'transactions.account_id')->where(fn (Builder $w) => $this->mismatch($w, 'transactions')))],
-            'split.amount' => ['Bölme payı artı olmalı', $this->rows('transaction_splits', fn (Builder $q) => $q->where('amount_minor', '<=', 0), 'transaction_id')],
-            'split.total' => ['Payların toplamı işlem tutarından az olmalı', $this->sums(
-                'transactions', 'id', 'amount_minor', fn () => $this->total('transaction_splits', 'transaction_id', 'amount_minor'), '>=',
-            )],
+            'reversal.match' => ['Ters kayıt, aynı hesaptaki daha eski bir giderin olmalı; kategorisi ve projesi onunki', $this->rows('transactions', fn (Builder $q) => $q
+                ->join('transactions as o', 'o.id', '=', 'transactions.reverses_transaction_id')
+                ->whereRaw("o.reverses_transaction_id IS NOT NULL OR o.type <> 'expense' OR transactions.type <> 'expense' OR o.user_id <> transactions.user_id OR o.account_id <> transactions.account_id"
+                    .' OR o.date > transactions.date OR o.category_id <> transactions.category_id OR NOT (o.project_id <=> transactions.project_id)'))],
+            'reversal.total' => ['Ters kayıtların toplamı asıl tutarı aşmamalı', fn (): array => $this->result(DB::table('transactions')
+                ->joinSub($this->total('transactions', 'reverses_transaction_id', 'amount_minor')->whereNotNull('reverses_transaction_id'), 's', 's.owner_id', '=', 'transactions.id')
+                ->whereRaw('transactions.amount_minor + s.total < 0')->select('transactions.id as found'))],
+            'split.amount' => ['Bölme payı sıfır olamaz, işareti işleminki olmalı', $this->rows('transaction_splits', fn (Builder $q) => $q
+                ->join('transactions as t', 't.id', '=', 'transaction_splits.transaction_id')
+                ->whereRaw('SIGN(transaction_splits.amount_minor) <> SIGN(t.amount_minor)'), 'transaction_id')],
+            // Geri alınan son pay ana kategorinin olmayabilir: ters kayıtta toplam tutara eşit olabilir.
+            'split.total' => ['Payların toplamı işlem tutarından az olmalı', fn (): array => $this->result(DB::table('transactions')
+                ->joinSub($this->total('transaction_splits', 'transaction_id', 'amount_minor'), 's', 's.owner_id', '=', 'transactions.id')
+                ->whereRaw('(transactions.amount_minor > 0 AND s.total >= transactions.amount_minor) OR (transactions.amount_minor < 0 AND s.total < transactions.amount_minor)')
+                ->select('transactions.id as found'))],
             'split.main_category' => ['Ana kategori ayrıca pay olamaz', $this->rows('transaction_splits', fn (Builder $q) => $q
                 ->join('transactions as t', 't.id', '=', 'transaction_splits.transaction_id')->whereColumn('t.category_id', 'transaction_splits.category_id'), 'transaction_id')],
             'loan.interest' => ['Kredi ödemesinin faizi bağlı gider işlemiyle aynı olmalı', $this->rows('loan_payments', fn (Builder $q) => $q
@@ -104,7 +119,7 @@ class CheckLedger extends Command
                 ->whereRaw('goals.current_amount_minor <> COALESCE(s.total, 0)'))],
         ];
 
-        return $rules;
+        return $reversible ? $rules : array_diff_key($rules, ['reversal.match' => 1, 'reversal.total' => 1]);
     }
 
     /** @param  Closure(Builder): Builder  $broken */

@@ -3,6 +3,7 @@
 namespace App\Actions\Rules;
 
 use App\Actions\Transactions\RecordsTransactionEffects;
+use App\Actions\Transactions\SyncReversals;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -37,6 +38,7 @@ class SaveTransactionRule
         private AuditLogger $audit,
         private BudgetService $budgets,
         private FinancialLogger $log,
+        private SyncReversals $reversals,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -143,13 +145,13 @@ class SaveTransactionRule
             ->when($rule->account_id !== null, fn ($q) => $q->where('account_id', $rule->account_id))
             ->when($rule->hasAmountCondition(), fn ($q) => $q->where('currency', $rule->currency))
             ->orderByDesc('date')->orderByDesc('id')
-            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'project_id', 'date', 'installment_plan_id', 'recurring_rule_id', 'loan_id'])
+            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'project_id', 'date', 'installment_plan_id', 'recurring_rule_id', 'loan_id', 'reverses_transaction_id'])
             ->toBase()
             ->cursor();
 
         foreach ($rows as $row) {
-            // Planlı kayda dokunulmaz. SQL'de "IS NULL" koşulu MySQL'e yanlış dizin seçtiriyor (bkz. RecurringDetector).
-            if ($row->installment_plan_id !== null || $row->recurring_rule_id !== null || $row->loan_id !== null) {
+            // Planlı kayda dokunulmaz; ters kayıt asıl işlemi izler. SQL'de "IS NULL" koşulu MySQL'e yanlış dizin seçtiriyor (bkz. RecurringDetector).
+            if ($row->installment_plan_id !== null || $row->recurring_rule_id !== null || $row->loan_id !== null || $row->reverses_transaction_id !== null) {
                 continue;
             }
             $amount = $byAmount ? Money::ofMinor((int) $row->amount_minor, Currency::from($row->currency)) : null;
@@ -215,6 +217,7 @@ class SaveTransactionRule
             Transaction::whereIn('id', $chunk)->update(['project_id' => $rule->project_id, 'updated_at' => $now]);
         }
         $this->audit->updatedMany('transaction', $changes);
+        $this->reversals->handle(array_map(fn (array $c) => (int) $c[0]->id, $changes));
 
         // Bütçe eşiği (kategori, dönem, birim) başına bir kez denetlenir.
         // Eski kategorinin harcaması yalnızca azalır; uyarı gerekmez.

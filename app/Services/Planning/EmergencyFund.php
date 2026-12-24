@@ -136,6 +136,7 @@ final class EmergencyFund
         $total = array_sum(array_column($used, 'expense')) - array_sum(array_column($used, 'interest'));
         $unclassified = array_sum(array_map(fn (array $b) => $b['classes']['unclassified'] - $b['unclassified_interest'], $used));
         $computed = $average(array_slice($history, -self::AVERAGE_MONTHS));
+        $change = count($history) < 6 ? null : ['recent' => max(0, $average(array_slice($history, -3))), 'before' => max(0, $average(array_slice($history, -6, 3)))];
         $manual = $settings->expense_minor;
 
         return [
@@ -143,9 +144,10 @@ final class EmergencyFund
             'source' => $manual !== null ? 'manual' : ($computed > 0 ? 'records' : 'missing'),
             'months' => count($used),
             'unclassified_percent' => $total > 0 ? max(0, min(100, intdiv($unclassified * 100, $total))) : 0,
-            'history' => $history,
+            // Ortalama iadeleri de sayar; iadesi giderini geçen ay eksi gider olarak gösterilmez.
+            'history' => array_map(fn (int $minor) => max(0, $minor), $history),
             // Son üç kayıtlı ay ile ondan önceki üç ay.
-            'change' => count($history) < 6 ? null : ['recent' => $average(array_slice($history, -3)), 'before' => $average(array_slice($history, -6, 3))],
+            'change' => $change,
         ];
     }
 

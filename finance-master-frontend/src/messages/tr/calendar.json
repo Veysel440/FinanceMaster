@@ -21,7 +21,8 @@
         "nothing": "kayıt yok",
         "income": "gelir {amount}",
         "expense": "gider {amount}",
-        "events": "{count, plural, one {# planlanan olay} other {# planlanan olay}}"
+        "events": "{count, plural, one {# planlanan olay} other {# planlanan olay}}",
+        "refund": "iade {amount}"
     },
     "legend": {
         "income": "Gelir",
@@ -48,7 +49,8 @@
         "seeCards": "Kartlar",
         "loan": "Kredi taksiti",
         "debt": "Geri ödenecek borç",
-        "receivable": "Beklenen alacak"
+        "receivable": "Beklenen alacak",
+        "refund": "İade"
     },
     "error": "Takvim yüklenemedi."
 }

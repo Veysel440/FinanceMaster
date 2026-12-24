@@ -15,14 +15,20 @@ use App\Actions\Goals\ReverseGoalAutosave;
 use App\Actions\Import\ImportTransactions;
 use App\Actions\Recurring\SaveRecurringRule;
 use App\Actions\Recurring\SettleOccurrence;
+use App\Actions\Sms\CommitSms;
+use App\Actions\Transactions\ReversalReason;
+use App\Actions\Transactions\ReverseTransaction;
 use App\Actions\Transfers\DeleteTransfer;
 use App\Domain\Market\MarketSymbol;
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Goal;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
+use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Services\AccountService;
 use App\Services\Debts\Loans;
@@ -80,6 +86,10 @@ try {
         'recurring-create' => app(SaveRecurringRule::class)->create($args['user'], $args['data'])->id,
         'recurring-pay' => app(SettleOccurrence::class)->pay($args['user'], $args['rule'], $args['due'], $args['amount'], $args['due'])->id,
         'archive-goal' => app(GoalService::class)->removeGoal(Goal::findOrFail($args['goal'])),
+        'reverse-transaction' => app(ReverseTransaction::class)->handle(
+            Transaction::findOrFail($args['transaction']), Money::ofMinor($args['minor'], Currency::TRY), CarbonImmutable::parse($args['day']), ReversalReason::BankCancellation,
+        )->id,
+        'sms' => app(CommitSms::class)->handle($args['user'], $args['items'], CarbonImmutable::parse($args['now'])->startOfDay()),
         'delete-transfer' => (function () use ($args) {
             app(DeleteTransfer::class)->handle(Transfer::findOrFail($args['transfer']));
 

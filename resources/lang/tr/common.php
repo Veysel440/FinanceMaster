@@ -68,6 +68,7 @@ return [
     'amount' => [
         'income' => ' gelir',
         'expense' => ' gider',
+        'refund' => ' iade',
     ],
     'summary' => [
         'title' => 'Dönem özeti',

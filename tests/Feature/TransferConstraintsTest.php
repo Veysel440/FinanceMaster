@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -34,6 +35,9 @@ class TransferConstraintsTest extends TestCase
 
     private Migration $migration;
 
+    /** Sonraki göç de hesabın (id, currency) anahtarını kullanır; geri alma ondan başlar. */
+    private Migration $later;
+
     private bool $constrained = true;
 
     protected function setUp(): void
@@ -45,6 +49,7 @@ class TransferConstraintsTest extends TestCase
         }
         $this->accounts['user'] = $user->id;
         $this->migration = require database_path('migrations/2027_01_20_090000_constrain_transfers.php');
+        $this->later = require database_path('migrations/2027_01_21_090000_add_reversals_to_transactions.php');
     }
 
     protected function tearDown(): void
@@ -53,6 +58,9 @@ class TransferConstraintsTest extends TestCase
         DB::table('transfers')->delete();
         if (! $this->constrained) {
             $this->migration->up();
+        }
+        if (! Schema::hasColumn('transactions', 'reverses_transaction_id')) {
+            $this->later->up();
         }
         $this->truncateTablesForAllConnections();
         parent::tearDown();
@@ -92,6 +100,7 @@ class TransferConstraintsTest extends TestCase
 
     public function test_dirty_data_stops_the_migration_and_the_check_lists_the_rows(): void
     {
+        $this->later->down();
         $this->migration->down();
         $this->constrained = false;
 
@@ -122,6 +131,7 @@ class TransferConstraintsTest extends TestCase
         $rows = DB::table('transfers')->orderBy('id')->get()->toArray();
         $schema = fn () => [(array) DB::selectOne('SHOW CREATE TABLE transfers'), (array) DB::selectOne('SHOW CREATE TABLE accounts')];
         $strip = fn (array $tables) => array_map(fn (array $t) => preg_replace('/ AUTO_INCREMENT=\d+/', '', implode('', $t)), $tables);
+        $this->later->down();
         $with = $strip($schema());
 
         $this->migration->down();

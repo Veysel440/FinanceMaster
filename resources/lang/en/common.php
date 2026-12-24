@@ -68,6 +68,7 @@ return [
     'amount' => [
         'income' => ' income',
         'expense' => ' expense',
+        'refund' => ' refund',
     ],
     'summary' => [
         'title' => 'Period summary',

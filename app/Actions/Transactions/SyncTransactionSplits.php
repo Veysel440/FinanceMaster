@@ -35,6 +35,17 @@ class SyncTransactionSplits
         $after = $wanted === null ? $before : $this->parse($wanted);
         $this->check($transaction, $after, $wanted !== null);
 
+        $this->write($transaction, $after);
+    }
+
+    /**
+     * Denetlenmiş payları yazar.
+     *
+     * @param  array<int, int>  $after  Kategori → kuruş.
+     */
+    public function write(Transaction $transaction, array $after): void
+    {
+        $before = $this->stored($transaction);
         ksort($after);
         if ($after === $before) {
             return;

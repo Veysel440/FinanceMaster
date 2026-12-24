@@ -257,6 +257,7 @@ class SmsPreview
 
     /**
      * Olası tekrar (±1 gün, aynı hesap/tür/tutar) ve iptal edilen harcama, tek sorguyla.
+     * İptal edilmiş harcama ve ters kaydı aranmaz: yeniden yapılan alışveriş tekrar değildir.
      *
      * @param  array<int, array<string, mixed>>  $items
      * @param  list<Account>  $accounts
@@ -277,6 +278,7 @@ class SmsPreview
             $existing = Transaction::where('user_id', $userId)
                 ->whereIn('account_id', array_map(fn (Account $a) => $a->id, $accounts))
                 ->whereBetween('date', [$from, $to])
+                ->tap(fn ($q) => Transaction::standing($q->getQuery()))
                 ->orderByDesc('date')->orderByDesc('id')
                 ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id', 'source'])
                 ->all();

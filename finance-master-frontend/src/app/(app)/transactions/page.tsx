@@ -217,7 +217,7 @@ const Transactions = () => {
                                                         <span className="block truncate text-ink">{tx.description || tx.category || "-"}</span>
                                                         <span className="block truncate text-xs text-ink-3">
                                                             <span className="figures sm:hidden">{formatDate(tx.date, locale).replace(/ \d{4}$/, "")}{tx.description ? " · " : ""}</span>
-                                                            {[tx.description && tx.category, !filteredAccount && accountList.length > 1 && tx.account].filter(Boolean).join(" · ")}
+                                                            {[tx.description && tx.category, !filteredAccount && accountList.length > 1 && tx.account, tx.is_reversal && t("ledger.reversal")].filter(Boolean).join(" · ")}
                                                         </span>
                                                     </td>
                                                     <td className="hidden py-2.5 pr-3 text-right align-top sm:table-cell">
@@ -230,13 +230,13 @@ const Transactions = () => {
                                                         <Amount value={tx.amount} kind={tx.type} currency={tx.currency} locale={locale} />
                                                     </td>
                                                     <td className="py-1.5 pr-2 text-right align-top whitespace-nowrap">
-                                                        <button
+                                                        {!tx.is_reversal && <button
                                                             onClick={() => startEdit(tx)}
                                                             className="rounded-[3px] p-1.5 text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
                                                             title={t("ledger.edit")}
                                                         >
                                                             <Pencil size={15} aria-hidden /><span className="sr-only">{t("ledger.editItem", { item: tx.description || tx.category || "" })}</span>
-                                                        </button>
+                                                        </button>}
                                                         <button
                                                             onClick={() => handleDelete(tx.id)}
                                                             className="rounded-[3px] p-1.5 text-ink-3 transition-colors hover:bg-danger-wash hover:text-danger"

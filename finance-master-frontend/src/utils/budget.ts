@@ -12,7 +12,7 @@ export function budgetUsage(b: Pick<Budget, "amount" | "rollover" | "status">) {
     const limit = minorOf(b.rollover?.available ?? b.amount);
     const spent = minorOf(b.status?.spent);
     const exceeded = spent > limit;
-    const percent = limit > 0 ? Math.floor((spent * 100) / limit) : exceeded ? 100 : 0;
+    const percent = limit > 0 ? Math.max(0, Math.floor((spent * 100) / limit)) : exceeded ? 100 : 0;
     return { limit, spent, remaining: limit - spent, percent, exceeded, near: !exceeded && percent >= NEAR_PERCENT };
 }
 

@@ -198,7 +198,7 @@ docker image prune -f
 
 Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır.
 
-Bozuk bir finansal kayıt varsa göç durur ve `app` açılmaz (ADR 0070). Önceden
+Bozuk bir finansal kayıt varsa göç durur ve `app` açılmaz (ADR 0070, 0071). Önceden
 görmek için, çalışan kurulumu durdurmadan (salt okunur):
 
 ```bash

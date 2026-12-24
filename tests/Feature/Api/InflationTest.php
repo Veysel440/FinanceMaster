@@ -65,8 +65,8 @@ class InflationTest extends TestCase
     {
         $owner ??= $this->user;
         DB::table('transactions')->insert([
-            'user_id' => $owner->id, 'account_id' => $this->bank->id, 'category_id' => $category->id,
-            'type' => $type, 'amount_minor' => $minor, 'currency' => $currency, 'date' => $date,
+            'user_id' => $owner->id, 'account_id' => $currency === 'TRY' ? $this->bank->id : Account::factory()->create(['user_id' => $owner->id, 'currency' => $currency])->id,
+            'category_id' => $category->id, 'type' => $type, 'amount_minor' => $minor, 'currency' => $currency, 'date' => $date,
             'description' => $category->name, 'created_at' => now(), 'updated_at' => now(),
         ]);
     }

@@ -21,7 +21,8 @@
         "nothing": "nothing recorded",
         "income": "income {amount}",
         "expense": "expenses {amount}",
-        "events": "{count, plural, one {# planned event} other {# planned events}}"
+        "events": "{count, plural, one {# planned event} other {# planned events}}",
+        "refund": "refund {amount}"
     },
     "legend": {
         "income": "Income",
@@ -48,7 +49,8 @@
         "seeCards": "Cards",
         "loan": "Loan payment",
         "debt": "Debt to repay",
-        "receivable": "Money owed to you"
+        "receivable": "Money owed to you",
+        "refund": "Refund"
     },
     "error": "Couldn't load the calendar."
 }
