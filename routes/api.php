@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Planning\EmergencyFundController;
 use App\Http\Controllers\Api\Planning\PlanningController;
 use App\Http\Controllers\Api\Planning\SpendingPlanController;
 use App\Http\Controllers\Api\Portfolio\PortfolioController;
+use App\Http\Controllers\Api\Project\ProjectController;
 use App\Http\Controllers\Api\Reconciliation\ReconciliationController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Recurring\SubscriptionController;
@@ -167,6 +168,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('loans/{loan}/undo', [LoanController::class, 'undo'])->whereNumber('loan')->middleware('throttle:20,1,loans-undo')->name('api.loans.undo');
         Route::post('personal-debts', [PersonalDebtController::class, 'store'])->middleware('throttle:30,1,debts-create')->name('api.personal-debts.store');
         Route::post('personal-debts/{debt}/payments', [PersonalDebtController::class, 'pay'])->whereNumber('debt')->middleware('throttle:30,1,debts-pay')->name('api.personal-debts.payments.store');
+        Route::post('projects', [ProjectController::class, 'store'])->middleware('throttle:30,1,projects-create')->name('api.projects.store');
         Route::post('portfolio/trades', [PortfolioController::class, 'store'])->middleware('throttle:30,1,portfolio-create')->name('api.portfolio.trades.store');
     });
     // Krediler ve kişilerle borç (ADR 0043).
@@ -179,6 +181,11 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('personal-debts/{debt}', [PersonalDebtController::class, 'update'])->whereNumber('debt')->middleware('throttle:30,1,debts-update');
     Route::delete('personal-debts/{debt}', [PersonalDebtController::class, 'destroy'])->whereNumber('debt')->middleware('throttle:30,1,debts-delete');
     Route::delete('personal-debts/{debt}/payments/{payment}', [PersonalDebtController::class, 'destroyPayment'])->whereNumber(['debt', 'payment'])->middleware('throttle:30,1,debts-pay-delete');
+    // Projeler (ADR 0066).
+    Route::get('projects', [ProjectController::class, 'index'])->middleware('throttle:60,1,projects-index');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->whereNumber('project')->middleware('throttle:60,1,projects-show');
+    Route::put('projects/{project}', [ProjectController::class, 'update'])->whereNumber('project')->middleware('throttle:30,1,projects-update');
+    Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->whereNumber('project')->middleware('throttle:30,1,projects-delete');
     // Altın ve döviz portföyü (ADR 0040) ve piyasa fiyatları (ADR 0034).
     Route::get('portfolio', [PortfolioController::class, 'overview'])->middleware('throttle:60,1,portfolio-overview');
     Route::get('portfolio/trades', [PortfolioController::class, 'index'])->middleware('throttle:60,1,portfolio-index');

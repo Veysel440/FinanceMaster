@@ -80,5 +80,6 @@ yeni kayda bağlantı verilir.
 | [0063](0063-abonelik-merkezi.md) | Abonelik merkezi: işaretler, iptal sonrası ve fatura eşleştirme | Kabul edildi |
 | [0064](0064-senaryo-sablonlari.md) | Senaryo şablonları, hedeflere ve fona etkisi | Kabul edildi |
 | [0065](0065-genel-bakis-ve-menu.md) | Genel bakışın üst bölümü ve gruplu menü | Kabul edildi |
+| [0066](0066-projeler.md) | Projeler: kategorilere dağılan giderin toplam maliyeti | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

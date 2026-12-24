@@ -45,6 +45,7 @@ return [
         'logout' => 'Çıkış',
         'loggedOut' => 'Çıkış yapıldı.',
         'debts' => 'Borçlar',
+        'projects' => 'Projelerim',
         'cards' => 'Kartlar',
         'rules' => 'Kurallar',
     ],

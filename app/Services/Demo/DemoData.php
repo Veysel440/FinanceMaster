@@ -22,6 +22,7 @@ use App\Models\EmergencyFundSetting;
 use App\Models\FinancialHealthSnapshot;
 use App\Models\Goal;
 use App\Models\PersonalDebt;
+use App\Models\Project;
 use App\Models\RecurringRule;
 use App\Models\SpendingPlanSetting;
 use App\Models\SubscriptionDetail;
@@ -294,6 +295,12 @@ class DemoData
         ], null);
         $people->pay($person(PersonalDebt::LENT, 'Elif', 800000, 40, 12, 'Taşınma masrafı'), 300000, $today->copy()->subDays(9)->toDateString(), null);
         $person(PersonalDebt::BORROWED, 'Mert', 250000, 15, 20);
+
+        // Projeler (ADR 0066): süren ev giderleri ve bitmiş bir tedavi. Var olan işlemler bağlanır, tutarlar değişmez.
+        $project = fn (string $name, string $kind, array $dates = []) => Project::create(['user_id' => $user->id, 'name' => $name, 'kind' => $kind, ...$dates])->id;
+        Transaction::where('user_id', $user->id)->whereIn('category_id', [$c['kira']->id, $c['fatura']->id])->update(['project_id' => $project('Ev', Project::ONGOING)]);
+        $dentist = Transaction::where('user_id', $user->id)->where('description', 'Diş kontrolü')->firstOrFail();
+        $dentist->update(['project_id' => $project('Diş tedavisi', Project::LIMITED, ['starts_on' => $dentist->date->toDateString(), 'ends_on' => $dentist->date->copy()->addDays(6)->toDateString()])]);
 
         // Kategori kuralları: ekstre içe aktarılırken banka metinleri kendiliğinden
         // kategorilenir ve temizlenir ("MIGROS SANAL 1234" → "Migros").

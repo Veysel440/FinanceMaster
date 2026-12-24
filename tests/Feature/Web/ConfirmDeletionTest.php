@@ -5,6 +5,7 @@ namespace Tests\Feature\Web;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
+use App\Models\Project;
 use App\Models\User;
 use App\Services\Demo\DemoData;
 use Database\Seeders\CategorySeeder;
@@ -23,6 +24,7 @@ class ConfirmDeletionTest extends TestCase
     {
         yield 'borç' => ['/debts/', PersonalDebt::class, '/debts'];
         yield 'kredi' => ['/debts/kredi/', Loan::class, '/debts'];
+        yield 'proje' => ['/projects/', Project::class, '/projects'];
         yield 'varlık' => ['/net-worth/', NetWorthItem::class, '/net-worth'];
     }
 

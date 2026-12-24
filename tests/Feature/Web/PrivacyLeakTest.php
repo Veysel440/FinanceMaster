@@ -10,6 +10,7 @@ use App\Models\GoalAutosave;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
+use App\Models\Project;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\Transaction;
@@ -77,6 +78,7 @@ class PrivacyLeakTest extends TestCase
             'scenario' => $id(Scenario::class),
             'loan' => (string) DB::table('loans')->where('user_id', $this->user->id)->value('id'),
             'debt' => $id(PersonalDebt::class),
+            'project' => $id(Project::class),
             'trade' => $id(PortfolioTrade::class),
             'rule' => $id(TransactionRule::class),
         ];

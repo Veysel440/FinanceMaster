@@ -3,7 +3,7 @@
     gün gün; her günün başlığında o günün para birimi başına neti.
 --}}
 @php
-    $note = $filteredAccount
+    $note = $filteredAccount || $filteredProject
         ? null
         : ($filtering ? trans_choice('transactions.note.found', $page->total(), ['total' => $page->total()]) : ($page->total() > 0 ? trans_choice('transactions.note.total', $page->total(), ['total' => $page->total()]) : __('transactions.note.default')));
 @endphp
@@ -12,7 +12,7 @@
         <x-slot:action>
             <div class="flex flex-wrap gap-2">
                 <x-ui.button variant="quiet" :href="url('/import')"><x-icon name="file-up" :size="16" />{{ __('transactions.importAction') }}</x-ui.button>
-                <x-ui.button :href="route('transactions.create', array_filter(['hesap' => $filteredAccount?->id]))"><x-icon name="plus" :size="16" />{{ __('transactions.panel.title') }}</x-ui.button>
+                <x-ui.button :href="route('transactions.create', array_filter(['hesap' => $filteredAccount?->id, 'proje' => $filteredProject?->id]))"><x-icon name="plus" :size="16" />{{ __('transactions.panel.title') }}</x-ui.button>
             </div>
         </x-slot:action>
     </x-ui.page-header>
@@ -24,6 +24,13 @@
         </p>
     @endif
 
+    @if ($filteredProject)
+        <p class="-mt-3 mb-6 text-sm text-ink-2">
+            {{ __('projects.transaction.filtered') }} <a href="{{ route('projects.show', $filteredProject->id) }}" class="font-semibold text-ink hover:text-accent">{{ $filteredProject->name }}</a> ·
+            <a href="{{ route('transactions.index', array_diff_key(request()->query(), ['proje' => 1, 'page' => 1])) }}" class="underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('transactions.note.clearFilter') }}</a>
+        </p>
+    @endif
+
     @error('form')
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
@@ -31,6 +38,9 @@
     <form method="GET" action="{{ route('transactions.index') }}" role="search" class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_9.5rem_9.5rem_auto] sm:items-end">
         @isset($filters['account_id'])
             <input type="hidden" name="hesap" value="{{ $filters['account_id'] }}">
+        @endisset
+        @isset($filters['project_id'])
+            <input type="hidden" name="proje" value="{{ $filters['project_id'] }}">
         @endisset
         @isset($filters['category_id'])
             <input type="hidden" name="kategori" value="{{ $filters['category_id'] }}">
@@ -46,7 +56,7 @@
         <div class="flex gap-2">
             <x-ui.button variant="quiet"><x-icon name="search" :size="16" />{{ __('web.transactions.apply') }}</x-ui.button>
             @if ($filtering)
-                <x-ui.button variant="link" :href="route('transactions.index', array_filter(['hesap' => $filters['account_id'] ?? null]))">{{ __('transactions.filters.clear') }}</x-ui.button>
+                <x-ui.button variant="link" :href="route('transactions.index', array_filter(['hesap' => $filters['account_id'] ?? null, 'proje' => $filters['project_id'] ?? null]))">{{ __('transactions.filters.clear') }}</x-ui.button>
             @endif
         </div>
     </form>
@@ -96,6 +106,7 @@
                                     @endif
                                     <span class="block truncate text-xs text-ink-3">
                                         {{ $tx->splits->isEmpty() ? $tx->category?->name : __('transactions.split.badge') }}@if ($tx->account) · {{ $tx->account->name }}@endif
+                                        @if ($tx->project) · {{ $tx->project->name }}@endif
                                         @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@elseif ($tx->loan_id) · {{ __('web.transactions.loan') }}@endif
                                     </span>
                                 </span>
