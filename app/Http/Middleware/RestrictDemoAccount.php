@@ -19,7 +19,7 @@ class RestrictDemoAccount
     {
         if ($request->user()?->is_demo) {
             return response()->json([
-                'message' => 'Demo hesabında bu işlem kapalı. Kendi hesabınızı açarak kullanabilirsiniz.',
+                'message' => __('Demo hesabında bu işlem kapalı. Kendi hesabınızı açarak kullanabilirsiniz.'),
                 'code' => 'demo_restricted',
                 'request_id' => app()->bound('request_id') ? app('request_id') : null,
             ], 403);

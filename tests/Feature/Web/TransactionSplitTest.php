@@ -178,7 +178,7 @@ class TransactionSplitTest extends TestCase
         $this->assertEquals($expected, array_column($report['categories'], 'minor', 'name'));
 
         $api = app(ReportRepository::class)->getCategoryBreakdown($this->user->id, 'TRY', 'monthly');
-        $this->assertEquals(['Market' => 1149.5, 'Temizlik' => 500.0, 'Giyim' => 50.5], array_column($api, 'total', 'category'));
+        $this->assertEquals($expected, array_column($api, 'total', 'category'));
 
         $budgets = app(BudgetRepository::class);
         foreach ($expected as $name => $minor) {

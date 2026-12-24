@@ -14,6 +14,7 @@ use App\Services\CategoryService;
 use App\Services\Debts\Loans;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -53,13 +54,14 @@ class LoanController extends Controller
      */
     public function store(StoreLoanRequest $request, CategoryService $categories): JsonResponse
     {
-        $loan = $this->loans->create(
+        // Kredi reddedilirse onun için açılan kategori de geri alınır.
+        $loan = DB::transaction(fn () => $this->loans->create(
             (int) $request->user()->id, $request->newLoan($request->categoryId($categories)),
             $request->optionalId('deposit_account_id'), $request->optionalId('replaces_id'),
-        );
+        ), Loans::ATTEMPTS);
 
         return response()->json([
-            'message' => 'Kredi eklendi.',
+            'message' => __('Kredi eklendi.'),
             'data' => new LoanResource($this->fresh($loan)),
         ], 201);
     }
@@ -88,7 +90,7 @@ class LoanController extends Controller
         $this->loans->update($loan, $request->details($loan));
 
         return response()->json([
-            'message' => 'Kredi güncellendi.',
+            'message' => __('Kredi güncellendi.'),
             'data' => new LoanResource($this->fresh($loan)),
         ]);
     }
@@ -109,7 +111,7 @@ class LoanController extends Controller
 
         $this->loans->delete($loan);
 
-        return response()->json(['message' => 'Kredi silindi.']);
+        return response()->json(['message' => __('Kredi silindi.')]);
     }
 
     /**
@@ -128,7 +130,7 @@ class LoanController extends Controller
         $this->loans->payExtra($loan, $request->minor(), (string) $request->validated('paid_on'), $request->effect());
 
         return response()->json([
-            'message' => 'Ara ödeme yazıldı.',
+            'message' => __('Ara ödeme yazıldı.'),
             'data' => new LoanResource($this->fresh($loan)),
         ], 201);
     }
@@ -148,7 +150,7 @@ class LoanController extends Controller
         $this->loans->close($loan, $request->minor(), (string) $request->validated('paid_on'));
 
         return response()->json([
-            'message' => 'Kredi kapatıldı.',
+            'message' => __('Kredi kapatıldı.'),
             'data' => new LoanResource($this->fresh($loan)),
         ]);
     }
@@ -171,7 +173,7 @@ class LoanController extends Controller
         $this->loans->undo($loan);
 
         return response()->json([
-            'message' => 'Son ödeme geri alındı.',
+            'message' => __('Son ödeme geri alındı.'),
             'data' => new LoanResource($this->fresh($loan)),
         ]);
     }

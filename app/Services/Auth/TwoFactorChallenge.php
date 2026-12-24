@@ -52,21 +52,21 @@ class TwoFactorChallenge
         try {
             $data = Cache::get($key);
             if (! is_array($data) || ! isset($data['user_id'])) {
-                throw $this->expired('Doğrulama süresi doldu. Yeniden giriş yapın.');
+                throw $this->expired(__('Doğrulama süresi doldu. Yeniden giriş yapın.'));
             }
 
             Cache::add($key.':attempts', 0, self::TTL_SECONDS);
             $attempts = (int) Cache::increment($key.':attempts');
             if ($attempts > self::MAX_ATTEMPTS) {
                 $this->forget($key);
-                throw $this->expired('Çok fazla hatalı deneme. Yeniden giriş yapın.');
+                throw $this->expired(__('Çok fazla hatalı deneme. Yeniden giriş yapın.'));
             }
 
             $result = $verify((int) $data['user_id']);
             if ($result === null) {
                 if ($attempts >= self::MAX_ATTEMPTS) {
                     $this->forget($key);
-                    throw $this->expired('Çok fazla hatalı deneme. Yeniden giriş yapın.');
+                    throw $this->expired(__('Çok fazla hatalı deneme. Yeniden giriş yapın.'));
                 }
 
                 throw ValidationException::withMessages(['code' => __('errors.twoFactor.code')]);

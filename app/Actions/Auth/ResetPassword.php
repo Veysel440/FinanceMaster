@@ -80,7 +80,7 @@ class ResetPassword
     {
         // Kayıtlı olmayan adres ile hatalı belirteç aynı yanıtı alır.
         return ValidationException::withMessages([
-            'token' => 'Bağlantı geçersiz ya da süresi dolmuş. Yeniden şifre sıfırlama isteyin.',
+            'token' => __('Bağlantı geçersiz ya da süresi dolmuş. Yeniden şifre sıfırlama isteyin.'),
         ]);
     }
 }

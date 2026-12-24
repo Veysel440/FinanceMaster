@@ -54,7 +54,7 @@ class TransferController extends Controller
         $transfer = $create->handle($request->user()->id, $request->validated());
 
         return response()->json([
-            'message' => 'Transfer yapıldı.',
+            'message' => __('Transfer yapıldı.'),
             'data' => new TransferResource($transfer->load('fromAccount', 'toAccount')),
         ], 201);
     }
@@ -70,6 +70,6 @@ class TransferController extends Controller
 
         $delete->handle($transfer);
 
-        return response()->json(['message' => 'Transfer silindi.']);
+        return response()->json(['message' => __('Transfer silindi.')]);
     }
 }

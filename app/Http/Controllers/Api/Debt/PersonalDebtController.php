@@ -47,7 +47,7 @@ class PersonalDebtController extends Controller
         $debt = $this->debts->create((int) $request->user()->id, $request->newDebt(), $request->accountId());
 
         return response()->json([
-            'message' => 'Borç kaydı eklendi.',
+            'message' => __('Borç kaydı eklendi.'),
             'data' => new PersonalDebtResource($debt->load('payments')),
         ], 201);
     }
@@ -75,7 +75,7 @@ class PersonalDebtController extends Controller
         $this->debts->update($debt, $request->details($debt));
 
         return response()->json([
-            'message' => 'Borç kaydı güncellendi.',
+            'message' => __('Borç kaydı güncellendi.'),
             'data' => new PersonalDebtResource($debt->refresh()),
         ]);
     }
@@ -96,7 +96,7 @@ class PersonalDebtController extends Controller
 
         $this->debts->delete($debt);
 
-        return response()->json(['message' => 'Borç kaydı silindi.']);
+        return response()->json(['message' => __('Borç kaydı silindi.')]);
     }
 
     /** Geri ödeme yazar; kalandan fazlası 422 alır. `Idempotency-Key` desteklenir. */
@@ -111,7 +111,7 @@ class PersonalDebtController extends Controller
         $this->debts->pay($debt, $request->minor(), (string) $request->validated('paid_on'), $request->accountId());
 
         return response()->json([
-            'message' => 'Ödeme yazıldı.',
+            'message' => __('Ödeme yazıldı.'),
             'data' => new PersonalDebtResource($debt->refresh()),
         ], 201);
     }
@@ -133,7 +133,7 @@ class PersonalDebtController extends Controller
         $this->debts->deletePayment($debt, $payment);
 
         return response()->json([
-            'message' => 'Ödeme silindi.',
+            'message' => __('Ödeme silindi.'),
             'data' => new PersonalDebtResource($debt->refresh()),
         ]);
     }

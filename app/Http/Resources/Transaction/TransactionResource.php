@@ -18,6 +18,12 @@ class TransactionResource extends JsonResource
             'account' => $this->account?->name,
             'category' => $this->category ? $this->category->name : null,
             'category_id' => $this->category_id,
+            /**
+             * Yalnızca bu işleme verilen gider sınıfı; boşsa kategorinin sınıfı geçerlidir.
+             *
+             * @var 'mandatory_fixed'|'mandatory_variable'|'optional_fixed'|'optional_variable'|null
+             */
+            'expense_class' => $this->expense_class,
             /** @var 'income'|'expense' */
             'type' => $this->type,
             /** Ondalık metin ("150.50"), hesabın para biriminde. */
@@ -54,6 +60,12 @@ class TransactionResource extends JsonResource
              * @var int|null
              */
             'loan_id' => $this->loan_id,
+            /**
+             * İşlemin ait olduğu proje; yoksa null (ADR 0066).
+             *
+             * @var int|null
+             */
+            'project_id' => $this->project_id,
         ];
     }
 }

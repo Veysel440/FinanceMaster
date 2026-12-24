@@ -183,7 +183,7 @@ class BudgetService
             'spent' => $spent->toDecimal(),
             'remaining' => $remaining->toDecimal(),
             'percent' => self::percent($spent, $limit),
-            'message' => $exceeded ? 'Bütçe limitiniz aşıldı!' : 'Bütçe limitinizde.',
+            'message' => $exceeded ? __('Bütçe limitiniz aşıldı!') : __('Bütçe limitinizde.'),
         ];
     }
 
@@ -194,7 +194,7 @@ class BudgetService
 
         return $budget
             ? $this->statusFor($budget)
-            : ['status' => 'error', 'message' => 'Bütçe bulunamadı.'];
+            : ['status' => 'error', 'message' => __('Bütçe bulunamadı.')];
     }
 
     /**

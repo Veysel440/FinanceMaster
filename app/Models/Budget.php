@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Casts\AsMoney;
 use App\Domain\Budget\Carry;
 use App\Domain\Money\Money;
+use App\Support\BusinessDate;
+use App\Support\SharedReads;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,5 +73,23 @@ class Budget extends Model
     public function alerts(): HasMany
     {
         return $this->hasMany(BudgetAlert::class);
+    }
+
+    /** "Y-m". Kayıtlı metinden okunur: yüzlerce bütçede tarih nesnesi kurmak sayfayı yavaşlatıyordu. */
+    public function period(): string
+    {
+        return substr((string) $this->getRawOriginal('month'), 0, 7);
+    }
+
+    /** recentOf'un ilk ayı: açık dönem ve sağlık puanının baktığı kapanmış dönemler, maaş gününe göre kaymış olsa da içindedir. */
+    public static function recentFrom(): string
+    {
+        return BusinessDate::today()->startOfMonth()->subMonths(1 + (int) config('financial_health.budget_periods'))->format('Y-m');
+    }
+
+    /** @return Collection<int, Budget> Son dönemlerin ve sonrasının bütçeleri; ortak okumada bir kez okunur. */
+    public static function recentOf(int $userId): Collection
+    {
+        return SharedReads::get('budgets:'.$userId, fn () => self::where('user_id', $userId)->where('month', '>=', self::recentFrom().'-01')->orderBy('id')->get());
     }
 }

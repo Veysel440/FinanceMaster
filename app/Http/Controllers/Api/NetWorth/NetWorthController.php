@@ -58,7 +58,7 @@ class NetWorthController extends Controller
         );
 
         return response()->json([
-            'message' => 'Kalem eklendi.',
+            'message' => __('Kalem eklendi.'),
             'data' => $this->resource($item),
         ], 201);
     }
@@ -87,7 +87,7 @@ class NetWorthController extends Controller
         $this->items->update($model, $request->safe()->only(['name', 'closed_on']));
 
         return response()->json([
-            'message' => 'Kalem güncellendi.',
+            'message' => __('Kalem güncellendi.'),
             'data' => $this->resource($model->refresh()),
         ]);
     }
@@ -103,7 +103,7 @@ class NetWorthController extends Controller
 
         $this->items->delete($model);
 
-        return response()->json(['message' => 'Kalem silindi.']);
+        return response()->json(['message' => __('Kalem silindi.')]);
     }
 
     /** Bir günün değerini yazar; o günün değeri varsa yerine geçer. */
@@ -118,7 +118,7 @@ class NetWorthController extends Controller
         $this->items->setValue($model, (string) $request->validated('valued_on'), $request->minor());
 
         return response()->json([
-            'message' => 'Değer kaydedildi.',
+            'message' => __('Değer kaydedildi.'),
             'data' => $this->resource($model),
         ]);
     }
@@ -137,7 +137,7 @@ class NetWorthController extends Controller
         }
 
         return response()->json([
-            'message' => 'Değer silindi.',
+            'message' => __('Değer silindi.'),
             'data' => $this->resource($model),
         ]);
     }

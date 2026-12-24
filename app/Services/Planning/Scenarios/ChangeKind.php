@@ -9,6 +9,8 @@ enum ChangeKind: string
     case OnceIn = 'once_in';
     case MonthlyOut = 'monthly_out';
     case MonthlyIn = 'monthly_in';
+    /** Harcanabilir paradan ayrılan aylık birikim (ADR 0064). */
+    case MonthlySave = 'monthly_save';
     case RuleAmount = 'rule_amount';
     case RulePercent = 'rule_percent';
     case RuleStop = 'rule_stop';
@@ -19,7 +21,7 @@ enum ChangeKind: string
     {
         return match ($this) {
             self::OnceIn, self::MonthlyIn => 1,
-            self::OnceOut, self::MonthlyOut => -1,
+            self::OnceOut, self::MonthlyOut, self::MonthlySave => -1,
             default => 0,
         };
     }

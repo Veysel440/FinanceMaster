@@ -94,7 +94,7 @@ class RecordGoalContribution
 
         if ($next->isNegative()) {
             throw ValidationException::withMessages([
-                $field => 'Hedefte bu kadar birikim yok; biriken tutar eksiye düşemez.',
+                $field => __('Hedefte bu kadar birikim yok; biriken tutar eksiye düşemez.'),
             ]);
         }
 

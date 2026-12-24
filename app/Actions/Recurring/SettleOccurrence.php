@@ -10,6 +10,10 @@ use App\Models\Account;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
+use App\Services\AuditLogger;
+use App\Services\Insights\SpendingAnomalies;
+use App\Services\Planning\RecurringMatcher;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,7 +26,7 @@ class SettleOccurrence
     /** Değişken tutarlı kuralın tahmini, son bu kadar ödemenin ortalamasıdır. */
     public const ESTIMATE_FROM = 3;
 
-    public function __construct(private CreateTransaction $create) {}
+    public function __construct(private CreateTransaction $create, private AuditLogger $audit) {}
 
     /** Bekleyen ya da sıradaki tekrarı gerçek tutarla işlem olarak yazar. */
     public function pay(int $userId, int $ruleId, string $dueOn, string $amount, string $date): Transaction
@@ -46,6 +50,28 @@ class SettleOccurrence
 
             return $transaction;
         }, attempts: 3); // Ekstre içe aktarma hesabı önce kilitler: kilitlenme yeniden denenir.
+    }
+
+    /**
+     * Kullanıcının elle yazdığı gideri bekleyen tekrarın ödemesi yapar: yeni işlem
+     * yazılmaz, eskisinin tutarı ve günü değişmez (ADR 0063).
+     */
+    public function link(int $userId, int $ruleId, string $dueOn, int $transactionId): Transaction
+    {
+        return DB::transaction(function () use ($userId, $ruleId, $dueOn, $transactionId) {
+            $rule = $this->claim($userId, $ruleId, $dueOn);
+            $due = CarbonImmutable::parse($dueOn);
+            $transaction = Transaction::whereKey($transactionId)->where('user_id', $userId)->whereNull('recurring_rule_id')
+                ->where('account_id', $rule->account_id)->where('type', $rule->type)->where('currency', $rule->currency)->whereIn('source', SpendingAnomalies::SOURCES)
+                ->whereBetween('date', [$due->subDays(RecurringMatcher::DAYS)->toDateString(), $due->addDays(RecurringMatcher::DAYS)->toDateString()])
+                ->lockForUpdate()->first() ?? throw new DomainConflict('payment_not_matching', __('errors.recurring.notMatching'));
+            $before = $this->audit->snapshot($transaction);
+            $transaction->forceFill(['recurring_rule_id' => $rule->id, 'recurring_occurrence_on' => $dueOn])->save();
+            $this->audit->updated('transaction', $transaction, $before);
+            $this->learn([$rule->id]);
+
+            return $transaction;
+        }, attempts: 3);
     }
 
     /** Bu dönem fatura gelmedi: bekleyen tekrar işlem yazılmadan kapanır. */

@@ -134,6 +134,24 @@
                 @endunless
             @endif
 
+            @if ($impact)
+                <section aria-labelledby="etki-baslik" class="text-sm">
+                    <h2 id="etki-baslik" class="font-serif text-lg font-semibold text-ink">{{ __('scenarios.impact.title') }}</h2>
+                    <dl class="figures mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <x-ui.stat :label="__('scenarios.impact.monthly')" :value="$signed($impact['monthly_minor'])" />
+                        <x-ui.stat :label="__('scenarios.impact.left')" :value="$money($impact['left']['after'])" :note="__('scenarios.impact.before', ['value' => $money($impact['left']['before'])])" />
+                    </dl>
+                    <ul class="mt-3 space-y-1 text-ink-2">
+                        @if ($impact['saved_minor'] > 0)<li>{{ __('scenarios.impact.saved', ['amount' => $money($impact['saved_minor'])]) }}</li>@endif
+                        @if ($impact['goals'])
+                            <li>{{ __('scenarios.impact.goals.'.($impact['goals']['before'] ? ($impact['goals']['after'] ? 'both' : 'lost') : ($impact['goals']['after'] ? 'gained' : 'none')), ['count' => $impact['goals']['count'], 'amount' => $money($impact['goals']['needed_minor'])]) }}</li>
+                        @endif
+                        <li>{{ __('scenarios.impact.fund', ['before' => $money($impact['fund']['before_minor']), 'after' => $money($impact['fund']['after_minor'])]) }}@if ($impact['fund']['before'] && ! $masked) {{ __('scenarios.impact.covers', ['before' => $impact['fund']['before']['months'], 'after' => $impact['fund']['after']['months']]) }}@endif</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-ink-3">{{ __('scenarios.impact.assumptions') }}</p>
+                </section>
+            @endif
+
             <x-ui.sheet :title="__('scenarios.change.listTitle')" id="degisiklikler">
                 @if ($changes->isEmpty())
                     <p class="p-4 text-sm text-ink-2">{{ __('scenarios.change.empty') }}</p>

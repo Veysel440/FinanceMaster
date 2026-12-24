@@ -172,7 +172,7 @@ final class GoalAutosavePlans
                 throw ValidationException::withMessages([$field => __('errors.goal.autosaveAccount')]);
             }
             if ($account->currency !== $currency->value) {
-                throw ValidationException::withMessages([$field => "Hesabın para birimi hedefinkiyle ({$currency->value}) aynı olmalı."]);
+                throw ValidationException::withMessages([$field => __('Hesabın para birimi hedefinkiyle (:currency) aynı olmalı.', ['currency' => $currency->value])]);
             }
         }
     }

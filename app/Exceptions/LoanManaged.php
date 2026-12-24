@@ -9,7 +9,7 @@ class LoanManaged extends DomainConflict
     {
         parent::__construct(
             'loan_managed',
-            'Bu işlem bir krediye ait; tutar, tarih ve hesap krediden yönetilir. Borçlar sayfasından krediyi düzenleyebilir ya da silebilirsin.',
+            __('Bu işlem bir krediye ait; tutar, tarih ve hesap krediden yönetilir. Borçlar sayfasından krediyi düzenleyebilir ya da silebilirsin.'),
         );
     }
 }

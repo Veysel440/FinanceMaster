@@ -187,14 +187,17 @@ class RecurringDetector
         $accounts = DB::table('accounts')->where('user_id', $userId)->whereNull('archived_at')->pluck('name', 'id');
         $own = fn () => DB::table('transactions')->where('user_id', $userId)->where('type', 'expense')->whereIn('account_id', $accounts->keys())
             ->whereBetween('date', [$today->subDays(3 * $max)->toDateString(), $today->toDateString()]);
-        $names = $own()->whereNotNull('description')->where('description', '!=', '')
+        // Yalnızca aday serilerin kayıtları okunur; aynı açıklamanın başka hesaptaki yüzlerce kaydı değil.
+        $ids = $own()->whereNotNull('description')->where('description', '!=', '')
             ->groupBy('account_id', 'description')
             ->havingRaw('COUNT(*) BETWEEN 2 AND 3 AND MIN(date) <= ? AND MAX(date) >= ?', [$today->subDays($min)->toDateString(), $today->subDays($max)->toDateString()])
-            ->pluck('description')->unique();
-        if ($names->isEmpty()) {
+            ->selectRaw('COUNT(*) as n, MIN(id) as first_id, MAX(id) as last_id, SUM(id) as id_sum')->get()
+            // Üç kayıtta ortadaki kimlik toplamdan bulunur; GROUP_CONCAT bütün geçmişi sıralatıyordu.
+            ->flatMap(fn (object $r) => [(int) $r->first_id, (int) $r->last_id, ...((int) $r->n === 3 ? [(int) $r->id_sum - (int) $r->first_id - (int) $r->last_id] : [])])->all();
+        if ($ids === []) {
             return [];
         }
-        $groups = $own()->whereIn('description', $names)->orderBy('date')->orderBy('id')
+        $groups = DB::table('transactions')->whereIntegerInRaw('id', $ids)->orderBy('date')->orderBy('id')
             ->get(['account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id'])
             ->groupBy(fn ($t) => $t->account_id.'|'.CategorySuggester::normalize($t->description));
         $rules = DB::table('recurring_rules')->where('user_id', $userId)->where('type', 'expense')->get(['account_id', 'category_id', 'amount_minor', 'description'])->groupBy('account_id');

@@ -71,6 +71,8 @@ class AccountEraserTest extends TestCase
         DB::table('spending_alerts')->insert(['user_id' => $user->id, 'transaction_id' => $transactionId, 'amount_minor' => 100, 'typical_minor' => 10, 'created_at' => now()]);
         DB::table('recurring_suggestion_notices')->insert(['user_id' => $user->id, 'series_key' => str_repeat('a', 16), 'notified_at' => now(), 'created_at' => now()]);
         DB::table('budget_period_starts')->insert(['user_id' => $user->id, 'month' => '2026-12-01', 'starts_on' => '2026-12-11']);
+        DB::table('financial_insights')->insert(['user_id' => $user->id, 'type' => 'income_drop', 'period' => '2026-11', 'severity' => 'medium', 'priority' => 214, 'currency' => 'TRY', 'data' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('planning_accounts')->insert(['user_id' => $user->id, 'purpose' => 'spending', 'account_id' => DB::table('accounts')->where('user_id', $user->id)->value('id')]);
         DB::table('inflation_notices')->insert(['user_id' => $user->id, 'period' => '2026-11-01', 'created_at' => now()]);
         DB::table('category_cpi_groups')->insert(['user_id' => $user->id, 'category_id' => DB::table('categories')->where('user_id', $user->id)->value('id'), 'cpi_group' => 'food']);
         // Otomatik birikim planı ve bir aylık çalışması (demo verisi hedefe plan kurmaz).

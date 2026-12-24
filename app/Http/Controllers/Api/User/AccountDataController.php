@@ -77,13 +77,13 @@ class AccountDataController extends Controller
             }
 
             return response()->json([
-                'message' => 'Hesabın ve bütün verilerin silindi.',
+                'message' => __('Hesabın ve bütün verilerin silindi.'),
                 'data' => ['deleted' => true, 'deletion_scheduled_for' => null],
             ]);
         }
 
         return response()->json([
-            'message' => 'Hesabın silinmek üzere işaretlendi. Bu tarihe kadar iptal edebilirsin.',
+            'message' => __('Hesabın silinmek üzere işaretlendi. Bu tarihe kadar iptal edebilirsin.'),
             'data' => ['deleted' => false, 'deletion_scheduled_for' => $scheduledFor->toIso8601String()],
         ], 202);
     }
@@ -94,7 +94,7 @@ class AccountDataController extends Controller
         $cancelled = $delete->cancel($request->user());
 
         return response()->json([
-            'message' => $cancelled ? 'Hesap silme iptal edildi.' : 'Bekleyen bir silme isteği yok.',
+            'message' => $cancelled ? __('Hesap silme iptal edildi.') : __('Bekleyen bir silme isteği yok.'),
             'data' => ['cancelled' => $cancelled],
         ]);
     }

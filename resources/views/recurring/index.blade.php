@@ -37,7 +37,9 @@
 
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
-            @if ($waiting->isNotEmpty())
+            @if ($waiting->isEmpty())
+                <p id="bekleyenler" class="text-sm text-ink-3">{{ __('recurring.pending.none') }}</p>
+            @else
                 <x-ui.sheet :title="__('recurring.pending.title')" id="bekleyenler">
                     <p class="px-4 pt-3 text-xs text-ink-3">{{ __('recurring.pending.hint') }}</p>
                     <ul class="divide-y divide-rule">
