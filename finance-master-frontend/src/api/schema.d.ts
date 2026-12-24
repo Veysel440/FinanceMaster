@@ -1534,6 +1534,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Var olan işlemleri projeye bağlar. Yalnızca projesi olmayanlar bağlanır; `linked` bağlanan
+         *     sayıdır, gönderilenden az olabilir. Tek işlemi başka projeye taşımak için işlem güncellenir
+         */
+        post: operations["project.link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{account}/reconciliation/complete": {
         parameters: {
             query?: never;
@@ -2695,6 +2715,8 @@ export interface components {
             rule_id: number | null;
             /** @description Kuralın önerdiği temiz açıklama. */
             rename_to: string | null;
+            /** @description Kuralın bağladığı proje; bugün projenin günleri dışındaysa null. */
+            project_id: number | null;
         };
         /**
          * ChangeKind
@@ -2732,6 +2754,8 @@ export interface components {
                 recurring_occurrence_on?: string | null;
                 account_id: number;
                 category_id?: number | null;
+                /** @description Bağlanacak proje (yalnızca `record`). Gönderilmezse karşılanan düzenli ödemenin projesi geçer; null bağlamaz. */
+                project_id?: number | null;
                 /** Format: date */
                 date: string;
                 /**
@@ -3180,6 +3204,8 @@ export interface components {
             } | null;
             /** @description Kuraldan ya da geçmiş kayıtlardan önerilen kategori. */
             category_id: number | null;
+            /** @description Uyan kuralın bağladığı proje; satır tarihi projenin günlerine düşmüyorsa null. */
+            project_id: number | null;
             /** @description Satıra uyan kural; kategori geçmişten geldiyse null. */
             rule_id: number | null;
             /** @description Kural açıklamayı temizlediyse dosyadaki asıl metin. */
@@ -3463,6 +3489,14 @@ export interface components {
             due_on: string;
             /** @description Elle yazılmış gider; kuralla aynı hesapta ve en çok beş gün uzakta. */
             transaction_id: number;
+        };
+        /**
+         * LinkTransactionsRequest
+         * @description Var olan işlemleri projeye bağlama (ADR 0067).
+         */
+        LinkTransactionsRequest: {
+            /** @description Bağlanacak işlemler. Başka projede olan, silinmiş ya da size ait olmayan kimlik atlanır. */
+            transaction_ids: number[];
         };
         /** LoanInstallmentResource */
         LoanInstallmentResource: {
@@ -3975,6 +4009,8 @@ export interface components {
             account: string;
             category_id: number;
             category: string;
+            /** @description Yazılan işlemlerin bağlanacağı proje. */
+            project_id: number | null;
             /** @enum {string} */
             type: "income" | "expense";
             /** @description Ondalık metin ("150.50"), hesabın para biriminde. */
@@ -4284,6 +4320,8 @@ export interface components {
             /** @description SMS'teki kartın son dört hanesi. */
             card_last_four: string | null;
             category_id: number | null;
+            /** @description Uyan kuralın ya da karşılanan düzenli ödemenin projesi. */
+            project_id: number | null;
             /** @enum {string|null} */
             category_source: "rule" | "history" | "fallback" | null;
             rule_id: number | null;
@@ -4530,6 +4568,8 @@ export interface components {
                 amount: number;
                 description?: string | null;
                 category_id: number;
+                /** @description Bağlanacak proje. Gönderilmezse karşılanan düzenli ödemenin projesi geçer; null bağlamaz. */
+                project_id?: number | null;
                 /** @description Satır beklenen bir ödemeyi karşılıyor (önizlemedeki `expected.rule_id` ve `expected.date`): işlem o tekrar olarak yazılır, kural ikincisini yazmaz. */
                 recurring_rule_id?: number | null;
                 /** Format: date */
@@ -4661,6 +4701,8 @@ export interface components {
         StoreRecurringRuleRequest: {
             account_id: number;
             category_id: number;
+            /** @description Yazılan işlemlerin bağlanacağı proje: yalnızca projenin günlerine düşen tekrar bağlanır. Değişirse eski işlemler değişmez. */
+            project_id?: number | null;
             /** @enum {string} */
             type: "income" | "expense";
             amount: number;
@@ -4759,6 +4801,8 @@ export interface components {
              */
             currency?: "TRY" | "USD" | "EUR" | null;
             category_id: number;
+            /** @description Uyan kaydın bağlanacağı proje: yalnızca projesi boş ve tarihi projenin günlerine düşen kayıt bağlanır. */
+            project_id?: number | null;
             /** @description Uyan kayda yazılacak temiz açıklama ("MIGROS SUBE 1234" → "Migros"); boşsa açıklama değişmez. */
             rename_to?: string | null;
         };
@@ -4938,6 +4982,8 @@ export interface components {
             currency: string | null;
             category_id: number;
             category?: string | null;
+            /** @description Uyan ve projesi boş kaydın bağlanacağı proje. */
+            project_id: number | null;
             /** @description Uyan kayda yazılacak temiz açıklama. */
             rename_to: string | null;
             last_applied_at: string | null;
@@ -5158,6 +5204,8 @@ export interface components {
         UpdateRecurringRuleRequest: {
             account_id?: number;
             category_id?: number;
+            /** @description Yazılan işlemlerin bağlanacağı proje: yalnızca projenin günlerine düşen tekrar bağlanır. Değişirse eski işlemler değişmez. */
+            project_id?: number | null;
             /** @enum {string} */
             type?: "income" | "expense";
             amount?: number;
@@ -5290,6 +5338,8 @@ export interface components {
              */
             currency?: "TRY" | "USD" | "EUR" | null;
             category_id?: number;
+            /** @description Uyan kaydın bağlanacağı proje: yalnızca projesi boş ve tarihi projenin günlerine düşen kayıt bağlanır. */
+            project_id?: number | null;
             /** @description Uyan kayda yazılacak temiz açıklama ("MIGROS SUBE 1234" → "Migros"); boşsa açıklama değişmez. */
             rename_to?: string | null;
         };
@@ -10234,6 +10284,56 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "project.link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkTransactionsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            linked: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

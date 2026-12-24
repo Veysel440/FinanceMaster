@@ -38,7 +38,7 @@ class RecurringRule extends Model
     public const FREQUENCIES = ['weekly', 'monthly', 'yearly'];
 
     protected $fillable = [
-        'user_id', 'account_id', 'category_id', 'type', 'amount', 'amount_varies', 'description',
+        'user_id', 'account_id', 'category_id', 'project_id', 'type', 'amount', 'amount_varies', 'description',
         'frequency', 'interval', 'start_date', 'end_date', 'cancel_by', 'paused_at',
     ];
 
@@ -173,6 +173,12 @@ class RecurringRule extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     /** @return HasMany<Transaction, $this> */

@@ -41,6 +41,17 @@ class Project extends Model
         return $this->ends_on !== null && $this->ends_on->toDateString() < BusinessDate::todayString();
     }
 
+    /**
+     * Kuralın bağlayacağı proje: yalnızca projenin günlerine düşen kayıt bağlanır (ADR 0067).
+     * Biten tatilin kuralı sonraki harcamaları tatile yazmaz; geç gelen gideri kullanıcı bağlar.
+     */
+    public static function idFor(?self $project, string $date): ?int
+    {
+        return $project === null
+            || ($project->starts_on !== null && $date < $project->starts_on->toDateString())
+            || ($project->ends_on !== null && $date > $project->ends_on->toDateString()) ? null : $project->id;
+    }
+
     /** @return Collection<int, Project> Sürenler önce, sonra bitenler; ada göre. */
     public static function listOf(int $userId): Collection
     {

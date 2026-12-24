@@ -16,6 +16,8 @@ class RecurringRuleResource extends JsonResource
             'account' => $this->account?->name,
             'category_id' => $this->category_id,
             'category' => $this->category?->name,
+            /** Yazılan işlemlerin bağlanacağı proje. */
+            'project_id' => $this->project_id === null ? null : (int) $this->project_id,
             /** @var 'income'|'expense' */
             'type' => $this->type,
             /** Ondalık metin ("150.50"), hesabın para biriminde. */

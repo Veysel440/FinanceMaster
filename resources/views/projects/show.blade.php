@@ -12,6 +12,7 @@
         <x-slot:action>
             <div class="flex flex-wrap gap-2">
                 <x-ui.button variant="quiet" :href="route('projects.index', ['duzenle' => $project->id]).'#proje-baslik'"><x-icon name="pencil" :size="16" />{{ __('projects.list.edit') }}</x-ui.button>
+                <x-ui.button variant="quiet" :href="route('projects.candidates', $project->id)">{{ __('projects.link.title') }}</x-ui.button>
                 <x-ui.button :href="route('transactions.create', ['proje' => $project->id])"><x-icon name="plus" :size="16" />{{ __('projects.show.addTransaction') }}</x-ui.button>
             </div>
         </x-slot:action>

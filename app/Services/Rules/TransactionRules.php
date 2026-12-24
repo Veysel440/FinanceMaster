@@ -10,7 +10,7 @@ class TransactionRules
     public function forUser(int $userId): RuleSet
     {
         return new RuleSet(
-            TransactionRule::where('user_id', $userId)
+            TransactionRule::with('project')->where('user_id', $userId)
                 ->where('is_active', true)
                 ->orderBy('priority')->orderBy('id')
                 ->get()->all(),

@@ -185,6 +185,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('projects', [ProjectController::class, 'index'])->middleware('throttle:60,1,projects-index');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->whereNumber('project')->middleware('throttle:60,1,projects-show');
     Route::put('projects/{project}', [ProjectController::class, 'update'])->whereNumber('project')->middleware('throttle:30,1,projects-update');
+    Route::post('projects/{project}/transactions', [ProjectController::class, 'link'])->whereNumber('project')->middleware('throttle:30,1,projects-link');
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->whereNumber('project')->middleware('throttle:30,1,projects-delete');
     // Altın ve döviz portföyü (ADR 0040) ve piyasa fiyatları (ADR 0034).
     Route::get('portfolio', [PortfolioController::class, 'overview'])->middleware('throttle:60,1,portfolio-overview');

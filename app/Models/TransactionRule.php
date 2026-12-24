@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Otomatik kategori kuralı (ADR 0019). Açıklama koşulu her zaman vardır;
  * tür, hesap ve tutar aralığı isteğe bağlı daraltır. Uyan kayda kategori
- * ve isteğe bağlı olarak temiz bir açıklama verilir.
+ *, isteğe bağlı olarak temiz bir açıklama ve proje (ADR 0067) verilir.
  *
  * Açıklama karşılaştırması CategorySuggester::normalize ile yapılır:
  * büyük/küçük harf, i/ı/İ farkı, rakam ve noktalama yok sayılır; kelimeler
@@ -35,7 +35,7 @@ class TransactionRule extends Model
     /** Sahip (user_id) ve last_applied_at toplu atamaya kapalıdır; kodda forceFill ile yazılır. */
     protected $fillable = [
         'name', 'priority', 'is_active', 'match_type', 'pattern', 'type',
-        'account_id', 'amount_min_minor', 'amount_max_minor', 'currency', 'category_id', 'rename_to',
+        'account_id', 'amount_min_minor', 'amount_max_minor', 'currency', 'category_id', 'project_id', 'rename_to',
     ];
 
     protected $casts = [
@@ -43,6 +43,7 @@ class TransactionRule extends Model
         'is_active' => 'boolean',
         'account_id' => 'integer',
         'category_id' => 'integer',
+        'project_id' => 'integer',
         'amount_min_minor' => 'integer',
         'amount_max_minor' => 'integer',
         'last_applied_at' => 'immutable_datetime',
@@ -114,6 +115,12 @@ class TransactionRule extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
+    }
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     /** @return BelongsTo<Category, $this> */

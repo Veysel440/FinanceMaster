@@ -7,6 +7,7 @@ use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
 use App\Models\LoanPayment;
+use App\Models\Project;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
@@ -76,7 +77,7 @@ class ImportPreview
 
     /**
      * @param  list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null}>  $rows
-     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, expected: array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null, installment: array{number: int, count: int}|null, category_id: int|null, rule_id: int|null, original_description: string|null}>
+     * @return list<array{line: int, date: string|null, description: string|null, type: 'income'|'expense'|null, amount: string|null, error: string|null, duplicate: bool, duplicate_reason: 'same_day'|'transfer'|'installment'|'sms'|'recurring'|null, uncertain: bool, recurring: array{transaction_id: int, date: string, description: string|null, amount: string}|null, expected: array{rule_id: int, date: string, description: string|null, amount: string, amount_varies: bool}|null, installment: array{number: int, count: int}|null, category_id: int|null, project_id: int|null, rule_id: int|null, original_description: string|null}>
      */
     public function annotate(Account $account, array $rows): array
     {
@@ -160,6 +161,7 @@ class ImportPreview
                     ...$base,
                     'description' => $rule->rename_to ?? $row['description'],
                     'category_id' => $rule->category_id,
+                    'project_id' => Project::idFor($rule->project, (string) $row['date']),
                     'rule_id' => (int) $rule->id,
                     'original_description' => $rule->rename_to !== null ? $row['description'] : null,
                 ];
@@ -169,7 +171,7 @@ class ImportPreview
             $match = $history->match($row['description'], $row['type']);
             $category = $match !== null && $match['match'] !== 'prefix' ? $match['category_id'] : ($expected[$i]['category_id'] ?? null);
 
-            return [...$base, 'category_id' => $category, 'rule_id' => null, 'original_description' => null];
+            return [...$base, 'category_id' => $category, 'project_id' => null, 'rule_id' => null, 'original_description' => null];
         }, $rows, array_keys($rows));
     }
 

@@ -7,6 +7,7 @@ use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
+use App\Models\Project;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
@@ -45,6 +46,7 @@ class SettleOccurrence
                 'description' => $rule->description,
                 'recurring_rule_id' => $rule->id,
                 'recurring_occurrence_on' => $dueOn,
+                'project_id' => Project::idFor($rule->project, $date),
             ]);
             $this->learn([$rule->id]);
 
@@ -66,7 +68,10 @@ class SettleOccurrence
                 ->whereBetween('date', [$due->subDays(RecurringMatcher::DAYS)->toDateString(), $due->addDays(RecurringMatcher::DAYS)->toDateString()])
                 ->lockForUpdate()->first() ?? throw new DomainConflict('payment_not_matching', __('errors.recurring.notMatching'));
             $before = $this->audit->snapshot($transaction);
-            $transaction->forceFill(['recurring_rule_id' => $rule->id, 'recurring_occurrence_on' => $dueOn])->save();
+            $transaction->forceFill([
+                'recurring_rule_id' => $rule->id, 'recurring_occurrence_on' => $dueOn,
+                'project_id' => $transaction->project_id ?? Project::idFor($rule->project, $transaction->date->toDateString()),
+            ])->save();
             $this->audit->updated('transaction', $transaction, $before);
             $this->learn([$rule->id]);
 

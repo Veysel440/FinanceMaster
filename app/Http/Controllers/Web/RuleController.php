@@ -8,6 +8,7 @@ use App\Http\Requests\Web\StoreRuleForm;
 use App\Http\Requests\Web\UpdateRuleForm;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Project;
 use App\Models\TransactionRule;
 use App\Services\Categorization\CategorySuggester;
 use App\Services\CategoryService;
@@ -36,7 +37,7 @@ class RuleController extends Controller
     public function index(Request $request, CategorySuggester $suggester): View
     {
         $userId = (int) $request->user()->id;
-        $rules = TransactionRule::with('account:id,name', 'category:id,name')
+        $rules = TransactionRule::with('account:id,name', 'category:id,name', 'project')
             ->where('user_id', $userId)
             ->orderBy('priority')->orderBy('id')
             ->get();
@@ -62,6 +63,7 @@ class RuleController extends Controller
             'editing' => $request->filled('duzenle') ? $rules->firstWhere('id', $request->integer('duzenle')) : null,
             'accounts' => Account::where('user_id', $userId)->active()->orderBy('id')->get(['id', 'name', 'currency']),
             'categories' => $categories,
+            'projects' => Project::listOf($userId),
             'currency' => (string) $request->user()->currency,
         ]);
     }
@@ -99,7 +101,7 @@ class RuleController extends Controller
     /** Önizleme: hiçbir şey yazmaz. */
     public function preview(int $rule): View
     {
-        $model = $this->find($rule)->load('category:id,name');
+        $model = $this->find($rule)->load('category:id,name', 'project');
 
         return view('rules.apply', [
             'rule' => $model,
@@ -132,7 +134,8 @@ class RuleController extends Controller
     {
         return hash('xxh128', json_encode([
             $rule->match_type, $rule->pattern, $rule->type, $rule->account_id, $rule->amount_min_minor,
-            $rule->amount_max_minor, $rule->currency, $rule->category_id, $rule->rename_to,
+            $rule->amount_max_minor, $rule->currency, $rule->category_id, $rule->rename_to, $rule->project_id,
+            $rule->project?->starts_on?->toDateString(), $rule->project?->ends_on?->toDateString(),
         ], JSON_THROW_ON_ERROR));
     }
 

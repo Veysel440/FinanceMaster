@@ -298,7 +298,9 @@ class DemoData
 
         // Projeler (ADR 0066): süren ev giderleri ve bitmiş bir tedavi. Var olan işlemler bağlanır, tutarlar değişmez.
         $project = fn (string $name, string $kind, array $dates = []) => Project::create(['user_id' => $user->id, 'name' => $name, 'kind' => $kind, ...$dates])->id;
-        Transaction::where('user_id', $user->id)->whereIn('category_id', [$c['kira']->id, $c['fatura']->id])->update(['project_id' => $project('Ev', Project::ONGOING)]);
+        $home = ['project_id' => $project('Ev', Project::ONGOING)];
+        Transaction::where('user_id', $user->id)->whereIn('category_id', [$c['kira']->id, $c['fatura']->id])->update($home);
+        RecurringRule::where('user_id', $user->id)->whereIn('category_id', [$c['kira']->id, $c['fatura']->id])->update($home);
         $dentist = Transaction::where('user_id', $user->id)->where('description', 'Diş kontrolü')->firstOrFail();
         $dentist->update(['project_id' => $project('Diş tedavisi', Project::LIMITED, ['starts_on' => $dentist->date->toDateString(), 'ends_on' => $dentist->date->copy()->addDays(6)->toDateString()])]);
 
@@ -306,7 +308,7 @@ class DemoData
         // kategorilenir ve temizlenir ("MIGROS SANAL 1234" → "Migros").
         $rules = app(SaveTransactionRule::class);
         $rules->create($user->id, ['name' => 'Market zincirleri', 'match_type' => 'contains', 'pattern' => 'migros', 'type' => 'expense', 'category_id' => $c['market']->id, 'rename_to' => 'Migros', 'priority' => 10]);
-        $rules->create($user->id, ['name' => 'Elektrik faturası', 'match_type' => 'contains', 'pattern' => 'elektrik', 'type' => 'expense', 'category_id' => $c['fatura']->id, 'priority' => 20]);
+        $rules->create($user->id, ['name' => 'Elektrik faturası', 'match_type' => 'contains', 'pattern' => 'elektrik', 'type' => 'expense', 'category_id' => $c['fatura']->id, ...$home, 'priority' => 20]);
         $rules->create($user->id, ['name' => 'Küçük kahve harcamaları', 'match_type' => 'starts_with', 'pattern' => 'kahve', 'type' => 'expense', 'amount_max' => '500', 'category_id' => $c['kafe']->id, 'priority' => 30]);
 
         // Mutabakat: maaş hesabı bugün bankayla tutuyor, cüzdanda sayılan para 45 TL eksik.

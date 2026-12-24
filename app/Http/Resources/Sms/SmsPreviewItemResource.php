@@ -57,6 +57,8 @@ class SmsPreviewItemResource extends JsonResource
             'card_last_four' => $r['card_last_four'] ?? null,
             /** @var int|null */
             'category_id' => $r['category_id'] ?? null,
+            /** @var int|null Uyan kuralın ya da karşılanan düzenli ödemenin projesi. */
+            'project_id' => $r['project_id'] ?? null,
             /** @var 'rule'|'history'|'fallback'|null */
             'category_source' => $r['category_source'] ?? null,
             /** @var int|null */

@@ -174,6 +174,7 @@ class DataExporter
                 'account' => $this->accountNames[$r->account_id] ?? null,
                 'category_id' => $r->category_id,
                 'category' => $this->categoryNames[$r->category_id] ?? null,
+                'project_id' => $r->project_id,
             ]),
             'recurring_pendings' => $this->map(RecurringPending::where('user_id', $id), fn (RecurringPending $p) => [
                 'recurring_rule_id' => $p->recurring_rule_id,
@@ -264,6 +265,7 @@ class DataExporter
                 'currency' => $r->currency,
                 'category_id' => $r->category_id,
                 'category' => $this->categoryNames[$r->category_id] ?? null,
+                'project_id' => $r->project_id,
                 'rename_to' => $r->rename_to,
                 'last_applied_at' => $this->time($r->last_applied_at),
                 'created_at' => $this->time($r->created_at),

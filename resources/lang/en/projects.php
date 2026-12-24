@@ -40,7 +40,7 @@ return [
     ],
     'show' => [
         'addTransaction' => 'Add transaction',
-        'empty' => 'No transactions are linked to this project. Add one, or open a transaction in the ledger and choose the project.',
+        'empty' => 'No transactions are linked to this project. Add a transaction or link past ones.',
         'net' => 'Total cost',
         'refunds' => ':spent spent, :refunded refunded',
         'daily' => 'Daily average',
@@ -63,6 +63,22 @@ return [
         'label' => 'Project (optional)',
         'none' => 'No project',
         'filtered' => 'Project:',
+    ],
+    'link' => [
+        'title' => 'Link past transactions',
+        'back' => 'Back to :name',
+        'note' => 'Tick the transactions that belong to :name. Only those without a project are listed.',
+        'more' => 'Showing the first :count transactions. Narrow the search or dates to see the rest.',
+        'empty' => 'No transactions without a project match this filter. Try wider dates.',
+        'all' => 'Select / clear all',
+        'submit' => 'Link selected',
+        'nothing' => 'Select at least one transaction.',
+        'done' => '{0} Nothing was linked; your selection may have been linked to another project meanwhile.|{1} 1 transaction linked to the project.|[2,*] :count transactions linked to the project.',
+    ],
+    'auto' => [
+        'ruleHint' => 'A matching transaction is linked if it has no project and its date falls within the project.',
+        'recurringHint' => 'New transactions are linked if their date falls within the project. Earlier ones do not change.',
+        'applyNote' => 'Transactions without a project whose date falls within it are linked to “:name”.',
     ],
     'toast' => [
         'created' => 'Project added.',

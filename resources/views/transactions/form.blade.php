@@ -101,15 +101,7 @@
                 </div>
             </details>
 
-            @if ($projects->isNotEmpty())
-                @php($projectId = \App\View\OldInput::text('project_id', $defaults['project_id']))
-                <x-ui.select name="project_id" :label="__('projects.transaction.label')">
-                    <option value="">{{ __('projects.transaction.none') }}</option>
-                    @foreach ($projects as $project)
-                        <option value="{{ $project->id }}" @selected($projectId === (string) $project->id)>{{ $project->name }}@if ($project->isFinished()) ({{ __('projects.finished') }})@endif</option>
-                    @endforeach
-                </x-ui.select>
-            @endif
+            @include('projects._select', ['selected' => $defaults['project_id']])
 
             <x-ui.field name="description" :label="__('transactions.form.description').' '.__('transactions.form.optional')" :value="$tx?->description" maxlength="255" :placeholder="__('transactions.form.descriptionPlaceholder')" />
 

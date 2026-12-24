@@ -187,6 +187,19 @@
                                     @if ($m = $err('date'))<p class="mt-1 text-xs text-danger">{{ $m }}</p>@endif
                                 </div>
 
+                                @if (! $reverse && $item['action'] !== 'installment' && $projects->isNotEmpty())
+                                    <div>
+                                        <label for="sms-{{ $i }}-proje" class="block text-xs font-medium text-ink-2">{{ __('projects.transaction.label') }}</label>
+                                        <select id="sms-{{ $i }}-proje" name="sms[{{ $i }}][project_id]" class="{{ $field }}">
+                                            <option value="">{{ __('projects.transaction.none') }}</option>
+                                            @foreach ($projects as $p)
+                                                <option value="{{ $p->id }}" @selected((string) $val('project_id', $item['project_id']) === (string) $p->id)>{{ $p->name }}@if ($p->isFinished()) ({{ __('projects.finished') }})@endif</option>
+                                            @endforeach
+                                        </select>
+                                        @if ($m = $err('project_id'))<p class="mt-1 text-xs text-danger">{{ $m }}</p>@endif
+                                    </div>
+                                @endif
+
                                 @unless ($reverse)
                                     @if (count($item['merchants']) > 1)
                                         <div>

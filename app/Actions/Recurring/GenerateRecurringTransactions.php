@@ -4,6 +4,7 @@ namespace App\Actions\Recurring;
 
 use App\Actions\Transactions\CreateTransaction;
 use App\Models\Account;
+use App\Models\Project;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Support\BusinessDate;
@@ -60,6 +61,7 @@ class GenerateRecurringTransactions
                     'description' => $rule->description,
                     'recurring_rule_id' => $rule->id,
                     'recurring_occurrence_on' => $date,
+                    'project_id' => Project::idFor($rule->project, $date),
                 ]);
 
                 $rule->occurrence_count++;

@@ -41,6 +41,7 @@
                 @csrf
                 <input type="hidden" name="surum" value="{{ $version }}">
                 <p class="w-full text-sm text-ink-2">{{ trans_choice('rules.apply.confirm', $result['changed'], ['name' => $rule->name, 'count' => min($result['changed'], SaveTransactionRule::APPLY_LIMIT), 'category' => $rule->category->name ?? '—']) }}</p>
+                @if ($rule->project)<p class="w-full text-sm text-ink-2">{{ __('projects.auto.applyNote', ['name' => $rule->project->name]) }}</p>@endif
                 <x-ui.button>{{ __('web.rules.confirm') }}</x-ui.button>
                 <x-ui.button variant="link" :href="route('rules.index')">{{ __('rules.form.cancel') }}</x-ui.button>
             </form>

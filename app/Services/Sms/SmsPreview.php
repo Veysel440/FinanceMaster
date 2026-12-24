@@ -7,6 +7,8 @@ use App\Domain\Money\Money;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\InstallmentPlan;
+use App\Models\Project;
+use App\Models\RecurringRule;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\Transaction;
@@ -148,8 +150,22 @@ class SmsPreview
         $unmatched = $this->markDuplicatesAndReversals($userId, $items, $accounts->all());
         $this->categorize($userId, $items);
         $this->markRecurring($userId, $items, $unmatched);
+        $this->fillProjects($items);
 
         return array_map(fn (array $item) => isset($item['parse']) ? $this->present($item) : $item, $items);
+    }
+
+    /** Kural proje vermediyse karşılanan düzenli ödemenin projesi (ADR 0067). @param  array<int, array<string, mixed>>  $items */
+    private function fillProjects(array &$items): void
+    {
+        $paying = array_filter($items, fn ($i) => ($i['expected'] ?? null) !== null && ($i['project_id'] ?? null) === null);
+        if ($paying === []) {
+            return;
+        }
+        $rules = RecurringRule::with('project')->whereIn('id', array_map(fn (array $i) => $i['expected']['rule_id'], $paying))->get()->keyBy('id');
+        foreach ($paying as $index => $item) {
+            $items[$index]['project_id'] = Project::idFor($rules->get($item['expected']['rule_id'])?->project, (string) $item['date']);
+        }
     }
 
     /** @param  array<int, array{parse: SmsParse, digest: string, fingerprint: string}>  $parsed */
@@ -468,13 +484,14 @@ class SmsPreview
             /** @var SmsParse $parse */
             $parse = $item['parse'];
             $merchant = $parse->merchant();
-            $items[$index] += ['category_id' => null, 'category_source' => null, 'rule_id' => null, 'description' => $merchant, 'original_description' => null];
+            $items[$index] += ['category_id' => null, 'category_source' => null, 'project_id' => null, 'rule_id' => null, 'description' => $merchant, 'original_description' => null];
 
             $rule = $merchant === null ? null : $rules->match($merchant, $item['type'], $item['account']?->id, $item['money']);
             if ($rule !== null) {
                 $items[$index]['category_id'] = $rule->category_id;
                 $items[$index]['category_source'] = 'rule';
                 $items[$index]['rule_id'] = (int) $rule->id;
+                $items[$index]['project_id'] = Project::idFor($rule->project, (string) $item['date']);
                 if ($rule->rename_to !== null) {
                     $items[$index]['description'] = $rule->rename_to;
                     $items[$index]['original_description'] = $merchant;
@@ -599,6 +616,7 @@ class SmsPreview
             'type' => $item['type'],
             'category_id' => $item['category_id'],
             'category_source' => $item['category_source'],
+            'project_id' => $item['project_id'] ?? null,
             'rule_id' => $item['rule_id'],
             'description' => $item['description'],
             'original_description' => $item['original_description'],

@@ -169,6 +169,7 @@
                                     <p class="text-xs text-ink-3">
                                         {{ trans_choice('recurring.frequency.'.$rule->frequency, $rule->interval, ['interval' => $rule->interval]) }}
                                         · {{ $rule->account->name ?? '—' }}
+                                        @if ($rule->project) · {{ $rule->project->name }}@endif
                                         @unless ($finished || $rule->isPaused())
                                             · {{ __('recurring.list.next', ['date' => $date($rule->next_run_on)]) }}
                                             @if ($rule->cancel_by?->toDateString() >= $today->toDateString()) · {{ __('recurring.list.cancelBy', ['date' => $date($rule->cancel_by)]) }}@endif
@@ -260,6 +261,7 @@
                             <option value="{{ $category->id }}" @selected(\App\View\OldInput::text('category_id', $defaults['category_id']) === (string) $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </x-ui.select>
+                    @include('projects._select', ['selected' => $form?->project_id, 'hint' => __('projects.auto.recurringHint')])
                     <x-ui.field name="description" :label="__('recurring.form.description').' '.__('recurring.form.optional')" :value="$defaults['description']" maxlength="255" :placeholder="__('recurring.form.descriptionPlaceholder')" />
 
                     @if ($form)

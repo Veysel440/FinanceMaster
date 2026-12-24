@@ -29,6 +29,7 @@ for (const locale of ['tr', 'en']) {
             await page.goto(list);
             pages.push(...await page.run((p) => [...new Set([...document.querySelectorAll('main a[href]')].map((a) => new URL(a.href).pathname).filter((h) => new RegExp(p).test(h)))].slice(0, 2), pattern));
         }
+        pages.push(...pages.filter((p) => /^\/projects\/\d+$/.test(p)).slice(0, 1).map((p) => p + '/islemler'));
         const problems = [];
         for (const path of pages) problems.push(...await auditPage(page, path, locale));
         assert.deepEqual(problems, []);

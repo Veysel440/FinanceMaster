@@ -242,6 +242,8 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::prefix('projects/{project}')->whereNumber('project')->group(function () {
         Route::get('/', [ProjectController::class, 'show'])->middleware('throttle:60,1,web-project')->name('projects.show');
         Route::put('/', [ProjectController::class, 'update'])->middleware('throttle:30,1,web-project-edit')->name('projects.update');
+        Route::get('islemler', [ProjectController::class, 'candidates'])->middleware('throttle:60,1,web-project-candidates')->name('projects.candidates');
+        Route::post('islemler', [ProjectController::class, 'link'])->middleware('throttle:30,1,web-project-link')->name('projects.link');
         Route::delete('/', [ProjectController::class, 'destroy'])->middleware(['throttle:30,1,web-project-edit', ConfirmDeletion::class.':'.Project::class])->name('projects.destroy');
     });
 

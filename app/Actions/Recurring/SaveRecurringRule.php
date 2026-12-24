@@ -77,8 +77,8 @@ class SaveRecurringRule
                 SubscriptionDetail::where('recurring_rule_id', $rule->id)->whereNotNull('cancelled_on')->update(['cancelled_on' => null, 'restarted_on' => BusinessDate::todayString()]);
             }
 
-            // Zam uyarısı kuralın son düzenlenme anına bakar (ADR 0055); yalnız iptal günü değişince uyarı kaybolmasın.
-            $rule->timestamps = array_keys($rule->getDirty()) !== ['cancel_by'];
+            // Zam uyarısı kuralın son düzenlenme anına bakar (ADR 0055); yalnız iptal günü ya da proje değişince uyarı kaybolmasın.
+            $rule->timestamps = array_diff(array_keys($rule->getDirty()), ['cancel_by', 'project_id']) !== [];
             $rule->save();
             $this->audit->updated('recurring_rule', $rule, $before);
         }, attempts: 3);

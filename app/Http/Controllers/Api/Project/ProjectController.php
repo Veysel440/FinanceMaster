@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Project;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Project\LinkTransactionsRequest;
 use App\Http\Requests\Project\SaveProjectRequest;
 use App\Http\Resources\Project\ProjectReportResource;
 use App\Http\Resources\Project\ProjectResource;
@@ -72,6 +73,21 @@ class ProjectController extends Controller
             'message' => __('Proje güncellendi.'),
             'data' => new ProjectResource(['project' => $project->refresh(), 'totals' => ProjectReport::of($project)]),
         ]);
+    }
+
+    /**
+     * Var olan işlemleri projeye bağlar. Yalnızca projesi olmayanlar bağlanır; `linked` bağlanan
+     * sayıdır, gönderilenden az olabilir. Tek işlemi başka projeye taşımak için işlem güncellenir.
+     */
+    public function link(LinkTransactionsRequest $request, int $id): JsonResponse
+    {
+        $project = $this->find($id);
+        if (! $project) {
+            return $this->notFound('Proje bulunamadı.');
+        }
+        Gate::authorize('update', $project);
+
+        return response()->json(['data' => ['linked' => $this->projects->link($project, $request->ids())]]);
     }
 
     /** İşlemler silinmez; yalnızca projeyle bağları kalkar. */

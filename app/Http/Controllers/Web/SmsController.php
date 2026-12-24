@@ -10,6 +10,7 @@ use App\Http\Requests\Web\PreviewSmsForm;
 use App\Http\Resources\Sms\SmsPreviewItemResource;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Project;
 use App\Models\SmsPattern;
 use App\Services\Sms\SmsPreview;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -168,6 +169,7 @@ class SmsController extends Controller
             'patterns' => SmsPattern::where('user_id', $userId)->orderByDesc('last_used_at')->orderByDesc('id')->get(),
             'accounts' => $hasItems ? Account::where('user_id', $userId)->whereNull('archived_at')->orderBy('name')->get(['id', 'name', 'currency']) : collect(),
             'categories' => $hasItems ? Category::where(fn ($q) => $q->where('user_id', $userId)->orWhere('is_default', true))->orderBy('name')->get(['id', 'name']) : collect(),
+            'projects' => $hasItems ? Project::listOf($userId) : collect(),
         ]);
     }
 }

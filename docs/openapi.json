@@ -8033,6 +8033,92 @@
                 }
             }
         },
+        "/projects/{id}/transactions": {
+            "post": {
+                "operationId": "project.link",
+                "summary": "Var olan işlemleri projeye bağlar. Yalnızca projesi olmayanlar bağlanır; `linked` bağlanan\nsayıdır, gönderilenden az olabilir. Tek işlemi başka projeye taşımak için işlem güncellenir",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkTransactionsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "linked": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "linked"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/accounts/{account}/reconciliation/complete": {
             "post": {
                 "operationId": "accounts.reconciliation.complete",
@@ -13983,13 +14069,21 @@
                             "null"
                         ],
                         "description": "Kuralın önerdiği temiz açıklama."
+                    },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Kuralın bağladığı proje; bugün projenin günleri dışındaysa null."
                     }
                 },
                 "required": [
                     "category_id",
                     "match",
                     "rule_id",
-                    "rename_to"
+                    "rename_to",
+                    "project_id"
                 ],
                 "title": "CategorySuggestionResource"
             },
@@ -14064,6 +14158,13 @@
                                         "integer",
                                         "null"
                                     ]
+                                },
+                                "project_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Bağlanacak proje (yalnızca `record`). Gönderilmezse karşılanan düzenli ödemenin projesi geçer; null bağlamaz."
                                 },
                                 "date": {
                                     "type": "string",
@@ -15629,6 +15730,13 @@
                         ],
                         "description": "Kuraldan ya da geçmiş kayıtlardan önerilen kategori."
                     },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Uyan kuralın bağladığı proje; satır tarihi projenin günlerine düşmüyorsa null."
+                    },
                     "rule_id": {
                         "type": [
                             "integer",
@@ -15658,6 +15766,7 @@
                     "expected",
                     "installment",
                     "category_id",
+                    "project_id",
                     "rule_id",
                     "original_description"
                 ],
@@ -16657,6 +16766,26 @@
                     "transaction_id"
                 ],
                 "title": "LinkPaymentRequest"
+            },
+            "LinkTransactionsRequest": {
+                "type": "object",
+                "description": "Var olan işlemleri projeye bağlama (ADR 0067).",
+                "properties": {
+                    "transaction_ids": {
+                        "type": "array",
+                        "description": "Bağlanacak işlemler. Başka projede olan, silinmiş ya da size ait olmayan kimlik atlanır.",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "transaction_ids"
+                ],
+                "title": "LinkTransactionsRequest"
             },
             "LoanInstallmentResource": {
                 "type": "object",
@@ -18381,6 +18510,13 @@
                     "category": {
                         "type": "string"
                     },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yazılan işlemlerin bağlanacağı proje."
+                    },
                     "type": {
                         "type": "string",
                         "enum": [
@@ -18458,6 +18594,7 @@
                     "account",
                     "category_id",
                     "category",
+                    "project_id",
                     "type",
                     "amount",
                     "amount_varies",
@@ -19367,6 +19504,13 @@
                             "null"
                         ]
                     },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Uyan kuralın ya da karşılanan düzenli ödemenin projesi."
+                    },
                     "category_source": {
                         "type": [
                             "string",
@@ -19589,6 +19733,7 @@
                     "account_match",
                     "card_last_four",
                     "category_id",
+                    "project_id",
                     "category_source",
                     "rule_id",
                     "description",
@@ -20274,6 +20419,13 @@
                                 "category_id": {
                                     "type": "integer"
                                 },
+                                "project_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Bağlanacak proje. Gönderilmezse karşılanan düzenli ödemenin projesi geçer; null bağlamaz."
+                                },
                                 "recurring_rule_id": {
                                     "type": [
                                         "integer",
@@ -20654,6 +20806,13 @@
                     "category_id": {
                         "type": "integer"
                     },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yazılan işlemlerin bağlanacağı proje: yalnızca projenin günlerine düşen tekrar bağlanır. Değişirse eski işlemler değişmez."
+                    },
                     "type": {
                         "type": "string",
                         "enum": [
@@ -20967,6 +21126,13 @@
                     },
                     "category_id": {
                         "type": "integer"
+                    },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Uyan kaydın bağlanacağı proje: yalnızca projesi boş ve tarihi projenin günlerine düşen kayıt bağlanır."
                     },
                     "rename_to": {
                         "type": [
@@ -21676,6 +21842,13 @@
                             "null"
                         ]
                     },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Uyan ve projesi boş kaydın bağlanacağı proje."
+                    },
                     "rename_to": {
                         "type": [
                             "string",
@@ -21709,6 +21882,7 @@
                     "amount_max",
                     "currency",
                     "category_id",
+                    "project_id",
                     "rename_to",
                     "last_applied_at",
                     "created_at"
@@ -22315,6 +22489,13 @@
                     "category_id": {
                         "type": "integer"
                     },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yazılan işlemlerin bağlanacağı proje: yalnızca projenin günlerine düşen tekrar bağlanır. Değişirse eski işlemler değişmez."
+                    },
                     "type": {
                         "type": "string",
                         "enum": [
@@ -22720,6 +22901,13 @@
                     },
                     "category_id": {
                         "type": "integer"
+                    },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Uyan kaydın bağlanacağı proje: yalnızca projesi boş ve tarihi projenin günlerine düşen kayıt bağlanır."
                     },
                     "rename_to": {
                         "type": [

@@ -54,6 +54,8 @@ class StoreTransactionRuleRequest extends FormRequest
                     $query->where('user_id', $this->user()->id)->orWhere('is_default', true);
                 }),
             ],
+            /** Uyan kaydın bağlanacağı proje: yalnızca projesi boş ve tarihi projenin günlerine düşen kayıt bağlanır. */
+            'project_id' => ['sometimes', 'nullable', 'integer', Rule::exists('projects', 'id')->where('user_id', $this->user()->id)],
             /** Uyan kayda yazılacak temiz açıklama ("MIGROS SUBE 1234" → "Migros"); boşsa açıklama değişmez. */
             'rename_to' => ['sometimes', 'nullable', 'string', 'max:200', self::NO_CONTROL],
         ];

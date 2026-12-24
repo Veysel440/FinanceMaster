@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Project\LinkTransactionsRequest;
 use App\Http\Requests\Project\SaveProjectRequest;
+use App\Http\Requests\Transaction\IndexTransactionRequest;
 use App\Models\Project;
 use App\Models\Transaction;
+use App\Queries\TransactionFilters;
 use App\Services\Projects\ProjectReport;
 use App\Services\Projects\Projects;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +72,36 @@ class ProjectController extends Controller
         $this->projects->delete($model);
 
         return redirect()->route('projects.index')->with('status', __('projects.toast.deleted'));
+    }
+
+    /** Projesi olmayan işlemler, defterin süzgeçleriyle. İlk açılışta tarihler projenin günleridir. */
+    public function candidates(Request $request, int $project): View
+    {
+        $model = $this->find($project);
+        Gate::authorize('update', $model);
+        $filters = IndexTransactionRequest::fromAddress($request);
+        unset($filters['project_id']);
+        if (! $request->has('from') && ! $request->has('to')) {
+            $filters += array_filter(['from' => $model->starts_on?->toDateString(), 'to' => $model->ends_on?->toDateString()]);
+        }
+        $found = TransactionFilters::apply(Transaction::with('category', 'account')->where('transactions.user_id', $model->user_id)->whereNull('transactions.project_id'), $model->user_id, $filters)
+            ->latest('date')->latest('id')->limit(Projects::LINK_LIMIT + 1)->get();
+
+        return view('projects.link', [
+            'project' => $model,
+            'filters' => $filters,
+            'more' => $found->count() > Projects::LINK_LIMIT,
+            'items' => $found->take(Projects::LINK_LIMIT),
+        ]);
+    }
+
+    public function link(LinkTransactionsRequest $request, int $project): RedirectResponse
+    {
+        $model = $this->find($project);
+        Gate::authorize('update', $model);
+        $count = $this->projects->link($model, $request->ids());
+
+        return redirect()->route('projects.show', $model->id)->with('status', trans_choice('projects.link.done', $count, ['count' => $count]));
     }
 
     /** Başkasının kaydı da "yok" görünür. */

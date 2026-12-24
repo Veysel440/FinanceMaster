@@ -10,6 +10,7 @@ use App\Http\Requests\Web\PreviewImportForm;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\ImportTemplate;
+use App\Models\Project;
 use App\Services\Import\ImportDraft;
 use App\Services\Import\ImportGroups;
 use App\Services\Import\ImportPreview;
@@ -46,6 +47,7 @@ class ImportController extends Controller
             'draft' => $draft,
             'groups' => $draft === null ? [] : ImportGroups::groups($draft['rows']),
             'categories' => $draft === null ? collect() : $this->categories($userId),
+            'projectNames' => $draft === null ? collect() : Project::where('user_id', $userId)->pluck('name', 'id'),
         ]);
     }
 
@@ -97,6 +99,7 @@ class ImportController extends Controller
             'amount' => $r['amount'], 'error' => $r['error'], 'duplicate' => (bool) $r['duplicate'],
             'duplicate_reason' => $r['duplicate_reason'], 'uncertain' => $r['uncertain'], 'recurring' => $r['recurring'], 'expected' => $r['expected'], 'installment' => $r['installment'],
             'category_id' => $r['category_id'] === null ? null : (int) $r['category_id'],
+            'project_id' => $r['project_id'],
             'rule' => $r['rule_id'] !== null, 'original_description' => $r['original_description'],
         ], $preview->annotate($account, $rows))];
     }

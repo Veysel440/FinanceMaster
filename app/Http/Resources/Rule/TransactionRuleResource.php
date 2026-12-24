@@ -37,6 +37,8 @@ class TransactionRuleResource extends JsonResource
             'category_id' => (int) $this->category_id,
             /** @var string|null */
             'category' => $this->whenLoaded('category', fn () => $this->category?->name),
+            /** Uyan ve projesi boş kaydın bağlanacağı proje. */
+            'project_id' => $this->project_id === null ? null : (int) $this->project_id,
             /** @var string|null Uyan kayda yazılacak temiz açıklama. */
             'rename_to' => $this->rename_to === null ? null : (string) $this->rename_to,
             'last_applied_at' => $this->last_applied_at?->toIso8601String(),

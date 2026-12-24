@@ -198,7 +198,7 @@
                                         @if ($r['installment'])<span class="text-xs text-ink-3">{{ __('import.rows.installment', $r['installment']) }}</span>@endif
                                         @if ($r['rule'] && $r['original_description'])<span class="block text-xs text-ink-3">{{ __('import.rows.ruleHint', ['original' => $r['original_description']]) }}</span>@endif
                                     </td>
-                                    <td class="px-2 py-1.5 text-xs text-ink-2">{{ $r['category_id'] !== null ? ($catName[$r['category_id']] ?? '') : '' }}</td>
+                                    <td class="px-2 py-1.5 text-xs text-ink-2">{{ $r['category_id'] !== null ? ($catName[$r['category_id']] ?? '') : '' }}@if ($projectName = $projectNames[$r['project_id'] ?? 0] ?? null)<span class="block text-ink-3">{{ __('projects.transaction.filtered') }} {{ $projectName }}</span>@endif</td>
                                     <td @class(['px-3 py-1.5 text-right whitespace-nowrap', 'text-income' => $r['type'] === 'income'])>{{ $money($r['amount'], (string) $r['type']) }}</td>
                                 </tr>
                             @endforeach
