@@ -2,6 +2,9 @@
 
 namespace App\View;
 
+use App\Domain\Money\Currency;
+use App\Domain\Money\IntegerMath;
+use App\Domain\Money\Money;
 use NumberFormatter;
 
 /**
@@ -34,6 +37,16 @@ final class MoneyFormatter
         $whole = (string) $parts['group']->format(abs($units));
 
         return ($negative ? '-' : '').$parts['prefix'].$whole.$parts['decimal'].str_pad((string) abs($cents), 2, '0', STR_PAD_LEFT).$parts['suffix'];
+    }
+
+    /** İki tutarın kuru, lira varsa lira cinsinden: "1 USD = 41,2500 TRY". */
+    public static function rate(Money $from, Money $to, string $locale): string
+    {
+        [$base, $quote] = $from->currency === Currency::TRY ? [$to, $from] : [$from, $to];
+        $scaled = IntegerMath::mulDiv($quote->minor, 10000, $base->minor);
+
+        return "1 {$base->currency->value} = ".intdiv($scaled, 10000).self::parts($quote->currency->value, $locale)['decimal']
+            .str_pad((string) ($scaled % 10000), 4, '0', STR_PAD_LEFT)." {$quote->currency->value}";
     }
 
     /** @return array{prefix: string, suffix: string, group: NumberFormatter, decimal: string} */

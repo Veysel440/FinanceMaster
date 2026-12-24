@@ -1,8 +1,8 @@
 {{--
     Hesaplar: bakiye defteri, arşiv, son transferler; yanda transfer ve hesap
     formları. Bakiyeler sunucuda hareketlerden hesaplanır. Formlar JavaScript
-    olmadan çalışır; Alpine yalnızca kolaylık ekler (para birimine göre hedef
-    hesap süzme, kart alanlarını gösterme).
+    olmadan çalışır; Alpine yalnızca kolaylık ekler (para birimi farklıysa giren
+    tutarı sorma, kart alanlarını gösterme).
 --}}
 @php
     $typeKeys = ['cash' => 'cash', 'bank' => 'bank', 'credit_card' => 'creditCard', 'savings' => 'savings'];
@@ -120,12 +120,20 @@
                             <li class="flex items-center gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
                                 <time datetime="{{ $transfer->date->toDateString() }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $transfer->date->translatedFormat('j M') }}</time>
                                 <span class="min-w-0 flex-1">
-                                    <span class="block truncate text-sm text-ink">{{ $transfer->fromAccount->name ?? $outside }} → {{ $transfer->toAccount->name ?? $outside }}</span>
+                                    <span @class(['block text-sm text-ink', $transfer->isExchange() ? 'break-words' : 'truncate'])>{{ $transfer->fromAccount->name ?? $outside }} → {{ $transfer->toAccount->name ?? $outside }}</span>
+                                    @if ($transfer->isExchange())
+                                        <span class="figures block text-xs text-ink-3">{{ \App\View\MoneyFormatter::rate($transfer->amount, $transfer->to_amount, app()->getLocale()) }}</span>
+                                    @endif
                                     @if ($transfer->description)
                                         <span class="block truncate text-xs text-ink-3">{{ $transfer->description }}</span>
                                     @endif
                                 </span>
-                                <x-ui.amount :minor="$transfer->amount->minor" :currency="$transfer->amount->currency->value" class="text-sm" />
+                                <span class="shrink-0 text-right text-sm">
+                                    <x-ui.amount :minor="$transfer->amount->minor" :currency="$transfer->amount->currency->value" />
+                                    @if ($transfer->isExchange())
+                                        <span class="block">→ <x-ui.amount :minor="$transfer->to_amount->minor" :currency="$transfer->to_amount->currency->value" /></span>
+                                    @endif
+                                </span>
                                 @if (isset($portfolio[$transfer->id]))
                                     <a href="{{ route('portfolio.edit', $portfolio[$transfer->id]) }}" title="{{ __('accounts.transfers.portfolioHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.portfolioHint') }}</span>
@@ -168,14 +176,16 @@
                             <option value="{{ $account->id }}" data-currency="{{ $account->currency }}" @selected(\App\View\OldInput::text('from_account_id') === (string) $account->id)>{{ $account->name }} · {{ $account->currency }}</option>
                         @endforeach
                     </x-ui.select>
-                    <x-ui.select name="to_account_id" :label="__('accounts.transferForm.to')" required x-ref="to">
+                    <x-ui.select name="to_account_id" :label="__('accounts.transferForm.to')" required x-ref="to" x-on:change="sync">
                         <option value="">{{ __('accounts.transferForm.chooseAccount') }}</option>
                         @foreach ($active as $account)
                             <option value="{{ $account->id }}" data-currency="{{ $account->currency }}" @selected(\App\View\OldInput::text('to_account_id') === (string) $account->id)>{{ $account->name }} · {{ $account->currency }}</option>
                         @endforeach
                     </x-ui.select>
-                    <p class="text-xs text-ink-3" x-show="noTargets" x-cloak role="status">{!! str_replace(':currency', '<span x-text="currency"></span>', e(__('accounts.transferForm.noTargets'))) !!}</p>
                     <x-ui.field name="amount" :label="__('accounts.transferForm.amount')" inputmode="decimal" autocomplete="off" required :placeholder="'0,00'" />
+                    <div x-show="exchange">
+                        <x-ui.field name="to_amount" :label="__('accounts.transferForm.toAmount')" inputmode="decimal" autocomplete="off" :placeholder="'0,00'" :hint="__('accounts.transferForm.toAmountHint')" x-ref="received" />
+                    </div>
                     <x-ui.field name="date" type="date" :label="__('accounts.transferForm.date')" :value="$today" required />
                     <x-ui.field name="description" :label="__('accounts.transferForm.note').' '.__('accounts.transferForm.optional')" maxlength="255" />
                     <x-ui.button class="w-full">{{ __('accounts.transferForm.submit') }}</x-ui.button>

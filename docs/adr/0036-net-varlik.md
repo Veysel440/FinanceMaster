@@ -50,7 +50,7 @@ Hedefler eklenmez: o para zaten hesaplardadır.
 | Gelir − gider | Dönemdeki işlemler |
 | Kalan taksitler | Taksitli alışveriş ve karta yazılan taksitler |
 | Değer güncellemeleri | Elle izlenen kalemin yeni değeri |
-| Kur farkı | Dönem başındaki yabancı paranın kur değişimi |
+| Kur farkı | Dönem başındaki yabancı paranın kur değişimi; bozdururken bankanın kuruyla piyasa kuru arasındaki fark ([ADR 0076](0076-doviz-bozdurma.md)) |
 | Eklenen ve kapanan kalemler | Yeni ya da kapanan hesap ve kalemler |
 
 Ödenen borç anaparası neden değildir, toplamın dışında yazar ([ADR 0075](0075-net-varlikta-borc-azalmasi.md)).

@@ -77,6 +77,29 @@ test('kritik akışlar', { timeout: 300000 }, async (t) => {
         await see('108.699,80');
     });
 
+    await step('döviz bozdurma: giren tutar yalnızca farklı birimde sorulur', async () => {
+        await page.goto('/accounts');
+        await submit('form[action$="/accounts"]', { name: 'Dolar', type: 'bank', currency: 'USD', opening_balance: '500,00' });
+        await page.goto('/accounts');
+        const asked = (from, to) => page.run((names) => {
+            const form = document.querySelector('form[action$="/transfers"]');
+            for (const [field, name] of Object.entries(names)) {
+                const select = form.elements[field];
+                select.value = [...select.options].find((o) => o.text.startsWith(name)).value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            return new Promise((resolve) => { setTimeout(() => resolve(form.elements.to_amount.checkVisibility() && !form.elements.to_amount.disabled), 300); });
+        }, { from_account_id: from, to_account_id: to });
+        assert.equal(await asked(LONG, 'Birikim'), false);
+        assert.equal(await asked('Dolar', 'Birikim'), true);
+        await submit('form[action$="/transfers"]', { from_account_id: 'Dolar', to_account_id: 'Birikim', amount: '100,00', to_amount: '4.125,00', date: day() });
+        await page.goto('/accounts');
+        await see('1 USD = 41,2500 TRY', '$400,00');
+        // Sonraki adımlar aynı bakiyelerle sürer.
+        await page.submit('form[action*="/transfers/"]');
+        await see('$500,00');
+    });
+
     await step('geçmiş işlem projeye topluca bağlanır', async () => {
         await page.goto('/projects');
         await submit('form[action$="/projects"]', { name: 'Tadilat', kind: 'limited' });

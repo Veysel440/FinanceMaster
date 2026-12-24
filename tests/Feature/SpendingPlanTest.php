@@ -221,6 +221,10 @@ class SpendingPlanTest extends TestCase
         app(CreateTransfer::class)->handle($this->user->id, ['from_account_id' => $this->bank->id, 'to_account_id' => $savings->id, 'amount' => '250', 'date' => '2026-04-20']);
         app(CreateTransfer::class)->handle($this->user->id, ['from_account_id' => $this->bank->id, 'to_account_id' => $cash->id, 'amount' => '999', 'date' => '2026-04-20']);
         $this->assertSame([25000, 3275000], [$this->plan()['savings_minor'], $this->plan()['free_minor']]);
+
+        // İleri tarihli döviz bozdurma: plana dolar değil, hesaba girecek lira yazılır.
+        app(CreateTransfer::class)->handle($this->user->id, ['from_account_id' => $this->account('500', ['currency' => 'USD'])->id, 'to_account_id' => $this->bank->id, 'amount' => '100', 'to_amount' => '4125', 'date' => '2026-04-15']);
+        $this->assertSame([412500], collect($this->plan()['items'])->where('type', 'income')->where('date', '2026-04-15')->pluck('amount_minor')->values()->all());
     }
 
     public function test_payday_order_and_edges(): void

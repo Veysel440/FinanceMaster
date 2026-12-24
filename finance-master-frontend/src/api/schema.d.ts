@@ -2309,7 +2309,7 @@ export interface paths {
         };
         get: operations["transfers.index"];
         put?: never;
-        /** Aynı para birimindeki iki aktif hesap arasında. İsteğe bağlı `Idempotency-Key` başlığı desteklenir */
+        /** İki aktif hesap arasında. Para birimleri farklıysa `to_amount` zorunludur (ADR 0076). İsteğe bağlı `Idempotency-Key` başlığı desteklenir */
         post: operations["transfers.store"];
         delete?: never;
         options?: never;
@@ -4912,6 +4912,8 @@ export interface components {
             to_account_id: number;
             /** @description Gönderen hesabın para biriminde. */
             amount: number;
+            /** @description Alan hesabın para biriminde, hesaba giren tutar. Para birimleri farklıysa zorunludur (ADR 0076). */
+            to_amount?: number | null;
             /** Format: date-time */
             date: string;
             description?: string | null;
@@ -5108,6 +5110,10 @@ export interface components {
             amount: string;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
+            /** @description Alan hesaba giren tutar; para birimleri aynıysa `amount` ile aynıdır (ADR 0076). */
+            to_amount: string;
+            /** @enum {string} */
+            to_currency: "TRY" | "USD" | "EUR";
             date: string;
             description: string | null;
             /**

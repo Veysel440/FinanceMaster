@@ -240,14 +240,14 @@ final class SpendingPlan
     {
         $rows = DB::table('transfers')->where('user_id', $userId)->where('date', '>', $today->toDateString())->where('date', '<=', $end)
             ->whereNotNull('from_account_id')->whereNotNull('to_account_id')->orderBy('date')->orderBy('id')
-            ->get(['date', 'amount_minor', 'description', 'from_account_id', 'to_account_id']);
+            ->get(['date', 'amount_minor', 'to_amount_minor', 'description', 'from_account_id', 'to_account_id']);
         $moves = [];
         foreach ($rows as $t) {
             $out = in_array((int) $t->from_account_id, $spending, true);
             if ($out === in_array((int) $t->to_account_id, $spending, true) || in_array((int) $t->to_account_id, $cardIds, true) || in_array((int) $t->from_account_id, $cardIds, true)) {
                 continue;
             }
-            $moves[] = ['date' => substr((string) $t->date, 0, 10), 'title' => (string) $t->description, 'minor' => (int) $t->amount_minor, 'out' => $out];
+            $moves[] = ['date' => substr((string) $t->date, 0, 10), 'title' => (string) $t->description, 'minor' => (int) ($out ? $t->amount_minor : $t->to_amount_minor), 'out' => $out];
         }
 
         return $moves;

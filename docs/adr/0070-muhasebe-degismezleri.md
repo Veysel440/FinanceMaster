@@ -15,7 +15,8 @@ yazabilirdi. Satırlar arası eşitlikler (bölme, kredi, borç, hedef) üretim 
    olurdu; her yazma yolu iki yeri aynı tutmak zorunda kalırdı (ADR 0002'nin çözdüğü sorun). Transfer
    zaten iki bacağı tek satırda tutar.
 2. **Tek satırda görülebilen transfer kuralları veritabanındadır.** `CHECK`: tutar artı, en az bir uç
-   dolu, uçlar farklı. Bileşik yabancı anahtar `(hesap, para birimi)`: transferin birimi hesabınkidir.
+   dolu, uçlar farklı. Bileşik yabancı anahtar `(hesap, para birimi)`: transferin birimi hesabınkidir
+   (döviz bozdurmada alan hesap giren birimle eşleşir, [ADR 0076](0076-doviz-bozdurma.md)).
    Boş uç denetlenmez; o uç portföy, kredi ya da kişi borcudur.
 3. **Satırlar arası kurallar komutla denetlenir:** `php artisan finance:ledger:check`. On beş kural;
    salt okunur, düzeltmez. Çıktıda tutar ve ad yoktur. Bozuk kayıt varsa çıkış kodu 1'dir. Tetikleyici

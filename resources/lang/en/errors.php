@@ -53,6 +53,8 @@ return [
         'noRecurring' => 'The recurring record to correct was not found in this account.',
     ],
     'transfer' => [
+        'toAmount' => 'The accounts use different currencies (:from → :to). Enter the amount received too.',
+        'sameCurrency' => 'Both accounts use the same currency; the amount received must equal the amount sent.',
         'accounts' => 'The accounts must be active and belong to you.',
         'autosaveLinked' => 'This transfer is linked to a goal by automatic saving. Undo the automatic saving from the goal\'s contributions.',
         'portfolioLinked' => 'This transfer is linked to a gold or currency record. Edit or delete the record in your portfolio.',

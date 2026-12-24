@@ -32,7 +32,7 @@ const emptyAccount = (currency: string) => ({
     // Her hesap türünde (banka kartı da olabilir): SMS'teki "****1234" bununla eşleşir.
     card_last_four: "",
 });
-const emptyTransfer = () => ({ from_account_id: "", to_account_id: "", amount: "", date: isoDate(new Date()), description: "" });
+const emptyTransfer = () => ({ from_account_id: "", to_account_id: "", amount: "", to_amount: "", date: isoDate(new Date()), description: "" });
 
 type Totals = Record<string, number>;
 
@@ -58,11 +58,13 @@ const Accounts = () => {
     const list = (accounts.data ?? []).filter((a) => !a.archived);
     const archivedList = (accounts.data ?? []).filter((a) => a.archived);
     const from = list.find((a) => String(a.id) === transferForm.from_account_id);
-    const targets = list.filter((a) => a.id !== from?.id && (!from || a.currency === from.currency));
+    const targets = list.filter((a) => a.id !== from?.id);
 
-    // Gönderen hesap değişince alıcı listesi aynı para birimine daralır; artık
-    // listede olmayan alıcı seçimi geçersiz sayılır.
-    const toAccountId = targets.some((a) => String(a.id) === transferForm.to_account_id) ? transferForm.to_account_id : "";
+    // Gönderen hesap alıcı listesinde yoktur; artık listede olmayan seçim geçersiz sayılır.
+    const to = targets.find((a) => String(a.id) === transferForm.to_account_id);
+    const toAccountId = to ? transferForm.to_account_id : "";
+    // Para birimleri farklıysa hesaba giren tutar da sorulur (ADR 0076).
+    const exchange = from !== undefined && to !== undefined && from.currency !== to.currency;
 
     const totals = list.reduce<Totals>((acc, a) => {
         acc[a.currency] = (acc[a.currency] ?? 0) + minorOf(a.balance);
@@ -153,6 +155,7 @@ const Accounts = () => {
             to_account_id: Number(toAccountId),
             // Metin olarak gider: kayan nokta yuvarlaması kuruşu bozmaz.
             amount: normalizeAmountInput(transferForm.amount),
+            to_amount: exchange ? normalizeAmountInput(transferForm.to_amount) : null,
             date: transferForm.date,
             description: transferForm.description.trim() || null,
         };
@@ -286,10 +289,13 @@ const Accounts = () => {
                                         <li key={tr.id} className="flex items-baseline gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
                                             <span className="figures w-16 shrink-0 text-xs text-ink-3">{formatDate(tr.date, locale).replace(/ \d{4}$/, "")}</span>
                                             <span className="min-w-0 flex-1">
-                                                <span className="block truncate text-sm text-ink">{tr.from_account} → {tr.to_account}</span>
+                                                <span className={`block text-sm text-ink ${tr.to_currency === tr.currency ? "truncate" : "break-words"}`}>{tr.from_account} → {tr.to_account}</span>
                                                 {tr.description && <span className="block truncate text-xs text-ink-3">{tr.description}</span>}
                                             </span>
-                                            <span className="figures text-sm text-ink">{money(tr.amount, tr.currency)}</span>
+                                            <span className="figures shrink-0 text-right text-sm text-ink">
+                                                {money(tr.amount, tr.currency)}
+                                                {tr.to_currency !== tr.currency && <span className="block">→ {money(tr.to_amount, tr.to_currency)}</span>}
+                                            </span>
                                             {tr.autosave_goal_id != null ? (
                                                 // Otomatik birikimin transferi tek başına silinmez; hedeften geri alınır (ADR 0032).
                                                 <Link href="/goals" className="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink" title={t("transfers.autosaveHint")}>
@@ -324,15 +330,18 @@ const Accounts = () => {
                                 <label className={labelClass}>{t("transferForm.to")}
                                     <select name="to_account_id" value={toAccountId} onChange={changeTransfer} required className={fieldClass} disabled={!from}>
                                         <option value="">{from ? t("transferForm.chooseAccount") : t("transferForm.chooseFromFirst")}</option>
-                                        {targets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                                        {targets.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}
                                     </select>
                                 </label>
-                                {from && targets.length === 0 && (
-                                    <p className="text-xs text-ink-3">{t("transferForm.noTargets", { currency: from.currency })}</p>
-                                )}
                                 <label className={labelClass}>{from ? t("transferForm.amountWithCurrency", { currency: from.currency }) : t("transferForm.amount")}
                                     <input name="amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={transferForm.amount} onChange={changeTransfer} required placeholder="0.00" className={`${fieldClass} figures`} />
                                 </label>
+                                {exchange && (
+                                    <label className={labelClass}>{t("transferForm.toAmount", { currency: to.currency })}
+                                        <input name="to_amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={transferForm.to_amount} onChange={changeTransfer} required placeholder="0.00" className={`${fieldClass} figures`} />
+                                        <span className="mt-1 block text-xs font-normal text-ink-3">{t("transferForm.toAmountHint")}</span>
+                                    </label>
+                                )}
                                 <label className={labelClass}>{t("transferForm.date")}
                                     <input name="date" type="date" value={transferForm.date} onChange={changeTransfer} required className={fieldClass} />
                                 </label>

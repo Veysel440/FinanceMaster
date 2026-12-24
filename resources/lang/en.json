@@ -104,7 +104,6 @@
     "Excel dosyası açıldığında çok büyük.": "The Excel file is too large once opened.",
     "Excel dosyası okunamadı. Dosya bozuk ya da .xlsx değil.": "The Excel file could not be read. It is damaged or not an .xlsx file.",
     "Excel dosyasında okunacak bir sayfa yok.": "The Excel file has no sheet to read.",
-    "Farklı para birimindeki hesaplar arasında transfer yapılamaz (:from → :to).": "You cannot transfer between accounts in different currencies (:from → :to).",
     "Hedef arşivden çıkarıldı.": "Goal restored from the archive.",
     "Hedef başarıyla eklendi.": "Goal added.",
     "Hedef başarıyla güncellendi.": "Goal updated.",

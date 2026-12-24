@@ -12259,7 +12259,7 @@
         "/transfers": {
             "post": {
                 "operationId": "transfers.store",
-                "summary": "Aynı para birimindeki iki aktif hesap arasında. İsteğe bağlı `Idempotency-Key` başlığı desteklenir",
+                "summary": "İki aktif hesap arasında. Para birimleri farklıysa `to_amount` zorunludur (ADR 0076). İsteğe bağlı `Idempotency-Key` başlığı desteklenir",
                 "tags": [
                     "Transfer"
                 ],
@@ -21482,6 +21482,15 @@
                         "minimum": 0.01,
                         "maximum": 999999999.99
                     },
+                    "to_amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Alan hesabın para biriminde, hesaba giren tutar. Para birimleri farklıysa zorunludur (ADR 0076).",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
                     "date": {
                         "type": "string",
                         "format": "date-time"
@@ -22267,6 +22276,18 @@
                             "EUR"
                         ]
                     },
+                    "to_amount": {
+                        "type": "string",
+                        "description": "Alan hesaba giren tutar; para birimleri aynıysa `amount` ile aynıdır (ADR 0076)."
+                    },
+                    "to_currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
                     "date": {
                         "type": "string"
                     },
@@ -22313,6 +22334,8 @@
                     "to_account",
                     "amount",
                     "currency",
+                    "to_amount",
+                    "to_currency",
                     "date",
                     "description",
                     "autosave_goal_id",
