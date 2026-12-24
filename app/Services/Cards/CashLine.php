@@ -52,12 +52,17 @@ final class CashLine
                 continue;
             }
             $cycles[$c['account_id']] = new StatementCycle($c['statement_day'], $c['payment_due_days']);
-            // Bugünkü borç: son ekstreden kalan onun, gerisi açık dönemin son ödeme gününde.
-            $statement = min($c['debt_minor'], $c['last_statement']['remaining_minor']);
-            $day = max(0, $c['last_statement']['days_left']);
-            $confirmed[$c['account_id']] = $day;
-            $charge($c['account_id'], $statement, 0, $day);
-            $charge($c['account_id'], $c['debt_minor'] - $statement, 0, $timing->dueDay($cycles[$c['account_id']], $today));
+            // Bugünkü borç: vadesi geçen bugün, kesilmiş ekstreler kendi son ödeme gününde, gerisi açık dönemin gününde.
+            $open = $c['debt_minor'];
+            foreach ([['days_left' => 0, 'remaining_minor' => $c['overdue_minor']], $c['previous_due'], $c['last_statement']] as $s) {
+                if ($s !== null && $s['remaining_minor'] > 0) {
+                    $day = max(0, $s['days_left']);
+                    $confirmed[$c['account_id']][$day] = true;
+                    $charge($c['account_id'], $s['remaining_minor'], 0, $day);
+                    $open -= $s['remaining_minor'];
+                }
+            }
+            $charge($c['account_id'], $open, 0, $timing->dueDay($cycles[$c['account_id']], $today));
         }
 
         $dayOf = array_flip(array_column($forecast['points'], 'date'));
@@ -73,7 +78,7 @@ final class CashLine
         foreach ($due as $card => $byDay) {
             foreach ($byDay as $day => $minor) {
                 if ($minor !== 0) {
-                    $result['payments'][] = ['date' => $today->addDays($day)->toDateString(), 'account_id' => $card, 'title' => (string) $names[$card], 'amount_minor' => $minor, 'estimated' => ($confirmed[$card] ?? null) !== $day];
+                    $result['payments'][] = ['date' => $today->addDays($day)->toDateString(), 'account_id' => $card, 'title' => (string) $names[$card], 'amount_minor' => $minor, 'estimated' => ! isset($confirmed[$card][$day])];
                 }
             }
         }

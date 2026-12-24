@@ -10,7 +10,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * Kartların belli bir penceredeki günlük hareket defteri: her kart için gün
- * başına net harcama (gider − iade) ve karta gelen ödeme (transfer).
+ * başına net harcama (gider − iade), borçlandırılan tutar (iade düşülmemiş
+ * gider ve nakit avans gibi karttan çıkan transfer) ve karta gelen ödeme.
  *
  * İki gruplu sorguyla yüklenir; sonra herhangi bir alt aralığın toplamı
  * önek toplamlarıyla ikili aramayla O(log g) sürede bulunur (g: hareketli
@@ -20,9 +21,11 @@ final class CardLedger
 {
     /**
      * @param  array<int, array{days: list<string>, sums: list<int>}>  $spent  Kart → sıralı günler ve önek toplamları.
+     * @param  array<int, array{days: list<string>, sums: list<int>}>  $bought  İade düşülmemiş gider.
      * @param  array<int, array{days: list<string>, sums: list<int>}>  $paid
+     * @param  array<int, array{days: list<string>, sums: list<int>}>  $withdrawn
      */
-    private function __construct(private array $spent, private array $paid) {}
+    private function __construct(private array $spent, private array $bought, private array $paid, private array $withdrawn) {}
 
     /** Ortak okumada yüklenen süre: ödeme düzeninin baktığı altı ay, bir ekstre dönemi ve son ödeme payı. */
     private const SHARED_DAYS = 300;
@@ -40,27 +43,33 @@ final class CardLedger
     public static function load(array $accountIds, CarbonImmutable $from, CarbonImmutable $to): self
     {
         if ($accountIds === [] || $from->greaterThan($to)) {
-            return new self([], []);
+            return new self([], [], [], []);
         }
         $range = [$from->toDateString(), $to->toDateString()];
 
+        // Eksi tutarlı gider borçlandırmaz: alacaktır (credited), iki kez düşülmez.
         $spent = Transaction::whereIn('account_id', $accountIds)
             ->whereBetween('date', $range)
             ->groupBy('account_id', 'date')
             ->orderBy('account_id')->orderBy('date')
-            ->selectRaw("account_id, date, SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE -amount_minor END) as net")
+            ->selectRaw("account_id, date, SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE -amount_minor END) as net, SUM(CASE WHEN type = 'expense' AND amount_minor > 0 THEN amount_minor ELSE 0 END) as bought")
             ->toBase()
             ->get();
 
-        $paid = Transfer::whereIn('to_account_id', $accountIds)
+        // Karta gelen ve karttan çıkan transferler tek sorguda; her kol kendi hesap dizinini kullanır.
+        $leg = fn (string $column) => Transfer::whereIn($column, $accountIds)
             ->whereBetween('date', $range)
-            ->groupBy('to_account_id', 'date')
-            ->orderBy('to_account_id')->orderBy('date')
-            ->selectRaw('to_account_id as account_id, date, SUM(amount_minor) as net')
-            ->toBase()
-            ->get();
+            ->groupBy($column, 'date')
+            ->selectRaw("'{$column}' as leg, {$column} as account_id, date, SUM(amount_minor) as net")
+            ->toBase();
+        $transfers = $leg('to_account_id')->unionAll($leg('from_account_id'))->orderBy('account_id')->orderBy('date')->get()->groupBy('leg');
 
-        return new self(self::prefix($spent), self::prefix($paid));
+        return new self(
+            self::prefix($spent),
+            self::prefix($spent, 'bought'),
+            self::prefix($transfers->get('to_account_id', [])),
+            self::prefix($transfers->get('from_account_id', [])),
+        );
     }
 
     /** Kartın $from–$to (dahil) arasındaki net harcaması. */
@@ -75,18 +84,32 @@ final class CardLedger
         return self::between($this->paid[$accountId] ?? null, $from, $to);
     }
 
+    /** Kartı $from–$to (dahil) arasında borçlandıran hareketler: iade düşülmemiş gider ve karttan çıkan transfer. */
+    public function charged(int $accountId, CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        return self::between($this->bought[$accountId] ?? null, $from, $to) + self::between($this->withdrawn[$accountId] ?? null, $from, $to);
+    }
+
+    /** Borcu $from–$to (dahil) arasında azaltan hareketler: ödeme ve iade. charged ile ortak hareketi yoktur. */
+    public function credited(int $accountId, CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        $refunds = self::between($this->bought[$accountId] ?? null, $from, $to) - $this->spent($accountId, $from, $to);
+
+        return $refunds + $this->paid($accountId, $from, $to);
+    }
+
     /**
-     * @param  iterable<object{account_id: int|string, date: string, net: int|string|null}>  $rows  Kart ve güne göre sıralı.
+     * @param  iterable<object{account_id: int|string, date: string, net: int|string|null, bought?: int|string|null}>  $rows  Kart ve güne göre sıralı.
      * @return array<int, array{days: list<string>, sums: list<int>}>
      */
-    private static function prefix(iterable $rows): array
+    private static function prefix(iterable $rows, string $column = 'net'): array
     {
         $out = [];
         foreach ($rows as $row) {
             $id = (int) $row->account_id;
             $out[$id] ??= ['days' => [], 'sums' => [0]];
             $out[$id]['days'][] = substr((string) $row->date, 0, 10);
-            $out[$id]['sums'][] = end($out[$id]['sums']) + (int) $row->net;
+            $out[$id]['sums'][] = end($out[$id]['sums']) + (int) $row->{$column};
         }
 
         return $out;

@@ -99,6 +99,19 @@ class CardPagesTest extends TestCase
         $this->assertSame(['late', 'due', 'due', 'calm', 'calm'], array_column($ranked, 'urgency'));
     }
 
+    public function test_rank_puts_debt_left_from_older_periods_before_everything(): void
+    {
+        $ranked = CardUrgency::rank([
+            ['account_id' => 1, 'debt_minor' => 100, 'past_due' => false, 'last_statement' => ['days_left' => -5, 'remaining_minor' => 50]],
+            // Son ekstresi ödenmiş görünse de önceki dönemden borcu vardır.
+            ['account_id' => 2, 'debt_minor' => 100, 'past_due' => true, 'last_statement' => ['days_left' => 3, 'remaining_minor' => 0]],
+            ['account_id' => 3, 'debt_minor' => 900, 'past_due' => true, 'last_statement' => ['days_left' => 3, 'remaining_minor' => 0]],
+        ]);
+
+        $this->assertSame([3, 2, 1], array_column($ranked, 'account_id'));
+        $this->assertSame(['late', 'late', 'late'], array_column($ranked, 'urgency'));
+    }
+
     // --- Sayfa ---
 
     public function test_page_shows_statement_and_late_card_first(): void

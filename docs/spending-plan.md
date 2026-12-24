@@ -28,7 +28,7 @@ Hesap bakiyeleri, düzenli kurallar, bekleyen faturalar, krediler, tarihli kişi
 ## Finansal varsayımlar
 
 - Gelir günü döneme girmez.
-- Kart borcu bugünkü parayı azaltmaz, son ödeme gününde düşer.
+- Kart borcu bugünkü parayı azaltmaz, son ödeme gününde düşer. Vadesi geçmiş ekstre ve vadesi bilinmeyen açılış borcu bugün düşer ([ADR 0069](adr/0069-kart-odeme-dagitimi.md)).
 - Alışılmış günlük harcama limitten düşülmez; limit zaten onun yeridir. Yalnızca en düşük bakiye tahmininde sayılır.
 - Tahmini fatura ayrı satırdadır.
 

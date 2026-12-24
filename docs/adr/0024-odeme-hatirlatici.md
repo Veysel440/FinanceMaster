@@ -22,8 +22,8 @@ nakit akışı tahmini), ama kullanıcıya önceden haber vermiyordu. Kaçan kar
   bağlıdır; verilmezse değişmez.
 - **Kaynaklar** (`App\Services\Planning\PaymentReminders`):
   - Kart ekstresi: son ödeme günü `[bugün, bugün + gün]` içinde olanlar
-    (`CardOverview::dueDates`). Kesilmiş ekstreden kesimden sonra karta
-    yapılan ödemeler düşülür: tamamı ödenmişse hatırlatılmaz, kısmen
+    (`CardOverview::dueDates`). Karta yapılan ödemeler en eski borçtan
+    başlayarak düşülür ([ADR 0069](0069-kart-odeme-dagitimi.md)): tamamı ödenmişse hatırlatılmaz, kısmen
     ödenmişse kalan bildirilir. Açık dönemin tutarı tahmindir ve öyle
     yazılır.
   - Tekrarlayan gider: yalnızca kart dışındaki aktif hesaplardan, durdurulmamış
@@ -85,6 +85,6 @@ eşdeğerdir:
 - `app/Services/Planning/PaymentReminders.php`, `app/Jobs/SendPaymentReminders.php`,
   `app/Console/Commands/SendPaymentReminders.php`,
   `app/Notifications/PaymentReminderNotification.php`,
-  `app/Services/Cards/CardOverview.php::dueDates` (`paid_after_closing`)
+  `app/Services/Cards/CardOverview.php::dueDates` (`remaining_minor`, [ADR 0069](0069-kart-odeme-dagitimi.md))
 - Ön yüz: Ayarlar sayfası, "Ödeme hatırlatması"
 - Testler: `tests/Feature/Console/PaymentRemindersTest.php`

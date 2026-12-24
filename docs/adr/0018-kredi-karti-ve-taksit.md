@@ -62,8 +62,8 @@ değiştirilemez.
 
 **Görünüm** (`GET /cards`). Kart başına borç, bekleyen taksitler,
 kullanılabilir limit (limit − borç − bekleyen taksitler), son ekstre
-(tutar = dönemin net hareketi, ödenen = kesimden sonra karta gelen
-transferler), açık dönem ve 12 aylık taksit takvimi. Takvim son ödeme
+(tutar = dönemin net hareketi, ödenen = bu ekstreye sayılan ödeme;
+bkz. [ADR 0069](0069-kart-odeme-dagitimi.md)), açık dönem ve 12 aylık taksit takvimi. Takvim son ödeme
 günlerini (`card_due`) ve taksitleri gösterir; nakit akışı tahmini
 taksitleri planlanan gider sayar ve değişken harcama hızından çıkarır.
 

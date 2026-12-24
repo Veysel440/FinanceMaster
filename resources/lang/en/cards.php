@@ -29,6 +29,7 @@ return [
     ],
     'card' => [
         'debt' => 'Debt',
+        'carriedOver' => ':amount of this is left from before the last statement.',
         'lastStatement' => 'Last statement',
         'closedOn' => 'closed :date',
         'statementAmount' => 'Period spending',

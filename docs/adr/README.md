@@ -83,5 +83,6 @@ yeni kayda bağlantı verilir.
 | [0066](0066-projeler.md) | Projeler: kategorilere dağılan giderin toplam maliyeti | Kabul edildi |
 | [0067](0067-projeye-baglama.md) | İşlemleri projeye toplu ve kuralla bağlama | Kabul edildi |
 | [0068](0068-proje-butcesi.md) | Proje bütçesi | Kabul edildi |
+| [0069](0069-kart-odeme-dagitimi.md) | Kart ödemeleri en eski borçtan düşülür | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

@@ -28,7 +28,8 @@ Planlama modülleri hiçbir finansal kaydı değiştirmez; yalnızca kendi ayarl
 | Kural | Uygulama |
 |-------|----------|
 | Gelecek maaş bugünün parası değildir | Harcama planı gelir gününden bir gün önce biter |
-| Kart borcu bir kez düşülür | Harcama gününde değil son ödeme gününde (`CashLine`) |
+| Kart borcu bir kez düşülür | Harcama gününde değil son ödeme gününde, vadesi geçen bugün (`CashLine`) |
+| Kart borcu = devreden + ekstre kalanları + açık dönem − artı bakiye | Ödemeler en eski borçtan düşer (`StatementSettlement`) |
 | Kredi anaparası tüketim değildir | `SpendingProfile` ayrı alanda tutar |
 | Hesaplanamayan değer sıfır değildir | `null` ve nedeni döner |
 | Zamanlayıcının kaydı ödeme kanıtı değildir | `PaymentRegularity` saymaz |
