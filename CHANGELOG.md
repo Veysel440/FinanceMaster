@@ -16,6 +16,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Proje bütçesi: süreli projede toplam, sürekli projede aylık. Kalan tutar, yaklaşan düzenli ödemeler
   ve günlük harcama payı görünür; %80'de ve aşımda uygulama içi bildirim gelir
   ([ADR 0068](docs/adr/0068-proje-butcesi.md)).
+- Transfer kuralları artık veritabanında da korunur. `php artisan finance:ledger:check` muhasebe
+  değişmezlerini salt okunur denetler ([ADR 0070](docs/adr/0070-muhasebe-degismezleri.md)).
+  **Göçten önce çalıştırın:** kurala uymayan transfer varsa göç durur ve veriyi değiştirmez.
 - Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.
 - Düzeltildi: vadesi geçmiş kart ekstresi harcama planında ileri bir tarihe yazılıyor, günlük limit
   olduğundan yüksek çıkıyordu. Artık bugün düşülür ([ADR 0069](docs/adr/0069-kart-odeme-dagitimi.md)).

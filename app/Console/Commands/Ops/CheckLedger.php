@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Console\Commands\Ops;
+
+use App\Models\PortfolioTrade;
+use Closure;
+use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Muhasebe değişmezlerini bütün kayıtlarda denetler (ADR 0070): tek satır
+ * kuralları ve veritabanı kısıtının göremediği satırlar arası eşitlikler.
+ *
+ * **Salt okunur**: salt okunur bir DB işleminde çalışır, hiçbir kaydı düzeltmez.
+ * Çıktıda tutar, ad ya da açıklama yoktur; yalnızca kural, sayı ve kimlikler.
+ * Kurala uymayan kayıt varsa çıkış kodu 1, yoksa 0.
+ */
+class CheckLedger extends Command
+{
+    protected $signature = 'finance:ledger:check
+        {--json : Sonucu JSON olarak yaz}';
+
+    protected $description = 'Muhasebe değişmezlerini salt okunur denetler (ADR 0070)';
+
+    /** Kural başına gösterilen örnek kimlik. */
+    private const EXAMPLES = 10;
+
+    /** Karşı ucu boş transferin sahibi: tablo → tutarın karşılığı olan sütun. */
+    private const OWNERS = [
+        'personal_debts' => 'amount_minor',
+        'personal_debt_payments' => 'amount_minor',
+        'loans' => 'principal_minor',
+        'loan_payments' => 'principal_minor',
+    ];
+
+    public function handle(): int
+    {
+        // Bütün kurallar aynı görüntüye bakar. Açık bir işlemin içinde (testler) özellik değiştirilemez.
+        if (DB::transactionLevel() === 0) {
+            DB::statement('SET TRANSACTION READ ONLY');
+        }
+        DB::beginTransaction();
+        try {
+            $findings = [];
+            foreach ($this->rules() as $name => [$title, $rule]) {
+                $found = $rule();
+                if ($found['count'] > 0) {
+                    $findings[] = ['rule' => $name, 'title' => $title, ...$found];
+                }
+            }
+        } finally {
+            DB::rollBack();
+        }
+
+        if ($this->option('json')) {
+            $this->line((string) json_encode(['findings' => $findings], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        } elseif ($findings === []) {
+            $this->info('Bütün kurallar sağlanıyor: '.count($this->rules()).' kural denetlendi.');
+        } else {
+            $this->table(['Kural', 'Açıklama', 'Kayıt', 'Örnek kimlikler'], array_map(
+                fn (array $f) => [$f['rule'], $f['title'], $f['count'], implode(', ', $f['ids'])], $findings,
+            ));
+            $this->warn(count($findings).' kural sağlanmıyor. Hiçbir kayıt değiştirilmedi.');
+        }
+
+        return $findings === [] ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** @return array<string, array{string, Closure(): array{count: int, ids: list<int>}}> */
+    private function rules(): array
+    {
+        $rules = [
+            'transfer.amount' => ['Transfer tutarı artı olmalı', $this->rows('transfers', fn (Builder $q) => $q->where('transfers.amount_minor', '<=', 0))],
+            'transfer.accounts' => ['Transferin en az bir ucu dolu ve uçları farklı olmalı', $this->rows('transfers', fn (Builder $q) => $q
+                ->where(fn (Builder $w) => $w->whereNull('from_account_id')->whereNull('to_account_id'))->orWhereColumn('from_account_id', 'to_account_id'))],
+            'transfer.account_match' => ['Transferin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transfers', fn (Builder $q) => $q
+                ->join('accounts as a', fn ($j) => $j->on('a.id', '=', 'transfers.from_account_id')->orOn('a.id', '=', 'transfers.to_account_id'))
+                ->where(fn (Builder $w) => $this->mismatch($w, 'transfers')))],
+            'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi ya da portföy kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
+                ->where(fn (Builder $w) => $w->whereNull('from_account_id')->orWhereNull('to_account_id'))
+                ->whereRaw('('.implode(' + ', array_map(
+                    fn (string $table) => "(SELECT COUNT(*) FROM {$table} WHERE {$table}.transfer_id = transfers.id)", [...array_keys(self::OWNERS), 'portfolio_trades'],
+                )).') <> 1'))],
+            'transfer.owner_amount' => ['Bağlı transferin tutarı kaydınkiyle aynı olmalı', $this->ownerAmounts()],
+            'portfolio.transfer' => ['Portföy transferinin tutarı ve yönü alış ya da satışınki olmalı', $this->portfolioTransfers()],
+            'transaction.amount' => ['İşlem tutarı artı olmalı', $this->rows('transactions', fn (Builder $q) => $q->where('transactions.amount_minor', '<=', 0))],
+            'transaction.account_match' => ['İşlemin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transactions', fn (Builder $q) => $q
+                ->join('accounts as a', 'a.id', '=', 'transactions.account_id')->where(fn (Builder $w) => $this->mismatch($w, 'transactions')))],
+            'split.amount' => ['Bölme payı artı olmalı', $this->rows('transaction_splits', fn (Builder $q) => $q->where('amount_minor', '<=', 0), 'transaction_id')],
+            'split.total' => ['Payların toplamı işlem tutarından az olmalı', $this->sums(
+                'transactions', 'id', 'amount_minor', fn () => $this->total('transaction_splits', 'transaction_id', 'amount_minor'), '>=',
+            )],
+            'split.main_category' => ['Ana kategori ayrıca pay olamaz', $this->rows('transaction_splits', fn (Builder $q) => $q
+                ->join('transactions as t', 't.id', '=', 'transaction_splits.transaction_id')->whereColumn('t.category_id', 'transaction_splits.category_id'), 'transaction_id')],
+            'loan.interest' => ['Kredi ödemesinin faizi bağlı gider işlemiyle aynı olmalı', $this->rows('loan_payments', fn (Builder $q) => $q
+                ->join('transactions as t', 't.id', '=', 'loan_payments.transaction_id')->whereColumn('t.amount_minor', '<>', 'loan_payments.interest_minor'))],
+            'loan.principal' => ['Ödenen anapara kredi tutarını aşmamalı, kapanan kredide ona eşit olmalı', $this->loanPrincipal()],
+            'debt.payments' => ['Kişi borcunun ödemeleri borcu aşmamalı', $this->sums(
+                'personal_debts', 'id', 'amount_minor', fn () => $this->total('personal_debt_payments', 'personal_debt_id', 'amount_minor'), '>',
+            )],
+            'goal.total' => ['Hedefte biriken, katkıların toplamı olmalı', $this->rows('goals', fn (Builder $q) => $q
+                ->leftJoinSub($this->total('goal_contributions', 'goal_id', 'amount_minor'), 's', 's.owner_id', '=', 'goals.id')
+                ->whereRaw('goals.current_amount_minor <> COALESCE(s.total, 0)'))],
+        ];
+
+        return $rules;
+    }
+
+    /** @param  Closure(Builder): Builder  $broken */
+    private function rows(string $table, Closure $broken, string $id = 'id'): Closure
+    {
+        // Birleştirme aynı kaydı iki kez verebilir (iki ucu da yanlış transfer).
+        return fn (): array => $this->result($broken(DB::table($table))->select("{$table}.{$id} as found")->distinct());
+    }
+
+    /** @param  Closure(): Builder  $total */
+    private function sums(string $table, string $id, string $column, Closure $total, string $operator): Closure
+    {
+        return fn (): array => $this->result(DB::table($table)->joinSub($total(), 's', 's.owner_id', '=', "{$table}.{$id}")
+            ->whereRaw("s.total {$operator} {$table}.{$column}")->select("{$table}.{$id} as found"));
+    }
+
+    private function total(string $table, string $owner, string $column): Builder
+    {
+        return DB::table($table)->groupBy($owner)->selectRaw("{$owner} as owner_id, SUM({$column}) as total");
+    }
+
+    /** @return array{count: int, ids: list<int>} */
+    private function result(Builder $found): array
+    {
+        $count = DB::query()->fromSub($found, 'f')->count();
+        $ids = $count === 0 ? [] : DB::query()->fromSub($found, 'f')->orderBy('found')->limit(self::EXAMPLES)->pluck('found')->map(fn ($id) => (int) $id)->all();
+
+        return ['count' => $count, 'ids' => array_values($ids)];
+    }
+
+    private function mismatch(Builder $query, string $table): Builder
+    {
+        return $query->whereColumn('a.currency', '<>', "{$table}.currency")->orWhereColumn('a.user_id', '<>', "{$table}.user_id");
+    }
+
+    private function ownerAmounts(): Closure
+    {
+        return function (): array {
+            $found = null;
+            foreach (self::OWNERS as $table => $column) {
+                $part = DB::table($table)->join('transfers', 'transfers.id', '=', "{$table}.transfer_id")
+                    ->whereColumn('transfers.amount_minor', '<>', "{$table}.{$column}")->select('transfers.id as found');
+                $found = $found === null ? $part : $found->union($part);
+            }
+
+            return $this->result($found);
+        };
+    }
+
+    /** Miktar × fiyat yuvarlaması SQL'de yinelenmez; uygulamanın kendi hesabı kullanılır. */
+    private function portfolioTransfers(): Closure
+    {
+        return function (): array {
+            $ids = [];
+            $count = 0;
+            foreach (PortfolioTrade::with('transfer')->whereNotNull('transfer_id')->lazyById(500) as $trade) {
+                $transfer = $trade->transfer;
+                $signed = $transfer === null ? 0 : ($transfer->from_account_id === null ? $transfer->amount->minor : -$transfer->amount->minor);
+                if ($signed !== $trade->toTrade()->cash()) {
+                    $count++;
+                    if (count($ids) < self::EXAMPLES) {
+                        $ids[] = $trade->id;
+                    }
+                }
+            }
+
+            return ['count' => $count, 'ids' => $ids];
+        };
+    }
+
+    private function loanPrincipal(): Closure
+    {
+        return fn (): array => $this->result(DB::table('loans')
+            ->leftJoinSub($this->total('loan_payments', 'loan_id', 'principal_minor'), 's', 's.owner_id', '=', 'loans.id')
+            ->whereRaw('COALESCE(s.total, 0) > loans.principal_minor OR (loans.closed_on IS NOT NULL AND COALESCE(s.total, 0) <> loans.principal_minor)')
+            ->select('loans.id as found'));
+    }
+}

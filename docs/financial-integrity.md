@@ -11,6 +11,7 @@ dizileriyle aşağıdakileri her adımda denetler.
 |-------|----------|
 | Bakiye = açılış + gelir − gider + gelen − giden transfer | Saklanmaz, `AccountService` hesaplar |
 | Transfer net varlığı değiştirmez | İki uç aynı kayıttadır |
+| Transfer tutarı artı, uçları farklı, birimi hesabınki | Veritabanı kısıtı ([ADR 0070](adr/0070-muhasebe-degismezleri.md)) |
 | Bölünmüş işlemin parçaları toplamı aşmaz | Yazarken denetlenir |
 | Kredi ödemesinde yalnızca faiz giderdir | Anapara transfer, faiz işlemdir |
 | Borç = verilen − geri ödenen | Ödemelerden hesaplanır |
@@ -19,6 +20,9 @@ dizileriyle aşağıdakileri her adımda denetler.
 | Ana para birimini değiştirmek kayıtları değiştirmez | Birim kayıtta saklanır |
 | Aynı istek iki kez gelirse bir kez yazılır | `Idempotency-Key`, web'de `SubmitOnce` |
 | Para birimleri çevrilmeden toplanmaz | Toplamlar birim başınadır; çevirme yalnızca net varlıkta ve kurla |
+
+Üretim verisinde aynı eşitlikleri `php artisan finance:ledger:check` denetler: salt okunurdur,
+hiçbir kaydı düzeltmez, bozuk kayıt varsa 1 ile çıkar.
 
 ## Tahmin ve gerçek ayrımı
 

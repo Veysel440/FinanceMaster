@@ -367,7 +367,8 @@ class PortfolioPageTest extends TestCase
     public function test_request_cannot_name_another_user_or_transfer(): void
     {
         $other = User::factory()->create();
-        $transferId = DB::table('transfers')->insertGetId(['user_id' => $other->id, 'from_account_id' => null, 'to_account_id' => null, 'amount_minor' => 1, 'currency' => 'TRY', 'date' => '2026-12-01']);
+        $account = Account::factory()->create(['user_id' => $other->id, 'currency' => 'TRY']);
+        $transferId = DB::table('transfers')->insertGetId(['user_id' => $other->id, 'from_account_id' => $account->id, 'to_account_id' => null, 'amount_minor' => 1, 'currency' => 'TRY', 'date' => '2026-12-01']);
         $trade = $this->add(['user_id' => $other->id, 'transfer_id' => $transferId, 'id' => 5000]);
         $this->assertSame([$this->user->id, null, false], [$trade->user_id, $trade->transfer_id, $trade->id === 5000]);
     }

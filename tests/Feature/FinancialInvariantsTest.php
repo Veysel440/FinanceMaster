@@ -114,6 +114,8 @@ class FinancialInvariantsTest extends TestCase
         $shares = $this->getJson('/api/v1/reports/category-breakdown?start_date=2026-01-01&end_date=2026-12-15')->assertOk()->json('data.data');
         $this->assertSame($spent, array_sum(array_map(Money::parseMinor(...), $shares)));
 
+        $this->artisan('finance:ledger:check')->assertSuccessful();
+
         // Hepsi geri alınınca başlangıçtaki açılış bakiyelerine dönülür.
         app(DeleteTransaction::class)->handle(Transaction::latest('id')->firstOrFail());
         foreach ($live as [$record]) {
@@ -154,6 +156,7 @@ class FinancialInvariantsTest extends TestCase
             $loans->close($loan->fresh(), $loan->fresh()->remaining() + $this->random->getInt(0, 5000), '2026-12-15');
             $this->assertLoan($loan);
             $this->assertSame(0, $loan->fresh()->remaining());
+            $this->artisan('finance:ledger:check')->assertSuccessful();
             $loans->undo($loan->fresh());
             $this->assertSame($before, $this->state(), 'Erken kapamanın geri alınması eski durumu vermeli.');
 
@@ -186,6 +189,7 @@ class FinancialInvariantsTest extends TestCase
             } catch (ValidationException) {
                 $this->assertSame($left, PersonalDebt::findOrFail($debt->id)->remaining());
             }
+            $this->artisan('finance:ledger:check')->assertSuccessful();
             $debts->deletePayment($debt, $payment);
             $this->assertSame($before, $this->state());
             $debts->delete($debt);
@@ -224,6 +228,7 @@ class FinancialInvariantsTest extends TestCase
 
         // Gelir ve gider yazılmaz; yalnızca para yer değiştirir.
         $this->assertSame(0, Transaction::count());
+        $this->artisan('finance:ledger:check')->assertSuccessful();
         foreach (array_reverse($done) as $trade) {
             $trades->delete($trade);
         }
