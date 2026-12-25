@@ -5,18 +5,31 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\StoreStockForm;
 use App\Models\Stock;
+use App\Models\StockEvent;
+use App\Models\StockTrade;
+use App\Services\Portfolio\TradeTransfers;
 use App\Services\Stocks\StockList;
+use App\Services\Stocks\StockPortfolio;
 use App\Services\Stocks\StockSearch;
+use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
-/** BIST hisselerinde arama (ADR 0077). Fiyat göstermez: dağıtma izni yok. */
+/** BIST hisselerinde arama (ADR 0077) ve hisse sayfası (ADR 0078). Piyasa fiyatı göstermez: dağıtma izni yok. */
 class StockController extends Controller
 {
     private const PER_PAGE = 50;
+
+    private const TRADES_PER_PAGE = 25;
+
+    /** Hisse sayfasında gösterilen son yazılmış fiyatlar. */
+    private const RECENT_PRICES = 5;
+
+    /** Hisse sayfasındaki formlar, "islem" sorgusuyla seçilir. */
+    private const FORMS = ['elimde', 'alis', 'satis', 'bolunme', 'fiyat'];
 
     /** Liste herkese ortaktır: kullanıcı başına günde bu kadar kod eklenir. */
     private const DAILY_ADDS = 10;
@@ -39,6 +52,33 @@ class StockController extends Controller
             'syncedAt' => $list->syncedAt(),
             // Aranan şey bir hisse koduna benziyor ve listede yoksa eklenebilir.
             'addable' => preg_match(Stock::CODE, $code) === 1 && $found->first()?->live_code !== $code ? $code : null,
+        ]);
+    }
+
+    /** Bir hissenin sayfası. Özellik kapalıysa yalnızca kaydı olan görür: yazılmış kayıt kaybolmaz. */
+    public function show(Request $request, StockPortfolio $portfolio, int $stock): View
+    {
+        $model = Stock::findOrFail($stock);
+        $userId = (int) $request->user()->id;
+        $own = StockTrade::where('user_id', $userId)->where('stock_id', $model->id);
+        abort_unless(config('stocks.enabled') || (clone $own)->exists(), 404);
+
+        $today = BusinessDate::today();
+        $result = $portfolio->for($userId, [$today], $model->id);
+        $trades = $own->orderByDesc('traded_on')->orderByDesc('id')->paginate(self::TRADES_PER_PAGE)->withQueryString();
+        $form = $request->query('islem');
+
+        return view('stocks.show', [
+            'stock' => $model,
+            'asset' => $result['assets'][0] ?? null,
+            'gains' => $result['gains'],
+            'trades' => $trades,
+            'events' => StockEvent::where('user_id', $userId)->where('stock_id', $model->id)->orderByDesc('split_on')->get(),
+            'typed' => array_reverse(array_slice($portfolio->typed($userId, $model->id), -self::RECENT_PRICES)),
+            'form' => in_array($form, self::FORMS, true) ? $form : ($trades->total() === 0 ? 'elimde' : 'alis'),
+            'forms' => $trades->total() === 0 ? ['elimde', 'alis'] : self::FORMS,
+            'accounts' => TradeTransfers::choices($userId),
+            'today' => $today,
         ]);
     }
 

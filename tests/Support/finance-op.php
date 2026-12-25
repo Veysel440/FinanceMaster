@@ -30,6 +30,7 @@ use App\Models\InstallmentPlan;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
+use App\Models\Stock;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Services\AccountService;
@@ -38,6 +39,7 @@ use App\Services\Debts\PersonalDebts;
 use App\Services\Goals\GoalAutosaver;
 use App\Services\GoalService;
 use App\Services\Portfolio\PortfolioTrades;
+use App\Services\Stocks\StockTrades;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -106,6 +108,14 @@ try {
             app(PortfolioTrades::class)->delete(PortfolioTrade::findOrFail($args['trade']));
 
             return 'deleted';
+        })(),
+        'stock-sell' => app(StockTrades::class)->create($args['user'], Stock::findOrFail($args['stock']), [
+            'side' => 'sell', 'traded_on' => $args['day'], 'quantity' => $args['quantity'], 'price' => $args['price'], 'cost_minor' => null, 'fee_minor' => 0, 'note' => null,
+        ], $args['account'])->id,
+        'stock-price' => (function () use ($args) {
+            app(StockTrades::class)->savePrices($args['user'], $args['day'], $args['prices']);
+
+            return 'saved';
         })(),
         'loan-post' => app(Loans::class)->postDue(Loan::findOrFail($args['loan']), CarbonImmutable::parse($args['day'])),
         'loan-close' => (function () use ($args) {

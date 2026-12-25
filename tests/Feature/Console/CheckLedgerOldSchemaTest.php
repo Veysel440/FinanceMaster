@@ -42,8 +42,8 @@ class CheckLedgerOldSchemaTest extends TestCase
     public static function versions(): array
     {
         return [
-            'borçlar gelmeden' => ['2027_01_05', 3, true],
-            'bölünmüş işlem ve portföy gelmeden' => ['2027_01_01', 7, false],
+            'borçlar gelmeden' => ['2027_01_05', 4, true],
+            'bölünmüş işlem ve portföy gelmeden' => ['2027_01_01', 8, false],
         ];
     }
 

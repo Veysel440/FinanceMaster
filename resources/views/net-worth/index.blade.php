@@ -8,6 +8,7 @@
 @use('App\Http\Requests\Web\SaveNetWorthValueForm')
 @use('App\Services\NetWorth\ItemKind')
 @use('App\Services\NetWorth\NetWorthTimeline')
+@use('App\Services\Stocks\StockPortfolio')
 @use('App\View\MoneyFormatter')
 @use('App\View\NetWorthChart')
 @use('App\View\Privacy')
@@ -185,11 +186,13 @@
                                     $href = match (true) {
                                         $p->source === 'item' => route('net-worth.show', $p->id),
                                         $p->source === 'portfolio' => route('portfolio.index'),
+                                        $p->source === 'stock' => route('stocks.show', $p->id),
                                         $p->source === 'loan' => route('loans.show', $p->id),
                                         $p->source === 'people' => route('debts.index'),
                                         $p->source === 'installments' || $p->type === 'credit_card' => url('/cards'),
                                         default => url('/accounts'),
                                     };
+                                    $isOld = $p->valuedOn !== null && ($p->source === 'stock' ? StockPortfolio::isOld($p->valuedOn, $today) : $p->valuedOn < $staleBefore);
                                     $details = array_filter([__('networth.types.'.$p->type), $p->valuedOn ? __('networth.list.valuedOn', ['date' => $date($p->valuedOn, 'j M Y')]) : null]);
                                 @endphp
                                 <li class="flex items-baseline justify-between gap-3 px-4 py-2.5">
@@ -197,8 +200,8 @@
                                         <a href="{{ $href }}" class="font-medium break-words text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">{{ $name }}</a>
                                         <p class="text-xs text-ink-3">
                                             {{ implode(' · ', $details) }}
-                                            @if ($p->valuedOn !== null && $p->valuedOn < $staleBefore)
-                                                <x-ui.tag tone="accent" class="ml-1" :title="__('networth.list.staleHint')">{{ __('networth.list.stale') }}</x-ui.tag>
+                                            @if ($isOld)
+                                                <x-ui.tag tone="accent" class="ml-1" :title="__($p->source === 'stock' ? 'networth.list.staleStock' : 'networth.list.staleHint')">{{ __('networth.list.stale') }}</x-ui.tag>
                                             @endif
                                         </p>
                                     </div>

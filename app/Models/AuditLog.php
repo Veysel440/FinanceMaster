@@ -18,7 +18,7 @@ class AuditLog extends Model
     public const SUBJECTS = [
         'account', 'budget', 'debt_payment', 'goal', 'goal_autosave', 'goal_autosave_run', 'goal_contribution',
         'installment_plan', 'loan', 'net_worth_item', 'net_worth_value', 'personal_debt', 'portfolio_trade', 'project',
-        'recurring_rule', 'transaction', 'transaction_rule', 'transfer', 'user',
+        'recurring_rule', 'stock_event', 'stock_trade', 'transaction', 'transaction_rule', 'transfer', 'user',
     ];
 
     protected $fillable = [

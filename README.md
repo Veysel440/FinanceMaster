@@ -390,7 +390,8 @@ dış kaynağa hiç gitmez; açık sekme çerezsiz bir parçayla yenilenir (ADR 
 
 **Hisseler.** Borsa İstanbul hisselerinde kod ya da adla arama (`/stocks`). Liste haftada bir
 OpenFIGI'den alınır (`finance:sync-stocks`, anahtar gerekmez); fiyat içermez. Varsayılan
-olarak kapalıdır: `STOCKS_ENABLED=true` (ADR 0077).
+olarak kapalıdır: `STOCKS_ENABLED=true` (ADR 0077). Hissenin sayfasında elindeki, alış, satış,
+bedelsiz ve birleştirme yazılır; değer, yazdığın son fiyattan hesaplanır ve net varlığa eklenir (ADR 0078).
 
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan
@@ -1623,7 +1624,7 @@ npm audit --omit=dev --audit-level=high
 | Faz 3 | PR-12 | Larastan statik analiz CI'da (seviye 5; hedef 6+) | 🟡 Kısmen |
 | Faz 3 | PR-13 | Alan test paketi: 230+ özellik ve birim testi (kapsam yüzdesi ölçülmüyor) | ✅ Tamamlandı |
 | **Faz 4 — Özellikler** | PR-14 | Çoklu hesap (banka / kart / nakit) — `accounts` tablosu, `Transaction.account_id`, transfer; alt birimde tutar, idempotency, outbox, denetim kaydı | ✅ Tamamlandı |
-| Faz 4 | PR-15 | Yatırım takibi — hisse/fon/kripto portföyü, gerçek-zamanlı değerleme | 🔄 Planlandı |
+| Faz 4 | PR-15 | Yatırım takibi — hisse portföyü var (fiyat elle); fon, kripto ve gerçek-zamanlı değerleme yok | 🟡 Kısmen |
 | Faz 4 | PR-16 | Döviz ve emtia takibi (USD/EUR/altın/gümüş), portföy ve net varlık | ✅ Tamamlandı |
 | Faz 4 | PR-17 | Tekrarlayan işlemler (recurring) — kira, abonelik, fatura; CSV ekstre içe aktarma | ✅ Tamamlandı |
 | Faz 4 | PR-18 | Excel + PDF export (`maatwebsite/excel` + `dompdf`) | 🔄 Planlandı |

@@ -32,6 +32,7 @@ return [
         'autosaveHint' => 'Bu transfer bir hedefin otomatik birikimine bağlı; Hedefler\'den geri alınır.',
         'debtHint' => 'Borçlar sayfasındaki bir kayda bağlı. Oradan düzelt ya da sil.',
         'portfolioHint' => 'Altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.',
+        'stockHint' => 'Hisse kaydına bağlı. Hissenin sayfasındaki kaydı düzelt ya da sil.',
     ],
     'transferForm' => [
         'title' => 'Transfer yap',

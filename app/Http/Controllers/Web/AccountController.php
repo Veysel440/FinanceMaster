@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\GoalAutosaveRun;
 use App\Models\PortfolioTrade;
 use App\Models\Reconciliation;
+use App\Models\StockTrade;
 use App\Models\Transfer;
 use App\Services\AccountService;
 use App\Services\Debts\DebtLinks;
@@ -56,6 +57,7 @@ class AccountController extends Controller
             'transfers' => $transfers,
             'autosave' => $autosave,
             'portfolio' => PortfolioTrade::whereIn('transfer_id', $transfers->modelKeys())->pluck('id', 'transfer_id'),
+            'stocks' => StockTrade::whereIn('transfer_id', $transfers->modelKeys())->pluck('id', 'transfer_id'),
             'debts' => $debts->for($transfers->modelKeys()),
             'reconciling' => Reconciliation::where('user_id', $userId)->whereNull('completed_at')->pluck('id', 'account_id'),
             'reconciled' => Reconciliation::where('user_id', $userId)->whereNotNull('completed_at')

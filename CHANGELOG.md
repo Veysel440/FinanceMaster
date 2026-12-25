@@ -42,6 +42,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Yeni sayfa: Hisseler. Borsa İstanbul'daki bütün hisselerde kod ya da adla arama; liste haftada bir
   kendiliğinden yenilenir, listede olmayan kod elle eklenir. Fiyat gösterilmez, TradingView'in sayfasına bağlantı
   verilir. Varsayılan olarak kapalıdır: `STOCKS_ENABLED` ([ADR 0077](docs/adr/0077-hisse-listesi.md)).
+- Hisse portföyü: elindeki hisse, alış, satış, bedelsiz ve birleştirme. Fiyatı kendin yazarsın, tek tek ya da hepsi
+  birden; değer ve kâr Portföy'e ve Net varlık'a eklenir. Bölünme kaydedilmeden sonucu gösterilir, beklenenden çok
+  farklı fiyat sorulur. API: transferlere `stock_trade_id`, net varlığa `stock` kaynağı, 409 `stock_linked` eklendi
+  ([ADR 0078](docs/adr/0078-hisse-portfoyu.md)).
 - Net varlık sayfası, hesaplarından ödediğin borç anaparasını bu ay ve dönem için ayrıca yazar. Net varlık
   toplamına girmez. API: `debt_repaid` ([ADR 0075](docs/adr/0075-net-varlikta-borc-azalmasi.md)).
 - Düzeltildi: harcama planı karttaki fazla ödemeyi sonraki ekstreden düşmüyor, günlük limiti gereğinden

@@ -13,6 +13,7 @@ use App\Services\Market\MarketRates;
 use App\Services\Market\RateHistory;
 use App\Services\Portfolio\Asset;
 use App\Services\Portfolio\Portfolio;
+use App\Services\Stocks\StockPortfolio;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Net varlık ve geçmişi (ADR 0036): hesaplar, kalan taksitler, elle izlenen
- * kalemler, altın/döviz portföyü (ADR 0040), krediler ve elden borçlar (ADR 0043). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
+ * kalemler, altın, döviz (ADR 0040) ve hisse (ADR 0078) portföyü, krediler ve elden borçlar (ADR 0043). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
  * hareketlerden çıkar, sonradan düzeltilen kayıt geçmişi de düzeltir.
  */
 final class NetWorth
@@ -31,7 +32,7 @@ final class NetWorth
 
     private int $last;
 
-    public function __construct(private RateHistory $rates, private Portfolio $portfolio, private MarketRates $current) {}
+    public function __construct(private RateHistory $rates, private Portfolio $portfolio, private StockPortfolio $stocks, private MarketRates $current) {}
 
     /**
      * @return array{dates: list<string>, points: list<array{assets: int, debts: int, net: int, empty: bool}>, changes: array<int, array<string, int>>, repaid: array<int, int>, missing: list<string>, exact: bool, positions: list<Position>, converter: CurrencyConverter}
@@ -48,7 +49,7 @@ final class NetWorth
         $this->firstMonth = $this->month($today) - $months;
 
         $accounts = Account::where('user_id', $userId)->orderBy('id')->get();
-        $assets = $this->portfolio->for($userId, $dates)['assets'];
+        $assets = [...$this->portfolio->for($userId, $dates)['assets'], ...$this->stocks->for($userId, $dates)['assets']];
         $positions = [...$this->accounts($accounts, $today), ...$this->loans($userId, $today), ...$this->people($userId, $today), ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
 
         $converters = $this->rates->converters($dates, array_values(array_unique([$currency, ...array_map(fn (Position $p) => $p->currency, $positions)])));
@@ -345,15 +346,18 @@ final class NetWorth
         $flows = [];
         $before = 0;
         foreach ($asset->costs as $k => $cost) {
-            $invested = $cost - $asset->realised[$k];
+            // Takipten önce oluşan kâr piyasa değişimi değil, kapsama giren varlıktır.
+            $invested = $cost - $asset->realised[$k] + ($asset->carried[$k] ?? 0);
             $flows[$k] = $invested - $before;
             $before = $invested;
         }
 
+        $stock = $asset->stockId !== null;
+
         return new Position(
-            Position::PORTFOLIO, Currency::TRY->value,
+            $stock ? Position::STOCK : Position::PORTFOLIO, Currency::TRY->value,
             array_map(fn (int $quantity, int $value) => $quantity === 0 ? null : $value, $asset->quantities, $asset->values),
-            $flows, $asset->symbol, 'portfolio',
+            $flows, $stock ? $asset->code : $asset->symbol, $stock ? 'stock' : 'portfolio', $asset->stockId, $stock ? $asset->price['day'] : null,
         );
     }
 

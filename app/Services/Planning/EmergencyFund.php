@@ -12,6 +12,7 @@ use App\Services\Goals\PlannedSavings;
 use App\Services\Insights\SpendingProfile;
 use App\Services\Portfolio\Asset;
 use App\Services\Portfolio\Portfolio;
+use App\Services\Stocks\StockPortfolio;
 use Carbon\CarbonImmutable;
 
 /**
@@ -40,6 +41,7 @@ final class EmergencyFund
         private PlanningAccounts $accounts,
         private AccountService $balances,
         private Portfolio $portfolio,
+        private StockPortfolio $stocks,
         private PlannedSavings $plannedSavings,
     ) {}
 
@@ -66,8 +68,8 @@ final class EmergencyFund
         $selected = $this->accounts->selected($userId, PlanningAccounts::EMERGENCY, $candidates);
         // Eksideki hesap (KMH) fon değildir; diğer hesapların parasını da azaltmaz.
         $cash = array_sum($candidates->whereIn('id', $selected)->map(fn (Account $a) => max(0, (int) $a->balance?->minor))->all());
-        $assets = $currency === Currency::TRY->value ? array_values(array_filter($this->portfolio->for($userId, [$today])['assets'], fn (Asset $a) => $a->quantity() > 0)) : [];
-        $counted = array_filter($assets, fn (Asset $a) => in_array($a->symbol, $settings->assets ?? [], true));
+        $chosen = $settings->assets ?? [];
+        $counted = $chosen === [] ? [] : array_filter($this->assets($userId, $currency, $today), fn (Asset $a) => in_array($a->symbol, $chosen, true));
         $invested = array_sum(array_map(fn (Asset $a) => $a->value(), $counted));
         $fund = $cash + $invested + (int) $settings->extra_minor;
 
@@ -76,13 +78,12 @@ final class EmergencyFund
             'settings' => $settings,
             'accounts' => $candidates,
             'account_ids' => $selected,
-            'assets' => $assets,
             'goal' => $settings->goal_id === null ? null : Goal::where('user_id', $userId)->whereNull('archived_at')->find($settings->goal_id),
             'fund_minor' => $fund,
             'cash_minor' => $cash,
             'invested_minor' => $invested,
             'extra_minor' => (int) $settings->extra_minor,
-            // Altın ve döviz fiyatla değişir; bugün bozdurulsa ele geçecek tutar yaklaşıktır.
+            // Altın, döviz ve hisse fiyatla değişir; bugün bozdurulsa ele geçecek tutar yaklaşıktır.
             'approximate' => $invested > 0,
             'expense' => $expense,
             'loans_minor' => $loans,
@@ -113,6 +114,14 @@ final class EmergencyFund
             // Katkı sürerse fonun kaç aya yeteceği.
             'projection' => $monthly > 0 ? array_map(fn (int $n) => ['months' => $n, 'fund_minor' => $fund + $n * $monthly, 'covered' => self::covered($fund + $n * $monthly, $need)], [6, 12]) : [],
         ];
+    }
+
+    /** @return list<Asset> Fona sayılabilecek varlıklar: eldeki altın, döviz ve hisse. */
+    public function assets(int $userId, string $currency, CarbonImmutable $today): array
+    {
+        return $currency !== Currency::TRY->value ? [] : array_values(array_filter(
+            [...$this->portfolio->for($userId, [$today])['assets'], ...$this->stocks->for($userId, [$today])['assets']], fn (Asset $a) => $a->quantity() > 0,
+        ));
     }
 
     /** @return array{months: int, days: int} Bir ay 30 gün sayılır. */

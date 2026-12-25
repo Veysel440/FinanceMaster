@@ -8,7 +8,7 @@ return [
     'covers' => 'Fonunuz yeter',
     'coversNote' => 'Gelir hiç gelmezse',
     'fund' => 'Fondaki para',
-    'approximate' => 'Altın ve döviz bugünkü fiyatla; yaklaşık tutar.',
+    'approximate' => 'Altın ve döviz bugünkü, hisse yazdığın son fiyatla; yaklaşık tutar.',
     'target' => ':months aylık hedef',
     'missing' => 'Eksik: :amount',
     'reached' => 'Hedefe ulaştınız.',

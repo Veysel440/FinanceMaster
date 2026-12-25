@@ -2328,7 +2328,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040) */
+        /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `stock_linked` (ADR 0078) */
         delete: operations["transfers.destroy"];
         options?: never;
         head?: never;
@@ -3747,12 +3747,12 @@ export interface components {
         /** NetWorthPositionResource */
         NetWorthPositionResource: {
             /** @enum {string} */
-            source: "account" | "installments" | "item" | "portfolio" | "loan" | "people";
-            /** @description Hesap, taksit planı, elle izlenen kalem ya da kredi kimliği; portföyde ve elden borçlarda null. */
+            source: "account" | "installments" | "item" | "portfolio" | "stock" | "loan" | "people";
+            /** @description Hesap, taksit planı, elle izlenen kalem, hisse ya da kredi kimliği; altın ve dövizde ve elden borçlarda null. */
             ref_id: number | null;
-            /** @description Portföyde varlığın sembolü; elden borçlarda boş (kişiler tek kalemde toplanır). */
+            /** @description Altın ve dövizde varlığın sembolü, hissede kodu; elden borçlarda boş (kişiler tek kalemde toplanır). */
             name: string;
-            /** @description Hesap türü, kalem türü ("home", "loan"…), "portfolio" ya da elden borcun yönü ("lent", "borrowed"). */
+            /** @description Hesap türü, kalem türü ("home", "loan"…), "portfolio", "stock" ya da elden borcun yönü ("lent", "borrowed"). */
             type: string;
             is_debt: boolean;
             /** @description Kalemin kendi birimindeki değeri. */
@@ -3761,7 +3761,7 @@ export interface components {
             currency: "TRY" | "USD" | "EUR";
             /** @description Ana para birimindeki karşılığı; kur bilinmiyorsa null ve toplamlara girmez. */
             value: string | null;
-            /** @description Elle izlenen kalemin son değer tarihi; diğerlerinde null. */
+            /** @description Elle izlenen kalemin son değer, hissenin son fiyat tarihi; diğerlerinde null. */
             valued_on: string | null;
         };
         /** NetWorthResource */
@@ -5103,10 +5103,10 @@ export interface components {
         /** TransferResource */
         TransferResource: {
             id: number;
-            /** @description Para başka bir hesaptan gelmediyse boştur: altın/döviz satışı (ADR 0040), borç ya da alacak (ADR 0043). */
+            /** @description Para başka bir hesaptan gelmediyse boştur: altın, döviz ya da hisse satışı (ADR 0040, 0078), borç ya da alacak (ADR 0043). */
             from_account_id: number | null;
             from_account: string | null;
-            /** @description Para başka bir hesaba gitmediyse boştur: altın/döviz alışı (ADR 0040), borç ya da alacak (ADR 0043). */
+            /** @description Para başka bir hesaba gitmediyse boştur: altın, döviz ya da hisse alışı (ADR 0040, 0078), borç ya da alacak (ADR 0043). */
             to_account_id: number | null;
             to_account: string | null;
             /** @description Ondalık metin ("250.00"). */
@@ -5129,6 +5129,11 @@ export interface components {
              *     silinmez, portföydeki kayıt düzeltilir ya da silinir (ADR 0040).
              */
             portfolio_trade_id: number | null;
+            /**
+             * @description Hisse alış ya da satışından geldiyse kaydın kimliği: transfer silinmez,
+             *     hissenin sayfasındaki kayıt düzeltilir ya da silinir (ADR 0078).
+             */
+            stock_trade_id: number | null;
             /**
              * @description Kredinin anapara ödemesi ya da kullanılan kredi parasıysa kredi:
              *     transfer silinmez, krediden yönetilir (ADR 0043).
@@ -5231,7 +5236,7 @@ export interface components {
             other_savings?: number | null;
             /** @description Fonun durduğu hesaplar; boş liste varsayılana (birikim hesapları) döner. */
             account_ids?: number[];
-            /** @description Fona sayılacak portföy varlıkları (yalnızca TRY); fiyatları yaklaşıktır. */
+            /** @description Fona sayılacak portföy varlıkları (yalnızca TRY): "gold" gibi sembol ya da hissede "stock:12"; fiyatları yaklaşıktır. */
             assets?: string[];
         };
         /** UpdateGoalRequest */
@@ -6290,7 +6295,7 @@ export interface operations {
     "auditLog.index": {
         parameters: {
             query?: {
-                subject_type?: "account" | "budget" | "debt_payment" | "goal" | "goal_autosave" | "goal_autosave_run" | "goal_contribution" | "installment_plan" | "loan" | "net_worth_item" | "net_worth_value" | "personal_debt" | "portfolio_trade" | "project" | "recurring_rule" | "transaction" | "transaction_rule" | "transfer" | "user" | null;
+                subject_type?: "account" | "budget" | "debt_payment" | "goal" | "goal_autosave" | "goal_autosave_run" | "goal_contribution" | "installment_plan" | "loan" | "net_worth_item" | "net_worth_value" | "personal_debt" | "portfolio_trade" | "project" | "recurring_rule" | "stock_event" | "stock_trade" | "transaction" | "transaction_rule" | "transfer" | "user" | null;
                 subject_id?: number | null;
             };
             header?: never;

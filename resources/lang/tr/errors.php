@@ -59,6 +59,7 @@ return [
         'accounts' => 'Hesaplar aktif ve senin olmalı.',
         'autosaveLinked' => 'Bu transfer otomatik birikimle bir hedefe bağlı. Hedefin katkılarından otomatik birikimi geri al.',
         'portfolioLinked' => 'Bu transfer bir altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.',
+        'stockLinked' => 'Bu transfer bir hisse kaydına bağlı. Hissenin sayfasındaki kaydı düzelt ya da sil.',
         'debtLinked' => 'Bu transfer bir borca ya da krediye bağlı. Borçlar sayfasındaki kaydı düzelt ya da sil.',
     ],
     'profile' => [

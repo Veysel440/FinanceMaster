@@ -25,6 +25,7 @@ use App\Models\PersonalDebt;
 use App\Models\Project;
 use App\Models\RecurringRule;
 use App\Models\SpendingPlanSetting;
+use App\Models\Stock;
 use App\Models\SubscriptionDetail;
 use App\Models\Transaction;
 use App\Models\Transfer;
@@ -40,6 +41,7 @@ use App\Services\Planning\Scenarios\ChangeKind;
 use App\Services\Planning\Scenarios\Scenarios;
 use App\Services\Portfolio\PortfolioTrades;
 use App\Services\Reconciliation\Reconciliations;
+use App\Services\Stocks\StockTrades;
 use App\Services\Users\AccountEraser;
 use App\Support\BusinessDate;
 use Illuminate\Support\Carbon;
@@ -260,6 +262,21 @@ class DemoData
         $trade(MarketSymbol::Usd, 'buy', 300, 513032, 92, 4);
         $trade(MarketSymbol::Gold, 'buy', 1, 60645100, 95, 2, 'banka', 5000);
         $trade(MarketSymbol::Quarter, 'sell', 1, 98870000, 97, 1, 'banka');
+
+        // Hisse: liste alınmışsa. Fiyatlar uydurmadır, piyasa verisi değildir.
+        $stock = config('stocks.enabled') ? Stock::where('live_code', 'THYAO')->first() : null;
+        if ($stock !== null) {
+            $stocks = app(StockTrades::class);
+            $on = fn (int $ago) => $today->copy()->subMonthsNoOverflow($ago)->toDateString();
+            $row = fn (string $side, int $ago, int $lots, int $lira, ?int $cost = null) => [
+                'side' => $side, 'traded_on' => $on($ago), 'quantity' => $lots * Trade::UNIT, 'price' => $lira * Trade::UNIT,
+                'cost_minor' => $cost, 'fee_minor' => $side === 'opening' ? 0 : 1000, 'note' => 'Örnek fiyat',
+            ];
+            $stocks->create($user->id, $stock, $row('opening', 5, 100, 80, 720000), null);
+            $stocks->create($user->id, $stock, $row('buy', 3, 50, 84), $a['banka']->id);
+            $stocks->saveEvent($user->id, $stock, null, ['split_on' => $on(2), 'merge_ratio' => null, 'bonus_ratio' => 10_000_000]);
+            $stocks->savePrices($user->id, $on(0), [$stock->id => 46 * Trade::UNIT]);
+        }
 
         // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.
         // Geçmiş taksitler plan açılırken yazılır; kalanlar zamanlayıcıyla düşer.

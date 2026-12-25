@@ -19,17 +19,17 @@ class NetWorthPositionResource extends JsonResource
         $value = $this->resource['value'];
 
         return [
-            /** @var 'account'|'installments'|'item'|'portfolio'|'loan'|'people' */
+            /** @var 'account'|'installments'|'item'|'portfolio'|'stock'|'loan'|'people' */
             'source' => $p->source,
             /**
-             * Hesap, taksit planı, elle izlenen kalem ya da kredi kimliği; portföyde ve elden borçlarda null.
+             * Hesap, taksit planı, elle izlenen kalem, hisse ya da kredi kimliği; altın ve dövizde ve elden borçlarda null.
              *
              * @var int|null
              */
             'ref_id' => $p->id,
-            /** Portföyde varlığın sembolü; elden borçlarda boş (kişiler tek kalemde toplanır). */
+            /** Altın ve dövizde varlığın sembolü, hissede kodu; elden borçlarda boş (kişiler tek kalemde toplanır). */
             'name' => $p->name,
-            /** Hesap türü, kalem türü ("home", "loan"…), "portfolio" ya da elden borcun yönü ("lent", "borrowed"). */
+            /** Hesap türü, kalem türü ("home", "loan"…), "portfolio", "stock" ya da elden borcun yönü ("lent", "borrowed"). */
             'type' => $p->type,
             'is_debt' => (bool) $p->isDebt(),
             /** Kalemin kendi birimindeki değeri. */
@@ -39,7 +39,7 @@ class NetWorthPositionResource extends JsonResource
             /** Ana para birimindeki karşılığı; kur bilinmiyorsa null ve toplamlara girmez. */
             'value' => $value === null ? null : Money::decimal($value, $this->resource['currency']),
             /**
-             * Elle izlenen kalemin son değer tarihi; diğerlerinde null.
+             * Elle izlenen kalemin son değer, hissenin son fiyat tarihi; diğerlerinde null.
              *
              * @var string|null
              */

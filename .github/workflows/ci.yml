@@ -235,7 +235,7 @@ jobs:
           php artisan db:seed --class=CategorySeeder --force
           # Kurlar sayfası boş kalmasın: dar ekranda taşma ancak fiyat varken görülür.
           php artisan tinker --execute='foreach (App\Domain\Market\MarketSymbol::cases() as $s) { DB::table("market_rates")->insert(["symbol" => $s->value, "buy" => $s->isCurrency() ? 513032 : 408870000, "sell" => $s->isCurrency() ? 514232 : 418870000, "change" => -125, "source" => "truncgil", "quoted_at" => now(), "fetched_at" => now()]); }'
-          php artisan tinker --execute='foreach (range(100, 159) as $i) { App\Models\Stock::create(["figi" => "ORNEK0000$i", "code" => "ABC$i", "live_code" => "ABC$i", "name" => "ORNEK SANAYI VE TICARET ANON", "kind" => "share", "synced_at" => now()]); }'
+          php artisan tinker --execute='foreach (range(100, 159) as $i) { App\Models\Stock::create(["figi" => "ORNEK0000$i", "code" => "ABC$i", "live_code" => "ABC$i", "name" => "ORNEK SANAYI VE TICARET ANON", "kind" => "share", "synced_at" => now()]); } App\Models\Stock::create(["figi" => "ORNEKTHYAO", "code" => "THYAO", "live_code" => "THYAO", "name" => "TURK HAVA YOLLARI AO", "kind" => "share", "synced_at" => now()]);'
           php artisan serve --no-reload > sunucu.log 2>&1 &
           timeout 30 sh -c 'until curl -fsS -o /dev/null http://localhost:8000/up; do sleep 1; done'
 

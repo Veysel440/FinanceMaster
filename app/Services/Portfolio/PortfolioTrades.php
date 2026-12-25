@@ -3,16 +3,11 @@
 namespace App\Services\Portfolio;
 
 use App\Domain\Market\MarketSymbol;
-use App\Domain\Money\Currency;
-use App\Domain\Money\Money;
 use App\Domain\Portfolio\Ledger;
 use App\Domain\Portfolio\Oversold;
 use App\Models\Account;
 use App\Models\PortfolioTrade;
-use App\Models\Transfer;
-use App\Models\User;
 use App\Services\AuditLogger;
-use App\Services\FinancialLogger;
 use App\Services\Market\MarketRates;
 use App\Services\Market\RateHistory;
 use App\Support\BusinessDate;
@@ -40,7 +35,7 @@ final class PortfolioTrades
         private MarketRates $rates,
         private RateHistory $history,
         private AuditLogger $audit,
-        private FinancialLogger $log,
+        private TradeTransfers $transfers,
     ) {}
 
     /**
@@ -67,7 +62,7 @@ final class PortfolioTrades
     public function create(int $userId, array $data, ?int $accountId): PortfolioTrade
     {
         return DB::transaction(function () use ($userId, $data, $accountId) {
-            $accounts = $this->lock($userId, [$accountId]);
+            $accounts = $this->transfers->lock($userId, [$accountId]);
             if (PortfolioTrade::where('user_id', $userId)->count() >= PortfolioTrade::MAX_PER_USER) {
                 throw ValidationException::withMessages(['form' => __('portfolio.error.limit', ['max' => PortfolioTrade::MAX_PER_USER])]);
             }
@@ -98,7 +93,7 @@ final class PortfolioTrades
                 $transfer = $locked->transfer;
                 $locked->transfer_id = $this->openTransfer($locked, $accountId, $accounts);
                 $locked->save();
-                $this->closeTransfer($transfer, $accounts);
+                $this->transfers->close($transfer, $accounts);
             }
             $locked->save();
             if ($locked->symbol !== $symbols[0]) {
@@ -118,36 +113,10 @@ final class PortfolioTrades
             $before = $this->audit->snapshot($locked);
             $transfer = $locked->transfer;
             $locked->delete();
-            $this->closeTransfer($transfer, $accounts);
+            $this->transfers->close($transfer, $accounts);
             $this->ensureHeld((int) $locked->user_id, $locked->symbol, 'form');
             $this->audit->deleted('portfolio_trade', $locked, $before);
         }, self::ATTEMPTS);
-    }
-
-    /** Altın ve döviz TL ile alınır; karta yazılan alış ekstre hesabını bozardı. */
-    public static function accepts(Account $account): bool
-    {
-        return $account->currency === Currency::TRY->value && $account->type !== Account::CREDIT_CARD;
-    }
-
-    /**
-     * Hesaplar kimlik sırasıyla (CreateTransfer ile aynı sıra), sonra kullanıcı.
-     *
-     * @param  list<int|null>  $accountIds
-     * @return array<int, Account>
-     */
-    private function lock(int $userId, array $accountIds): array
-    {
-        $ids = array_values(array_unique(array_filter($accountIds)));
-        $accounts = [];
-        if ($ids !== []) {
-            foreach (Account::where('user_id', $userId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get() as $account) {
-                $accounts[$account->id] = $account;
-            }
-        }
-        User::whereKey($userId)->lockForUpdate()->firstOrFail();
-
-        return $accounts;
     }
 
     /** @return array{0: PortfolioTrade, 1: array<int, Account>} */
@@ -155,7 +124,7 @@ final class PortfolioTrades
     {
         // Hesaplar kayıttan önce kilitlendiği için bağ kilitsiz okunur, kilit altında doğrulanır.
         $linked = PortfolioTrade::with('transfer')->whereKey($trade->id)->firstOrFail();
-        $accounts = $this->lock((int) $linked->user_id, [$linked->accountId(), $accountId]);
+        $accounts = $this->transfers->lock((int) $linked->user_id, [$linked->accountId(), $accountId]);
         $locked = PortfolioTrade::whereKey($trade->id)->lockForUpdate()->firstOrFail();
         if ($locked->transfer_id !== $linked->transfer_id) {
             throw ValidationException::withMessages(['form' => __('portfolio.error.changed')]);
@@ -167,49 +136,10 @@ final class PortfolioTrades
     /** @param  array<int, Account>  $accounts  Kilitli hesaplar. */
     private function openTransfer(PortfolioTrade $trade, ?int $accountId, array $accounts): ?int
     {
-        if ($accountId === null) {
-            return null;
-        }
-        $account = $accounts[$accountId] ?? null;
-        if ($account === null || ! self::accepts($account) || $account->isArchived()) {
-            throw ValidationException::withMessages(['account_id' => __('portfolio.error.account')]);
-        }
-
-        $cash = $trade->toTrade()->cash();
-        $transfer = Transfer::create([
-            'user_id' => $trade->user_id,
-            'from_account_id' => $cash < 0 ? $account->id : null,
-            'to_account_id' => $cash < 0 ? null : $account->id,
-            'amount' => Money::ofMinor(abs($cash), Currency::TRY),
-            'date' => $trade->traded_on->toDateString(),
-            'description' => __('portfolio.transfer.'.$trade->side, ['asset' => __('rates.symbols.'.$trade->symbol->value)]),
-        ]);
-        $this->audit->created('transfer', $transfer);
-        DB::afterCommit(fn () => $this->log->transferCreated(
-            (int) $transfer->user_id, $transfer->id, $transfer->from_account_id, $transfer->to_account_id, Currency::TRY->value,
-        ));
-
-        return $transfer->id;
-    }
-
-    /**
-     * Arşivdeki hesabın bakiyesi sessizce değişmesin: önce arşivden çıkarılır.
-     *
-     * @param  array<int, Account>  $accounts
-     */
-    private function closeTransfer(?Transfer $transfer, array $accounts): void
-    {
-        if ($transfer === null) {
-            return;
-        }
-        $account = $accounts[$transfer->from_account_id ?? $transfer->to_account_id] ?? null;
-        if ($account === null || $account->isArchived()) {
-            throw ValidationException::withMessages(['form' => __('portfolio.error.archived')]);
-        }
-        $before = $this->audit->snapshot($transfer);
-        $transfer->delete();
-        $this->audit->deleted('transfer', $transfer, $before);
-        DB::afterCommit(fn () => $this->log->transferDeleted((int) $transfer->user_id, $transfer->id));
+        return $this->transfers->open(
+            (int) $trade->user_id, $trade->toTrade()->cash(), $trade->traded_on->toDateString(),
+            __('portfolio.transfer.'.$trade->side, ['asset' => __('rates.symbols.'.$trade->symbol->value)]), $accountId, $accounts,
+        );
     }
 
     /** Hiçbir gün eldekinden fazla satılmamış olmalı. */

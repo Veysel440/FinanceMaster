@@ -38,6 +38,9 @@ use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\SpendingPlanController;
 use App\Http\Controllers\Web\StockController;
+use App\Http\Controllers\Web\StockEventController;
+use App\Http\Controllers\Web\StockPriceController;
+use App\Http\Controllers\Web\StockTradeController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
@@ -280,6 +283,23 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 
     Route::get('stocks', [StockController::class, 'index'])->middleware('throttle:60,1,web-stocks')->name('stocks.index');
     Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,web-stock-create')->name('stocks.store');
+    Route::get('stocks/fiyatlar', [StockPriceController::class, 'edit'])->middleware('throttle:60,1,web-stock-prices')->name('stocks.prices.edit');
+    Route::put('stocks/fiyatlar', [StockPriceController::class, 'update'])->middleware('throttle:30,1,web-stock-prices-edit')->name('stocks.prices.update');
+    Route::prefix('stocks/{stock}')->whereNumber('stock')->group(function () {
+        Route::get('/', [StockController::class, 'show'])->middleware('throttle:60,1,web-stock')->name('stocks.show');
+        Route::post('kayit', [StockTradeController::class, 'store'])->middleware(['throttle:30,1,web-stock-trade-create', SubmitOnce::class])->name('stocks.trades.store');
+        Route::post('bolunme', [StockEventController::class, 'store'])->middleware('throttle:30,1,web-stock-split-create')->name('stocks.events.store');
+    });
+    Route::prefix('stocks/kayit/{stockTrade}')->whereNumber('stockTrade')->group(function () {
+        Route::get('/', [StockTradeController::class, 'edit'])->middleware('throttle:60,1,web-stock-trade')->name('stocks.trades.edit');
+        Route::put('/', [StockTradeController::class, 'update'])->middleware('throttle:30,1,web-stock-trade-edit')->name('stocks.trades.update');
+        Route::delete('/', [StockTradeController::class, 'destroy'])->middleware('throttle:30,1,web-stock-trade-edit')->name('stocks.trades.destroy');
+    });
+    Route::prefix('stocks/bolunme/{stockEvent}')->whereNumber('stockEvent')->group(function () {
+        Route::get('/', [StockEventController::class, 'edit'])->middleware('throttle:60,1,web-stock-split')->name('stocks.events.edit');
+        Route::put('/', [StockEventController::class, 'update'])->middleware('throttle:30,1,web-stock-split-edit')->name('stocks.events.update');
+        Route::delete('/', [StockEventController::class, 'destroy'])->middleware('throttle:30,1,web-stock-split-edit')->name('stocks.events.destroy');
+    });
 
     Route::get('rates', [RateController::class, 'index'])->name('rates.index');
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');

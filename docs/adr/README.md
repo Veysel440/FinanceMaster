@@ -92,5 +92,6 @@ yeni kayda bağlantı verilir.
 | [0075](0075-net-varlikta-borc-azalmasi.md) | Net varlıkta ödenen borç anaparası ayrı bilgidir | Kabul edildi |
 | [0076](0076-doviz-bozdurma.md) | Döviz bozdurma: iki tutarlı transfer | Kabul edildi |
 | [0077](0077-hisse-listesi.md) | BIST hisse listesi ve arama | Kabul edildi |
+| [0078](0078-hisse-portfoyu.md) | Hisse portföyü: açılış, alış, satış, bölünme ve elle fiyat | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

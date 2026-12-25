@@ -12,6 +12,8 @@ use App\Services\Market\StoredRate;
 use App\Services\Portfolio\Asset;
 use App\Services\Portfolio\Portfolio;
 use App\Services\Portfolio\PortfolioTrades;
+use App\Services\Portfolio\TradeTransfers;
+use App\Services\Stocks\StockPortfolio;
 use App\Support\BusinessDate;
 use App\View\PortfolioView;
 use Carbon\CarbonImmutable;
@@ -21,7 +23,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
-/** Altın ve döviz portföyü (ADR 0040): eldekiler, kâr ve alış/satış kayıtları. */
+/** Portföy: altın ve döviz kayıtları (ADR 0040), toplamda hisseler de (ADR 0078). */
 class PortfolioController extends Controller
 {
     private const PER_PAGE = 25;
@@ -31,7 +33,7 @@ class PortfolioController extends Controller
 
     public function __construct(private PortfolioTrades $trades, private MarketRates $rates) {}
 
-    public function index(Request $request, Portfolio $portfolio): View
+    public function index(Request $request, Portfolio $portfolio, StockPortfolio $stockPortfolio): View
     {
         $userId = (int) $request->user()->id;
         $today = BusinessDate::today();
@@ -45,10 +47,12 @@ class PortfolioController extends Controller
         $filter = is_string($asked) ? MarketSymbol::tryFrom($asked) : null;
         $result = $portfolio->for($userId, $dates);
         $held = array_column(array_filter($result['assets'], fn (Asset $a) => $a->quantity() > 0), 'symbol');
+        $stocks = $stockPortfolio->for($userId, $dates)['assets'];
         $form = $this->form($userId);
 
         return view('portfolio.index', [
-            'p' => PortfolioView::build($result['assets'], array_map(fn (CarbonImmutable $d) => $d->toDateString(), $dates)),
+            'stocks' => $stocks,
+            'p' => PortfolioView::build([...$result['assets'], ...$stocks], array_map(fn (CarbonImmutable $d) => $d->toDateString(), $dates)),
             'gains' => $result['gains'],
             // Fiyatı şu an yenilenemeyen varlıklar: değer yaklaşıktır.
             'stale' => array_values(array_filter($held, fn (string $s) => ! isset($form['rates'][$s]) || $form['rates'][$s]->isStale())),
@@ -97,13 +101,9 @@ class PortfolioController extends Controller
     /** @return array{accounts: Collection<int, Account>, foreign: list<string>, rates: array<string, StoredRate>, today: CarbonImmutable} */
     private function form(int $userId, ?int $linked = null): array
     {
-        $accounts = Account::where('user_id', $userId)->orderBy('id')->get()->toBase();
-
         return [
-            'accounts' => $accounts->filter(fn (Account $a) => PortfolioTrades::accepts($a) && (! $a->isArchived() || $a->id === $linked))->values(),
-            'foreign' => array_values(array_unique(array_diff(
-                $accounts->reject(fn (Account $a) => $a->isArchived())->pluck('currency')->all(), ['TRY'],
-            ))),
+            'accounts' => TradeTransfers::choices($userId, $linked),
+            'foreign' => array_values(Account::where('user_id', $userId)->whereNull('archived_at')->where('currency', '<>', 'TRY')->orderBy('id')->pluck('currency')->unique()->all()),
             'rates' => array_column($this->rates->latest(), null, 'symbol'),
             'today' => BusinessDate::today(),
         ];

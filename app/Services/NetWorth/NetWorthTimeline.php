@@ -13,7 +13,7 @@ use App\Domain\Money\CurrencyConverter;
  *   savings       gelir − gider
  *   installments  taksitle alınan ve ödenen borç
  *   valuation     elle izlenen kalemin değer değişimi
- *   market        portföydeki altın ve dövizin fiyat değişimi (alışta ödenen makas ve masraf dâhil)
+ *   market        portföydeki altın, döviz ve hissenin fiyat değişimi (alışta ödenen makas ve masraf dâhil)
  *   scope         eklenen ya da kapanan hesap/kalem
  *
  * Nedenler dönem sonu kuruyla çevrilir; kalan, dönem başındaki yabancı paranın
@@ -70,10 +70,10 @@ final class NetWorthTimeline
                 }
                 $delta = ($now ?? 0) - ($before ?? 0);
                 // Portföye konan para, hesaptan çıkan transferle aynı nedendedir: hesaptan alışta ikisi birbirini götürür.
-                $flowReason = $p->source === Position::PORTFOLIO ? 'scope' : 'savings';
+                $flowReason = $p->isInvestment() ? 'scope' : 'savings';
                 $rest = match (true) {
                     $p->source === Position::INSTALLMENTS && $now !== null => 'installments',
-                    $p->source === Position::PORTFOLIO => 'market',
+                    $p->isInvestment() => 'market',
                     $p->source === Position::ITEM && $now !== null && $before !== null => 'valuation',
                     // Hesapta kalan: açılış tutarı, kapanan bakiye ve transferler
                     // (iki ucu da sayılan transferlerin toplamı sıfırdır).

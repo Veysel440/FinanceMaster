@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
+use App\Models\Stock;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotification;
@@ -33,6 +34,8 @@ class DataExportTest extends TestCase
         parent::setUp();
         Notification::fake();
         $this->user = User::factory()->create(['email' => 'ayse@example.test', 'password' => self::PASSWORD, 'name' => 'Ayşe Yılmaz']);
+        config(['stocks.enabled' => true]);
+        Stock::create(['code' => 'THYAO', 'live_code' => 'THYAO']);
         app(DemoData::class)->populate($this->user, 7);
         $this->user->forceFill(['budget_start_day' => 15])->save();
         $goal = Goal::where('user_id', $this->user->id)->orderBy('id')->firstOrFail();
@@ -106,6 +109,9 @@ class DataExportTest extends TestCase
             'scenarios' => DB::table('scenarios')->where('user_id', $id)->count(),
             'net_worth_items' => DB::table('net_worth_items')->where('user_id', $id)->count(),
             'portfolio_trades' => 4,
+            'stock_trades' => 2,
+            'stock_events' => 1,
+            'stock_prices' => 2,
             'loans' => 1,
             'personal_debts' => 2,
             'projects' => 2,
@@ -136,6 +142,11 @@ class DataExportTest extends TestCase
         $this->assertSame([['780000.00', '810000.00'], 5], [array_column($doc['net_worth_items'][0]['values'], 'amount'), count($doc['net_worth_items'][1]['values'])]);
         $this->assertSame(['quarter', 'buy', '4', '8305.08', '0.00', 'TRY', 'Düğün hediyesi', null], array_values(array_intersect_key($doc['portfolio_trades'][0], array_flip(['asset', 'side', 'quantity', 'unit_price', 'fee', 'currency', 'note', 'transfer_id']))));
         $this->assertNotNull($doc['portfolio_trades'][3]['transfer_id']);
+        $this->assertSame([['THYAO', 'opening', '100', null, '7200.00', null], ['THYAO', 'buy', '50', '84', null, true]], array_map(
+            fn (array $t) => [$t['stock'], $t['side'], $t['quantity'], $t['unit_price'], $t['cost'], $t['transfer_id'] === null ? null : true], $doc['stock_trades'],
+        ));
+        $this->assertSame(['THYAO', '100.00000', null], [$doc['stock_events'][0]['stock'], $doc['stock_events'][0]['bonus_percent'], $doc['stock_events'][0]['reduction_percent']]);
+        $this->assertSame([['THYAO', '80'], ['THYAO', '46']], array_map(fn (array $p) => [$p['stock'], $p['price']], $doc['stock_prices']));
         $loan = $doc['loans'][0];
         $this->assertSame(['150000.00', '8590.00', 24, 7], [$loan['amount'], $loan['installment'], $loan['installment_count'], count($loan['payments'])]);
         $this->assertSame('150000.00', bcadd($loan['remaining'], array_reduce($loan['payments'], fn (string $sum, array $p) => bcadd($sum, $p['principal'], 2), '0'), 2));
