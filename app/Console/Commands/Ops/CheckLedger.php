@@ -36,8 +36,34 @@ class CheckLedger extends Command
         'loan_payments' => 'principal_minor',
     ];
 
+    /** Sonradan gelen tablolar ve göçleri: göçü çalışmamışsa tablonun kuralı atlanır, eski sürüm göçten önce denetlenebilir. */
+    private const TABLES = [
+        'transaction_splits' => '2027_01_01_090000_create_transaction_splits_table',
+        'portfolio_trades' => '2027_01_03_090000_create_portfolio_trades_table',
+        'personal_debts' => '2027_01_05_090000_create_debts_tables',
+        'personal_debt_payments' => '2027_01_05_090000_create_debts_tables',
+        'loans' => '2027_01_05_090000_create_debts_tables',
+        'loan_payments' => '2027_01_05_090000_create_debts_tables',
+    ];
+
+    /** Kural → okuduğu, sonradan gelen tablolar. */
+    private const NEEDS = [
+        'portfolio.transfer' => ['portfolio_trades'],
+        'split.amount' => ['transaction_splits'],
+        'split.total' => ['transaction_splits'],
+        'split.main_category' => ['transaction_splits'],
+        'loan.interest' => ['loan_payments'],
+        'loan.principal' => ['loans', 'loan_payments'],
+        'debt.payments' => ['personal_debts', 'personal_debt_payments'],
+    ];
+
     public function handle(): int
     {
+        $pending = $this->pendingTables();
+        $rules = $this->rules($pending);
+        $skipped = array_keys(array_filter(self::NEEDS, fn (array $tables) => array_intersect($tables, $pending) !== []));
+        $rules = array_diff_key($rules, array_flip($skipped));
+
         // Bütün kurallar aynı görüntüye bakar. Açık bir işlemin içinde (testler) özellik değiştirilemez.
         if (DB::transactionLevel() === 0) {
             DB::statement('SET TRANSACTION READ ONLY');
@@ -45,7 +71,7 @@ class CheckLedger extends Command
         DB::beginTransaction();
         try {
             $findings = [];
-            foreach ($this->rules() as $name => [$title, $rule]) {
+            foreach ($rules as $name => [$title, $rule]) {
                 $found = $rule();
                 if ($found['count'] > 0) {
                     $findings[] = ['rule' => $name, 'title' => $title, ...$found];
@@ -58,20 +84,40 @@ class CheckLedger extends Command
         if ($this->option('json')) {
             $this->line((string) json_encode(['findings' => $findings], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         } elseif ($findings === []) {
-            $this->info('Bütün kurallar sağlanıyor: '.count($this->rules()).' kural denetlendi.');
+            $this->info('Bütün kurallar sağlanıyor: '.count($rules).' kural denetlendi.');
         } else {
             $this->table(['Kural', 'Açıklama', 'Kayıt', 'Örnek kimlikler'], array_map(
                 fn (array $f) => [$f['rule'], $f['title'], $f['count'], implode(', ', $f['ids'])], $findings,
             ));
             $this->warn(count($findings).' kural sağlanmıyor. Hiçbir kayıt değiştirilmedi.');
         }
+        if ($skipped !== [] && ! $this->option('json')) {
+            $this->warn('Tablosu henüz olmayan '.count($skipped).' kural atlandı: '.implode(', ', $skipped).'. Göçlerden sonra yeniden çalıştırın.');
+        }
 
         return $findings === [] ? self::SUCCESS : self::FAILURE;
     }
 
-    /** @return array<string, array{string, Closure(): array{count: int, ids: list<int>}}> */
-    private function rules(): array
+    /**
+     * Göçü çalışmış ama kendisi olmayan tablo burada sayılmaz: sorgu hata verir, kayıp gizlenmez.
+     *
+     * @return list<string>
+     */
+    private function pendingTables(): array
     {
+        $ran = DB::table('migrations')->whereIn('migration', self::TABLES)->pluck('migration')->all();
+
+        return array_keys(array_filter(self::TABLES, fn (string $migration, string $table) => ! in_array($migration, $ran, true) && ! Schema::hasTable($table), ARRAY_FILTER_USE_BOTH));
+    }
+
+    /**
+     * @param  list<string>  $pending
+     * @return array<string, array{string, Closure(): array{count: int, ids: list<int>}}>
+     */
+    private function rules(array $pending): array
+    {
+        $owners = array_diff_key(self::OWNERS, array_flip($pending));
+        $owning = array_diff([...array_keys(self::OWNERS), 'portfolio_trades'], $pending);
         // Kirli veri ters kayıt göçünü durdurduysa komut sütun eklenmeden önce de çalışmalı.
         $reversible = Schema::hasColumn('transactions', 'reverses_transaction_id');
         // Döviz bozdurma göçünden önce giren birim çıkanınkidir.
@@ -87,9 +133,9 @@ class CheckLedger extends Command
             'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi ya da portföy kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->whereNull('from_account_id')->orWhereNull('to_account_id'))
                 ->whereRaw('('.implode(' + ', array_map(
-                    fn (string $table) => "(SELECT COUNT(*) FROM {$table} WHERE {$table}.transfer_id = transfers.id)", [...array_keys(self::OWNERS), 'portfolio_trades'],
-                )).') <> 1'))],
-            'transfer.owner_amount' => ['Bağlı transferin tutarı kaydınkiyle aynı olmalı', $this->ownerAmounts()],
+                    fn (string $table) => "(SELECT COUNT(*) FROM {$table} WHERE {$table}.transfer_id = transfers.id)", $owning,
+                ) ?: ['0']).') <> 1'))],
+            'transfer.owner_amount' => ['Bağlı transferin tutarı kaydınkiyle aynı olmalı', $this->ownerAmounts($owners)],
             'portfolio.transfer' => ['Portföy transferinin tutarı ve yönü alış ya da satışınki olmalı', $this->portfolioTransfers()],
             'transaction.amount' => ['İşlem tutarı artı, ters kayıtta eksi olmalı', $this->rows('transactions', fn (Builder $q) => $q
                 ->whereRaw($reversible ? '(amount_minor > 0) <> (reverses_transaction_id IS NULL) OR amount_minor = 0' : 'amount_minor <= 0'))],
@@ -176,17 +222,18 @@ class CheckLedger extends Command
         return $query->whereColumn('a.currency', '<>', "{$table}.currency")->orWhereColumn('a.user_id', '<>', "{$table}.user_id");
     }
 
-    private function ownerAmounts(): Closure
+    /** @param  array<string, string>  $owners */
+    private function ownerAmounts(array $owners): Closure
     {
-        return function (): array {
+        return function () use ($owners): array {
             $found = null;
-            foreach (self::OWNERS as $table => $column) {
+            foreach ($owners as $table => $column) {
                 $part = DB::table($table)->join('transfers', 'transfers.id', '=', "{$table}.transfer_id")
                     ->whereColumn('transfers.amount_minor', '<>', "{$table}.{$column}")->select('transfers.id as found');
                 $found = $found === null ? $part : $found->union($part);
             }
 
-            return $this->result($found);
+            return $found === null ? ['count' => 0, 'ids' => []] : $this->result($found);
         };
     }
 

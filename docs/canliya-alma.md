@@ -202,6 +202,8 @@ docker compose build app                                         # site açık k
 
 # Ön denetim: salt okunur, göçlerden önceki şemada da çalışır. Çıkış kodu 0 olmalı.
 docker compose run --rm --no-deps -T -e RUN_MIGRATIONS=false app php artisan finance:ledger:check
+# Bekleyen göç sayısını not edin: geri dönüşte gerekir.
+docker compose run --rm --no-deps -T -e RUN_MIGRATIONS=false app php artisan migrate:status --pending
 
 # Kesinti burada başlar.
 docker compose exec -T app php artisan down --retry=60
@@ -222,6 +224,8 @@ Site açılmadan önce yedeğin gerçekten açıldığını görmek için README
 
 **Ön denetim sorun bulursa** devam etmeyin: göç o kayıtta durur, `app` açılmaz. Komut
 yalnızca kural adını ve kayıt kimliklerini yazar; kaydı eski sürümün arayüzünden düzeltin.
+"Tablosu henüz olmayan … kural atlandı" sorun değildir: o tablolar göçle gelir, göçten sonraki
+denetimde bu satır çıkmamalı.
 
 ### Geri dönüş
 
@@ -233,7 +237,7 @@ Yalnızca kodu geri almak yetmez: eski sürüm yeni şemaya transfer yazamaz.
 ```bash
 docker compose exec -T app php artisan down
 docker compose stop worker scheduler
-docker compose exec -T app php artisan migrate:rollback --force --step=8   # bu sürümde 8 göç var
+docker compose exec -T app php artisan migrate:rollback --force --step=SAYI   # ön denetimde not ettiğiniz sayı
 docker tag financemaster-app:onceki financemaster-app:latest
 git checkout "$(cat ~/onceki-surum)"
 docker compose up -d --no-build --wait
