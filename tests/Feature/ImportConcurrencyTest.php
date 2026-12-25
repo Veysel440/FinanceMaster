@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Installments\SaveInstallmentPlan;
 use App\Actions\Recurring\SaveRecurringRule;
 use App\Models\Account;
+use App\Models\Budget;
 use App\Models\Category;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Tests\Support\RacesProcesses;
 use Tests\TestCase;
@@ -88,5 +91,54 @@ class ImportConcurrencyTest extends TestCase
 
         $this->assertSame([true, true], array_column($results, 'ok'), json_encode($results));
         $this->assertSame([1, 1], [Transaction::count(), RecurringRule::count()]);
+    }
+
+    /** Önizlemeden sonra ekstre aynı harcamayı yazarken SMS de kaydedilir: harcama bir kez yazılır (ADR 0021). */
+    public function test_a_purchase_from_the_statement_is_not_saved_again_from_the_message(): void
+    {
+        $user = User::factory()->create(['currency' => 'TRY']);
+        $card = Account::factory()->create(['user_id' => $user->id, 'type' => 'credit_card']);
+        $category = Category::factory()->create(['user_id' => $user->id]);
+        $this->openPeer();
+
+        $results = $this->race("SELECT id FROM accounts WHERE id = {$card->id} FOR UPDATE", [
+            ['import', ['user' => $user->id, 'account' => $card->id, 'as_of' => '0-0', 'rows' => [
+                ['date' => '2026-03-19', 'type' => 'expense', 'amount' => '1234.56', 'description' => 'MIGROS KADIKOY', 'category_id' => $category->id],
+            ]]],
+            ['sms', ['user' => $user->id, 'now' => '2026-03-19 12:00:00', 'as_of' => 0, 'items' => [[
+                'message' => 'Sayin AYSE KAYA, ****1234 kartinizla 19.03.2026 MIGROS KADIKOY isyerinde 1.234,56 TL harcama yapilmistir.',
+                'action' => 'record', 'account_id' => $card->id, 'category_id' => $category->id, 'date' => '2026-03-19',
+            ]]]],
+        ]);
+
+        $this->assertSame([true, false], array_column($results, 'ok'), json_encode($results));
+        $this->assertSame('items.0.as_of', $results[1]['code']);
+        $this->assertSame(1, Transaction::count());
+    }
+
+    /** Taksit ve içe aktarma aynı bütçeleri ters sırayla kilitler: kaybeden taksit ertesi güne kalmaz, yeniden denenir. */
+    public function test_due_installments_survive_a_deadlock_with_an_import(): void
+    {
+        $user = User::factory()->create(['currency' => 'TRY']);
+        $bank = Account::factory()->create(['user_id' => $user->id]);
+        $card = Account::factory()->create(['user_id' => $user->id, 'type' => 'credit_card']);
+        $category = Category::factory()->create(['user_id' => $user->id]);
+        // İçe aktarma kimlik sırasıyla (mart, şubat), taksit tarih sırasıyla (şubat, mart) kilitler.
+        Budget::factory()->create(['user_id' => $user->id, 'category_id' => $category->id, 'month' => '2026-03-01', 'amount' => '10000']);
+        $february = Budget::factory()->create(['user_id' => $user->id, 'category_id' => $category->id, 'month' => '2026-02-01', 'amount' => '10000']);
+        $plan = app(SaveInstallmentPlan::class)->create($user->id, [
+            'account_id' => $card->id, 'category_id' => $category->id, 'amount' => '300', 'installment_count' => 3, 'purchase_date' => '2026-02-05',
+        ], CarbonImmutable::parse('2026-02-01'));
+        // InnoDB az satır yazanı geri alır: içe aktarma büyük tutulur ki kaybeden taksit olsun.
+        $rows = array_map(fn (string $date) => ['date' => $date, 'type' => 'expense', 'amount' => '5.00', 'category_id' => $category->id], [...array_fill(0, 60, '2026-03-02'), '2026-02-02']);
+        $this->openPeer();
+
+        $results = $this->race("SELECT id FROM budgets WHERE id = {$february->id} FOR UPDATE", [
+            ['installment-post', ['plan' => $plan->id, 'day' => '2026-03-10']],
+            ['import', ['user' => $user->id, 'account' => $bank->id, 'as_of' => null, 'rows' => $rows]],
+        ]);
+
+        $this->assertSame([2, 61], array_column($results, 'result'), json_encode($results));
+        $this->assertSame([2, 63], [$plan->refresh()->posted_count, Transaction::count()]);
     }
 }

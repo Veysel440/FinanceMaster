@@ -49,6 +49,7 @@ return [
     ],
     'sms' => [
         'duplicate' => 'This SMS has already been saved.',
+        'stale' => 'The same record was added to this account after the preview. Nothing was saved; don\'t save it if it is the same purchase.',
         'otherAccount' => 'This recurring payment belongs to another account or type; correct the account or remove the link.',
         'noRecurring' => 'The recurring record to correct was not found in this account.',
     ],

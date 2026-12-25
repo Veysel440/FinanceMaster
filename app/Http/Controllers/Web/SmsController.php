@@ -51,6 +51,7 @@ class SmsController extends Controller
 
         return $this->page($request, [
             'messages' => $messages,
+            'as_of' => $preview->asOf((int) $request->user()->id), // Önizlemeden önce okunur.
             'items' => self::items($preview->preview((int) $request->user()->id, $messages)),
             'skipped' => $skipped,
         ]);
@@ -64,7 +65,7 @@ class SmsController extends Controller
 
         try {
             // Aynı kullanıcının iki kaydı sırayla: çift tıkta ikincisi "zaten kaydedildi" görür.
-            $result = Cache::lock('sms-commit:'.$userId, 30)->block(10, fn () => $commit->handle($userId, $items));
+            $result = Cache::lock('sms-commit:'.$userId, 30)->block(10, fn () => $commit->handle($userId, $items, asOf: $request->filled('as_of') ? $request->integer('as_of') : null));
         } catch (ValidationException $e) {
             return $this->redraw($request, $e->errors());
         } catch (LockTimeoutException) {
@@ -105,10 +106,18 @@ class SmsController extends Controller
 
         $origin = $request instanceof CommitSmsForm ? $request->origin : [];
         $bag = new MessageBag;
+        $preview = app(SmsPreview::class);
+        // Başka bir hatada eski değer kalır: arada eklenen kayıt sonraki gönderimde yine yakalanır.
+        $asOf = $request->filled('as_of') ? $request->integer('as_of') : null;
         foreach ($errors as $key => $list) {
             $target = 'form';
             if (preg_match('/^items\.(\d+)\.(\w+)/', (string) $key, $m) === 1 && isset($origin[(int) $m[1]], $position[$origin[(int) $m[1]]])) {
                 $target = 'sms.'.$position[$origin[(int) $m[1]]].'.'.$m[2];
+                if ($m[2] === 'as_of') {
+                    // Seçimi kullanıcı yeniden onaylar.
+                    unset($picks[$position[$origin[(int) $m[1]]]]['include'], $picks[$position[$origin[(int) $m[1]]]]['action']);
+                    $asOf = $preview->asOf((int) $request->user()->id);
+                }
             }
             foreach ((array) $list as $message) {
                 $bag->add($target, (string) $message);
@@ -117,7 +126,8 @@ class SmsController extends Controller
 
         $view = $this->page($request, [
             'messages' => $messages,
-            'items' => self::items(app(SmsPreview::class)->preview((int) $request->user()->id, $messages)),
+            'as_of' => $asOf,
+            'items' => self::items($preview->preview((int) $request->user()->id, $messages)),
             'picks' => $picks,
             'skipped' => 0,
         ])->with('errors', (new ViewErrorBag)->put('default', $bag));
@@ -163,6 +173,7 @@ class SmsController extends Controller
         return view('sms.index', [
             'items' => null,
             'messages' => [],
+            'as_of' => null,
             'picks' => [],
             'skipped' => 0,
             ...$data,

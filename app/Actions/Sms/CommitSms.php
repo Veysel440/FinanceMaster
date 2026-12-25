@@ -44,6 +44,9 @@ use Illuminate\Validation\ValidationException;
  * - reverse: provizyon iptali; eşleşen harcama silinmez, ters kaydı yazılır (ADR 0071).
  * - correct: düzenli kuralın yazdığı kaydın tutarı SMS'tekiyle düzeltilir (ADR 0053).
  *
+ * Önizlemeden sonra aynı hesaba aynı kayıt eklendiyse (ekstre, elle giriş) hiçbir
+ * şey yazılmaz; kullanıcı yeni önizlemede yeniden karar verir.
+ *
  * Aynı işlemde SMS'in izi yazılır (aynı SMS ikinci kez kaydedilemez) ve
  * kalıp öğrenilir. İşlem geri alınırsa ikisi de yazılmaz.
  */
@@ -61,15 +64,20 @@ class CommitSms
 
     /**
      * @param  list<array<string, mixed>>  $items  CommitSmsRequest'in doğruladığı kalemler.
+     * @param  int|null  $asOf  Önizlemedeki son işlem (SmsPreview::asOf). Verilirse sonradan eklenmiş aynı kayıt aranır.
      * @return array{recorded: int, installments: int, reversed: int, corrected: int}
      */
-    public function handle(int $userId, array $items, ?CarbonImmutable $today = null): array
+    public function handle(int $userId, array $items, ?CarbonImmutable $today = null, ?int $asOf = null): array
     {
         $today ??= SmsPreview::today();
         $prepared = $this->prepare($userId, $items);
 
         try {
-            return DB::transaction(function () use ($userId, $prepared, $today) {
+            return DB::transaction(function () use ($userId, $prepared, $today, $asOf) {
+                // Önce hesaplar, sonra kullanıcı: içe aktarmayla aynı sıra. Hesap kilitliyken süren
+                // içe aktarma biter ve yazdıkları aşağıdaki denetimde görülür.
+                Account::where('user_id', $userId)->whereIn('id', array_map(fn (array $p) => (int) $p['item']['account_id'], $prepared))
+                    ->orderBy('id')->lockForUpdate()->get(['id']);
                 // Kalıp sınırı ve eşzamanlı iki kayıt için kullanıcı satırı kilitlenir.
                 User::whereKey($userId)->lockForUpdate()->first();
 
@@ -88,9 +96,9 @@ class CommitSms
                 $result = ['recorded' => 0, 'installments' => 0, 'reversed' => 0, 'corrected' => 0];
                 $receipts = [];
                 $now = now();
+                $lines = [];
                 foreach ($prepared as $k => $entry) {
                     $item = $entry['item'];
-                    /** @var SmsParse $parse */
                     $parse = $entry['parse'];
                     if ($recorded->has($entry['digest'])) {
                         $this->fail($k, 'message', __('errors.sms.duplicate'));
@@ -104,6 +112,19 @@ class CommitSms
                     if ($seen !== null && in_array($parse->class, SmsParse::RECORDABLE, true)) {
                         $parse->applyPattern($seen['class'], $seen['roles']);
                     }
+                    if ($item['action'] === 'record') {
+                        $lines[$k] = [$account->id, $this->type($k, $parse, $item), $this->money($k, $account, $parse, $item)->minor, (string) $item['date']];
+                    }
+                }
+                if ($asOf !== null) {
+                    $this->ensureNoneAddedSince($userId, $asOf, $lines);
+                }
+
+                foreach ($prepared as $k => $entry) {
+                    $item = $entry['item'];
+                    $parse = $entry['parse'];
+                    /** @var Account $account İlk döngüde bulundu. */
+                    $account = $accounts->get((int) $item['account_id']);
 
                     $receipt = ['user_id' => $userId, 'digest' => $entry['digest'], 'transaction_id' => null, 'installment_plan_id' => null, 'created_at' => $now];
                     switch ($item['action']) {
@@ -142,6 +163,29 @@ class CommitSms
         } catch (UniqueConstraintViolationException) {
             // Aynı SMS'i aynı anda kaydeden iki istek: ikincisi tekrar sayılır.
             throw ValidationException::withMessages(['items' => __('errors.sms.duplicate')]);
+        }
+    }
+
+    /**
+     * Önizlemenin göremediği aynı kayıt: önizlemedeki "olası tekrar" ile aynı ölçü
+     * (hesap, tür, tutar, ±1 gün), yalnızca sonradan eklenenlerde. Hepsi birden bildirilir.
+     *
+     * @param  array<int, array{0: int, 1: string, 2: int, 3: string}>  $lines  Kalem => [hesap, tür, tutar, gün].
+     */
+    private function ensureNoneAddedSince(int $userId, int $asOf, array $lines): void
+    {
+        $added = Transaction::where('user_id', $userId)->where('id', '>', $asOf)
+            ->whereIn('account_id', array_column($lines, 0))
+            ->where(fn ($q) => $q->where('amount_minor', '<', 0)->orWhere(fn ($w) => Transaction::standing($w->getQuery())))
+            ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date']);
+        $errors = [];
+        foreach ($lines as $k => [$accountId, $type, $minor, $day]) {
+            if ($added->contains(fn (Transaction $t) => SmsPreview::sameRecord($t, $accountId, $type, $minor, $day))) {
+                $errors["items.$k.as_of"] = __('errors.sms.stale');
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
         }
     }
 

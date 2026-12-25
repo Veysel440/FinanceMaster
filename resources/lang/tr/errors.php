@@ -49,6 +49,7 @@ return [
     ],
     'sms' => [
         'duplicate' => 'Bu SMS zaten kaydedildi.',
+        'stale' => 'Önizlemeden sonra bu hesaba aynı kayıt eklenmiş. Hiçbir şey yazılmadı; aynı harcamaysa kaydetmeyin.',
         'otherAccount' => 'Bu düzenli ödeme başka bir hesaba ya da türe ait; hesabı düzelt ya da bağlantıyı kaldır.',
         'noRecurring' => 'Tutarı düzeltilecek düzenli kayıt bu hesapta bulunamadı.',
     ],

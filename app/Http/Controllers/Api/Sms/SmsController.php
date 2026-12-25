@@ -29,21 +29,23 @@ class SmsController extends Controller
     {
         /** @var list<string> $messages */
         $messages = array_values($request->validated('messages'));
+        $asOf = $preview->asOf($request->user()->id); // Önizlemeden önce: arada eklenen kayıt kaçmasın.
         $items = $preview->preview($request->user()->id, $messages);
 
-        return response()->json(['data' => ['items' => SmsPreviewItemResource::collection($items)]]);
+        return response()->json(['data' => ['as_of' => $asOf, 'items' => SmsPreviewItemResource::collection($items)]]);
     }
 
     /**
      * Onaylanan kalemleri yazar; tamamı tek işlemdedir. `Idempotency-Key` başlığı
      * zorunludur. Aynı SMS ikinci kez kaydedilemez. Kullanılan eşleme kalıp
-     * olarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur.
+     * olarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur. `as_of` verilir ve
+     * önizlemeden sonra aynı kayıt eklenmişse hiçbir şey yazılmaz: 422, `items.k.as_of`.
      */
     public function commit(CommitSmsRequest $request, CommitSms $commit): JsonResponse
     {
         /** @var list<array<string, mixed>> $items */
         $items = array_values($request->validated('items'));
-        $result = $commit->handle($request->user()->id, $items);
+        $result = $commit->handle($request->user()->id, $items, asOf: $request->filled('as_of') ? $request->integer('as_of') : null);
 
         return response()->json([
             'message' => __('SMS kayıtları yazıldı.'),

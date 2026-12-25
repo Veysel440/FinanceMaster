@@ -100,7 +100,7 @@ class SaveInstallmentPlan
 
             $locked->refresh();
             $this->audit->updated('installment_plan', $locked, $before, 'installment_plan.closed');
-        });
+        }, attempts: 3); // İçteki kayıt bu işlemin parçasıdır; kilitlenmeyi ancak en dıştaki yeniden deneyebilir.
 
         return $plan->refresh();
     }

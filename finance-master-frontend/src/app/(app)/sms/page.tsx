@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { MessageSquareText, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import api, { errorMessage, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
+import api, { errorMessage, hasFieldError, idempotent, newIdempotencyKey, unwrap } from "@/api/axios";
 import type { Account, Category, SmsPattern, SmsPreviewItem } from "@/api/types";
 import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/components/ui";
@@ -36,7 +36,7 @@ type Pick = {
     merchant: string;
 };
 
-type Loaded = { messages: string[]; items: SmsPreviewItem[]; picks: Record<number, Pick> };
+type Loaded = { asOf: number; messages: string[]; items: SmsPreviewItem[]; picks: Record<number, Pick> };
 
 type Missing = SmsPreviewItem["missing"][number];
 
@@ -91,8 +91,8 @@ export default function SmsPage() {
         setReading(true);
         setDone(null);
         try {
-            const { items } = unwrap<{ items: SmsPreviewItem[] }>(await api.post("/sms/preview", { messages }));
-            setLoaded({ messages, items, picks: Object.fromEntries(items.map((i) => [i.index, initialPick(i)])) });
+            const { as_of: asOf, items } = unwrap<{ as_of: number; items: SmsPreviewItem[] }>(await api.post("/sms/preview", { messages }));
+            setLoaded({ asOf, messages, items, picks: Object.fromEntries(items.map((i) => [i.index, initialPick(i)])) });
             submitKey.current = newIdempotencyKey();
         } catch (err) {
             setLoaded(null);
@@ -148,6 +148,7 @@ export default function SmsPage() {
         if (!loaded) return;
         setSaving(true);
         const payload = {
+            as_of: loaded.asOf,
             items: selected.map((item) => {
                 const p = loaded.picks[item.index];
                 const manual = p.manualAmount.trim();
@@ -179,7 +180,10 @@ export default function SmsPage() {
             setText("");
             await invalidate("ledger");
         } catch (err) {
-            toast.error(errorMessage(err, t("summary.failed")));
+            const stale = hasFieldError(err, "as_of");
+            toast.error(errorMessage(err, t("summary.failed")), stale ? { duration: 10_000 } : undefined);
+            // Bu arada aynı kayıt eklenmiş: SMS'ler yeniden okunur, seçimi kullanıcı yeniden onaylar.
+            if (stale) void runPreview(loaded.messages);
         } finally {
             setSaving(false);
         }

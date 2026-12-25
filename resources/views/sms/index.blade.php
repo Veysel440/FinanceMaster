@@ -47,6 +47,7 @@
 
             <form method="POST" action="{{ route('sms.commit') }}" class="mt-4 space-y-4">
                 @csrf
+                <input type="hidden" name="as_of" value="{{ $as_of }}">
                 @foreach ($items as $item)
                     @php
                         $i = $item['index'];
@@ -222,7 +223,7 @@
                                     @endif
                                 @endunless
                             </div>
-                            @if ($m = $err('message'))<p class="mt-2 text-xs text-danger">{{ $m }}</p>@endif
+                            @if ($m = $err('as_of') ?: $err('message'))<p class="mt-2 text-xs text-danger">{{ $m }}</p>@endif
                         @endif
                     </article>
                 @endforeach
