@@ -47,6 +47,7 @@ class PrivacyLeakTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['stocks.enabled' => true]);   // kapalıyken hisse sayfası 404 verir, taranmazdı
         $this->withoutVite();
         $this->travelTo('2026-12-10 10:00:00');
         CarbonImmutable::setTestNow('2026-12-10 10:00:00');

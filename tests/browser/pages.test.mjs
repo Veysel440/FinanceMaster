@@ -11,7 +11,7 @@ const PAGES = [
     '/', '/transactions', '/transactions/yeni', '/accounts', '/budgets', '/goals', '/recurring', '/subscriptions', '/calendar', '/cashflow',
     '/net-worth', '/scenarios', '/reports', '/year-review', '/inflation', '/debts', '/debts/fazladan', '/debts/kredi/yeni', '/portfolio', '/rates',
     '/settings', '/notifications', '/profile', '/sms', '/import', '/cards', '/cards/dene', '/rules', '/categories', '/expense-classes', '/gizlilik',
-    '/spending-plan', '/emergency-fund', '/financial-health', '/insights', '/projects',
+    '/spending-plan', '/emergency-fund', '/financial-health', '/insights', '/projects', '/stocks', '/stocks?q=YENIH',
 ];
 let browser;
 before(async () => { browser = await launch(); });

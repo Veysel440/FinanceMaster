@@ -37,6 +37,7 @@ use App\Http\Controllers\Web\ScenarioController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\SpendingPlanController;
+use App\Http\Controllers\Web\StockController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
@@ -276,6 +277,9 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         Route::put('/', [PortfolioController::class, 'update'])->middleware('throttle:30,1,web-portfolio-trade-edit')->name('portfolio.update');
         Route::delete('/', [PortfolioController::class, 'destroy'])->middleware('throttle:30,1,web-portfolio-trade-edit')->name('portfolio.destroy');
     });
+
+    Route::get('stocks', [StockController::class, 'index'])->middleware('throttle:60,1,web-stocks')->name('stocks.index');
+    Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,web-stock-create')->name('stocks.store');
 
     Route::get('rates', [RateController::class, 'index'])->name('rates.index');
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');

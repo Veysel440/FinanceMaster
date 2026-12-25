@@ -388,6 +388,10 @@ alınır (`finance:fetch-rates`, anahtar gerekmez), `market_rates` tablosunda se
 satır tutulur. Kaynak 30 dakika susarsa başlıca dövizler TCMB'den gelir. Sayfalar
 dış kaynağa hiç gitmez; açık sekme çerezsiz bir parçayla yenilenir (ADR 0034).
 
+**Hisseler.** Borsa İstanbul hisselerinde kod ya da adla arama (`/stocks`). Liste haftada bir
+OpenFIGI'den alınır (`finance:sync-stocks`, anahtar gerekmez); fiyat içermez. Varsayılan
+olarak kapalıdır: `STOCKS_ENABLED=true` (ADR 0077).
+
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan
 açıklama (en az 3 harf) ya da aynı ilk kelime, bu sırayla; her adımda önce aynı

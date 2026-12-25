@@ -156,7 +156,7 @@ class HostingModeTest extends TestCase
 
     public function test_five_minute_cron_misses_nothing(): void
     {
-        config(['backup.enabled' => true, 'hosting.drain_queue' => true]);
+        config(['backup.enabled' => true, 'hosting.drain_queue' => true, 'stocks.enabled' => true]);
         foreach ($this->schedule()->events() as $event) {
             $minute = explode(' ', $event->expression)[0];
             $ok = $minute === '*' || preg_match('/^(\*\/\d*[05]|\d*[05])$/', $minute) === 1;

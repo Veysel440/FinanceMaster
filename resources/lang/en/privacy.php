@@ -47,7 +47,7 @@ return [
                 'The email delivery service: only your email address and the content of emails sent to you (e.g. a password reset link).',
                 'Password breach check (Have I Been Pwned): when you register or change your password, only the first 5 characters of its SHA-1 hash are sent. Your password, the full hash and your identity are never sent; the request cannot be linked to you.',
                 'The hosting provider: the servers the app runs on.',
-                'Exchange rate, gold and inflation data are fetched from outside sources once for all users; these requests contain nothing about you.',
+                'Exchange rate, gold and inflation data and the stock list are fetched from outside sources once for all users; these requests contain nothing about you.',
                 'Competent authorities, where the law requires it.',
                 'The pages contain no advertising, analytics or other third-party tracking code.',
             ],

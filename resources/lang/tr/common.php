@@ -21,6 +21,7 @@ return [
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',
         'portfolio' => 'Portföy',
+        'stocks' => 'Hisseler',
         'budgets' => 'Bütçeler',
         'goals' => 'Hedefler',
         'reports' => 'Raporlar',
