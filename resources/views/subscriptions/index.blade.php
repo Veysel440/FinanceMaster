@@ -52,7 +52,7 @@
                             <ul class="figures mt-2 space-y-1.5">
                                 @foreach ($total['categories'] as $c)
                                     <li>
-                                        <span class="flex justify-between gap-4"><span class="min-w-0 break-words">{{ $c['name'] }}</span><span class="whitespace-nowrap">{{ $money($c['yearly'], $currency) }}@unless ($masked) · %{{ $c['percent'] }}@endunless</span></span>
+                                        <span class="flex justify-between gap-4"><span class="min-w-0 break-words">{{ $c['name'] }}</span><span class="whitespace-nowrap">{{ $money($c['yearly'], $currency) }}@unless ($masked) · {{ MoneyFormatter::percent($c['percent'], $locale) }}@endunless</span></span>
                                         @unless ($masked)<span class="mt-1 block h-1.5 rounded-full bg-paper-2" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width: {{ max($c['percent'], 1) }}%"></span></span>@endunless
                                     </li>
                                 @endforeach

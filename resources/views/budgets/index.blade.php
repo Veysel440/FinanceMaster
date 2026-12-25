@@ -115,7 +115,7 @@
                             </div>
 
                             <div class="relative mt-2 h-2 rounded-full bg-paper-2" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ min($p['percent'], 100) }}"
-                                aria-label="{{ __('budgets.list.usageLabel', ['name' => $row['name']]) }}" aria-valuetext="%{{ $p['percent'] }}">
+                                aria-label="{{ __('budgets.list.usageLabel', ['name' => $row['name']]) }}" aria-valuetext="{{ MoneyFormatter::percent($p['percent'], $locale) }}">
                                 <span @class(['absolute inset-y-0 left-0 rounded-full', 'bg-danger' => $p['state'] === 'exceeded', 'bg-ink' => $p['state'] !== 'exceeded']) style="width: {{ min($p['percent'], 100) }}%"></span>
                                 @if ($p['progress'] !== null)
                                     <span class="absolute -inset-y-1 border-l-2 border-dashed border-accent" style="left: {{ $p['progress'] }}%" aria-hidden="true"></span>

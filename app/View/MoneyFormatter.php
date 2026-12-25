@@ -39,6 +39,14 @@ final class MoneyFormatter
         return ($negative ? '-' : '').$parts['prefix'].$whole.$parts['decimal'].str_pad((string) abs($cents), 2, '0', STR_PAD_LEFT).$parts['suffix'];
     }
 
+    /** Tam sayı yüzde: Türkçede "%24", İngilizcede "24%"; işaret başta yazılır. */
+    public static function percent(int $value, string $locale, bool $signed = false): string
+    {
+        $sign = $value < 0 ? '-' : ($signed && $value > 0 ? '+' : '');
+
+        return $sign.($locale === 'en' ? abs($value).'%' : '%'.abs($value));
+    }
+
     /** İki tutarın kuru, lira varsa lira cinsinden: "1 USD = 41,2500 TRY". */
     public static function rate(Money $from, Money $to, string $locale): string
     {

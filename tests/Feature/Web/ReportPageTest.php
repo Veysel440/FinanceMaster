@@ -101,6 +101,21 @@ class ReportPageTest extends TestCase
 
     // --- Sayfa ---
 
+    public function test_percentages_follow_the_language(): void
+    {
+        $this->add($this->market, '300', '2026-12-05');
+        $this->add($this->market, '200', '2026-11-08');
+        $this->add($this->rent, '100', '2026-12-05');
+        $this->add($this->rent, '200', '2026-11-08');
+
+        $this->actingAs($this->user)->get('/reports')->assertOk()
+            ->assertSee('%75')->assertSee('+%50')->assertSee('-%50')->assertDontSee('50%');
+
+        $this->user->update(['locale' => 'en']);
+        $this->actingAs($this->user->fresh())->get('/reports')->assertOk()
+            ->assertSee('75%')->assertSee('+50%')->assertSee('-50%')->assertDontSee('%50')->assertDontSee('%75');
+    }
+
     public function test_page_shows_period_and_categories(): void
     {
         $this->add($this->market, '300', '2026-12-05');
@@ -109,7 +124,7 @@ class ReportPageTest extends TestCase
         $this->actingAs($this->user)->get('/reports')->assertOk()
             ->assertSee('Market')
             ->assertSee('₺300,00')
-            ->assertSee('+50%')
+            ->assertSee('+%50')
             ->assertSee(__('web.reports.up', ['pct' => 50]))
             ->assertSee(__('web.reports.prevNet', ['amount' => '-₺200,00']))
             ->assertSee(__('web.reports.compare', ['from' => '1 Kas 2026', 'to' => '10 Kas 2026']));
@@ -159,7 +174,7 @@ class ReportPageTest extends TestCase
         $this->add($this->salary, '9876.54', '2026-12-01', 'income');
 
         $html = $this->actingAs($this->user)->withCookie('privacy', 'on')->get('/reports')->assertOk()->getContent();
-        foreach (['4.321,98', '1.234,56', '9.876,54', '+250%', '%56', 'arttı', '₺-'] as $secret) {
+        foreach (['4.321,98', '1.234,56', '9.876,54', '+%250', '%56', 'arttı', '₺-'] as $secret) {
             $this->assertStringNotContainsString($secret, $html, $secret);
         }
     }

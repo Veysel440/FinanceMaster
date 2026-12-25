@@ -18,7 +18,8 @@ class CategorySeeder extends Seeder
         ];
 
         foreach ($categories as $category) {
-            Category::create($category);
+            // Komut yinelenince ya da demo önce çalışınca kategoriler çiftlenmesin.
+            Category::firstOrCreate([...$category, 'user_id' => null]);
         }
     }
 }

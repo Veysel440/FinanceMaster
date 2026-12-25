@@ -174,7 +174,7 @@
                                 <span class="figures text-ink-2">{{ $money($budget['spent'], $budget['currency']) }} / {{ $money($budget['limit'], $budget['currency']) }}</span>
                             </div>
                             <div class="relative mt-1.5 h-2 rounded-full bg-paper-2" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ min($budget['percent'], 100) }}"
-                                aria-label="{{ __('dashboard.budgets.usageLabel', ['category' => $budget['name']]) }}" aria-valuetext="%{{ $budget['percent'] }}">
+                                aria-label="{{ __('dashboard.budgets.usageLabel', ['category' => $budget['name']]) }}" aria-valuetext="{{ MoneyFormatter::percent($budget['percent'], $locale) }}">
                                 <span @class(['absolute inset-y-0 left-0 rounded-full', 'bg-danger' => $budget['exceeded'], 'bg-ink' => ! $budget['exceeded']]) style="width: {{ min($budget['percent'], 100) }}%"></span>
                                 <span class="absolute -inset-y-1 border-l-2 border-dashed border-accent" style="left: {{ $monthProgress }}%" aria-hidden="true"></span>
                             </div>
@@ -217,7 +217,7 @@
                         <li>
                             <div class="flex items-baseline justify-between gap-3 text-sm">
                                 <span class="truncate text-ink">{{ $category['name'] }}</span>
-                                <span class="figures text-ink-2">{{ $money($category['minor']) }} <span class="text-ink-3">· %{{ $category['share'] }}</span></span>
+                                <span class="figures text-ink-2">{{ $money($category['minor']) }} <span class="text-ink-3">· {{ MoneyFormatter::percent($category['share'], $locale) }}</span></span>
                             </div>
                             <div class="mt-1 h-1.5 rounded-full bg-paper-2" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width: {{ max($category['share'], 1) }}%"></span></div>
                         </li>

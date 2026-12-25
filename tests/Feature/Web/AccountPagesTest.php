@@ -62,6 +62,18 @@ class AccountPagesTest extends TestCase
             ->assertSee(url('/transactions?hesap='.$bank->id), false);
     }
 
+    public function test_transfer_names_wrap_instead_of_being_cut(): void
+    {
+        $from = $this->account(['name' => 'Maaş hesabı', 'opening_balance' => '1000']);
+        $to = $this->account(['name' => 'Alışveriş kartı']);
+        $this->transfer(['from_account_id' => $from->id, 'to_account_id' => $to->id, 'amount' => '100', 'date' => now()->toDateString()]);
+
+        $html = $this->get('/accounts')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/<span class="([^"]*)">Maaş hesabı → Alışveriş kartı</u', $html, $m));
+        $this->assertStringContainsString('break-words', $m[1]);
+        $this->assertStringNotContainsString('truncate', $m[1]);
+    }
+
     public function test_page_query_count_does_not_grow_with_accounts_or_transfers(): void
     {
         $count = function (): int {

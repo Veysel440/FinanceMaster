@@ -120,7 +120,7 @@
                             <li class="flex items-center gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
                                 <time datetime="{{ $transfer->date->toDateString() }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $transfer->date->translatedFormat('j M') }}</time>
                                 <span class="min-w-0 flex-1">
-                                    <span @class(['block text-sm text-ink', $transfer->isExchange() ? 'break-words' : 'truncate'])>{{ $transfer->fromAccount->name ?? $outside }} → {{ $transfer->toAccount->name ?? $outside }}</span>
+                                    <span class="block text-sm break-words text-ink">{{ $transfer->fromAccount->name ?? $outside }} → {{ $transfer->toAccount->name ?? $outside }}</span>
                                     @if ($transfer->isExchange())
                                         <span class="figures block text-xs text-ink-3">{{ \App\View\MoneyFormatter::rate($transfer->amount, $transfer->to_amount, app()->getLocale()) }}</span>
                                     @endif

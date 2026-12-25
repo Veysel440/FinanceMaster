@@ -44,7 +44,7 @@
 
                 @unless ($masked)
                     <div>
-                        <div class="flex items-baseline justify-between gap-3 text-sm"><span class="text-ink-2">{{ __('fund.progress') }}</span><span class="figures text-ink">%{{ $f['percent'] }}</span></div>
+                        <div class="flex items-baseline justify-between gap-3 text-sm"><span class="text-ink-2">{{ __('fund.progress') }}</span><span class="figures text-ink">{{ MoneyFormatter::percent($f['percent'], $locale) }}</span></div>
                         <div class="mt-1.5 h-2 rounded-full bg-paper-2" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $f['percent'] }}" aria-label="{{ __('fund.progress') }}">
                             <span class="block h-full rounded-full bg-accent" style="width: {{ $f['percent'] }}%"></span>
                         </div>
