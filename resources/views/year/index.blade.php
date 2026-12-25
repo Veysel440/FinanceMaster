@@ -12,7 +12,7 @@
     $money = fn (int $m) => MoneyFormatter::format($m, $currency, $locale, $masked);
     $d = fn ($date, string $fmt = 'j M Y') => \Carbon\CarbonImmutable::parse($date)->locale($locale)->translatedFormat($fmt);
     $t = $report['totals'];
-    $percent = fn (int $n) => $locale === 'en' ? $n.'%' : '%'.$n;
+    $percent = fn (int $n) => MoneyFormatter::percent($n, $locale);
     $change = function (int $now, int $before) use ($percent) {
         $pct = PeriodReport::change($now, $before);
 

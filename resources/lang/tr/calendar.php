@@ -54,6 +54,7 @@ return [
         'debt' => 'Geri ödenecek borç',
         'receivable' => 'Beklenen alacak',
         'cardDue' => 'Kart son ödeme',
+        'cardPaid' => 'Ödendi',
         'seeCards' => 'Kartlar',
     ],
     'error' => 'Takvim yüklenemedi.',

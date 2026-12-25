@@ -27,7 +27,7 @@ class FinancialCalendar
     ) {}
 
     /**
-     * @return array{month: string, days: list<array{date: string, currency: string, income_minor: int, expense_minor: int}>, events: list<array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool}>}
+     * @return array{month: string, days: list<array{date: string, currency: string, income_minor: int, expense_minor: int}>, events: list<array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool, remaining_minor?: int}>}
      */
     public function month(int $userId, CarbonImmutable $month, ?CarbonImmutable $today = null): array
     {
@@ -101,6 +101,8 @@ class FinancialCalendar
                 'ref_id' => $due['account_id'],
                 // Kesilmemiş ekstrenin tutarı tahmindir.
                 'planned' => $due['estimated'],
+                // amount_minor ekstrenin tamamıdır (API sözleşmesi); ödenen düşülmüş hâli budur.
+                'remaining_minor' => $due['remaining_minor'],
             ];
         }
 

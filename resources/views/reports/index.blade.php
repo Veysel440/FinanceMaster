@@ -122,16 +122,16 @@
                     <tbody class="divide-y divide-rule">
                         @foreach ($report['categories'] as $c)
                             <tr>
-                                <th scope="row" class="max-w-0 py-2 pr-1 pl-4 text-left font-normal text-ink"><span class="block truncate">{{ $c['name'] }}</span><span class="block text-xs text-ink-3 @md:hidden"><span class="sr-only">{{ __('web.reports.share') }}: </span>%{{ $c['share'] }}</span></th>
+                                <th scope="row" class="max-w-0 py-2 pr-1 pl-4 text-left font-normal text-ink"><span class="block truncate">{{ $c['name'] }}</span><span class="block text-xs text-ink-3 @md:hidden"><span class="sr-only">{{ __('web.reports.share') }}: </span>{{ MoneyFormatter::percent($c['share'], $locale) }}</span></th>
                                 <td class="py-2 pl-2 text-right whitespace-nowrap text-ink @xs:pr-2">{{ $money($c['minor']) }}</td>
                                 <td class="hidden px-2 py-2 @md:table-cell">
                                     <span class="flex items-center gap-2">
                                         <span class="h-1.5 flex-1 rounded-full bg-paper-2" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width: {{ $c['share'] }}%"></span></span>
-                                        <span class="w-9 text-right text-xs text-ink-2">%{{ $c['share'] }}</span>
+                                        <span class="w-9 text-right text-xs text-ink-2">{{ MoneyFormatter::percent($c['share'], $locale) }}</span>
                                     </span>
                                 </td>
                                 <td @class(['py-2 pr-4 pl-2 text-right text-xs', 'text-danger' => ($c['change'] ?? 0) > 0, 'text-income' => ($c['change'] ?? 0) < 0, 'text-ink-3' => ($c['change'] ?? 0) === 0])>
-                                    @if ($masked) •• @elseif ($c['change'] === null) {{ __('web.reports.new') }} @else {{ ($c['change'] > 0 ? '+' : '').$c['change'] }}% @endif
+                                    @if ($masked) •• @elseif ($c['change'] === null) {{ __('web.reports.new') }} @else {{ MoneyFormatter::percent($c['change'], $locale, signed: true) }} @endif
                                 </td>
                             </tr>
                         @endforeach

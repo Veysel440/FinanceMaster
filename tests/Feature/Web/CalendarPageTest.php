@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Web;
 
+use App\Actions\Transfers\CreateTransfer;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\RecurringRule;
@@ -11,6 +12,7 @@ use App\View\CalendarGrid;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** Takvim: ızgara, özet, en yoğun hafta, gün ayrıntısı, yetki. */
@@ -95,6 +97,36 @@ class CalendarPageTest extends TestCase
             ->assertSee('Ev kirası')
             ->assertSee('₺12.500,00')
             ->assertSee(__('web.calendar.busiest'));
+    }
+
+    public function test_card_due_day_shows_what_is_left_of_the_statement(): void
+    {
+        // 5 Aralık'ta kesilen ekstrenin son ödeme günü 15 Aralık.
+        $card = Account::factory()->create([
+            'user_id' => $this->user->id, 'name' => 'Kart', 'type' => 'credit_card', 'opening_balance' => '0',
+            'statement_day' => 5, 'payment_due_days' => 10, 'credit_limit' => '50000',
+        ]);
+        Transaction::factory()->create([
+            'user_id' => $this->user->id, 'account_id' => $card->id, 'category_id' => $this->rent->id,
+            'type' => 'expense', 'amount' => '1000', 'date' => '2026-12-01', 'description' => 'Kayıt',
+        ]);
+        $pay = fn (string $amount) => app(CreateTransfer::class)->handle($this->user->id, ['from_account_id' => $this->bank->id, 'to_account_id' => $card->id, 'amount' => $amount, 'date' => '2026-12-08']);
+        // Yalnızca gün ayrıntısı: harcamanın kendisi ay özetinde ve 1 Aralık hücresinde de yazar.
+        $day = fn () => Str::after($this->actingAs($this->user)->get('/calendar?gun=2026-12-15')->assertOk()->getContent(), 'id="gun"');
+
+        $this->assertStringContainsString('₺1.000,00', $day());
+        $this->assertStringNotContainsString(__('calendar.day.cardPaid'), $day());
+
+        $pay('400');
+        $this->assertStringContainsString('₺600,00', $day());
+        $this->assertStringNotContainsString('₺1.000,00', $day());
+
+        $pay('600');
+        $this->assertStringContainsString(__('calendar.day.cardPaid'), $day());
+        $this->assertStringNotContainsString('₺1.000,00', $day());
+        // API sözleşmesi değişmez: tutar ekstrenin tamamıdır.
+        $events = collect($this->getJson('/api/v1/calendar?month=2026-12')->assertOk()->json('data.events'));
+        $this->assertSame('1000.00', $events->firstWhere('kind', 'card_due')['amount']);
     }
 
     public function test_bad_month_or_day_falls_back(): void

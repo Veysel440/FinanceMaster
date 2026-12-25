@@ -44,6 +44,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Düzeltildi: harcama planı karttaki fazla ödemeyi sonraki ekstreden düşmüyor, günlük limiti gereğinden
   düşük gösteriyordu.
 - Düzeltildi: kesimden önce ödenen kart borcu ekstrede ve hatırlatmada ödenmemiş görünüyordu.
+- Düzeltildi: takvim, ödenmiş kart ekstresini borç gibi gösteriyordu; artık kalan tutar ya da "Ödendi" yazar.
+- Düzeltildi: `CategorySeeder` ikinci kez çalışınca hazır kategoriler çiftleniyordu; telefonda transferin hesap
+  adları kesiliyordu; yüzde işareti bazı sayfalarda seçilen dile uymuyordu.
 - Düzeltildi: vadesi geçmiş kart ekstresi harcama planında ileri bir tarihe yazılıyor, günlük limit
   olduğundan yüksek çıkıyordu. Artık bugün düşülür ([ADR 0069](docs/adr/0069-kart-odeme-dagitimi.md)).
 - Düzeltildi: uzun süreli projede bir düzenli ödemenin 400'den sonraki tekrarları yaklaşan toplama

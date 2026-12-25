@@ -54,6 +54,7 @@ return [
         'debt' => 'Debt to repay',
         'receivable' => 'Money owed to you',
         'cardDue' => 'Card payment due',
+        'cardPaid' => 'Paid',
         'seeCards' => 'Cards',
     ],
     'error' => 'Couldn\'t load the calendar.',

@@ -159,8 +159,10 @@
                                     @if ($e['amount_minor'] !== null)
                                         @if ($e['kind'] === 'goal_deadline')
                                             <span class="figures text-xs text-ink-2">{{ $e['amount_minor'] > 0 ? __('calendar.day.remaining', ['amount' => $money($e['amount_minor'], $e['currency'])]) : __('calendar.day.goalDone') }}</span>
+                                        @elseif ($e['kind'] === 'card_due' && ! $e['planned'] && $e['remaining_minor'] === 0 && $e['amount_minor'] > 0)
+                                            <span class="text-xs text-ink-2">{{ __('calendar.day.cardPaid') }}</span>
                                         @else
-                                            <x-ui.amount :minor="$e['amount_minor']" :currency="$e['currency']" :kind="$e['kind'] === 'receivable' ? null : $e['type']" class="text-sm" />
+                                            <x-ui.amount :minor="$e['remaining_minor'] ?? $e['amount_minor']" :currency="$e['currency']" :kind="$e['kind'] === 'receivable' ? null : $e['type']" class="text-sm" />
                                         @endif
                                     @endif
                                 </li>
