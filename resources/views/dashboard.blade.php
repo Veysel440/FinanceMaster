@@ -22,7 +22,6 @@
         ? intdiv($dayOfMonth * 100, $o['today']->daysInMonth)
         : intdiv(((int) $bp->start->diffInDays($o['today']) + 1) * 100, (int) $bp->start->diffInDays($bp->end) + 1);
     $levels = ['bg-paper-2', 'bg-accent/20', 'bg-accent/45', 'bg-accent/70', 'bg-accent'];
-    $trendMax = max(1, ...array_map(fn ($m) => max($m['income'], $m['expense']), $o['trend']));
     $weekdays = collect(range(1, 7))->map(fn ($d) => \Carbon\CarbonImmutable::create(2024, 1, $d)->locale($locale)->translatedFormat('D'));
 @endphp
 <x-layouts.app :title="__('common.nav.overview')">
@@ -143,7 +142,7 @@
                                         $label = $cell['date']->locale($locale)->translatedFormat('j F').': '.($cell['minor'] > 0 ? $money($cell['minor']) : __('web.dashboard.noSpend'));
                                     @endphp
                                     <span role="cell" title="{{ $label }}" aria-label="{{ $label }}"
-                                        @class(['flex aspect-square items-center justify-center rounded-[3px] text-[0.7rem]', $levels[$level],
+                                        @class(['flex aspect-square items-center justify-center rounded-[3px] text-[0.7rem] transition-shadow hover:ring-2 hover:ring-ink-3', $levels[$level],
                                             'text-accent-ink' => $level >= 3, 'text-ink-3' => $level < 3,
                                             'opacity-40' => $cell['future'], 'ring-2 ring-ink' => $cell['date']->equalTo($o['today'])])
                                         @if ($cell['date']->equalTo($o['today'])) aria-current="date" @endif>{{ $cell['date']->day }}</span>
@@ -219,7 +218,7 @@
                                 <span class="truncate text-ink">{{ $category['name'] }}</span>
                                 <span class="figures text-ink-2">{{ $money($category['minor']) }} <span class="text-ink-3">· {{ MoneyFormatter::percent($category['share'], $locale) }}</span></span>
                             </div>
-                            <div class="mt-1 h-1.5 rounded-full bg-paper-2" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width: {{ max($category['share'], 1) }}%"></span></div>
+                            <x-ui.meter class="mt-1" :percent="max($category['share'], 1)" />
                         </li>
                     @endforeach
                 </ul>
@@ -227,30 +226,10 @@
         </x-ui.sheet>
     </div>
 
-    {{-- Son 12 ay: gelir ve gider çubukları, sunucuda çizilen SVG --}}
-    <x-ui.sheet :title="__('dashboard.trend.title')" id="trend" class="mt-6">
-        <div class="p-4">
-            <svg viewBox="0 0 {{ count($o['trend']) * 40 }} 130" class="h-auto max-h-56 w-full" role="img" aria-labelledby="trend-baslik trend-ozet">
-                <desc id="trend-ozet">{{ __('web.dashboard.trendSummary') }}</desc>
-                @foreach ($o['trend'] as $i => $m)
-                    @php
-                        $hIn = $masked ? 0 : intdiv($m['income'] * 100, $trendMax);
-                        $hOut = $masked ? 0 : max(0, intdiv($m['expense'] * 100, $trendMax));
-                        $x = $i * 40 + 8;
-                    @endphp
-                    <g>
-                        <title>{{ $m['month']->locale($locale)->translatedFormat('F Y') }}: {{ __('dashboard.summary.income') }} {{ $money($m['income']) }}, {{ __('dashboard.summary.expense') }} {{ $money($m['expense']) }}</title>
-                        <rect x="{{ $x }}" y="{{ 105 - $hIn }}" width="11" height="{{ $hIn }}" class="fill-income" rx="1.5" />
-                        <rect x="{{ $x + 13 }}" y="{{ 105 - $hOut }}" width="11" height="{{ $hOut }}" class="fill-ink" rx="1.5" />
-                        <text x="{{ $x + 12 }}" y="122" text-anchor="middle" class="fill-ink-3 text-[9px]">{{ $m['month']->locale($locale)->translatedFormat('M') }}</text>
-                    </g>
-                @endforeach
-                <line x1="0" y1="105.5" x2="{{ count($o['trend']) * 40 }}" y2="105.5" class="stroke-rule" />
-            </svg>
-            <p class="mt-2 flex gap-4 text-xs text-ink-3">
-                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-income"></span>{{ __('dashboard.summary.income') }}</span>
-                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-ink"></span>{{ __('dashboard.summary.expense') }}</span>
-            </p>
-        </div>
-    </x-ui.sheet>
+    {{-- Son 12 ay; gizlilikte sütun boyu tutarı ele verir, bölüm hiç çizilmez. --}}
+    @unless ($masked)
+        <x-ui.sheet :title="__('dashboard.trend.title')" id="trend" class="mt-6">
+            <x-chart.flow class="p-4" :months="$o['trend']" :currency="$cur" :label="__('web.dashboard.trendSummary')" height="h-56" described />
+        </x-ui.sheet>
+    @endunless
 </x-layouts.app>

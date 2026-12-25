@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\RecurringRule;
 use App\Models\User;
+use App\View\ChartScale;
 use App\View\ForecastChart;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -68,15 +69,17 @@ class CashflowPageTest extends TestCase
         foreach (explode(' ', $c['expected'].' '.$c['band']) as $pair) {
             [$x, $y] = array_map('intval', explode(',', $pair));
             $this->assertGreaterThanOrEqual(0, $x);
-            $this->assertLessThanOrEqual(ForecastChart::WIDTH, $x);
+            $this->assertLessThanOrEqual(ChartScale::SIZE, $x);
             $this->assertGreaterThanOrEqual(0, $y);
-            $this->assertLessThanOrEqual(ForecastChart::HEIGHT, $y);
+            $this->assertLessThanOrEqual(ChartScale::SIZE, $y);
         }
-        $this->assertGreaterThan(0, $c['zeroY']);
-        $this->assertLessThan(ForecastChart::HEIGHT, $c['zeroY']);
+        $this->assertGreaterThan(0, $c['scale']->y(0));
+        $this->assertLessThan(ChartScale::SIZE, $c['scale']->y(0));
         $this->assertSame(['date' => '2026-12-10'], array_intersect_key($c['weekly'][0], ['date' => 1]));
         // Uç değerler: tek nokta ve büyük tutar taşmaz.
-        $this->assertSame('0,8', explode(' ', ForecastChart::build($this->points([PHP_INT_MAX >> 12]))['expected'])[0]);
+        [$x, $y] = array_map('intval', explode(',', ForecastChart::build($this->points([PHP_INT_MAX >> 12]))['expected']));
+        $this->assertSame(0, $x);
+        $this->assertTrue($y >= 0 && $y < ChartScale::SIZE);
     }
 
     // --- Sayfa ---
@@ -90,7 +93,10 @@ class CashflowPageTest extends TestCase
             ->assertSee('Ev kirası')
             ->assertSee(__('cashflow.warning.negative', ['date' => '20 Aralık', 'amount' => '-₺2.500,00']), false)
             ->assertSee(__('web.cashflow.safeZero'))
-            ->assertSee('<polyline', false);
+            ->assertSee('<polyline', false)
+            // Değer kutusu o günün planlı kalemini de söyler (ADR 0079).
+            ->assertSee('"title":"20 Aralık"')
+            ->assertSee('"notes":[["Ev kirası","−₺12.500,00"]]');
     }
 
     public function test_range_and_currency_are_chosen_from_allowed_values(): void

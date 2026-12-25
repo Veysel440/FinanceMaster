@@ -51,9 +51,7 @@
 
     <section class="mb-8" aria-label="{{ __('goals.list.progressLabel', ['name' => $goal->title]) }}">
         <p class="figures font-serif text-4xl font-semibold text-ink">{{ $money($saved) }} <span class="text-xl font-normal text-ink-3">/ {{ $money($target) }}</span></p>
-        <div class="mt-3 h-3 max-w-2xl rounded-full bg-paper-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}" aria-label="{{ __('goals.list.progressLabel', ['name' => $goal->title]) }}">
-            <span @class(['block h-full rounded-full', 'bg-income' => $done, 'bg-accent' => ! $done]) style="width: {{ $pct }}%"></span>
-        </div>
+        <x-ui.meter class="mt-3 h-3 max-w-2xl" role="progressbar" :percent="$pct" :tone="$done ? 'bg-income' : 'bg-accent'" :label="__('goals.list.progressLabel', ['name' => $goal->title])" />
         <p class="mt-3 max-w-2xl text-ink-2">
             @if ($done)
                 {{ __('goals.list.reached', ['date' => $goal->end_date->locale($locale)->translatedFormat('j F Y')]) }}

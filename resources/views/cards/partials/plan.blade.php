@@ -21,9 +21,7 @@
             · {{ __('cards.plan.remaining', ['amount' => $fmt($plan->remaining()->minor)]) }}
         @endif
     </p>
-    <div class="mt-1.5 h-1 rounded-full bg-paper-2" aria-hidden="true">
-        <span class="block h-full rounded-full bg-ink-3" style="width: {{ intdiv($plan->posted_count * 100, max(1, $plan->installment_count)) }}%"></span>
-    </div>
+    <x-ui.meter class="mt-1.5 h-1" tone="bg-ink-3" :percent="intdiv($plan->posted_count * 100, max(1, $plan->installment_count))" />
     <div class="mt-2 flex flex-wrap gap-1">
         @if ($isActive)
             <form method="POST" action="{{ route('cards.plans.close', $plan->id) }}" x-data="confirmSubmit" data-confirm="{{ __('cards.confirm.close', ['name' => $name]) }}" x-on:submit="check">

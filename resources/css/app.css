@@ -36,6 +36,8 @@
   --cloth-2: #274a3c;
   --cloth-ink: #efe8d6;
   --cloth-muted: #a9bcae;
+  --chart-in: #2a7d52;
+  --chart-out: #b93d0a;
   --heat-0: #ece8db;
   --heat-1: #e2d2bd;
   --heat-2: #cfae8c;
@@ -68,6 +70,8 @@
   --cloth-2: #161a24;
   --cloth-ink: #ebe5d6;
   --cloth-muted: #8f97a8;
+  --chart-in: #4bb381;
+  --chart-out: #d07a1f;
   --heat-0: #1d212c;
   --heat-1: #3a3020;
   --heat-2: #6a4d22;
@@ -94,6 +98,8 @@
   --color-danger: var(--danger);
   --color-danger-wash: var(--danger-wash);
   --color-warn: var(--warn);
+  --color-chart-in: var(--chart-in);
+  --color-chart-out: var(--chart-out);
   --color-cloth: var(--cloth);
   --color-cloth-2: var(--cloth-2);
   --color-cloth-ink: var(--cloth-ink);
@@ -112,6 +118,13 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Renk değişimleri her yerde aynı hızda; ayrıca geçiş yazan bileşen kendininkini kullanır. */
+@layer base {
+  a, button, summary, input, select, textarea {
+    transition: color 150ms, background-color 150ms, border-color 150ms, text-decoration-color 150ms;
+  }
 }
 
 ::selection {
@@ -220,6 +233,50 @@ a {
 .settle {
   animation: settle 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+/* Sayfanın bölümleri sırayla yerine oturur. "backwards": bitince transform kalmaz, içteki sabit öğeler bozulmaz. */
+.settle-each > * {
+  animation: settle 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.settle-each > :nth-child(2) { animation-delay: 45ms; }
+.settle-each > :nth-child(3) { animation-delay: 90ms; }
+.settle-each > :nth-child(4) { animation-delay: 135ms; }
+.settle-each > :nth-child(n + 5) { animation-delay: 180ms; }
+
+/* Açılan bölümün içeriği yerine oturur, oku döner. */
+#icerik details[open] > :not(summary) {
+  animation: settle 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+summary svg {
+  transition: rotate 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+ * Grafik hareketi (ADR 0079): sütun tabanından yükselir, çubuk soldan dolar, çizgi soldan sağa çizilir.
+ * Kapsayıcı .reveal'dır; ekrana girmemişse app.js .waiting ekler ve hareket görününce başlar.
+ */
+@keyframes grow-up { from { transform: scaleY(0); } }
+@keyframes grow-across {
+  from { clip-path: inset(0 100% 0 0 round 99px); }
+  to { clip-path: inset(0 0 0 0 round 99px); }
+}
+@keyframes draw-line {
+  from { clip-path: inset(-5% 100% -5% -5%); }
+  to { clip-path: inset(-5% -5% -5% -5%); }
+}
+@keyframes pop { from { opacity: 0; scale: 0; } }
+@media screen {
+  .grow-up, .grow-down {
+    transform-origin: bottom;
+    animation: grow-up 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 28ms) backwards;
+  }
+  .grow-down { transform-origin: top; }
+  .grow-across { animation: grow-across 700ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards; }
+  .draw-line { animation: draw-line 900ms cubic-bezier(0.45, 0, 0.2, 1) backwards; }
+  .pop { animation: pop 260ms cubic-bezier(0.16, 1, 0.3, 1) 760ms backwards; }
+  .waiting :is(.grow-up, .grow-down, .grow-across, .draw-line, .pop) { animation-play-state: paused; }
+}
+.chart-tip { transition: left 120ms ease-out; }
+.chart-tip-low { top: auto; bottom: 0.75rem; }
 
 /* Hızlı kayıt paneli: mobilde alttan, geniş ekranda sağdan kayar. */
 @keyframes sheet-up {
@@ -252,16 +309,11 @@ dialog.quick-entry[open] {
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Tarih ve ay seçicilerin takvim simgesi koyu temada görünsün. */
-.dark input[type="date"]::-webkit-calendar-picker-indicator,
-.dark input[type="month"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.85);
 }
 
 /* Alpine: başlatılmadan önce gizli öğeler görünmesin. */

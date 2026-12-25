@@ -3,6 +3,7 @@
     aylık seyir (çubuk + tablo), sepet (kategori → TÜFE grubu seçimi), alım
     gücü ve gelir eşiği, hedefler ve gelecek ayın bütçe önerileri.
 --}}
+@use('App\View\ChartScale')
 @use('App\View\MoneyFormatter')
 @use('App\View\Privacy')
 @use('Carbon\CarbonImmutable')
@@ -64,24 +65,21 @@
         @if ($status === 'ok')
             <div class="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <div class="space-y-8">
-                    @php $max = max(0.1, ...array_map(fn ($s) => max(abs($s['personal']), abs($s['official'])), $p['series'])); @endphp
+                    @php
+                        // Grafik tam sayıyla çizilir: yüzdenin yüzde biri.
+                        $points100 = fn (float $v): int => (int) round($v * 100);
+                        $series = [['label' => __('inflation.chart.personal'), 'key' => 'size-2.5 rounded-[2px] bg-accent'], ['label' => __('inflation.chart.official'), 'key' => 'size-2.5 rounded-[2px] bg-ink-3']];
+                        $bars = array_map(fn (array $s) => [
+                            'label' => $month($s['period'], 'M'), 'title' => $month($s['period'], 'F Y'),
+                            'bars' => [[[$points100($s['personal']), 'bg-accent']], [[$points100($s['official']), 'bg-ink-3']]],
+                            'values' => [$pct($s['personal'], 2), $pct($s['official'], 2)],
+                        ], $p['series']);
+                        $scale = ChartScale::of(...array_map($points100, [...array_column($p['series'], 'personal'), ...array_column($p['series'], 'official')]));
+                    @endphp
                     <x-ui.sheet :title="__('inflation.chart.title')">
                         <div class="p-4">
-                            <div class="flex h-40 items-end gap-1 sm:gap-2" aria-hidden="true">
-                                @foreach ($p['series'] as $s)
-                                    <div class="flex h-full min-w-0 flex-1 flex-col justify-end">
-                                        <div class="flex flex-1 items-end gap-px">
-                                            <span class="flex-1 rounded-t-[2px] bg-accent" style="height: {{ max(0, (int) round($s['personal'] / $max * 100)) }}%"></span>
-                                            <span class="flex-1 rounded-t-[2px] bg-ink-3/60" style="height: {{ max(0, (int) round($s['official'] / $max * 100)) }}%"></span>
-                                        </div>
-                                        <span class="mt-1 text-center text-[0.6rem] text-ink-3 sm:text-[0.65rem]">{{ $month($s['period'], 'M') }}</span>
-                                    </div>
-                                @endforeach
-                            </div>
-                            <p class="mt-2 flex gap-4 text-xs text-ink-2">
-                                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-accent" aria-hidden="true"></span>{{ __('inflation.chart.personal') }}</span>
-                                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-ink-3/60" aria-hidden="true"></span>{{ __('inflation.chart.official') }}</span>
-                            </p>
+                            <x-chart.columns :$scale :$series :items="$bars" :label="__('inflation.chart.title')" :tick="fn (int $v) => $pct($v / 100, $v % 100 === 0 ? 0 : ($v % 10 === 0 ? 1 : 2))" />
+                            <x-chart.legend :$series class="mt-3" />
                             <details class="mt-3">
                                 <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('inflation.chart.caption') }}</summary>
                                 <table class="figures mt-2 w-full text-sm">

@@ -3,7 +3,7 @@
 <x-layouts.base :title="$title">
     @include('partials.nav')
     <main id="icerik" class="px-4 pt-6 pb-28 sm:px-6 lg:ml-60 lg:px-10 lg:pt-10 lg:pb-12">
-        <div class="settle mx-auto max-w-6xl">
+        <div class="settle-each mx-auto max-w-6xl">
             @if (auth()->user()?->deletion_scheduled_at)
                 <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-danger bg-danger-wash p-4 text-sm" role="status">
                     <p class="text-ink"><strong>{{ __('dataRights.banner.title') }}</strong> {{ __('dataRights.banner.body', ['date' => auth()->user()->deletion_scheduled_at->locale(app()->getLocale())->translatedFormat('j F Y H:i')]) }}</p>

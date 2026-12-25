@@ -7,6 +7,7 @@
 @use('App\Domain\Card\InstallmentSchedule')
 @use('App\Models\InstallmentPlan')
 @use('App\Services\Insights\CardUrgency')
+@use('App\View\ChartScale')
 @use('App\View\MoneyFormatter')
 @use('App\View\MoneyInput')
 @use('App\View\Privacy')
@@ -69,10 +70,12 @@
                                     <p @class(['figures mt-1 text-sm', 'text-danger font-medium' => $card['past_due'], 'text-ink-2' => ! $card['past_due']])>{{ __('cards.card.carriedOver', ['amount' => $money($card['carried_over_minor'], $cur)]) }}</p>
                                 @endif
                                 @if ($seg)
-                                    <div class="mt-2 flex h-2.5 overflow-hidden rounded-full bg-paper-2" role="img"
+                                    <div class="reveal mt-2 h-2.5 rounded-full bg-paper-2 dark:bg-rule" role="img"
                                         aria-label="{{ $masked ? __('cards.card.available') : __('cards.card.limitLabel', ['debt' => $money($card['debt_minor'], $cur), 'pending' => $money($card['pending_installments_minor'], $cur), 'available' => $money(max(0, $card['available_minor']), $cur)]) }}">
-                                        <span class="block h-full bg-ink" style="width: {{ $seg['debt'] }}%"></span>
-                                        <span class="block h-full bg-accent" style="width: {{ $seg['pending'] }}%"></span>
+                                        <span class="grow-across flex h-full gap-0.5 overflow-hidden rounded-full">
+                                            <span class="bg-ink" style="width: {{ $seg['debt'] }}%"></span>
+                                            <span class="rounded-r-full bg-accent" style="width: {{ $seg['pending'] }}%"></span>
+                                        </span>
                                     </div>
                                     <p class="figures mt-1.5 flex flex-wrap gap-x-4 text-xs text-ink-2">
                                         <span><span class="mr-1 inline-block size-2 rounded-full bg-ink" aria-hidden="true"></span>{{ __('cards.card.legendDebt') }}</span>
@@ -156,18 +159,18 @@
                                         <span class="font-medium text-ink">{{ __('web.cards.perCurrency', ['currency' => $cur]) }}</span>
                                         <span class="text-ink-2">{{ __('cards.schedule.total', ['amount' => $money(array_sum(array_column($months, 'minor')), $cur)]) }}</span>
                                     </figcaption>
-                                    <ol class="mt-2 grid h-36 grid-cols-12 items-end gap-1">
-                                        @foreach ($months as $m)
-                                            @php
-                                                $label = $date($m['month'].'-01', 'F Y');
-                                            @endphp
-                                            <li class="flex h-full flex-col justify-end" title="{{ __('web.cards.monthBar', ['month' => $label, 'amount' => $money($m['minor'], $cur)]) }}">
-                                                <span class="sr-only">{{ __('web.cards.monthBar', ['month' => $label, 'amount' => $money($m['minor'], $cur)]) }}</span>
-                                                <span aria-hidden="true" @class(['block rounded-t-[2px]', 'bg-accent' => $loop->first, 'bg-[repeating-linear-gradient(135deg,var(--color-accent)_0_3px,transparent_3px_6px)] border border-accent/60' => ! $loop->first && $m['minor'] > 0]) style="height: {{ $masked ? ($m['minor'] > 0 ? 50 : 0) : $m['height'] }}%"></span>
-                                                <span aria-hidden="true" class="mt-1 text-center text-[0.65rem] text-ink-3">{{ $date($m['month'].'-01', 'M') }}</span>
-                                            </li>
-                                        @endforeach
-                                    </ol>
+                                    @php
+                                        // Bu ay dolu, sonrakiler taralı. Gizlilikte sütun boyu tutarı ele verir; hepsi eşit çizilir.
+                                        $bars = array_map(fn (array $m, int $i) => [
+                                            'label' => $date($m['month'].'-01', 'M'), 'title' => $date($m['month'].'-01', 'F Y'),
+                                            'bars' => [[[$masked ? min(1, $m['minor']) : $m['minor'], $i === 0 ? 'bg-accent' : 'hatch-accent border border-accent/60']]],
+                                            'values' => [$money($m['minor'], $cur)],
+                                        ], $months, array_keys($months));
+                                        $scale = ChartScale::of(...array_column($months, 'minor'));
+                                    @endphp
+                                    <x-chart.columns class="mt-2" :scale="$masked ? ChartScale::of(2) : $scale" :items="$bars" described height="h-36"
+                                        :label="__('cards.schedule.title').', '.$cur" :series="[['label' => __('cards.schedule.monthly'), 'key' => 'size-2.5 rounded-[2px] bg-accent']]"
+                                        :tick="$masked ? null : fn (int $v) => MoneyFormatter::compact($v, $cur, $locale)" />
                                 </figure>
                             @endforeach
                         @endif

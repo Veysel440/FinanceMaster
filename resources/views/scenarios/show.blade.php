@@ -5,9 +5,9 @@
 --}}
 @use('App\Http\Controllers\Web\ScenarioController')
 @use('App\Services\Planning\Scenarios\ChangeKind')
+@use('App\View\ChartScale')
 @use('App\View\MoneyFormatter')
 @use('App\View\Privacy')
-@use('App\View\ScenarioChart')
 @php
     $locale = app()->getLocale();
     $masked = Privacy::enabled();
@@ -86,24 +86,36 @@
                 </div>
 
                 @unless ($masked)
+                    @php
+                        $below = $chart['scale']->ticks[0] < 0;
+                        $series = [
+                            ['label' => __('scenarios.chart.scenario'), 'key' => 'h-0.5 w-4 rounded-full bg-accent', 'dot' => 'bg-accent'],
+                            ['label' => __('scenarios.plan'), 'key' => 'w-4 border-t-2 border-dashed border-ink-3', 'dot' => 'bg-ink-3'],
+                        ];
+                        $stops = array_map(fn (array $p) => [
+                            'x' => $p['x'], 'title' => $date($p['date']), 'values' => [$money($p['scenario']), $money($p['plan'])],
+                            'dots' => [$chart['scale']->y($p['scenario']), $chart['scale']->y($p['plan'])],
+                            'notes' => [[__('scenarios.chart.diff'), $signed($p['scenario'] - $p['plan'])]],
+                        ], $chart['stops']);
+                        $axis = array_map(fn (int $i) => [$stops[$i]['x'], $i === 0 ? __('scenarios.chart.today') : $date($chart['stops'][$i]['date'], 'M y')], ChartScale::marks(count($stops), 5));
+                        $last = $chart['stops'][count($stops) - 1];
+                    @endphp
                     <figure class="rounded-[4px] border border-rule bg-sheet p-4">
                         <figcaption class="flex flex-wrap items-baseline justify-between gap-2">
                             <span class="font-serif text-lg font-semibold text-ink">{{ __('scenarios.chart.title') }}</span>
-                            <span class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
-                                <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 bg-accent" aria-hidden="true"></span>{{ __('scenarios.chart.scenario') }}</span>
-                                <span class="flex items-center gap-1.5"><span class="h-px w-4 border-t-2 border-dotted border-ink-2" aria-hidden="true"></span>{{ __('scenarios.plan') }}</span>
-                                <span class="flex items-center gap-1.5"><span class="h-px w-4 border-t border-dashed border-danger" aria-hidden="true"></span>{{ __('scenarios.chart.zero') }}</span>
-                            </span>
+                            <x-chart.legend :series="$below ? [...$series, ['label' => __('scenarios.chart.zero'), 'key' => 'w-4 border-t-2 border-dashed border-danger']] : $series" />
                         </figcaption>
-                        <svg viewBox="0 0 {{ ScenarioChart::WIDTH }} {{ ScenarioChart::HEIGHT }}" preserveAspectRatio="none" class="mt-3 h-56 w-full" aria-hidden="true" focusable="false">
-                            <line x1="0" x2="{{ ScenarioChart::WIDTH }}" y1="{{ $chart['zeroY'] }}" y2="{{ $chart['zeroY'] }}" class="stroke-danger" stroke-width="1.5" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" />
-                            <polyline points="{{ $chart['plan'] }}" fill="none" class="stroke-ink-2" stroke-width="2" stroke-dasharray="2 4" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-                            <polyline points="{{ $chart['scenario'] }}" fill="none" class="stroke-accent" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-                        </svg>
-                        <div class="mt-1 flex justify-between text-xs text-ink-3">
-                            <span>{{ __('scenarios.chart.today') }}</span>
-                            <span>{{ $date(end($result['points'])['date']) }}</span>
-                        </div>
+                        <x-chart.plot class="mt-3" height="h-60" :scale="$chart['scale']" :label="__('scenarios.chart.title')" :$series :points="$stops" :labels="$axis" :tick="fn (int $v) => MoneyFormatter::compact($v, $cur, $locale)">
+                            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="draw-line absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+                                @if ($below)
+                                    <line x1="0" x2="1000" y1="{{ $chart['scale']->y(0) }}" y2="{{ $chart['scale']->y(0) }}" class="stroke-danger" stroke-width="1.5" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" />
+                                @endif
+                                <polyline points="{{ $chart['plan'] }}" fill="none" class="stroke-ink-3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 5" vector-effect="non-scaling-stroke" />
+                                <polyline points="{{ $chart['scenario'] }}" fill="none" class="stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                            </svg>
+                            <span class="pop pointer-events-none absolute left-full size-2.5 -translate-1/2 rounded-full ring-2 ring-sheet bg-ink-3" style="top: {{ $chart['scale']->y($last['plan']) / 10 }}%" aria-hidden="true"></span>
+                            <span class="pop pointer-events-none absolute left-full size-2.5 -translate-1/2 rounded-full ring-2 ring-sheet bg-accent" style="top: {{ $chart['scale']->y($last['scenario']) / 10 }}%" aria-hidden="true"></span>
+                        </x-chart.plot>
                         <details class="mt-3">
                             <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('scenarios.chart.table') }}</summary>
                             <div class="overflow-x-auto">

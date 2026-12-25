@@ -97,6 +97,9 @@ return [
         'perMonth' => ':amount / month',
         'officialOnly' => 'The rate shown is the official CPI.',
     ],
+    'chart' => [
+        'hint' => 'Use the left and right arrow keys to read the values.',
+    ],
     'reports' => [
         'custom' => 'Custom range',
         'from' => 'From',

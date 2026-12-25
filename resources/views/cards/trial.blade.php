@@ -5,7 +5,7 @@
 --}}
 @use('App\Domain\Card\InstallmentSchedule')
 @use('App\Services\Cards\InstallmentTrial')
-@use('App\View\LoadChart')
+@use('App\View\ChartScale')
 @use('App\View\MoneyFormatter')
 @use('App\View\MoneyInput')
 @use('App\View\PercentText')
@@ -92,24 +92,20 @@
                 </section>
 
                 @unless ($masked)
+                    @php($series = [['label' => __('cards.trial.load.current'), 'key' => 'size-2.5 rounded-[2px] bg-ink'], ['label' => __('cards.trial.load.added'), 'key' => 'size-2.5 rounded-[2px] bg-accent']])
                     <figure class="rounded-[4px] border border-rule bg-sheet p-4">
                         <figcaption class="flex flex-wrap items-baseline justify-between gap-2">
                             <span class="font-serif text-lg font-semibold text-ink">{{ __('cards.trial.load.title') }}</span>
-                            <span class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
-                                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-ink" aria-hidden="true"></span>{{ __('cards.trial.load.current') }}</span>
-                                <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-accent" aria-hidden="true"></span>{{ __('cards.trial.load.added') }}</span>
-                            </span>
+                            <x-chart.legend :$series />
                         </figcaption>
-                        @php($bars = LoadChart::bars($result['months']))
-                        <div class="mt-3 flex h-40 items-end gap-1" aria-hidden="true">
-                            @foreach ($bars as $bar)
-                                <div class="flex h-full min-w-0 flex-1 flex-col justify-end" title="{{ $month($bar['month']) }}: {{ $money($bar['current'] + $bar['added']) }}">
-                                    <span class="block rounded-t-[2px] bg-accent" style="height: {{ $bar['added_height'] }}%"></span>
-                                    <span @class(['block bg-ink', 'rounded-t-[2px]' => $bar['added'] === 0]) style="height: {{ $bar['current_height'] }}%"></span>
-                                    <span class="mt-1 h-4 text-center text-[0.65rem] whitespace-nowrap text-ink-3">{{ $bar['label'] ? $month($bar['month'], 'M') : '' }}</span>
-                                </div>
-                            @endforeach
-                        </div>
+                        <x-chart.columns class="mt-3" height="h-44" :$series :label="__('cards.trial.load.title')"
+                            :scale="ChartScale::of(...array_map(fn (array $m) => $m['current'] + $m['added'], $result['months']))"
+                            :tick="fn (int $v) => MoneyFormatter::compact($v, $result['currency'], $locale)"
+                            :items="array_map(fn (array $m) => [
+                                'label' => $month($m['month'], 'M'), 'title' => $month($m['month']),
+                                'bars' => [[[$m['current'], 'bg-ink'], [$m['added'], 'bg-accent']]],
+                                'values' => [$money($m['current']), $money($m['added'])],
+                            ], $result['months'])" />
                         <details class="mt-3">
                             <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('cards.trial.load.table') }}</summary>
                             <table class="figures mt-2 w-full text-xs sm:text-sm">
@@ -123,7 +119,7 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-rule">
-                                    @foreach ($bars as $bar)
+                                    @foreach ($result['months'] as $bar)
                                         <tr class="text-right text-ink-2">
                                             <th scope="row" class="py-1 text-left font-normal whitespace-nowrap">{{ $month($bar['month'], 'M Y') }}</th>
                                             <td class="py-1 pl-2 max-sm:hidden">{{ $money($bar['current']) }}</td>

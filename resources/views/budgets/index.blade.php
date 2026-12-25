@@ -114,13 +114,11 @@
                                 </span>
                             </div>
 
-                            <div class="relative mt-2 h-2 rounded-full bg-paper-2" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ min($p['percent'], 100) }}"
-                                aria-label="{{ __('budgets.list.usageLabel', ['name' => $row['name']]) }}" aria-valuetext="{{ MoneyFormatter::percent($p['percent'], $locale) }}">
-                                <span @class(['absolute inset-y-0 left-0 rounded-full', 'bg-danger' => $p['state'] === 'exceeded', 'bg-ink' => $p['state'] !== 'exceeded']) style="width: {{ min($p['percent'], 100) }}%"></span>
+                            <x-ui.meter class="mt-2 h-2" :percent="$p['percent']" :tone="$p['state'] === 'exceeded' ? 'bg-danger' : 'bg-ink'" :label="__('budgets.list.usageLabel', ['name' => $row['name']])" :text="MoneyFormatter::percent($p['percent'], $locale)">
                                 @if ($p['progress'] !== null)
                                     <span class="absolute -inset-y-1 border-l-2 border-dashed border-accent" style="left: {{ $p['progress'] }}%" aria-hidden="true"></span>
                                 @endif
-                            </div>
+                            </x-ui.meter>
 
                             <p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-ink-2">
                                 <span>{{ RichText::render(__('budgets.list.spentOfLimit', ['spent' => $money($p['spent'], $code), 'limit' => MoneyFormatter::format($p['limit'], $code, $locale, $masked)]), ['ink' => fn ($inner) => '<span class="figures font-medium text-ink">'.$inner.'</span>']) }}</span>

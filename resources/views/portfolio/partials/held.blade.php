@@ -29,7 +29,7 @@
                 <p class="{{ $tone($gain) }}">{{ $money(abs($gain)) }} {{ __('portfolio.held.'.($gain < 0 ? 'loss' : 'gain')) }}@if ($points !== null), {{ AssetText::percent($points, $locale) }}@endif</p>
             </div>
             <div class="mt-2 flex items-center gap-2">
-                <svg viewBox="0 0 1000 1" preserveAspectRatio="none" class="h-1.5 flex-1 bg-paper-2" aria-hidden="true" focusable="false"><rect width="{{ $share }}" height="1" class="fill-accent" /></svg>
+                <x-ui.meter class="flex-1" :percent="$share / 10" />
                 <span class="figures w-12 shrink-0 text-right text-xs text-ink-2"><span aria-hidden="true">{{ AssetText::percent($share, $locale, signed: false) }}</span><span class="sr-only">{{ __('portfolio.held.share', ['share' => AssetText::percent($share, $locale, signed: false)]) }}</span></span>
             </div>
         </li>

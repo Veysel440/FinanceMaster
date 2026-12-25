@@ -100,7 +100,7 @@ class CardController extends Controller
      * büyük ayına göre (birimler birbirine oranlanmaz).
      *
      * @param  list<array{month: string, currency: string, amount_minor: int}>  $rows
-     * @return array<string, list<array{month: string, minor: int, height: int}>>
+     * @return array<string, list<array{month: string, minor: int}>>
      */
     private function schedule(array $rows, CarbonImmutable $today): array
     {
@@ -110,12 +110,8 @@ class CardController extends Controller
         }
         $out = [];
         foreach ($by as $currency => $months) {
-            $max = max($months);
             for ($i = 0, $m = $today->startOfMonth(); $i < CardOverview::SCHEDULE_MONTHS; $i++, $m = $m->addMonth()) {
-                $minor = $months[$m->format('Y-m')] ?? 0;
-                // Sıfır olmayan ay en az %4 görünür; tavan bölme küçük ayı kaybetmez.
-                $height = $minor === 0 ? 0 : max(4, intdiv($minor * 100 + $max - 1, $max));
-                $out[$currency][] = ['month' => $m->format('Y-m'), 'minor' => $minor, 'height' => $height];
+                $out[$currency][] = ['month' => $m->format('Y-m'), 'minor' => $months[$m->format('Y-m')] ?? 0];
             }
         }
         ksort($out);

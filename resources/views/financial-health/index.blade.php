@@ -37,7 +37,7 @@
                 @else
                     <p class="figures mt-1 font-serif text-[3.25rem] leading-none font-semibold text-ink">{{ $show($h['score']) }}<span class="text-xl text-ink-3"> / 100</span></p>
                     @unless ($masked)
-                        <div class="mt-3 h-2 rounded-full bg-paper-2" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $h['score'] }}" aria-label="{{ __('health.score') }}"><span class="block h-full rounded-full bg-accent" style="width: {{ $h['score'] }}%"></span></div>
+                        <x-ui.meter class="mt-3 h-2" :percent="$h['score']" :label="__('health.score')" />
                     @endunless
                     <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-2">
                         @foreach ($changes as $months => $change)
@@ -56,7 +56,7 @@
                                 <span class="font-medium text-ink">{{ __('health.component.'.$key.'.name') }}</span>
                                 <span @class(['figures whitespace-nowrap', 'text-ink' => $c['score'] !== null, 'text-ink-3' => $c['score'] === null])>{{ $show($c['score']) }}</span>
                             </div>
-                            <div class="mt-1.5 h-1.5 rounded-full bg-paper-2" aria-hidden="true">@if ($c['score'] !== null && ! $masked)<span @class(['block h-full rounded-full', 'bg-danger' => in_array($key, $h['risks'], true), 'bg-accent' => ! in_array($key, $h['risks'], true)]) style="width: {{ max($c['score'], 1) }}%"></span>@endif</div>
+                            <x-ui.meter class="mt-1.5" :percent="$c['score'] === null || $masked ? 0 : max($c['score'], 1)" :tone="in_array($key, $h['risks'], true) ? 'bg-danger' : 'bg-accent'" />
                             <p class="mt-1.5 text-ink-2">{{ $c['score'] === null ? __('health.reason.'.$c['reason']) : $detail($key, $c['figures']) }}</p>
                             <p class="mt-0.5 text-xs text-ink-3">{{ __('health.component.'.$key.'.about') }} {{ __('health.weight', ['weight' => $c['weight']]) }}</p>
                         </li>
@@ -72,7 +72,7 @@
                         @foreach ($history as $snapshot)
                             <li class="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3">
                                 <span class="text-xs text-ink-3">{{ $snapshot->month->locale($locale)->translatedFormat('M Y') }}</span>
-                                <span class="h-1.5 rounded-full bg-paper-2" aria-hidden="true">@if ($snapshot->score !== null && ! $masked)<span class="block h-full rounded-full bg-accent" style="width: {{ $snapshot->score }}%"></span>@endif</span>
+                                <x-ui.meter :percent="$masked ? 0 : (int) $snapshot->score" />
                                 <span class="figures text-ink-2">{{ $show($snapshot->score) }}</span>
                             </li>
                         @endforeach

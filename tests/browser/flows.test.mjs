@@ -310,6 +310,21 @@ test('kritik akışlar', { timeout: 300000 }, async (t) => {
         await demo.submit('form[action$="/demo"]');
         await demo.goto('/profile');
         assert.equal(await demo.run(() => document.querySelectorAll('form[action$="/profile/sifre"]').length), 0);
+
+        // Grafiğin değerleri klavyeyle okunur; gizlilik modunda grafik hiç yoktur.
+        await demo.goto('/cashflow');
+        await demo.run(() => document.querySelector('[data-chart]').focus());
+        const tip = () => demo.run(() => { const el = document.querySelector('[data-chart] [role=status]'); return el.hidden ? '' : el.innerText; });
+        const last = await tip();
+        assert.match(last, /₺[\d.]+,\d\d/);
+        await demo.key('Home');
+        assert.notEqual(await tip(), last);
+        await demo.key('Escape');
+        assert.equal(await tip(), '');
+        await demo.submit('form[action$="/gizlilik-modu"]');
+        await demo.goto('/cashflow');
+        assert.equal(await demo.run(() => document.querySelectorAll('[data-chart]').length), 0);
+        assert.deepEqual(demo.errors, []);
     });
     assert.deepEqual(page.errors, []);
 });

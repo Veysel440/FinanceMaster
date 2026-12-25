@@ -73,7 +73,7 @@
                                     <tr>
                                         <th scope="row" class="w-full max-w-0 px-4 py-2 text-left font-normal text-ink">
                                             <span class="block truncate">{{ $label }}</span>
-                                            @unless ($masked)<span class="mt-1 block h-1.5 rounded-full bg-paper-2" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width: {{ max(0, intdiv($minor * 100, $max)) }}%"></span></span>@endunless
+                                            @unless ($masked)<x-ui.meter class="mt-1" :percent="intdiv($minor * 100, $max)" />@endunless
                                         </th>
                                         <td class="py-2 pr-4 pl-2 text-right whitespace-nowrap text-ink">{{ $money($minor) }}</td>
                                     </tr>

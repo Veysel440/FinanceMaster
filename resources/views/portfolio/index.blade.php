@@ -6,9 +6,9 @@
 @use('App\Services\Portfolio\Asset')
 @use('App\Services\Stocks\StockPortfolio')
 @use('App\View\AssetText')
+@use('App\View\ChartScale')
 @use('App\View\MarketRateText')
 @use('App\View\MoneyFormatter')
-@use('App\View\PortfolioView')
 @use('App\View\Privacy')
 @php
     $locale = app()->getLocale();
@@ -104,19 +104,29 @@
                         <h2 id="zaman-baslik" class="font-serif text-lg font-semibold text-ink">{{ __('portfolio.chart.title') }}</h2>
                         <div class="mt-3 rounded-[4px] border border-rule bg-sheet p-4">
                             @unless ($masked)
-                                <svg viewBox="0 0 {{ PortfolioView::WIDTH }} {{ PortfolioView::HEIGHT }}" preserveAspectRatio="none" class="h-48 w-full" aria-hidden="true" focusable="false">
-                                    <line x1="0" x2="{{ PortfolioView::WIDTH }}" y1="{{ PortfolioView::HEIGHT - 8 }}" y2="{{ PortfolioView::HEIGHT - 8 }}" class="stroke-rule-strong" stroke-width="1" vector-effect="non-scaling-stroke" />
-                                    <polyline points="{{ $p['chart']['cost'] }}" fill="none" class="stroke-ink-3" stroke-width="2" stroke-dasharray="5 5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-                                    <polyline points="{{ $p['chart']['value'] }}" fill="none" class="stroke-accent" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-                                </svg>
-                                <div class="mt-1 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-ink-3">
-                                    <span>{{ $date($p['days'][0], 'j M y') }}</span>
-                                    <span class="flex items-center gap-3 text-ink-2">
-                                        <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 bg-accent" aria-hidden="true"></span>{{ __('portfolio.chart.value') }}</span>
-                                        <span class="flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-ink-3" aria-hidden="true"></span>{{ __('portfolio.chart.cost') }}</span>
-                                    </span>
-                                    <span>{{ $date($today, 'j M y') }}</span>
-                                </div>
+                                @php
+                                    $count = count($p['days']);
+                                    $series = [
+                                        ['label' => __('portfolio.chart.value'), 'key' => 'h-0.5 w-4 rounded-full bg-accent', 'dot' => 'bg-accent'],
+                                        ['label' => __('portfolio.chart.cost'), 'key' => 'w-4 border-t-2 border-dashed border-ink-3', 'dot' => 'bg-ink-3'],
+                                    ];
+                                    $stops = array_map(fn (string $day, int $value, int $cost, int $i) => [
+                                        'x' => ChartScale::x($i, $count), 'title' => $date($day), 'values' => [$money($value), $money($cost)],
+                                        'dots' => [$p['scale']->y($value), $p['scale']->y($cost)],
+                                        'notes' => [[__('portfolio.held.'.($value < $cost ? 'loss' : 'gain')), $money(abs($value - $cost))]],
+                                    ], $p['days'], $p['values'], $p['costs'], array_keys($p['days']));
+                                    $axis = array_map(fn (int $i) => [ChartScale::x($i, $count), $date($p['days'][$i], 'j M y')], ChartScale::marks($count, 3));
+                                @endphp
+                                <x-chart.legend :$series />
+                                <x-chart.plot class="mt-3" height="h-52" :scale="$p['scale']" :label="__('portfolio.chart.title')" :$series :points="$stops" :labels="$axis" :tick="fn (int $v) => MoneyFormatter::compact($v, 'TRY', $locale)">
+                                    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="draw-line absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+                                        <defs><linearGradient id="deger-dolgu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-accent)" stop-opacity="0.22" /><stop offset="1" stop-color="var(--color-accent)" stop-opacity="0.03" /></linearGradient></defs>
+                                        <polygon points="0,{{ $p['scale']->y(0) }} {{ $p['scale']->line($p['values']) }} 1000,{{ $p['scale']->y(0) }}" fill="url(#deger-dolgu)" />
+                                        <polyline points="{{ $p['scale']->line($p['costs']) }}" fill="none" class="stroke-ink-3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 5" vector-effect="non-scaling-stroke" />
+                                        <polyline points="{{ $p['scale']->line($p['values']) }}" fill="none" class="stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                                    </svg>
+                                    <span class="pop pointer-events-none absolute left-full size-2.5 -translate-1/2 rounded-full ring-2 ring-sheet bg-accent" style="top: {{ $p['scale']->y($p['value']) / 10 }}%" aria-hidden="true"></span>
+                                </x-chart.plot>
                             @endunless
                             <details @class(['mt-3' => ! $masked])>
                                 <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('portfolio.chart.table') }}</summary>

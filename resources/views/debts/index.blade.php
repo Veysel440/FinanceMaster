@@ -68,9 +68,7 @@
                                         <a href="{{ route('loans.show', $loan->id) }}" class="min-w-0 font-medium break-words text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">{{ $loan->name }}</a>
                                         <span class="figures shrink-0 text-ink">{{ $money($loan->remaining(), $loan->currency) }}</span>
                                     </div>
-                                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-2" aria-hidden="true">
-                                        <div class="h-full bg-accent" style="width: {{ intdiv($paid * 100, $loan->totalCount()) }}%"></div>
-                                    </div>
+                                    <x-ui.meter class="mt-2" :percent="intdiv($paid * 100, $loan->totalCount())" />
                                     <p class="mt-1.5 text-xs text-ink-3">
                                         {{ __('debts.loans.progress', ['paid' => $paid, 'count' => $loan->totalCount()]) }} ·
                                         {{ __('debts.loans.next', ['date' => $date($loan->next_due_on, 'j F')]) }}, <span class="figures">{{ $money($loan->pending($loan->next_due_on)[0]['amount_minor'], $loan->currency) }}</span> ·

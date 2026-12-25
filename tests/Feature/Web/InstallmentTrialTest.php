@@ -9,7 +9,6 @@ use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Cards\InstallmentTrial;
-use App\View\LoadChart;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -255,15 +254,6 @@ class InstallmentTrialTest extends TestCase
         $this->assertSame($trial['chosen']['first'], $plan->schedule()->amount(1)->minor);
         $this->assertSame($trial['chosen']['monthly'], $plan->schedule()->amount(3)->minor);
         $this->assertSame($trial['chosen']['ends_on'], $plan->schedule()->date(3)->toDateString());
-    }
-
-    public function test_bars_keep_small_parts_visible_and_fit(): void
-    {
-        $bars = LoadChart::bars([['month' => '2026-12', 'current' => 1_000_000, 'added' => 1], ['month' => '2027-01', 'current' => 0, 'added' => 0]]);
-
-        $this->assertSame(2, $bars[0]['added_height']);
-        $this->assertLessThanOrEqual(90, $bars[0]['current_height'] + $bars[0]['added_height']);
-        $this->assertSame(0, $bars[1]['current_height']);
     }
 
     // --- Sayfa ---
