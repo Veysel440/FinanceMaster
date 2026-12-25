@@ -1,7 +1,6 @@
 {{-- BIST hisselerinde arama (ADR 0077): kod ve ad. Fiyat dış sayfada görülür, uygulamaya alınmaz. --}}
 @php
     $locale = app()->getLocale();
-    $priceUrl = fn (string $code) => 'https://'.($locale === 'tr' ? 'tr' : 'www').'.tradingview.com/symbols/BIST-'.$code.'/';
 @endphp
 <x-layouts.app :title="__('stocks.title')">
     <x-ui.page-header :title="__('stocks.title')" :note="__('stocks.note')" />
@@ -27,10 +26,10 @@
                 @foreach ($stocks as $stock)
                     <li class="flex items-center gap-3 px-4 py-2.5">
                         <div class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
-                            <p class="w-16 shrink-0 font-semibold text-ink">{{ $stock->live_code }}</p>
+                            <p class="w-16 shrink-0 font-semibold"><a href="{{ route('stocks.show', $stock->id) }}" class="text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">{{ $stock->live_code }}</a></p>
                             <p class="text-sm break-words text-ink-2">{{ $stock->name ?? __('stocks.list.nameless') }}</p>
                         </div>
-                        <a href="{{ $priceUrl($stock->live_code) }}" target="_blank" rel="noopener noreferrer" class="shrink-0 py-1 text-sm text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">
+                        <a href="{{ $stock->priceUrl($locale) }}" target="_blank" rel="noopener noreferrer" class="shrink-0 py-1 text-sm text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">
                             {{ __('stocks.list.price') }}<span class="sr-only"> {{ __('stocks.list.priceSr', ['code' => $stock->live_code]) }}</span>
                         </a>
                     </li>

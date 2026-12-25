@@ -30,7 +30,12 @@ class TransferController extends Controller
         try {
             $delete->handle($model);
         } catch (DomainConflict $e) {
-            return redirect()->to(route('accounts.index').'#transferler')->withErrors(['transfer' => __($e->errorCode === 'portfolio_linked' ? 'accounts.transfers.portfolioHint' : 'accounts.transfers.autosaveHint')]);
+            return redirect()->to(route('accounts.index').'#transferler')->withErrors(['transfer' => __('accounts.transfers.'.match ($e->errorCode) {
+                'portfolio_linked' => 'portfolioHint',
+                'stock_linked' => 'stockHint',
+                'debt_linked' => 'debtHint',
+                default => 'autosaveHint',
+            })]);
         }
 
         return redirect()->to(route('accounts.index').'#transferler')->with('status', __('accounts.toast.transferDeleted'));

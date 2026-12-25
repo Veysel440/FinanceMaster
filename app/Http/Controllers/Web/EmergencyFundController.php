@@ -23,11 +23,13 @@ class EmergencyFundController extends Controller
         $currencies = $accounts->currencies($userId, $request->user()->currency);
         $asked = $request->query('birim');
         $currency = is_string($asked) && in_array($asked, $currencies, true) ? $asked : $currencies[0];
+        $today = BusinessDate::today();
 
         return view('emergency-fund.index', [
             'currencies' => $currencies,
             'currency' => $currency,
-            'fund' => $fund->for($userId, $currency, BusinessDate::today()),
+            'fund' => $fund->for($userId, $currency, $today),
+            'assets' => $fund->assets($userId, $currency, $today),
             // Hedefler yalnızca ana para birimindedir.
             'canCreateGoal' => $currency === $request->user()->currency,
         ]);

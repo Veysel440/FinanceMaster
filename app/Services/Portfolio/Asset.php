@@ -21,6 +21,12 @@ final readonly class Asset
         public array $price,
         /** Değer hesaplanan her günün yakın tarihli bir fiyatı var mı? */
         public bool $exact,
+        /** Hissede borsa kodu; altın ve dövizde boş. */
+        public string $code = '',
+        /** Hissenin kimliği; altın ve dövizde null. */
+        public ?int $stockId = null,
+        /** @var list<int> O güne kadarki açılışlarda takipten önce oluşan kâr; altın ve dövizde boş. */
+        public array $carried = [],
     ) {}
 
     public function quantity(): int

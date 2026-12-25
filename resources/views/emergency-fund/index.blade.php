@@ -133,12 +133,12 @@
                     @if ($f['accounts']->isNotEmpty())
                         <x-ui.account-choices :accounts="$f['accounts']" :selected="$f['account_ids']" :label="__('fund.settings.accounts')" :hint="__('fund.settings.accountsHint')" />
                     @endif
-                    @if ($f['assets'] !== [])
+                    @if ($assets !== [])
                         <fieldset>
                             <legend class="text-sm font-medium text-ink-2">{{ __('fund.settings.assets') }}</legend>
                             <div class="mt-1 space-y-1">
-                                @foreach ($f['assets'] as $asset)
-                                    <label class="flex items-center gap-2 text-ink"><input type="checkbox" name="assets[]" value="{{ $asset->symbol }}" @checked(in_array($asset->symbol, $chosenAssets, true)) class="size-4 accent-accent">{{ __('rates.symbols.'.$asset->symbol) }} <span class="figures ml-auto text-ink-3">≈ {{ $money($asset->value()) }}</span></label>
+                                @foreach ($assets as $asset)
+                                    <label class="flex items-center gap-2 text-ink"><input type="checkbox" name="assets[]" value="{{ $asset->symbol }}" @checked(in_array($asset->symbol, $chosenAssets, true)) class="size-4 accent-accent">{{ \App\View\AssetText::name($asset) }} <span class="figures ml-auto text-ink-3">≈ {{ $money($asset->value()) }}</span></label>
                                 @endforeach
                             </div>
                             <p class="mt-1 text-xs text-ink-3">{{ __('fund.settings.assetsHint') }}</p>

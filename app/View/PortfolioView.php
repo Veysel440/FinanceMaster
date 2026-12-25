@@ -17,21 +17,25 @@ final class PortfolioView
     /**
      * @param  list<Asset>  $assets
      * @param  non-empty-list<string>  $days
-     * @return array{held: list<array{asset: Asset, share: int, gain: int, points: int|null}>, value: int, cost: int, gain: int, points: int|null, realised: int, exact: bool, days: list<string>, values: list<int>, costs: list<int>, chart: array{value: string, cost: string}}
+     * @return array{held: list<array{asset: Asset, share: int, gain: int, points: int|null}>, value: int, cost: int, gain: int, points: int|null, realised: int, exact: bool, exactStocks: bool, days: list<string>, values: list<int>, costs: list<int>, chart: array{value: string, cost: string}}
      */
     public static function build(array $assets, array $days): array
     {
         $values = $costs = array_fill(0, count($days), 0);
         $held = [];
         $realised = 0;
-        $exact = true;
+        $exact = $exactStocks = true;
         foreach ($assets as $asset) {
             foreach ($asset->values as $k => $value) {
                 $values[$k] += $value;
                 $costs[$k] += $asset->costs[$k];
             }
             $realised += $asset->gain();
-            $exact = $exact && $asset->exact;
+            if ($asset->stockId === null) {
+                $exact = $exact && $asset->exact;
+            } else {
+                $exactStocks = $exactStocks && $asset->exact;
+            }
         }
         $value = end($values);
         $cost = end($costs);
@@ -54,7 +58,7 @@ final class PortfolioView
 
         return [
             'held' => $held, 'value' => $value, 'cost' => $cost, 'gain' => $value - $cost, 'points' => self::ratio($value - $cost, $cost),
-            'realised' => $realised, 'exact' => $exact, 'days' => array_slice($days, $start), 'values' => $values, 'costs' => $costs,
+            'realised' => $realised, 'exact' => $exact, 'exactStocks' => $exactStocks, 'days' => array_slice($days, $start), 'values' => $values, 'costs' => $costs,
             'chart' => self::chart($values, $costs),
         ];
     }

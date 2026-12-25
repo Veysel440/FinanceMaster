@@ -153,8 +153,9 @@ class EmergencyFundTest extends TestCase
         $this->settings(['expense_minor' => 1000000]);
         DB::table('portfolio_trades')->insert(['user_id' => $this->user->id, 'symbol' => 'gram', 'side' => 'buy', 'traded_on' => '2026-07-01', 'quantity' => 100_000_000, 'price' => 60_000_000, 'fee_minor' => 0, 'created_at' => now(), 'updated_at' => now()]);
         $f = $this->fund();
-        $this->assertCount(1, $f['assets']);
-        $value = $f['assets'][0]->value();
+        $assets = app(EmergencyFund::class)->assets($this->user->id, 'TRY', BusinessDate::today());
+        $this->assertCount(1, $assets);
+        $value = $assets[0]->value();
         $this->assertGreaterThan(0, $value);
         $this->assertSame([7500000, false], [$f['fund_minor'], $f['approximate']]);
 

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\ImportTemplate;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
+use App\Models\Stock;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotification;
 use App\Services\Demo\DemoData;
@@ -35,6 +36,8 @@ class AccountEraserTest extends TestCase
         $this->other = User::factory()->create(['email' => 'kalacak@example.test']);
 
         // Gerçekçi veri: hesaplar, işlemler, transferler, kurallar, bütçeler, hedefler, denetim kaydı.
+        config(['stocks.enabled' => true]);
+        Stock::create(['code' => 'THYAO', 'live_code' => 'THYAO']);
         app(DemoData::class)->populate($this->victim, 1);
         app(DemoData::class)->populate($this->other, 2);
 

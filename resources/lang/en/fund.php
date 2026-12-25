@@ -8,7 +8,7 @@ return [
     'covers' => 'Your fund lasts',
     'coversNote' => 'If no income arrives at all',
     'fund' => 'Money in the fund',
-    'approximate' => 'Gold and currency at today\'s price; approximate.',
+    'approximate' => 'Gold and currency at today\'s price, stocks at the last price you entered; approximate.',
     'target' => ':months-month target',
     'missing' => 'Missing: :amount',
     'reached' => 'You have reached the target.',

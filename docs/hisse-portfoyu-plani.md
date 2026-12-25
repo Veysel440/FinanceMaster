@@ -1,6 +1,6 @@
 # Hisse portföyü planı
 
-- Durum: Onaylandı; 1. aşama yapıldı ([ADR 0077](adr/0077-hisse-listesi.md)), diğerleri başlamadı
+- Durum: Onaylandı; 1. ve 2. aşama yapıldı ([ADR 0077](adr/0077-hisse-listesi.md), [ADR 0078](adr/0078-hisse-portfoyu.md)), diğerleri başlamadı
 - Tarih: 2026-12-25
 
 ## 1. Amaç
@@ -159,7 +159,7 @@ bütün testler geçer.
   aracı kurum bazında maliyet, aracı kurumdan yapıştırma (toplu fiyat formu aynı işi görür).
 - **Takas süresi:** para hesaba işlem gününde yazılır; bankadaki gün birkaç gün sonra olabilir.
 - **Şirket birleşmesi ve bölünmesi:** geçici yol, eskisini maliyetine kapatıp yenisini açılışla girmektir.
-- **Küsurat:** bedelsizden doğan kesir dört haneye aşağı yuvarlanır; son satışta form kalan adedin tamamını
+- **Küsurat:** bedelsizden doğan kesir dört haneye, en yakına yuvarlanır; son satışta form kalan adedin tamamını
   önerir.
 
 ## 10. Dokunulacak yerler

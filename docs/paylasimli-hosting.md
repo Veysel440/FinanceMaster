@@ -113,6 +113,9 @@ Panel dakikalık cron'a izin vermiyorsa `*/5` kullanın: hiçbir görev kaçmaz,
 e-postalar en fazla beş dakika gecikir. Altın ve döviz fiyatını o arada açık
 sayfa kendisi yeniler.
 
+Hisseler kapalı gelir. `.env` içinde `STOCKS_ENABLED=true` yapınca liste bir saat içinde kendiliğinden alınır;
+beklememek için `php artisan finance:sync-stocks` (yaklaşık iki dakika sürer).
+
 ## 6. Denetim
 
 `php artisan finance:hosting:check` hiçbir şeyi değiştirmez ve hiçbir ayarın
