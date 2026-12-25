@@ -93,5 +93,6 @@ yeni kayda bağlantı verilir.
 | [0076](0076-doviz-bozdurma.md) | Döviz bozdurma: iki tutarlı transfer | Kabul edildi |
 | [0077](0077-hisse-listesi.md) | BIST hisse listesi ve arama | Kabul edildi |
 | [0078](0078-hisse-portfoyu.md) | Hisse portföyü: açılış, alış, satış, bölünme ve elle fiyat | Kabul edildi |
+| [0079](0079-grafik-ve-hareket.md) | Ortak grafik alanı ve sayfa hareketi | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

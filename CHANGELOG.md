@@ -170,6 +170,13 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   harfli para birimini (`try`) kabul edip sonra okunamıyordu.
 
 ### Arayüz ve erişilebilirlik
+- Bütün grafikler yenilendi: kılavuz çizgileri, eksende kısa tutarlar, fareyle, dokunarak ya da ok tuşlarıyla açılan
+  değer kutusu. Nakit akışında o günün planlı kalemleri de görünür. Gelir ve gider her sayfada aynı renktedir
+  ([ADR 0079](docs/adr/0079-grafik-ve-hareket.md)).
+- Sayfa bölümleri, sütunlar ve doluluk çubukları kısa bir hareketle yerine oturur. Cihazda hareketi azalt açıksa hareket yoktur.
+- Genel bakışta "Son 12 ay" grafiği gizlilik modunda artık hiç çizilmez; değerleri ekran okuyucu okur.
+- Düzeltildi: koyu temada tarih alanının takvim simgesi görünmüyordu.
+- Düzeltildi: Nakit akışı özet kartlarında uzun tutarlar İngilizcede kartın kenarına taşıyordu.
 - Düzeltildi: Telefonda menü kısa ekrandan taşıyordu; odak artık menüde kalır ve
   kapanınca düğmeye döner. İşlem açıklaması telefonda iki satıra kadar görünür.
 - Düzeltildi: İngilizce arayüzde dört metin ham çoğul biçimiyle görünüyordu.

@@ -8,16 +8,10 @@ use App\Services\Portfolio\Asset;
 /** Portföy sayfasının toplamları, sıralı listesi ve grafiği. Tutarlar TL kuruşudur. */
 final class PortfolioView
 {
-    public const WIDTH = 1000;
-
-    public const HEIGHT = 240;
-
-    private const PAD = 8;
-
     /**
      * @param  list<Asset>  $assets
      * @param  non-empty-list<string>  $days
-     * @return array{held: list<array{asset: Asset, share: int, gain: int, points: int|null}>, value: int, cost: int, gain: int, points: int|null, realised: int, exact: bool, exactStocks: bool, days: list<string>, values: list<int>, costs: list<int>, chart: array{value: string, cost: string}}
+     * @return array{held: list<array{asset: Asset, share: int, gain: int, points: int|null}>, value: int, cost: int, gain: int, points: int|null, realised: int, exact: bool, exactStocks: bool, days: list<string>, values: list<int>, costs: list<int>, scale: ChartScale}
      */
     public static function build(array $assets, array $days): array
     {
@@ -59,7 +53,7 @@ final class PortfolioView
         return [
             'held' => $held, 'value' => $value, 'cost' => $cost, 'gain' => $value - $cost, 'points' => self::ratio($value - $cost, $cost),
             'realised' => $realised, 'exact' => $exact, 'exactStocks' => $exactStocks, 'days' => array_slice($days, $start), 'values' => $values, 'costs' => $costs,
-            'chart' => self::chart($values, $costs),
+            'scale' => ChartScale::of(...$values, ...$costs),
         ];
     }
 
@@ -72,28 +66,5 @@ final class PortfolioView
         $points = IntegerMath::mulDiv(abs($part), 1000, $whole);
 
         return $part < 0 ? -$points : $points;
-    }
-
-    /**
-     * Değer ve maliyet çizgileri; koordinatlar tam sayı viewBox birimidir.
-     *
-     * @param  list<int>  $values
-     * @param  list<int>  $costs
-     * @return array{value: string, cost: string}
-     */
-    private static function chart(array $values, array $costs): array
-    {
-        $top = max(1, ...$values, ...$costs);
-        $steps = max(1, count($values) - 1);
-        $line = function (array $points) use ($top, $steps): string {
-            $xy = [];
-            foreach ($points as $i => $v) {
-                $xy[] = intdiv($i * self::WIDTH, $steps).','.(self::HEIGHT - self::PAD - IntegerMath::mulDiv($v, self::HEIGHT - 2 * self::PAD, $top));
-            }
-
-            return implode(' ', $xy);
-        };
-
-        return ['value' => $line($values), 'cost' => $line($costs)];
     }
 }

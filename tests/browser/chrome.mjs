@@ -156,7 +156,7 @@ class Page {
     }
 
     async key(key, shift = false) {
-        const code = { Tab: 9, Escape: 27, Enter: 13 }[key];
+        const code = { Tab: 9, Escape: 27, Enter: 13, Home: 36 }[key];
         for (const type of ['keyDown', 'keyUp']) {
             await this.#send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: code, modifiers: shift ? 8 : 0, ...(key === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) });
         }

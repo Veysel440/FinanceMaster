@@ -65,9 +65,7 @@
                                 <span class="font-semibold text-ink">{{ $money($saved) }}</span> / {{ $money($target) }}
                                 <span class="text-ink-3">· {{ MoneyFormatter::percent($pct, $locale) }}</span>
                             </p>
-                            <div class="mt-1.5 h-2 rounded-full bg-paper-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}" aria-label="{{ __('goals.list.progressLabel', ['name' => $goal->title]) }}">
-                                <span @class(['block h-full rounded-full', 'bg-income' => $done, 'bg-accent' => ! $done]) style="width: {{ $pct }}%"></span>
-                            </div>
+                            <x-ui.meter class="mt-1.5 h-2" role="progressbar" :percent="$pct" :tone="$done ? 'bg-income' : 'bg-accent'" :label="__('goals.list.progressLabel', ['name' => $goal->title])" />
 
                             <p class="mt-2 text-sm text-ink-2">
                                 @if ($done)

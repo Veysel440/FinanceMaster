@@ -97,6 +97,9 @@ return [
         'perMonth' => ':amount / ay',
         'officialOnly' => 'Gösterilen oran resmî TÜFE.',
     ],
+    'chart' => [
+        'hint' => 'Değerleri görmek için sol ve sağ ok tuşlarını kullan.',
+    ],
     'reports' => [
         'custom' => 'Özel aralık',
         'from' => 'Başlangıç',

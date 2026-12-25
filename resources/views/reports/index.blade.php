@@ -28,7 +28,6 @@
             default => __('web.reports.down', ['pct' => -$pct]),
         };
     };
-    $trendMax = max(1, ...array_map(fn ($m) => max($m['income'], $m['expense']), $report['trend']));
 @endphp
 <x-layouts.app :title="__('reports.title')">
     <x-ui.page-header :title="__('reports.title')" />
@@ -126,7 +125,7 @@
                                 <td class="py-2 pl-2 text-right whitespace-nowrap text-ink @xs:pr-2">{{ $money($c['minor']) }}</td>
                                 <td class="hidden px-2 py-2 @md:table-cell">
                                     <span class="flex items-center gap-2">
-                                        <span class="h-1.5 flex-1 rounded-full bg-paper-2" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style="width: {{ $c['share'] }}%"></span></span>
+                                        <x-ui.meter class="flex-1" :percent="$c['share']" />
                                         <span class="w-9 text-right text-xs text-ink-2">{{ MoneyFormatter::percent($c['share'], $locale) }}</span>
                                     </span>
                                 </td>
@@ -143,21 +142,7 @@
         <x-ui.sheet :title="__('reports.monthlyTrend')">
             <div class="p-4">
                 @unless ($masked)
-                    <div class="flex h-44 items-end gap-1.5" aria-hidden="true">
-                        @foreach ($report['trend'] as $m)
-                            <div class="flex h-full min-w-0 flex-1 flex-col justify-end">
-                                <div class="flex flex-1 items-end gap-px">
-                                    <span class="flex-1 rounded-t-[2px] bg-income/70" style="height: {{ $m['income'] > 0 ? max(2, intdiv($m['income'] * 100, $trendMax)) : 0 }}%"></span>
-                                    <span class="flex-1 rounded-t-[2px] bg-ink-2/70" style="height: {{ $m['expense'] > 0 ? max(2, intdiv($m['expense'] * 100, $trendMax)) : 0 }}%"></span>
-                                </div>
-                                <span class="mt-1 text-center text-[0.6rem] text-ink-3 sm:text-[0.65rem]">{{ $d($m['month'], 'M') }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                    <p class="mt-2 flex gap-4 text-xs text-ink-2">
-                        <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-income/70" aria-hidden="true"></span>{{ __('web.reports.income') }}</span>
-                        <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-ink-2/70" aria-hidden="true"></span>{{ __('web.reports.expense') }}</span>
-                    </p>
+                    <x-chart.flow :months="$report['trend']" :$currency :label="__('web.reports.trendCaption')" />
                 @endunless
                 <details @class(['mt-3' => ! $masked]) @if ($masked) open @endif>
                     <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('web.reports.trendCaption') }}</summary>

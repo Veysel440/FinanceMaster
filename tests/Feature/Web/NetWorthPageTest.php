@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\NetWorthItem;
 use App\Models\User;
 use App\Services\NetWorth\NetWorthItems;
+use App\View\ChartScale;
 use App\View\NetWorthChart;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -215,7 +216,7 @@ class NetWorthPageTest extends TestCase
     {
         $this->item(day: '2020-01-01');
         foreach (['?ay=99' => 13, '?ay[]=1' => 13, '?ay=6' => 7, '?ay=24' => 25] as $query => $bars) {
-            $this->assertSame($bars, substr_count((string) $this->page($query)->getContent(), 'fill-income/55'), $query);
+            $this->assertSame($bars, substr_count((string) $this->page($query)->getContent(), e('"title":')), $query);
         }
     }
 
@@ -249,15 +250,15 @@ class NetWorthPageTest extends TestCase
     {
         foreach ([[[5, 0]], [[0, 0], [0, 0]], [[0, 900], [10, 5], [99999999999999, 99999999999999]]] as $data) {
             $chart = NetWorthChart::build(array_map(fn ($p) => ['assets' => $p[0], 'debts' => $p[1], 'net' => $p[0] - $p[1], 'empty' => false], $data));
-            foreach ($chart['bars'] as $bar) {
-                $this->assertGreaterThanOrEqual(0, $bar['assetsY']);
-                $this->assertSame($chart['zeroY'], $bar['assetsY'] + $bar['assetsH']);
-                $this->assertLessThanOrEqual(NetWorthChart::HEIGHT, $chart['zeroY'] + $bar['debtsH']);
-                $this->assertLessThanOrEqual(NetWorthChart::WIDTH, $bar['x'] + $chart['barWidth']);
+            foreach ($data as [$assets, $debts]) {
+                foreach ($chart['scale']->stack([[$assets, 'varlik'], [-$debts, 'borc']]) as $bar) {
+                    $this->assertGreaterThanOrEqual(0, $bar['bottom']);
+                    $this->assertLessThanOrEqual(ChartScale::SIZE, $bar['bottom'] + $bar['height']);
+                }
             }
             foreach (explode(' ', $chart['net']) as $point) {
-                [, $y] = array_map('intval', explode(',', $point));
-                $this->assertTrue($y >= 0 && $y <= NetWorthChart::HEIGHT);
+                [$x, $y] = array_map('intval', explode(',', $point));
+                $this->assertTrue($x >= 0 && $x <= ChartScale::SIZE && $y >= 0 && $y <= ChartScale::SIZE);
             }
         }
     }

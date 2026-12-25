@@ -45,9 +45,7 @@
                 @unless ($masked)
                     <div>
                         <div class="flex items-baseline justify-between gap-3 text-sm"><span class="text-ink-2">{{ __('fund.progress') }}</span><span class="figures text-ink">{{ MoneyFormatter::percent($f['percent'], $locale) }}</span></div>
-                        <div class="mt-1.5 h-2 rounded-full bg-paper-2" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $f['percent'] }}" aria-label="{{ __('fund.progress') }}">
-                            <span class="block h-full rounded-full bg-accent" style="width: {{ $f['percent'] }}%"></span>
-                        </div>
+                        <x-ui.meter class="mt-1.5 h-2" :percent="$f['percent']" :label="__('fund.progress')" />
                     </div>
                 @endunless
 
@@ -105,7 +103,7 @@
                             @foreach ($e['history'] as $ym => $minor)
                                 <li class="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3">
                                     <span class="text-xs text-ink-3">{{ $month($ym) }}</span>
-                                    <span class="h-1.5 rounded-full bg-paper-2" aria-hidden="true">@unless ($masked)<span class="block h-full rounded-full bg-accent" style="width: {{ max(0, intdiv($minor * 100, $peak)) }}%"></span>@endunless</span>
+                                    <x-ui.meter :percent="$masked ? 0 : intdiv($minor * 100, $peak)" />
                                     <span class="figures text-ink-2">{{ $money($minor) }}</span>
                                 </li>
                             @endforeach

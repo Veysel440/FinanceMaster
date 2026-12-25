@@ -18,7 +18,6 @@
 
         return $pct === null ? null : ($pct === 0 ? __('web.reports.same') : __($pct > 0 ? 'year.up' : 'year.down', ['pct' => $percent(abs($pct))]));
     };
-    $max = max(1, ...array_map(fn ($m) => max($m['income'], $m['expense']), $months));
     $select = 'mt-1 block rounded-[3px] border border-rule-strong bg-sheet px-2 py-1.5 text-sm text-ink';
 @endphp
 <x-layouts.app :title="__('year.title', ['year' => $year])">
@@ -72,21 +71,14 @@
             <x-ui.sheet :title="__('year.months')">
                 <div class="p-4">
                     @unless ($masked)
-                        <div class="mb-4 flex h-40 items-end gap-1.5" aria-hidden="true">
-                            @foreach ($months as $m)
-                                <div class="flex h-full min-w-0 flex-1 items-end gap-px">
-                                    <span class="flex-1 rounded-t-[2px] bg-income/70" style="height: {{ $m['income'] > 0 ? max(2, intdiv($m['income'] * 100, $max)) : 0 }}%"></span>
-                                    <span class="flex-1 rounded-t-[2px] bg-ink-2/70" style="height: {{ $m['expense'] > 0 ? max(2, intdiv($m['expense'] * 100, $max)) : 0 }}%"></span>
-                                </div>
-                            @endforeach
-                        </div>
+                        <x-chart.flow class="mb-5" :$months :$currency :label="__('year.months')" />
                     @endunless
                     <table class="figures w-full text-sm">
                         <thead>
                             <tr class="text-left text-xs text-ink-3">
                                 <th scope="col" class="py-1 font-medium">{{ __('web.reports.month') }}</th>
-                                <th scope="col" class="py-1 text-right font-medium"><span class="mr-1.5 inline-block size-2.5 rounded-[2px] bg-income/70" aria-hidden="true"></span>{{ __('web.reports.income') }}</th>
-                                <th scope="col" class="py-1 text-right font-medium"><span class="mr-1.5 inline-block size-2.5 rounded-[2px] bg-ink-2/70" aria-hidden="true"></span>{{ __('web.reports.expense') }}</th>
+                                <th scope="col" class="py-1 text-right font-medium">{{ __('web.reports.income') }}</th>
+                                <th scope="col" class="py-1 text-right font-medium">{{ __('web.reports.expense') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-rule">

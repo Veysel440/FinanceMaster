@@ -22,6 +22,7 @@ return [
         'failed' => 'İşlem yapılamadı.',
     ],
     'schedule' => [
+        'monthly' => 'Aylık taksit',
         'title' => 'Önümüzdeki 12 ayın taksitleri',
         'total' => 'Toplam :amount',
         'empty' => 'Önümüzdeki aylara düşecek taksit yok.',

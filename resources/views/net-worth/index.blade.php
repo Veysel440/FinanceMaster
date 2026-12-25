@@ -52,9 +52,9 @@
                 <p @class(['figures mt-1 font-serif text-4xl font-semibold tracking-[-0.01em] break-words sm:text-5xl', 'text-danger' => $now['net'] < 0, 'text-ink' => $now['net'] >= 0])>{{ $money($now['net']) }}</p>
                 <p class="figures mt-1 text-sm text-ink-2">{{ __('networth.result.today', ['currency' => $currency]) }}. {{ $month === null ? __('networth.result.first') : __('networth.result.'.$trend, ['amount' => $money(abs($monthTotal))]) }}</p>
                 <dl class="figures mt-4 grid grid-cols-1 gap-x-8 gap-y-2 border-t border-rule pt-3 sm:max-w-lg sm:grid-cols-2">
-                    @foreach (['assets' => 'bg-income', 'debts' => 'bg-danger'] as $side => $swatch)
+                    @foreach (['assets' => 'bg-chart-in', 'debts' => 'bg-chart-out'] as $side => $swatch)
                         <div class="flex items-baseline justify-between gap-3">
-                            <dt class="flex items-center gap-2 text-sm text-ink-2"><span class="size-2.5 {{ $swatch }}" aria-hidden="true"></span>{{ __('networth.result.'.$side) }}</dt>
+                            <dt class="flex items-center gap-2 text-sm text-ink-2"><span class="size-2.5 rounded-[2px] {{ $swatch }}" aria-hidden="true"></span>{{ __('networth.result.'.$side) }}</dt>
                             <dd class="font-semibold text-ink">{{ $money($now[$side]) }}</dd>
                         </div>
                     @endforeach
@@ -73,19 +73,26 @@
                 </div>
                 <div class="mt-3 rounded-[4px] border border-rule bg-sheet p-4">
                     @unless ($masked)
-                        <svg viewBox="0 0 {{ NetWorthChart::WIDTH }} {{ NetWorthChart::HEIGHT }}" preserveAspectRatio="none" class="h-56 w-full" aria-hidden="true" focusable="false">
-                            @foreach ($chart['bars'] as $bar)
-                                <rect x="{{ $bar['x'] }}" y="{{ $bar['assetsY'] }}" width="{{ $chart['barWidth'] }}" height="{{ $bar['assetsH'] }}" class="fill-income/55" />
-                                <rect x="{{ $bar['x'] }}" y="{{ $chart['zeroY'] }}" width="{{ $chart['barWidth'] }}" height="{{ $bar['debtsH'] }}" class="fill-danger/55" />
-                            @endforeach
-                            <line x1="0" x2="{{ NetWorthChart::WIDTH }}" y1="{{ $chart['zeroY'] }}" y2="{{ $chart['zeroY'] }}" class="stroke-ink-3" stroke-width="1" vector-effect="non-scaling-stroke" />
-                            <polyline points="{{ $chart['net'] }}" fill="none" class="stroke-ink" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-                        </svg>
-                        <div class="mt-1 flex justify-between gap-3 text-xs text-ink-3">
-                            <span>{{ $date($h['dates'][0], 'j M y') }}</span>
-                            <span class="flex items-center gap-1.5 text-ink-2"><span class="h-0.5 w-4 bg-ink" aria-hidden="true"></span>{{ __('networth.result.net') }}</span>
-                            <span>{{ $month === null ? '' : $date($today, 'j M y') }}</span>
-                        </div>
+                        @php
+                            $series = [
+                                ['label' => __('networth.result.net'), 'key' => 'h-0.5 w-4 rounded-full bg-ink', 'dot' => 'bg-ink'],
+                                ['label' => __('networth.result.assets'), 'key' => 'size-2.5 rounded-[2px] bg-chart-in'],
+                                ['label' => __('networth.result.debts'), 'key' => 'size-2.5 rounded-[2px] bg-chart-out'],
+                            ];
+                            $items = array_map(fn (array $point, string $day) => [
+                                'label' => $date($day, count($h['dates']) > 14 ? 'M y' : 'M'), 'title' => $date($day, 'j M Y'),
+                                'bars' => [[[$point['assets'], 'bg-chart-in'], [-$point['debts'], 'bg-chart-out']]],
+                                'values' => [$money($point['net']), $money($point['assets']), $money($point['debts'])],
+                                'dots' => [$chart['scale']->y($point['net'])],
+                            ], $h['points'], $h['dates']);
+                        @endphp
+                        <x-chart.legend :$series />
+                        <x-chart.columns class="mt-3" height="h-60" :scale="$chart['scale']" :label="__('networth.chart.title')" :$series :$items :tick="fn (int $v) => MoneyFormatter::compact($v, $currency, $locale)">
+                            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="draw-line absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+                                <polyline points="{{ $chart['net'] }}" fill="none" class="stroke-sheet" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                                <polyline points="{{ $chart['net'] }}" fill="none" class="stroke-ink" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                            </svg>
+                        </x-chart.columns>
                     @endunless
                     <details @class(['mt-3' => ! $masked])>
                         <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('networth.chart.table') }}</summary>

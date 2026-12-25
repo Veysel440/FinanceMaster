@@ -11,6 +11,7 @@ use App\Models\ScenarioChange;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Planning\Scenarios\ChangeKind;
+use App\View\ChartScale;
 use App\View\ScenarioChart;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -389,9 +390,12 @@ class ScenarioPageTest extends TestCase
 
         foreach (explode(' ', $chart['plan'].' '.$chart['scenario']) as $pair) {
             [$x, $y] = array_map('intval', explode(',', $pair));
-            $this->assertTrue($x >= 0 && $x <= ScenarioChart::WIDTH && $y >= 0 && $y <= ScenarioChart::HEIGHT, $pair);
+            $this->assertTrue($x >= 0 && $x <= ChartScale::SIZE && $y >= 0 && $y <= ChartScale::SIZE, $pair);
         }
         $this->assertSame(['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31'], array_column($chart['rows'], 'date'));
         $this->assertSame([1000000, -800000], [$chart['rows'][3]['plan'], $chart['rows'][3]['scenario']]);
+        // Değer kutusu iki uçta da gerçek günü ve tutarı gösterir.
+        $last = end($chart['stops']);
+        $this->assertSame(['2027-03-31', ChartScale::SIZE, -800000], [$last['date'], $last['x'], $last['scenario']]);
     }
 }

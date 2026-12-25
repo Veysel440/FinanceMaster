@@ -109,11 +109,11 @@ class ReportPageTest extends TestCase
         $this->add($this->rent, '200', '2026-11-08');
 
         $this->actingAs($this->user)->get('/reports')->assertOk()
-            ->assertSee('%75')->assertSee('+%50')->assertSee('-%50')->assertDontSee('50%');
+            ->assertSee('%75')->assertSee('+%50')->assertSee('-%50')->assertDontSeeText('50%');
 
         $this->user->update(['locale' => 'en']);
         $this->actingAs($this->user->fresh())->get('/reports')->assertOk()
-            ->assertSee('75%')->assertSee('+50%')->assertSee('-50%')->assertDontSee('%50')->assertDontSee('%75');
+            ->assertSee('75%')->assertSee('+50%')->assertSee('-50%')->assertDontSeeText('%50')->assertDontSeeText('%75');
     }
 
     public function test_page_shows_period_and_categories(): void

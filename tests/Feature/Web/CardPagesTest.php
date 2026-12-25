@@ -216,11 +216,17 @@ class CardPagesTest extends TestCase
     {
         $this->spend($this->card, '4321.98', '2026-11-01');
         $this->buy(['amount' => '1.234,56']);
+        $this->buy(['amount' => '900', 'installment_count' => '2']);
 
         $html = $this->actingAs($this->user)->withCookie('privacy', 'on')->get('/cards')->assertOk()->getContent();
         foreach (['4.321,98', '1.234,56', '411,52'] as $secret) {
             $this->assertStringNotContainsString($secret, $html);
         }
+        // Sütun boyu da tutarı ele vermez: taksit olan bütün aylar eşit çizilir, eksende tutar yazmaz.
+        preg_match_all('/grow-up[^>]*height: ([\d.]+)%/s', $html, $heights);
+        $this->assertCount(2, $heights[1]);
+        $this->assertCount(1, array_unique($heights[1]));
+        $this->assertDoesNotMatchRegularExpression('/₺\d/u', $html);
     }
 
     public function test_user_text_is_escaped(): void

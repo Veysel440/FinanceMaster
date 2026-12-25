@@ -34,6 +34,17 @@ class ViewHelpersTest extends TestCase
         $this->assertSame($expected, str_replace("\u{00A0}", ' ', MoneyFormatter::format($minor, $currency, $locale)));
     }
 
+    public function test_axis_amounts_are_short_in_both_languages(): void
+    {
+        $cases = [[0, '₺0', 'TRY 0'], [250_00, '₺250', 'TRY 250'], [50, '₺0,50', 'TRY 0.50'], [150_000_00, '₺150 bin', 'TRY 150K'], [-500_000_00, '-₺500 bin', '-TRY 500K'],
+            [1_500_000_00, '₺1,5 mn', 'TRY 1.5M'], [2_000_000_000_00, '₺2 mr', 'TRY 2B']];
+        foreach ($cases as [$minor, $tr, $en]) {
+            $this->assertSame($tr, str_replace("\u{A0}", ' ', MoneyFormatter::compact($minor, 'TRY', 'tr')));
+            $this->assertSame($en, str_replace("\u{A0}", ' ', MoneyFormatter::compact($minor, 'TRY', 'en')));
+        }
+        $this->assertSame('$20K', MoneyFormatter::compact(20_000_00, 'USD', 'en'));
+    }
+
     public function test_masked_money_never_contains_digits(): void
     {
         $masked = MoneyFormatter::format(123456, 'TRY', 'tr', masked: true);

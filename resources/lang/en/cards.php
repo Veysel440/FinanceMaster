@@ -22,6 +22,7 @@ return [
         'failed' => 'Could not complete the action.',
     ],
     'schedule' => [
+        'monthly' => 'Monthly instalments',
         'title' => 'Installments over the next 12 months',
         'total' => 'Total :amount',
         'empty' => 'No installments fall in the coming months.',

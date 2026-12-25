@@ -6,7 +6,7 @@
 --}}
 @use('App\Http\Controllers\Web\CashflowController')
 @use('App\Services\Planning\CashflowForecast')
-@use('App\View\ForecastChart')
+@use('App\View\ChartScale')
 @use('App\View\DebtText')
 @use('App\View\MoneyFormatter')
 @use('App\View\Privacy')
@@ -58,18 +58,18 @@
                 <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div class="rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.start') }}</dt>
-                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($f['start_cash_minor']) }}</dd>
+                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink sm:text-xl 2xl:text-2xl">{{ $money($f['start_cash_minor']) }}</dd>
                         @if ($f['start_cash_minor'] > $f['start_minor'])<dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.cardDebt', ['amount' => $money($f['start_cash_minor'] - $f['start_minor'])]) }}</dd>@endif
                     </div>
                     <div class="rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.end', ['date' => $date(end($f['points'])['date'])]) }}</dt>
-                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($f['end_minor']['expected']) }}</dd>
+                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink sm:text-xl 2xl:text-2xl">{{ $money($f['end_minor']['expected']) }}</dd>
                         <dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.endRange', ['low' => $money($f['end_minor']['low']), 'high' => $money($f['end_minor']['high'])]) }}</dd>
                         @if ($f['card_debt_after_minor'] > 0)<dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.cardAfter', ['amount' => $money($f['card_debt_after_minor']), 'net' => $money($f['end_minor']['expected'] - $f['card_debt_after_minor'])]) }}</dd>@endif
                     </div>
                     <div @class(['rounded-[4px] border p-4', 'border-accent bg-accent/5' => $chart['safe'] > 0, 'border-danger bg-danger-wash' => $chart['safe'] === 0])>
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('web.cashflow.safe') }}</dt>
-                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($chart['safe']) }}</dd>
+                        <dd class="mt-1 font-serif text-2xl font-semibold text-ink sm:text-xl 2xl:text-2xl">{{ $money($chart['safe']) }}</dd>
                         <dd class="mt-0.5 text-xs text-ink-2">{{ $chart['safe'] > 0 ? __('web.cashflow.safeNote', ['days' => $days]) : __('web.cashflow.safeZero') }}</dd>
                     </div>
                 </dl>
@@ -83,31 +83,47 @@
                 @endif
 
                 @unless ($masked)
+                    @php
+                        $below = $chart['scale']->ticks[0] < 0;
+                        $series = [
+                            ['label' => __('cashflow.chart.expected'), 'key' => 'h-0.5 w-4 rounded-full bg-accent', 'dot' => 'bg-accent'],
+                            ['label' => __('cashflow.chart.band'), 'key' => 'h-2.5 w-4 rounded-[2px] bg-accent/25'],
+                        ];
+                        $planned = [];
+                        foreach ($f['items'] as $item) {
+                            $planned[$item['date']][] = [DebtText::planned($item['source'], $item['title']), ($item['type'] === 'income' ? '+' : '−').$money($item['amount_minor'])];
+                        }
+                        $stops = array_map(fn (array $p) => [
+                            'x' => $chart['x'][$p['date']], 'title' => $date($p['date']),
+                            'values' => [$money($p['expected_minor']), $money($p['low_minor']).' – '.$money($p['high_minor'])],
+                            'dots' => [$chart['scale']->y($p['expected_minor'])], 'notes' => $planned[$p['date']] ?? [],
+                        ], $f['points']);
+                        $axis = array_map(fn (int $i) => [ChartScale::x($i, count($stops)), $i === 0 ? __('cashflow.chart.today') : $date($f['points'][$i]['date'], 'j M')], ChartScale::marks(count($stops), 4));
+                        $last = $f['points'][count($f['points']) - 1]['expected_minor'];
+                    @endphp
                     <figure class="rounded-[4px] border border-rule bg-sheet p-4">
                         <figcaption class="flex flex-wrap items-baseline justify-between gap-2">
                             <span class="font-serif text-lg font-semibold text-ink">{{ __('cashflow.chart.title') }}</span>
-                            <span class="flex gap-4 text-xs text-ink-2">
-                                <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 bg-accent" aria-hidden="true"></span>{{ __('cashflow.chart.expected') }}</span>
-                                <span class="flex items-center gap-1.5"><span class="h-2.5 w-4 bg-accent/20" aria-hidden="true"></span>{{ __('cashflow.chart.band') }}</span>
-                                <span class="flex items-center gap-1.5"><span class="h-px w-4 border-t border-dashed border-danger" aria-hidden="true"></span>{{ __('cashflow.chart.zero') }}</span>
-                            </span>
+                            <x-chart.legend :series="$below ? [...$series, ['label' => __('cashflow.chart.zero'), 'key' => 'w-4 border-t-2 border-dashed border-danger']] : $series" />
                         </figcaption>
-                        <svg viewBox="0 0 {{ ForecastChart::WIDTH }} {{ ForecastChart::HEIGHT }}" preserveAspectRatio="none" class="mt-3 h-56 w-full" aria-hidden="true" focusable="false">
-                            <polygon points="{{ $chart['band'] }}" class="fill-accent/20" />
-                            @if ($chart['zeroY'] !== null)
-                                <line x1="0" x2="{{ ForecastChart::WIDTH }}" y1="{{ $chart['zeroY'] }}" y2="{{ $chart['zeroY'] }}" class="stroke-danger" stroke-width="1.5" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" />
-                            @endif
-                            @foreach ($f['items'] as $item)
-                                @isset($chart['x'][$item['date']])
-                                    <line x1="{{ $chart['x'][$item['date']] }}" x2="{{ $chart['x'][$item['date']] }}" y1="0" y2="{{ ForecastChart::HEIGHT }}" class="stroke-rule-strong" stroke-width="1" vector-effect="non-scaling-stroke" />
+                        <x-chart.plot class="mt-3" height="h-60" :scale="$chart['scale']" :label="__('cashflow.chart.title')" :$series :points="$stops" :labels="$axis" :tick="fn (int $v) => MoneyFormatter::compact($v, (string) $cur, $locale)">
+                            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="draw-line absolute inset-0 size-full overflow-visible" aria-hidden="true" focusable="false">
+                                <defs><linearGradient id="tahmin-dolgu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-accent)" stop-opacity="0.22" /><stop offset="1" stop-color="var(--color-accent)" stop-opacity="0.03" /></linearGradient></defs>
+                                <polygon points="0,{{ $chart['scale']->y(0) }} {{ $chart['expected'] }} 1000,{{ $chart['scale']->y(0) }}" fill="url(#tahmin-dolgu)" />
+                                <polygon points="{{ $chart['band'] }}" class="fill-accent/25" />
+                                @if ($below)
+                                    <line x1="0" x2="1000" y1="{{ $chart['scale']->y(0) }}" y2="{{ $chart['scale']->y(0) }}" class="stroke-danger" stroke-width="1.5" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" />
+                                @endif
+                                <polyline points="{{ $chart['expected'] }}" fill="none" class="stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                            </svg>
+                            {{-- Planlı kalemi olan günler tabanda küçük bir çentikle belli olur; kalemler değer kutusundadır. --}}
+                            @foreach (array_keys($planned) as $day)
+                                @isset($chart['x'][$day])
+                                    <span class="pop absolute bottom-0 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-ink-2" style="left: {{ $chart['x'][$day] / 10 }}%" aria-hidden="true"></span>
                                 @endisset
                             @endforeach
-                            <polyline points="{{ $chart['expected'] }}" fill="none" class="stroke-accent" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-                        </svg>
-                        <div class="mt-1 flex justify-between text-xs text-ink-3">
-                            <span>{{ __('cashflow.chart.today') }}</span>
-                            <span>{{ $date(end($f['points'])['date']) }}</span>
-                        </div>
+                            <span class="pop pointer-events-none absolute left-full size-2.5 -translate-1/2 rounded-full ring-2 ring-sheet bg-accent" style="top: {{ $chart['scale']->y($last) / 10 }}%" aria-hidden="true"></span>
+                        </x-chart.plot>
                         <details class="mt-3">
                             <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('web.cashflow.weeklyCaption') }}</summary>
                             <table class="figures mt-2 w-full text-sm">

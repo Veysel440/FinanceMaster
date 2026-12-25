@@ -218,6 +218,16 @@ class DashboardPageTest extends TestCase
             $this->assertStringNotContainsString($secret, $html);
         }
         $this->assertStringContainsString('₺•••', $html);
+        $this->assertStringNotContainsString('data-chart', $html);
+    }
+
+    public function test_trend_chart_can_be_read_without_seeing_it(): void
+    {
+        $this->entry(['type' => 'income', 'amount' => '4321.98']);
+
+        $this->actingAs($this->user)->get('/')->assertOk()
+            ->assertSee('data-chart', false)
+            ->assertSeeInOrder(['<ol class="sr-only">', 'Aralık 2026:', '₺4.321,98'], false);
     }
 
     public function test_user_text_is_escaped(): void

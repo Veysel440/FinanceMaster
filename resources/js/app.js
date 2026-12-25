@@ -73,6 +73,77 @@ Alpine.data('mobileMenu', () => ({
     },
 }));
 
+// Grafiğin değer kutusu: işaretçi ya da ok tuşları en yakın noktayı seçer. Değerler sunucuda
+// biçimlenmiş metindir; metinler (kullanıcının yazdığı adlar dahil) textContent ile yazılır.
+Alpine.data('chart', () => ({
+    series: [],
+    points: [],
+    at: -1,
+    init() {
+        Object.assign(this, JSON.parse(this.$root.dataset.chart));
+        this.$root.tabIndex = 0; // JavaScript yoksa durak olmaz: gezilecek kutu da yoktur.
+    },
+    move(event) {
+        const box = this.$root.getBoundingClientRect();
+        const x = ((event.clientX - box.left) / box.width) * 1000;
+        this.show(this.points.reduce((best, p, i) => (Math.abs(p.x - x) < Math.abs(this.points[best].x - x) ? i : best), 0));
+    },
+    // Parmak kalkınca kutu okunabilsin diye kalır; başka yere dokununca (blur) kapanır.
+    leave(event) {
+        if (event.pointerType !== 'touch') this.hide();
+    },
+    focus() {
+        if (this.at < 0) this.show(this.points.length - 1);
+    },
+    key(event) {
+        const last = this.points.length - 1;
+        const next = { ArrowLeft: Math.max(0, this.at - 1), ArrowRight: Math.min(last, this.at + 1), Home: 0, End: last }[event.key];
+        if (event.key === 'Escape') this.hide();
+        if (next === undefined) return;
+        event.preventDefault();
+        this.show(next);
+    },
+    hide() {
+        this.at = -1;
+        [this.$refs.rule, this.$refs.tip, ...this.$root.querySelectorAll('[data-dot]')].forEach((el) => { el.hidden = true; });
+    },
+    show(i) {
+        if (i === this.at) return;
+        this.at = i;
+        const point = this.points[i];
+        const { rule, tip } = this.$refs;
+        rule.style.left = `${point.x / 10}%`;
+        rule.hidden = false;
+        this.$root.querySelectorAll('[data-dot]').forEach((dot, k) => {
+            const y = point.dots?.[k] ?? null;
+            dot.hidden = y === null;
+            dot.style.left = `${point.x / 10}%`;
+            dot.style.top = `${y / 10}%`;
+        });
+        const line = (className, ...children) => {
+            const el = document.createElement('span');
+            el.className = className;
+            el.append(...children);
+            return el;
+        };
+        tip.replaceChildren(
+            line('block font-medium text-ink', point.title),
+            ...point.values.map((value, k) => line('mt-1 flex items-center gap-2',
+                line(`shrink-0 ${this.series[k].key}`), line('mr-auto', this.series[k].label), line('pl-3 font-semibold text-ink', value))),
+            ...(point.notes ?? []).map(([name, value], k) => line(`mt-1 flex justify-between gap-4${k ? '' : ' border-t border-rule pt-1'}`,
+                line('min-w-0 truncate', name), line('shrink-0', value))),
+        );
+        tip.hidden = false;
+        const width = this.$root.clientWidth;
+        const x = (point.x / 1000) * width;
+        const left = x + 14 + tip.offsetWidth > width ? x - 14 - tip.offsetWidth : x + 14;
+        // Nokta yukarıdaysa kutu aşağıda açılır, çizgiyi kapatmaz.
+        const dots = (point.dots ?? []).filter((y) => y !== null);
+        tip.classList.toggle('chart-tip-low', dots.length > 0 && Math.max(...dots) < 500);
+        tip.style.left = `${Math.max(0, Math.min(left, width - tip.offsetWidth))}px`;
+    },
+}));
+
 // Geri alınamayan işlemler için onay: <form x-data="confirmSubmit" data-confirm="…" x-on:submit="check">.
 // JavaScript kapalıysa sunucu yetki ve kullanım denetler; geri alınamayan silmelerde
 // `_confirmed` gelmediği için ayrı bir onay sayfası gösterir (confirm-deletion).
@@ -495,6 +566,15 @@ document.addEventListener('keydown', (event) => {
         link.click();
     }
 });
+
+// Grafik ve doluluk çubuğu ekrana girince hareket eder (app.css: .waiting). JavaScript yoksa hepsi hemen çizilir.
+const seen = new IntersectionObserver((entries) => {
+    entries.forEach(({ target, isIntersecting }) => {
+        target.classList.toggle('waiting', !isIntersecting);
+        if (isIntersecting) seen.unobserve(target);
+    });
+});
+document.querySelectorAll('.reveal').forEach((el) => seen.observe(el));
 
 window.Alpine = Alpine;
 Alpine.start();

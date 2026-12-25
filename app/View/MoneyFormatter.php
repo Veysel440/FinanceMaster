@@ -39,6 +39,28 @@ final class MoneyFormatter
         return ($negative ? '-' : '').$parts['prefix'].$whole.$parts['decimal'].str_pad((string) abs($cents), 2, '0', STR_PAD_LEFT).$parts['suffix'];
     }
 
+    /**
+     * Grafik ekseni için kısa tutar: "₺150 bin", "₺1,5 mn"; İngilizcede "₺150K",
+     * "₺1.5M". Onda bire yuvarlanır; tutar yerine yazılmaz.
+     */
+    public static function compact(int $minor, string $currency, string $locale): string
+    {
+        $parts = self::parts($currency, $locale);
+        $value = abs($minor);
+        foreach ([100_000_000_000 => [' mr', 'B'], 100_000_000 => [' mn', 'M'], 100_000 => [' bin', 'K']] as $size => $unit) {
+            if ($value >= $size) {
+                $tenths = IntegerMath::mulDiv($value, 10, $size);
+                $text = $parts['group']->format(intdiv($tenths, 10)).($tenths % 10 === 0 ? '' : $parts['decimal'].$tenths % 10).$unit[$locale === 'en' ? 1 : 0];
+
+                return ($minor < 0 ? '-' : '').$parts['prefix'].$text.$parts['suffix'];
+            }
+        }
+
+        return $minor % 100 === 0
+            ? ($minor < 0 ? '-' : '').$parts['prefix'].intdiv($value, 100).$parts['suffix']
+            : self::format($minor, $currency, $locale);
+    }
+
     /** Tam sayı yüzde: Türkçede "%24", İngilizcede "24%"; işaret başta yazılır. */
     public static function percent(int $value, string $locale, bool $signed = false): string
     {
