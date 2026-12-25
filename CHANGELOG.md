@@ -75,6 +75,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   geri dönüş koşulları: [Docker](docs/canliya-alma.md), [paylaşımlı sunucu](docs/paylasimli-hosting.md).
   Yalnızca kodu eski sürüme almak yetmez: eski sürüm yeni şemaya transfer yazamaz.
 - `finance:ledger:check` göçten önce kart göçünü durduracak kesim gününü de gösterir.
+- Düzeltildi: `finance:ledger:check`, borç ve kredi tabloları gelmeden önceki bir sürümden yükseltirken
+  hata verip duruyordu. Artık olmayan tablonun kuralını atlar ve bunu yazar.
 - Resmî tatil tablosu bitmeden bir yıl önce `finance:ops:check` ve `finance:hosting:check` uyarır
   ([ADR 0073](docs/adr/0073-kart-dongusu.md)).
 - Düzeltildi: kur sayfası İngilizcede ve eski Next.js arayüzünün Hesaplar ile Nakit akışı sayfaları dar

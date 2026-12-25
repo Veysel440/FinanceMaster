@@ -20,7 +20,8 @@ yazabilirdi. Satırlar arası eşitlikler (bölme, kredi, borç, hedef) üretim 
    Boş uç denetlenmez; o uç portföy, kredi ya da kişi borcudur.
 3. **Satırlar arası kurallar komutla denetlenir:** `php artisan finance:ledger:check`. On beş kural;
    salt okunur, düzeltmez. Çıktıda tutar ve ad yoktur. Bozuk kayıt varsa çıkış kodu 1'dir. Tetikleyici
-   kullanılmaz (ADR 0002, paylaşımlı sunucuda yetki gerekir).
+   kullanılmaz (ADR 0002, paylaşımlı sunucuda yetki gerekir). Yükseltmeden önce eski şemada da çalışır:
+   göçü henüz çalışmamış tablonun kuralı atlanır ve bu yazılır. Göçü çalışmış tablo yoksa komut hata verir.
 4. **Göç veri düzeltmez.** Kurala uymayan transfer varsa hiçbir şeyi değiştirmeden durur, sayıyı ve
    komutu yazar. Finansal kayıt tahminle düzeltilmez.
 5. İşlem ve bölme paylarının `CHECK` kısıtı bu kararda yoktur: ters kayıt eksi tutarlı gider getirecek,

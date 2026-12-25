@@ -140,12 +140,16 @@ verebilir. Sonra tarayıcıda:
    ```bash
    cd ~/financemaster
    php artisan finance:ledger:check      # salt okunur, göçlerden önce de çalışır; çıkış kodu 0 olmalı
+   php artisan migrate:status --pending  # bekleyen göç sayısını not edin: geri dönüşte gerekir
    php artisan migrate --force
    php artisan migrate:status --pending  # bekleyen olmamalı
    php artisan finance:ledger:check
    php artisan optimize
    php artisan up
    ```
+
+   İlk denetim eski sürümde "Tablosu henüz olmayan … kural atlandı" diyebilir; o tablolar göçle gelir,
+   ikinci denetimde bu satır çıkmamalı.
 
 7. Cron görevini yeniden açın; birkaç dakika sonra `php artisan finance:hosting:check`.
 8. Her şey yolundaysa eski klasörleri silin. `finans-eski` web'den erişilebilir
@@ -154,8 +158,8 @@ verebilir. Sonra tarayıcıda:
 **Geri dönüş.** Yalnızca klasörleri geri çevirmek yetmez: eski sürüm yeni şemaya transfer
 yazamaz.
 
-- *Site açılmadıysa:* **yeni** klasörde `php artisan migrate:rollback --force --step=8`
-  (sayı, bu güncellemede çalışan göçlerin sayısıdır; fazlası önceki sürümün tablosunu siler),
+- *Site açılmadıysa:* **yeni** klasörde `php artisan migrate:rollback --force --step=SAYI`
+  (6. adımda not ettiğiniz bekleyen göç sayısı; fazlası önceki sürümün tablosunu siler),
   sonra klasör adlarını geri çevirin ve `php artisan up`.
 - *Yeni kayıt girildiyse ya da geri alma durursa:* veritabanını panelden boşaltıp 2. adımdaki
   yedeği yükleyin, klasör adlarını geri çevirin, `php artisan up`. Yedekten sonraki kayıtlar kaybolur.
