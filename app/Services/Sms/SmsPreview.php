@@ -59,6 +59,16 @@ class SmsPreview
     ) {}
 
     /**
+     * Kullanıcının son işlem kimliği. Önizlemeden önce okunur; kaydederken bundan
+     * sonra eklenen aynı kayıtlar aranır (CommitSms).
+     * shortcut: tam o anda commit edilmemiş bir ekleme görülmez, sıra numarası gerekirse değişir.
+     */
+    public function asOf(int $userId): int
+    {
+        return (int) Transaction::where('user_id', $userId)->max('id');
+    }
+
+    /**
      * @param  list<string>  $messages
      * @return list<array<string, mixed>>
      */
@@ -324,13 +334,7 @@ class SmsPreview
                 continue;
             }
             foreach ($existing as $transaction) {
-                $refund = $transaction->amount->isNegative();
-                if (isset($used[$transaction->id]) || $transaction->account_id !== $account->id || ($refund ? 'income' : $transaction->type) !== $type
-                    || abs($transaction->amount->minor) !== $item['amount']['minor']) {
-                    continue;
-                }
-                $days = abs(CarbonImmutable::parse($transaction->date)->diffInDays(CarbonImmutable::parse($item['date'])));
-                if ($days <= 1) {
+                if (! isset($used[$transaction->id]) && self::sameRecord($transaction, $account->id, $type, $item['amount']['minor'], $item['date'])) {
                     $used[$transaction->id] = true;
                     $items[$index]['possible_duplicate'] = true;
                     break;
@@ -341,6 +345,15 @@ class SmsPreview
         $this->markInstallmentReversals($userId, $items, $unmatched, $currencies);
 
         return array_values(array_filter($existing, fn (Transaction $t) => ! isset($used[$t->id])));
+    }
+
+    /** Aynı hesap, tür ve tutarda, en çok bir gün arayla kayıt mı? Ters kayıt para girişidir. */
+    public static function sameRecord(Transaction $transaction, int $accountId, string $type, int $minor, string $day): bool
+    {
+        return $transaction->account_id === $accountId
+            && ($transaction->amount->isNegative() ? 'income' : $transaction->type) === $type
+            && abs($transaction->amount->minor) === $minor
+            && abs(CarbonImmutable::parse($transaction->date)->diffInDays(CarbonImmutable::parse($day))) <= 1;
     }
 
     /**

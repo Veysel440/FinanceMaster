@@ -69,6 +69,6 @@ class PostDueInstallments
             }
 
             return $posted;
-        });
+        }, attempts: 3); // İçe aktarma bütçeleri başka sırayla kilitleyebilir: kilitlenme yeniden denenir.
     }
 }

@@ -57,6 +57,11 @@ export function errorMessage(error: unknown, fallback: string): string {
     return e.response?.data?.message ?? fallback;
 }
 
+/** Liste kalemlerinden birinde bu alanın hatası var mı (ör. `items.0.as_of`)? */
+export function hasFieldError(error: unknown, field: string): boolean {
+    return Object.keys((error as AxiosError<ApiError>).response?.data?.errors ?? {}).some((key) => key.endsWith(`.${field}`));
+}
+
 /** Hatanın makine için sabit kodu (ör. `import_stale`); yoksa null. */
 export function errorCode(error: unknown): string | null {
     return (error as AxiosError<ApiError>).response?.data?.code ?? null;

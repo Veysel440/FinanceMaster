@@ -118,6 +118,12 @@ hesaplar arası para hareketidir; tanınır ama kaydedilmez ("işlem değil").
   yalnızca `reverse`, diğerleri yalnızca `record`/`installment` olabilir.
 - Hepsi tek veritabanı işleminde yazılır; biri hatalıysa hiçbiri yazılmaz.
   Kullanıcı satırı kilitlenir (eşzamanlı iki kayıt ve kalıp sınırı için).
+- Önizleme `as_of` (son işlem kimliği) döndürür, kayıt onu geri gönderir. Arada aynı
+  hesaba "olası tekrar" ölçüsündeki bir kayıt eklendiyse (ekstre, elle giriş) hiçbir şey
+  yazılmaz: 422, `items.k.as_of`. Kullanıcı yeni önizlemede karar verir. Hesap satırı
+  denetimden önce kilitlenir: sürmekte olan içe aktarma beklenir ve yazdıkları görülür.
+  `as_of` göndermeyen eski istemcide bu denetim yapılmaz. Taksitli alışveriş (plan) da
+  denetlenmez: ekstrede toplam değil, tek taksit görünür.
 - Hesap istekte (`ownActiveAccount`) ve eylemde (kullanıcının etkin
   hesapları) iki kez denetlenir.
 - Tutar hesabın biriminde olmalıdır; SMS'teki tutar başka birimdeyse

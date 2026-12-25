@@ -527,4 +527,37 @@ class SmsCaptureTest extends TestCase
         $this->assertSame(0, SmsReceipt::count());
         $this->assertSame(0, SmsPattern::count());
     }
+
+    /** Önizlemeden sonra aynı harcama ekstreyle ya da elle eklenirse SMS ikinci kaydı yazmaz; yeni önizlemede karar kullanıcınındır. */
+    public function test_a_record_added_after_the_preview_stops_the_commit(): void
+    {
+        $asOf = $this->preview([self::PURCHASE])->assertOk()->json('data.as_of');
+        $post = fn (int $asOf) => $this->actingAs($this->user)->withHeader('Idempotency-Key', 'sonradan-'.$asOf)
+            ->postJson('/api/v1/sms/commit', ['as_of' => $asOf, 'items' => [$this->item()]]);
+        $add = fn (array $data) => Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->card->id, 'category_id' => $this->category->id,
+            'type' => 'expense', 'amount' => '1234.56', 'date' => '2026-03-20', ...$data]);
+        // Yalnızca aynı tür, tutar ve ±1 gün durdurur.
+        $add(['amount' => '1234.55']);
+        $add(['type' => 'income']);
+        $add(['date' => '2026-03-21']);
+        $same = $add([]);
+
+        $post($asOf)->assertStatus(422)->assertJsonPath('errors', ['items.0.as_of' => [__('errors.sms.stale')]]);
+        $this->assertSame([4, 0], [Transaction::count(), SmsReceipt::count()]);
+
+        $again = $this->preview([self::PURCHASE])->assertJsonPath('data.items.0.possible_duplicate', true)->json('data.as_of');
+        $this->assertSame($same->id, $again);
+        $post($again)->assertCreated();
+        $this->assertSame(5, Transaction::count());
+    }
+
+    public function test_unrelated_records_after_the_preview_do_not_stop_the_commit(): void
+    {
+        $asOf = $this->preview([self::PURCHASE])->json('data.as_of');
+        Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->card->id, 'category_id' => $this->category->id,
+            'type' => 'expense', 'amount' => '1234.56', 'date' => '2026-03-16']);
+
+        $this->actingAs($this->user)->withHeader('Idempotency-Key', 'ilgisiz')
+            ->postJson('/api/v1/sms/commit', ['as_of' => $asOf, 'items' => [$this->item()]])->assertCreated();
+    }
 }

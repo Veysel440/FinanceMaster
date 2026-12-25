@@ -91,6 +91,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   türlerini kabul eder. OpenAPI, senaryo değişikliğinin koşullu alanlarını doğru gösterir.
 
 ### Finansal doğruluk
+- Düzeltildi: SMS önizlemesi açıkken aynı harcama ekstreyle ya da elle eklenince SMS onu ikinci kez
+  yazıyordu. Artık hiçbir şey yazılmaz ve kullanıcıya yeniden sorulur. API: önizleme `as_of` döndürür,
+  `POST /sms/commit` onu alır ([ADR 0021](docs/adr/0021-sms-ile-kayit.md)).
+- Düzeltildi: kart taksiti, aynı anda süren içe aktarmayla kilitlenince o gün yazılmıyor, ertesi güne
+  kalıyordu. Artık hemen yeniden denenir.
 - Düzeltildi: Hesabı silinen otomatik birikim planı sessizce yalnız katkı yazan plana
   dönüşüyordu. Artık durur ve bildirir. Bağı olan hesap silinmez, arşivlenir
   ([ADR 0045](docs/adr/0045-otomatik-birikim-niyeti.md)).

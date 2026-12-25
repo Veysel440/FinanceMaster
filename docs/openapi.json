@@ -10426,6 +10426,9 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
+                                                "as_of": {
+                                                    "type": "integer"
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {
@@ -10434,6 +10437,7 @@
                                                 }
                                             },
                                             "required": [
+                                                "as_of",
                                                 "items"
                                             ]
                                         }
@@ -10470,7 +10474,7 @@
         "/sms/commit": {
             "post": {
                 "operationId": "sms.commit",
-                "summary": "Onaylanan kalemleri yazar; tamamı tek işlemdedir. `Idempotency-Key` başlığı\nzorunludur. Aynı SMS ikinci kez kaydedilemez. Kullanılan eşleme kalıp\nolarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur",
+                "summary": "Onaylanan kalemleri yazar; tamamı tek işlemdedir. `Idempotency-Key` başlığı\nzorunludur. Aynı SMS ikinci kez kaydedilemez. Kullanılan eşleme kalıp\nolarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur. `as_of` verilir ve\nönizlemeden sonra aynı kayıt eklenmişse hiçbir şey yazılmaz: 422, `items.k.as_of`",
                 "tags": [
                     "Sms"
                 ],
@@ -14206,6 +14210,14 @@
             "CommitSmsRequest": {
                 "type": "object",
                 "properties": {
+                    "as_of": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar.",
+                        "minimum": 0
+                    },
                     "items": {
                         "type": "array",
                         "description": "Önizlemede onaylanan kalemler; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz.",

@@ -166,4 +166,24 @@ class SmsPagesTest extends TestCase
     {
         $this->post('/sms/oku', ['text' => self::PURCHASE])->assertRedirect('/login');
     }
+
+    /** Önizlemeden sonra aynı kayıt eklendiyse form uyarıyla ve seçimi kaldırılmış olarak döner; ikinci onay kaydeder. */
+    public function test_a_record_added_after_the_preview_asks_again(): void
+    {
+        $asOf = fn (string $html): string => preg_match('/name="as_of" value="(\d+)"/', $html, $m) === 1 ? $m[1] : $this->fail('as_of yok');
+        $first = $asOf($this->actingAs($this->user)->post('/sms/oku', ['text' => self::PURCHASE])->assertOk()->getContent());
+        Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->card->id, 'category_id' => $this->category->id,
+            'type' => 'expense', 'amount' => '1234.56', 'date' => '2026-03-19']);
+
+        // Araya giren başka hata, yeni kaydın denetimini atlatmaz.
+        $html = $this->post(route('sms.commit'), ['as_of' => $first, 'sms' => [$this->row(['category_id' => ''])]])->assertStatus(422)->getContent();
+        $this->assertSame($first, $asOf($html));
+
+        $html = $this->post(route('sms.commit'), ['as_of' => $first, 'sms' => [$this->row()]])->assertStatus(422)->assertSee(__('errors.sms.stale'))->getContent();
+        $this->assertDoesNotMatchRegularExpression('/type="checkbox" name="sms\[0\]\[include\]"[^>]*\bchecked\b/', $html);
+        $this->assertSame(1, Transaction::count());
+
+        $this->post(route('sms.commit'), ['as_of' => $asOf($html), 'sms' => [$this->row()]])->assertRedirect(route('transactions.index'));
+        $this->assertSame(2, Transaction::count());
+    }
 }

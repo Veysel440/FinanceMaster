@@ -13,6 +13,7 @@
 use App\Actions\Goals\RecordGoalContribution;
 use App\Actions\Goals\ReverseGoalAutosave;
 use App\Actions\Import\ImportTransactions;
+use App\Actions\Installments\PostDueInstallments;
 use App\Actions\Recurring\SaveRecurringRule;
 use App\Actions\Recurring\SettleOccurrence;
 use App\Actions\Sms\CommitSms;
@@ -25,6 +26,7 @@ use App\Domain\Money\Money;
 use App\Exceptions\DomainConflict;
 use App\Models\Account;
 use App\Models\Goal;
+use App\Models\InstallmentPlan;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
@@ -89,7 +91,8 @@ try {
         'reverse-transaction' => app(ReverseTransaction::class)->handle(
             Transaction::findOrFail($args['transaction']), Money::ofMinor($args['minor'], Currency::TRY), CarbonImmutable::parse($args['day']), ReversalReason::BankCancellation,
         )->id,
-        'sms' => app(CommitSms::class)->handle($args['user'], $args['items'], CarbonImmutable::parse($args['now'])->startOfDay()),
+        'sms' => app(CommitSms::class)->handle($args['user'], $args['items'], CarbonImmutable::parse($args['now'])->startOfDay(), $args['as_of'] ?? null),
+        'installment-post' => app(PostDueInstallments::class)->handle(InstallmentPlan::findOrFail($args['plan']), CarbonImmutable::parse($args['day'])),
         'delete-transfer' => (function () use ($args) {
             app(DeleteTransfer::class)->handle(Transfer::findOrFail($args['transfer']));
 

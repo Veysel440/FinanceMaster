@@ -26,6 +26,8 @@ class CommitSmsRequest extends FormRequest
         $latest = SmsPreview::today()->addDays(SmsPreview::FUTURE_DAYS)->toDateString();
 
         return [
+            /** Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar. */
+            'as_of' => ['sometimes', 'nullable', 'integer', 'min:0'],
             /** Önizlemede onaylanan kalemler; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
             'items' => ['required', 'array', 'min:1', 'max:'.PreviewSmsRequest::MAX_MESSAGES],
             /** SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */

@@ -1981,7 +1981,8 @@ export interface paths {
         /**
          * Onaylanan kalemleri yazar; tamamı tek işlemdedir. `Idempotency-Key` başlığı
          *     zorunludur. Aynı SMS ikinci kez kaydedilemez. Kullanılan eşleme kalıp
-         *     olarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur
+         *     olarak öğrenilir; aynı bankanın sonraki SMS'i tahminsiz okunur. `as_of` verilir ve
+         *     önizlemeden sonra aynı kayıt eklenmişse hiçbir şey yazılmaz: 422, `items.k.as_of`
          */
         post: operations["sms.commit"];
         delete?: never;
@@ -2763,6 +2764,8 @@ export interface components {
         ChangeKind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "monthly_save" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
         /** CommitSmsRequest */
         CommitSmsRequest: {
+            /** @description Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar. */
+            as_of?: number | null;
             /** @description Önizlemede onaylanan kalemler; tamamı tek işlemde yazılır ya da hiçbiri yazılmaz. */
             items: {
                 /** @description SMS'in kendisi: sunucuda yeniden çözümlenir, saklanmaz (yalnızca izi). */
@@ -11740,6 +11743,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            as_of: number;
                             items: components["schemas"]["SmsPreviewItemResource"][];
                         };
                     };
