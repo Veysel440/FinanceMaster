@@ -10,7 +10,7 @@
         'money' => [['/transactions', 'transactions', 'receipt-text'], ['/accounts', 'accounts', 'landmark'], ['/cards', 'cards', 'credit-card'], ['/debts', 'debts', 'hand-coins'], ['/calendar', 'calendar', 'calendar-days']],
         'planning' => [['/spending-plan', 'spendingPlan', 'calculator'], ['/budgets', 'budgets', 'wallet'], ['/goals', 'goals', 'piggy-bank'], ['/projects', 'projects', 'folder-open'], ['/emergency-fund', 'emergencyFund', 'life-buoy'], ['/cashflow', 'cashflow', 'chart-spline'], ['/scenarios', 'scenarios', 'flask-conical']],
         'regular' => [['/recurring', 'recurring', 'repeat'], ['/subscriptions', 'subscriptions', 'calendar-sync'], ['/recurring#bekleyenler', 'pendingBills', 'file-clock']],
-        'assets' => [['/net-worth', 'netWorth', 'scale'], ['/portfolio', 'portfolio', 'gem'], ['/rates', 'rates', 'coins']],
+        'assets' => [['/net-worth', 'netWorth', 'scale'], ['/portfolio', 'portfolio', 'gem'], ...(config('stocks.enabled') ? [['/stocks', 'stocks', 'chart-candlestick']] : []), ['/rates', 'rates', 'coins']],
         'analysis' => [['/reports', 'reports', 'chart-column'], ['/year-review', 'yearReview', 'calendar-range'], ['/inflation', 'inflation', 'trending-up']],
         'tools' => [['/import', 'import', 'file-up'], ['/sms', 'sms', 'message-square-text'], ['/categories', 'categories', 'tags'], ['/rules', 'rules', 'wand-sparkles']],
         'settings' => [['/notifications', 'notifications', 'bell'], ['/profile', 'profile', 'user-round'], ['/settings', 'settings', 'settings']],

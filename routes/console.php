@@ -144,6 +144,16 @@ Schedule::command('finance:backfill-rates')
     ->withoutOverlapping(30)
     ->onOneServer();
 
+// BIST hisse listesi (ADR 0077): saatte bir bakar, haftada bir alır. Kaynağın istek
+// sınırı yüzünden iki dakika sürer; arka planda, diğer görevleri bekletmez.
+if (config('stocks.enabled')) {
+    Schedule::command('finance:sync-stocks')
+        ->hourlyAt(10)
+        ->withoutOverlapping(30)
+        ->runInBackground()
+        ->onOneServer();
+}
+
 // Finansal sağlık (ADR 0061): kullanıcı başına ayda bir kayıt. Saatlik ve sınırlı:
 // ayın ilk gününün yükü güne yayılır, kaydı olan kullanıcı atlanır.
 Schedule::command('finance:record-health')

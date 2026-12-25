@@ -21,6 +21,7 @@ return [
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',
         'portfolio' => 'Portfolio',
+        'stocks' => 'Stocks',
         'budgets' => 'Budgets',
         'goals' => 'Goals',
         'reports' => 'Reports',

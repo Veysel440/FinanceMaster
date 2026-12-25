@@ -240,14 +240,17 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 | **D** Zamanlayıcının sessizce durması | Hata ve sıfırdan farklı çıkış kodu bildirilir; patlayan görev ötekileri durdurmaz | `HostingModeTest::test_inline_failure_is_reported_releases_lock_and_next_task_still_runs` |
 | **S** Başka sitenin paylaşım formuyla kullanıcıyı oturumdan düşürmesi | `POST /paylas` oturumsuz çalışır, çerez yazmaz, gövdeyi okumaz | `PwaTest::test_share_fallback_ignores_body_and_never_touches_session` |
 
-### 4.10 Altın ve döviz kurları (ADR 0034)
+### 4.10 Altın ve döviz kurları, hisse listesi (ADR 0034, 0077)
 
 | Tehdit | Önlem | Kanıt |
 |--------|-------|-------|
 | **T** Kaynağın bozuk ya da saçma fiyat vermesi | Makas, tarih ve sıçrama denetimi; hatalı değer eskisinin üstüne yazılmaz | `FetchMarketRatesTest::test_absurd_jump_is_rejected_for_a_day_then_accepted` |
-| **S** Kaynağın başka adrese yönlendirmesi | Yalnızca https, yönlendirme izlenmez; kaynaktan gelen metin gösterilmez | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
+| **S** Kaynağın başka adrese yönlendirmesi | Yalnızca https, yönlendirme izlenmez; kur kaynağının metni gösterilmez, hisse adı HTML kaçışıyla yazılır | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
 | **D** Dev yanıt ya da takılan kaynak | 256 KB ve 5 sn sınırı; sayfa açılışı kaynağı beklemez | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
 | **D** Yenileme yolunun kaynağa istek yağdırmak için kullanılması | Sabit adres; kilitle dakikada en çok bir istek, IP başına sınır | `RatesPageTest::test_many_visitors_cause_at_most_one_request_a_minute_even_in_an_outage` |
+| **T** Hisse listesinin eksik ya da bozuk gelmesi | Ya hep ya hiç yazılır; bir tür belirgin küçülürse reddedilir | `SyncStocksTest::test_incomplete_or_failed_fetch_changes_nothing`, `SyncStocksTest::test_shrunken_list_is_refused_unless_forced` |
+| **T** Kullanıcının ortak listeyi kirletmesi | Yalnızca kod alınır, ad alınmaz; satırı kodu tam yazan görür; günlük sınır, haftalık temizlik | `StockPageTest::test_missing_code_can_be_added_once`, `StockPageTest::test_daily_limit_is_per_user_and_existing_codes_do_not_count` |
+| **D** Elle eklenen kodun liste yenilemeyi durdurması | Yerinden olacak kodlar önce boşaltılır | `SyncStocksTest::test_code_added_by_hand_never_blocks_the_list` |
 | **E** Açık sekmenin oturumu sonsuza dek uzatması | Yenileme parçası oturumsuz ve çerezsiz | `RatesPageTest::test_fragment_is_sessionless_and_localised` |
 
 ### 4.11 Tedarik zinciri ve süreç

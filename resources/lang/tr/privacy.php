@@ -47,7 +47,7 @@ return [
                 'E-posta gönderim hizmeti: yalnızca e-posta adresin ve sana gönderilen e-postanın içeriği (ör. şifre sıfırlama bağlantısı).',
                 'Parola sızıntı denetimi (Have I Been Pwned): kayıt olurken ya da parolanı değiştirirken parolanın SHA-1 özetinin yalnızca ilk 5 karakteri gönderilir. Parolan, özetin tamamı ya da kimliğin gönderilmez; istek seninle ilişkilendirilemez.',
                 'Barındırma sağlayıcısı: uygulamanın çalıştığı sunucular.',
-                'Döviz, altın ve enflasyon verileri dış kaynaklardan bütün kullanıcılar için ortak alınır; bu isteklerde seninle ilgili hiçbir bilgi bulunmaz.',
+                'Döviz, altın ve enflasyon verileri ile hisse listesi dış kaynaklardan bütün kullanıcılar için ortak alınır; bu isteklerde seninle ilgili hiçbir bilgi bulunmaz.',
                 'Kanunen zorunlu olduğunda yetkili kurum ve kuruluşlar.',
                 'Sayfalarda reklam, analiz ya da başka bir üçüncü taraf izleme kodu yoktur.',
             ],
