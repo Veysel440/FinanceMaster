@@ -45,7 +45,9 @@ birinde, yedek her gece. Denetimde şunlar çıktı:
     (`OPS_TASK_GRACE_MINUTES`, 15; uzun görevde kilit süresi) kadar önce
     başlamış olması gereken son çalıştırma hesaplanır. Ondan sonra başarı
     yoksa görev gecikmiştir. Zamanlayıcının tamamen durması da böyle
-    görünür: bütün görevler gecikir.
+    görünür: bütün görevler gecikir. Denetim kendini
+    saymaz: sorun bulunca başarısız biter, sayarsa sorun çözülse de
+    hep başarısız kalır.
   - **Yeni kurulumda yanlış alarm yok:** izlemenin başladığı an kaydedilir;
     ondan önce gelmesi gereken çalıştırmalar (ör. geçen ayın özeti)
     sayılmaz. Önbellek silinince de aynısı olur.

@@ -29,6 +29,10 @@ class CheckOperations extends Command
         $problems = [];
 
         foreach ($monitor->late($schedule) as $late) {
+            // Çalışan denetim gecikmiş değildir. Sorun bulunca başarısız biter; kendini sayarsa bir daha düzelmez.
+            if (str_starts_with($late['task'], (string) $this->getName())) {
+                continue;
+            }
             $problems[] = "Gecikmiş görev: {$late['task']} (beklenen: {$late['due']->format('Y-m-d H:i')}, son başarı: "
                 .($late['last']?->format('Y-m-d H:i') ?? 'hiç').')';
         }

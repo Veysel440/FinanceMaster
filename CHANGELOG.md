@@ -63,6 +63,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - **Değişti:** bir harcamaya en çok 50 iade ya da iptal bağlanır (API: 409, `too_many_reversals`).
 - Düzeltildi: `POST /sms/commit` küçük bir `as_of` ile çağrılınca hesabın bütün geçmişini belleğe alıyordu.
 - Düzeltildi: rapor API'si boş gönderilen `period` için 500 döndürüyordu; artık aylık sayar.
+- Düzeltildi: `finance:ops:check` bir kez sorun bulunca kendini de gecikmiş görev sayıyor, sorun çözülse
+  de her saat hata vermeyi sürdürüyordu ([ADR 0023](docs/adr/0023-isletim-izleme-ve-saklama.md)).
 - Yeni sayfa: Harcama planım. Sonraki gelire kadar günlük limit, ödemelerin dökümü ve paranın
   yetmeyebileceği ilk gün ([ADR 0059](docs/adr/0059-harcama-plani.md)).
 - Yeni sayfa: Acil durum fonum. Zorunlu giderleri kaç ay karşıladığınız, hedef ve varış tarihi
