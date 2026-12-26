@@ -20,8 +20,8 @@
     $empty = ! $hasGold && $stocks === [];
     $gold = array_values(array_filter($p['held'], fn (array $h) => $h['asset']->stockId === null));
     $shares = array_values(array_filter($p['held'], fn (array $h) => $h['asset']->stockId !== null));
-    $soldOut = array_filter($stocks, fn (Asset $a) => $a->quantity() === 0);
-    $oldPrices = array_map(fn (Asset $a) => $a->code, array_filter($stocks, fn (Asset $a) => $a->quantity() > 0 && StockPortfolio::isOld($a->price['day'], $today)));
+    $soldOut = array_filter($stocks, fn (Asset $a) => ! $a->isHeld());
+    $oldPrices = array_map(fn (Asset $a) => $a->code, array_filter($stocks, fn (Asset $a) => $a->isHeld() && StockPortfolio::isOld($a->price['day'], $today)));
 @endphp
 <x-layouts.app :title="__('portfolio.title')">
     <x-ui.page-header :title="__('portfolio.title')" :note="__($stocks === [] ? 'portfolio.note' : 'stocks.portfolio.note')" />

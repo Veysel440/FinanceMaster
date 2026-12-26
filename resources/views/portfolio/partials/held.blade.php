@@ -8,20 +8,21 @@
 <ul class="divide-y divide-rule">
     @foreach ($held as ['asset' => $asset, 'share' => $share, 'gain' => $gain, 'points' => $points])
         @php
-            $average = IntegerMath::mulDiv($asset->cost(), Trade::UNIT * 100, $asset->quantity());
+            // Bütün lotu satılmış hissede yalnızca hak kalmış olabilir: ortalaması yoktur.
+            $average = $asset->quantity() === 0 ? null : IntegerMath::mulDiv($asset->cost(), Trade::UNIT * 100, $asset->quantity());
             $old = $asset->price['day'] < $today->toDateString();
             $quantity = $asset->stockId === null
                 ? AssetText::quantity($asset->quantity(), MarketSymbol::from($asset->symbol), $locale, $masked)
-                : AssetText::lots($asset->quantity(), $locale, $masked);
+                : AssetText::lots($asset->quantity(), $locale, $masked).(($asset->rights['open'] ?? false) ? ' '.__('stocks.rights.plus', ['lots' => AssetText::lots($asset->rights['left'], $locale, $masked)]) : '');
         @endphp
         <li class="px-4 py-3">
             <div class="flex items-baseline justify-between gap-3">
-                <p class="min-w-0 font-medium text-ink">@if ($asset->stockId === null){{ AssetText::name($asset) }}@else<a href="{{ route('stocks.show', $asset->stockId) }}" class="underline decoration-rule-strong underline-offset-2 hover:decoration-ink">{{ $asset->code }}</a>@endif <span class="figures font-normal whitespace-nowrap text-ink-2">{{ $quantity }}</span></p>
+                <p class="min-w-0 font-medium text-ink">@if ($asset->stockId === null){{ AssetText::name($asset) }}@else<a href="{{ route('stocks.show', $asset->stockId) }}" class="underline decoration-rule-strong underline-offset-2 hover:decoration-ink">{{ $asset->code }}</a>@endif <span class="figures font-normal text-ink-2">{{ $quantity }}</span></p>
                 <p class="figures shrink-0 font-semibold text-ink">{{ $money($asset->value()) }}</p>
             </div>
             <div class="figures mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-ink-3">
                 <p>
-                    @unless ($masked){{ __('portfolio.held.average', ['price' => MarketRateText::price($average, $locale)]) }} · @endunless
+                    @unless ($masked || $average === null){{ __('portfolio.held.average', ['price' => MarketRateText::price($average, $locale)]) }} · @endunless
                     {{-- Kayıtlı piyasa fiyatı yoksa (hissede hiç yoktur) gösterilen, kullanıcının kendi yazdığıdır. --}}
                     {{ __('portfolio.held.now', ['price' => $masked && ! $asset->price['market'] ? $money(0) : MarketRateText::price($asset->price['price'], $locale)]) }}@if ($old) ({{ __('portfolio.held.priceOf', ['date' => $date($asset->price['day'], 'j M')]) }})@endif
                     @if ($asset->stockId !== null && StockPortfolio::isOld($asset->price['day'], $today)) <x-ui.tag tone="accent">{{ __('stocks.show.old') }}</x-ui.tag>@endif

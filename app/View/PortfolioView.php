@@ -35,7 +35,7 @@ final class PortfolioView
         $cost = end($costs);
 
         foreach ($assets as $asset) {
-            if ($asset->quantity() > 0) {
+            if ($asset->isHeld()) {
                 $gain = $asset->value() - $asset->cost();
                 $held[] = ['asset' => $asset, 'share' => self::ratio($asset->value(), $value) ?? 0, 'gain' => $gain, 'points' => self::ratio($gain, $asset->cost())];
             }

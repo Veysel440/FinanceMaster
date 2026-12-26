@@ -62,6 +62,21 @@
                             @endif
                         </p>
                     @endif
+                    @if ($asset->rights !== null)
+                        <div class="mt-3 max-w-prose border-l-2 {{ $asset->rights['open'] ? 'border-accent' : 'border-rule-strong' }} pl-3 text-sm text-ink-2">
+                            <p class="figures">{{ __('stocks.rights.'.($asset->rights['open'] ? 'open' : 'expired'), [
+                                'lots' => $lots($asset->rights['left']), 'value' => $money($asset->rights['value']),
+                                'price' => $price($asset->rights['price']), 'date' => $date($asset->rights['until'], 'j F Y'),
+                            ]) }}</p>
+                            @if (config('stocks.enabled'))
+                                <p class="mt-1 flex flex-wrap gap-x-4">
+                                    @foreach (['hak-kullan', 'hak-sat'] as $f)
+                                        <a href="{{ route('stocks.show', ['stock' => $stock->id, 'islem' => $f]) }}#ekle" class="font-medium text-accent underline underline-offset-2">{{ __('stocks.show.tabs.'.$f) }}</a>
+                                    @endforeach
+                                </p>
+                            @endif
+                        </div>
+                    @endif
                     <dl class="figures mt-4 grid grid-cols-1 gap-x-8 gap-y-2 border-t border-rule pt-3 sm:max-w-lg">
                         @if ($held > 0)
                             @php
@@ -144,6 +159,7 @@
                                 <p class="figures min-w-0 flex-1 text-ink">{{ implode(', ', array_filter([
                                     $e->merge_ratio === null ? null : __('stocks.split.cutOf', ['percent' => $percent(StockBook::RATIO - $e->merge_ratio)]),
                                     $e->bonus_ratio === null ? null : __('stocks.split.bonusOf', ['percent' => $percent($e->bonus_ratio)]),
+                                    $e->rights_ratio === null ? null : __('stocks.split.rightsOf', ['percent' => $percent($e->rights_ratio), 'price' => $price((int) $e->rights_price), 'date' => $date($e->rights_until)]),
                                 ])) }}</p>
                                 @if (config('stocks.enabled'))
                                     <a href="{{ route('stocks.events.edit', $e->id) }}" class="-mr-1.5 rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
@@ -204,22 +220,36 @@
                         </section>
                     @endif
                 @else
-                    @php($side = ['elimde' => 'opening', 'alis' => 'buy', 'satis' => 'sell'][$form])
+                    @php
+                        $side = ['elimde' => 'opening', 'alis' => 'buy', 'satis' => 'sell', 'hak-kullan' => 'rights_buy', 'hak-sat' => 'rights_sell'][$form];
+                        $rights = str_starts_with($side, 'rights_') ? $asset?->rights : null;
+                        // Satışta eldeki, hak formlarında kalan hak tek tıkla yazılır.
+                        $all = $side === 'sell' ? $held : ($rights['left'] ?? 0);
+                    @endphp
                     <form method="POST" action="{{ route('stocks.trades.store', $stock->id) }}" class="space-y-4">
                         @csrf
                         <x-form-once />
                         <input type="hidden" name="side" value="{{ $side }}">
                         @if ($side === 'opening')
                             <p class="text-sm text-ink-2">{{ __('stocks.form.openingText') }}</p>
-                        @elseif ($side === 'sell')
+                        @elseif ($side !== 'buy')
                             <p class="figures text-sm text-ink-2">
-                                {{ __('stocks.form.held', ['lots' => $lots($held)]) }}
-                                @if ($held > 0 && ! $masked)
-                                    <a href="{{ route('stocks.show', ['stock' => $stock->id, 'islem' => 'satis', 'hepsi' => 1]) }}#ekle" class="text-accent underline underline-offset-2">{{ __('stocks.form.sellAll') }}</a>
+                                @if ($side === 'sell')
+                                    {{ __('stocks.form.held', ['lots' => $lots($held)]) }}
+                                @else
+                                    {{ __('stocks.rights.'.($side === 'rights_buy' ? 'useText' : 'sellText')) }}
+                                    {{ $rights === null ? __('stocks.rights.nothing') : __('stocks.rights.left', ['lots' => $lots($rights['left']), 'price' => $price($rights['price']), 'date' => $date($rights['until'], 'j F Y')]) }}
+                                @endif
+                                @if ($all > 0 && ! $masked)
+                                    <a href="{{ route('stocks.show', ['stock' => $stock->id, 'islem' => $form, 'hepsi' => 1]) }}#ekle" class="text-accent underline underline-offset-2">{{ __('stocks.form.sellAll') }}</a>
                                 @endif
                             </p>
                         @endif
-                        @include('stocks.partials.trade-fields', ['suggest' => $side === 'sell' && $held > 0 && ! $masked && request()->boolean('hepsi') ? $held : null])
+                        @include('stocks.partials.trade-fields', [
+                            'suggest' => $all > 0 && ! $masked && request()->boolean('hepsi') ? $all : null,
+                            // Süresi dolmuş hakkın kaydı bugüne yazılamaz.
+                            'day' => $rights === null || $rights['open'] ? $today : \Carbon\CarbonImmutable::parse($rights['until']),
+                        ])
                         <x-ui.button>{{ __('portfolio.form.submit') }}</x-ui.button>
                     </form>
                 @endif

@@ -275,7 +275,13 @@ class DemoData
             $stocks->create($user->id, $stock, $row('opening', 5, 100, 80, 720000), null);
             $stocks->create($user->id, $stock, $row('buy', 3, 50, 84), $a['banka']->id);
             $stocks->saveEvent($user->id, $stock, null, ['split_on' => $on(2), 'merge_ratio' => null, 'bonus_ratio' => 10_000_000]);
-            $stocks->savePrices($user->id, $on(0), [$stock->id => 46 * Trade::UNIT]);
+            // Süren bedelli: hakkın bir kısmı kullanılmış, kalanı bekliyor.
+            $stocks->saveEvent($user->id, $stock, null, [
+                'split_on' => $today->copy()->subDays(10)->toDateString(), 'merge_ratio' => null, 'bonus_ratio' => null,
+                'rights_ratio' => 2_000_000, 'rights_price' => Trade::UNIT, 'rights_until' => $today->copy()->addDays(10)->toDateString(),
+            ]);
+            $stocks->create($user->id, $stock, ['traded_on' => $today->copy()->subDays(3)->toDateString(), 'fee_minor' => 0] + $row('rights_buy', 0, 40, 1), $a['banka']->id);
+            $stocks->savePrices($user->id, $on(0), [$stock->id => 38 * Trade::UNIT]);
         }
 
         // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.

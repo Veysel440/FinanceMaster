@@ -110,7 +110,7 @@ try {
             return 'deleted';
         })(),
         'stock-sell' => app(StockTrades::class)->create($args['user'], Stock::findOrFail($args['stock']), [
-            'side' => 'sell', 'traded_on' => $args['day'], 'quantity' => $args['quantity'], 'price' => $args['price'], 'cost_minor' => null, 'fee_minor' => 0, 'note' => null,
+            'side' => $args['side'] ?? 'sell', 'traded_on' => $args['day'], 'quantity' => $args['quantity'], 'price' => $args['price'], 'cost_minor' => null, 'fee_minor' => 0, 'note' => null,
         ], $args['account'])->id,
         'stock-price' => (function () use ($args) {
             app(StockTrades::class)->savePrices($args['user'], $args['day'], $args['prices']);

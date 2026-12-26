@@ -31,6 +31,9 @@ class StockController extends Controller
     /** Hisse sayfasındaki formlar, "islem" sorgusuyla seçilir. */
     private const FORMS = ['elimde', 'alis', 'satis', 'bolunme', 'fiyat'];
 
+    /** Yalnızca bedellisi yazılmış hissede. */
+    private const RIGHTS_FORMS = ['hak-kullan', 'hak-sat'];
+
     /** Liste herkese ortaktır: kullanıcı başına günde bu kadar kod eklenir. */
     private const DAILY_ADDS = 10;
 
@@ -66,17 +69,19 @@ class StockController extends Controller
         $today = BusinessDate::today();
         $result = $portfolio->for($userId, [$today], $model->id);
         $trades = $own->orderByDesc('traded_on')->orderByDesc('id')->paginate(self::TRADES_PER_PAGE)->withQueryString();
+        $events = StockEvent::where('user_id', $userId)->where('stock_id', $model->id)->orderByDesc('split_on')->get();
         $form = $request->query('islem');
+        $forms = $trades->total() === 0 ? ['elimde', 'alis'] : [...self::FORMS, ...$events->whereNotNull('rights_ratio')->isEmpty() ? [] : self::RIGHTS_FORMS];
 
         return view('stocks.show', [
             'stock' => $model,
             'asset' => $result['assets'][0] ?? null,
             'gains' => $result['gains'],
             'trades' => $trades,
-            'events' => StockEvent::where('user_id', $userId)->where('stock_id', $model->id)->orderByDesc('split_on')->get(),
+            'events' => $events,
             'typed' => array_reverse(array_slice($portfolio->typed($userId, $model->id), -self::RECENT_PRICES)),
-            'form' => in_array($form, self::FORMS, true) ? $form : ($trades->total() === 0 ? 'elimde' : 'alis'),
-            'forms' => $trades->total() === 0 ? ['elimde', 'alis'] : self::FORMS,
+            'form' => in_array($form, [...self::FORMS, ...$forms], true) ? $form : ($trades->total() === 0 ? 'elimde' : 'alis'),
+            'forms' => $forms,
             'accounts' => TradeTransfers::choices($userId),
             'today' => $today,
         ]);

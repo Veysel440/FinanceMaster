@@ -36,15 +36,32 @@ Kullanıcı başına en çok 2.000 işlem, 500 bölünme ve 100.000 fiyat.
 
 ## Sonuçlar
 
-- Bedelli sermaye artırımı ve temettü yoktur (planın 3. ve 4. aşaması). Sütunları açıldı, boş kalır. Bedelli yapan
-  hissenin değeri o güne kadar yanlış çıkabileceği için özellik 3. aşamadan önce açılmamalıdır.
+- Bedelli bu kararın ekiyle geldi (aşağıda). Temettü yoktur (planın 4. aşaması).
 - API'de hisse yazma ve okuma uç noktası yoktur; yalnızca transfer ve net varlık yanıtları hisseyi tanır.
 - Yanlış oran ya da günle kaydedilip fiyatları çevrilen bölünme düzeltilirse o fiyatlar yeniden çevrilmez; önizleme son fiyatı gösterir.
 - Açılış silinir ya da günü değişirse o gün için yazılmış fiyat da silinir.
 - Göç geri alınırsa hisse kayıtları ve onlara bağlı transferler silinir.
 
+## Ek (2026-12-26): bedelli sermaye artırımı
+
+1. **Yeni göç yoktur:** oran, kullanım fiyatı ve son gün `stock_events` içindeki boş sütunlara, hak kullanımı
+   (`rights_buy`) ve hak satışı (`rights_sell`) `stock_trades` türü olarak yazılır. Kalan hak saklanmaz, hesaplanır.
+2. **Hak bölünme gününde doğar:** önce azaltım, sonra kalan adede bedelsiz ve bedelli birlikte. Bedelsiz lottan ve o gün
+   alınan lottan hak doğmaz. Son gün dâhildir.
+3. **Kullanılan hak** kullanım fiyatından alıştır; fiyat formda sorulmaz, bedellinin kaydından gelir. **Satılan hakkın**
+   parası maliyetten düşer, maliyeti aşan kısmı kârdır. İkisi de hisse satışından önce, alıştan sonra işlenir.
+4. **Bekleyen hakkın değeri** hak × (fiyat − kullanım fiyatı) olup değere eklenir; eksiyse ve son gün geçince sıfırdır.
+   Böylece bedelli günü değer değişmez, kullanılmayan hak son günden sonra düşer. Hisse satılsa da hak elde kalır.
+5. **Fiyat düzeltmesi:** (fiyat ÷ birleştirme + bedelli × kullanım fiyatı) ÷ (1 + bedelsiz + bedelli). Bedelsizden sonraki
+   fiyat kullanım fiyatını aşmıyorsa bedelli sayılmaz. Hakkın iki fiyatı da hissenin fiyatı değildir.
+6. **Reddedilenler:** doğandan fazla, son günden sonra ya da bedellisiz hak; hak beklerken yeni bölünme; hak
+   kullanılmışken bedellinin silinmesi ya da kullanım fiyatının değişmesi. Son gün en çok 180 gün sonradır.
+
+Yalnızca son bedellinin hakkı izlenir. Süresi dolmuş hakkın kaydı, son günden sonraya olmamak üzere sonradan eklenebilir.
+Özelliğin açılması için bedelli engeli kalktı; liste kaynağının yazılı onayı ([ADR 0077](0077-hisse-listesi.md)) ayrı koşuldur.
+
 ## Kodda
 
-`StockBook`, `LastPrice`, `StockPortfolio`, `StockTrades`, `TradeTransfers`, `StockTradeController`,
+`StockBook`, `RightsRefused`, `LastPrice`, `StockPortfolio`, `StockTrades`, `TradeTransfers`, `StockTradeController`,
 `StockEventController`, `StockPriceController`; `tests/Unit/StockBookTest.php`,
 `tests/Feature/Web/StockPortfolioPageTest.php`, `tests/Feature/StockConcurrencyTest.php`

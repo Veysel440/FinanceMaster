@@ -5,6 +5,7 @@ namespace App\Services\Stocks;
 use App\Domain\Stocks\LastPrice;
 use App\Domain\Stocks\StockBook;
 use App\Domain\Stocks\StockEntry;
+use App\Models\StockEvent;
 use App\Models\StockTrade;
 use App\Services\Market\RateHistory;
 use App\Services\Portfolio\Asset;
@@ -82,14 +83,10 @@ final class StockPortfolio
             return [];
         }
 
-        $events = DB::table('stock_events')->where('user_id', $userId)->whereIn('stock_id', array_keys($entries))->where('split_on', '<=', $until)
-            ->when($exceptEvent !== null, fn ($q) => $q->where('id', '<>', $exceptEvent))
-            ->get(['id', 'stock_id', 'split_on', 'merge_ratio', 'bonus_ratio']);
+        $events = StockEvent::where('user_id', $userId)->whereIn('stock_id', array_keys($entries))->where('split_on', '<=', $until)
+            ->when($exceptEvent !== null, fn ($q) => $q->whereKeyNot($exceptEvent))->get();
         foreach ($events as $e) {
-            $entries[(int) $e->stock_id][] = new StockEntry(
-                StockEntry::SPLIT, substr((string) $e->split_on, 0, 10), (int) $e->id,
-                merge: $e->merge_ratio === null ? null : (int) $e->merge_ratio, bonus: $e->bonus_ratio === null ? null : (int) $e->bonus_ratio,
-            );
+            $entries[$e->stock_id][] = $e->toEntry();
         }
 
         return array_map(self::sorted(...), $entries);
@@ -190,21 +187,21 @@ final class StockPortfolio
         foreach ($days as $day) {
             for (; isset($entries[$n]) && $entries[$n]->day <= $day; $n++) {
                 $gain = $book->apply($entries[$n]);
-                if ($entries[$n]->kind === StockEntry::SELL) {
+                if ($entries[$n]->kind === StockEntry::SELL || $gain !== 0) {
                     $gains[$entries[$n]->id] = $gain;
                 }
             }
             $quantities[] = $book->ledger->quantity;
-            $values[] = $book->value();
+            $values[] = $book->value($day);
             $costs[] = $book->ledger->cost;
             $realised[] = $book->ledger->realised;
             $carried[] = $book->carried;
-            $exact = $exact && ($book->ledger->quantity === 0 || RateHistory::isNear($book->price->day, $day));
+            $exact = $exact && (($book->ledger->quantity === 0 && end($values) === 0) || RateHistory::isNear($book->price->day, $day));
         }
 
         return new Asset(
             self::symbol($id), $quantities, $values, $costs, $realised,
-            ['day' => $book->price->day, 'price' => $book->price->price(), 'market' => false], $exact, $code, $id, $carried,
+            ['day' => $book->price->day, 'price' => $book->price->price(), 'market' => false], $exact, $code, $id, $carried, $book->pendingRights(end($days)),
         );
     }
 }

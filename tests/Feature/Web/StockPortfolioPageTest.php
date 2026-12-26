@@ -23,7 +23,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Hisse portföyü (ADR 0078): açılış, alış, satış, bölünme, elle fiyat ve bunların bağları. */
+/** Hisse portföyü (ADR 0078): açılış, alış, satış, bölünme, bedelli, elle fiyat ve bunların bağları. */
 class StockPortfolioPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -158,6 +158,122 @@ class StockPortfolioPageTest extends TestCase
         $this->assertSame(250_000, DB::table('stock_prices')->value('price'));
         $this->assertSame(10_000_000, StockEvent::sole()->bonus_ratio);
         $this->get($this->path())->assertOk()->assertSee('%100 bedelsiz');
+    }
+
+    /** 19,12 TL'den 100 lot; 10 Aralık'ta %300 bedelli, 1 TL, son gün 20 Aralık. Bugün 17 Aralık. */
+    private function rightsIssue(array $over = []): StockEvent
+    {
+        $this->added(over: ['price' => '19,12']);
+        $this->split([...self::RIGHTS, ...$over])->assertSessionHasNoErrors()->assertRedirect($this->path());
+
+        return StockEvent::sole();
+    }
+
+    private const RIGHTS = ['split_on' => '2026-12-10', 'bonus' => '', 'cut' => '', 'rights' => '%300', 'rights_price' => '1', 'rights_until' => '2026-12-20'];
+
+    public function test_rights_are_valued_then_used_and_sold(): void
+    {
+        $this->added(over: ['price' => '19,12']);
+        $this->get($this->path())->assertDontSee('hak-kullan');
+        $this->send('POST', $this->path('/bolunme'), self::RIGHTS);
+        $this->withSession(['preview' => session('preview')])->get($this->path('?islem=bolunme'))->assertOk()->assertSeeInOrder(['Kullanılmamış hak', '0 lot', '300 lot', '₺1.912,00', '₺1.912,00']);
+        $this->split(self::RIGHTS)->assertSessionHasNoErrors();
+
+        // Karar verilmediyse değer bölünmeden önceki gibidir: 100 lot × 5,53 + 300 hak × 4,53.
+        $this->assertSame([100, 191_200, 191_200, 0], $this->state());
+        $this->get($this->path())->assertOk()->assertSee('Kullanmadığın 300 lot hakkın var; ₺1.359,00 değeri')->assertSee('%300 bedelli (₺1,00, son gün 20 Ara 2026)')->assertSee('islem=hak-kullan');
+        $this->get('/portfolio')->assertOk()->assertSee('100 lot + 300 lot hak');
+        $this->get($this->path('?islem=hak-kullan&hepsi=1'))->assertOk()->assertSee('value="300"', false)->assertDontSee('name="price"', false);
+
+        // Kullanım fiyatı bedellinin kaydındandır; istekle gelen fiyat sayılmaz.
+        $use = $this->added('rights_buy', ['traded_on' => '2026-12-15', 'quantity' => '200', 'price' => '99', 'account_id' => $this->bank->id]);
+        $this->assertSame([10_000, 10_000_000 - 20_000], [$use->price, $this->balance()]);
+        $sale = $this->added('rights_sell', ['traded_on' => '2026-12-16', 'quantity' => '100', 'price' => '4,53', 'fee' => '3', 'account_id' => $this->bank->id]);
+        $this->assertSame([300, 165_900, 191_200 + 20_000 - 45_000, 0], $this->state());
+        $this->assertSame([10_000_000 - 20_000 + 45_000, 0], [$this->balance(), Transaction::count()]);
+        $this->get($this->path())->assertOk()->assertSee('THYAO hak kullanımı')->assertSee('THYAO hak satışı')->assertDontSee('Kullanmadığın');
+        $this->get('/accounts')->assertOk()->assertSee('THYAO hak kullanımı');
+        $this->artisan('finance:ledger:check')->assertSuccessful();
+
+        $this->get("/stocks/kayit/{$use->id}")->assertOk()->assertSee('value="200"', false)->assertDontSee('name="price"', false);
+        $this->send('PUT', "/stocks/kayit/{$use->id}", ['traded_on' => '2026-12-15', 'quantity' => '150', 'account_id' => $this->bank->id])->assertSessionHasNoErrors();
+        $this->assertSame([150 * 10_000, 10_000], [$use->refresh()->quantity, $use->price]);
+        $this->send('DELETE', "/stocks/kayit/{$sale->id}")->assertSessionHasNoErrors();
+        $this->send('DELETE', "/stocks/kayit/{$use->id}")->assertSessionHasNoErrors();
+        $this->assertSame([[100, 191_200, 191_200, 0], 10_000_000, 0], [$this->state(), $this->balance(), Transfer::count()]);
+    }
+
+    public function test_rights_beyond_what_was_given_are_refused(): void
+    {
+        $this->added(over: ['price' => '19,12']);
+        $day = ['traded_on' => '2026-12-15'];
+        $this->trade('rights_buy', $day)->assertSessionHasErrors(['traded_on' => '15 Aralık 2026 günü kullanabileceğin bir hak görünmüyor. Önce bedelliyi kaydet.']);
+        $this->trade('rights_sell', ['price' => '4'] + $day)->assertSessionHasErrors('traded_on');
+        $this->split(self::RIGHTS)->assertSessionHasNoErrors();
+
+        $this->trade('rights_buy', ['quantity' => '300,0001'] + $day)->assertSessionHasErrors(['quantity' => '15 Aralık 2026 günü 300,0001 lot hak yazılmış görünüyor ama 300 lot hakkın kalmıştı.']);
+        $this->trade('rights_buy', ['traded_on' => '2026-12-09'])->assertSessionHasErrors('traded_on');
+        $this->added('rights_buy', ['quantity' => '100'] + $day);
+
+        // Kullanılmış hakkın dayandığı bedelli silinemez, fiyatı ve son günü geriye alınamaz.
+        $event = StockEvent::sole();
+        $this->send('DELETE', "/stocks/bolunme/{$event->id}")->assertSessionHasErrors('form');
+        foreach ([['rights_price' => '2'], ['rights_until' => '2026-12-14'], ['rights' => '99'], ['rights' => '', 'rights_price' => '', 'rights_until' => '', 'bonus' => '300']] as $change) {
+            $this->send('PUT', "/stocks/bolunme/{$event->id}", [...self::RIGHTS, ...$change])->assertSessionHasErrors('form');
+        }
+        // Hak beklerken yeni bölünme yazılamaz.
+        $this->send('POST', $this->path('/bolunme'), ['split_on' => '2026-12-16', 'bonus' => '100', 'cut' => ''])->assertSessionHasErrors('form');
+        $this->assertSame([1, 2, 300 * 100_000], [StockEvent::count(), StockTrade::count(), $event->refresh()->rights_ratio]);
+        $this->assertSame([200, 201_200, 201_200, 0], $this->state());
+    }
+
+    public function test_expired_rights_lose_their_value_but_can_still_be_recorded(): void
+    {
+        $this->rightsIssue();
+        $this->travelTo('2026-12-25 10:00:00');
+
+        $this->assertSame([100, 55_300, 191_200, 0], $this->state());
+        $this->get($this->path())->assertOk()->assertSee('300 lot hakkının süresi 20 Aralık 2026 günü doldu');
+        $this->get('/portfolio')->assertOk()->assertDontSee('lot hak');
+        $this->get($this->path('?islem=hak-kullan'))->assertOk()->assertSee('value="2026-12-20"', false);
+        $this->trade('rights_buy', ['traded_on' => '2026-12-21', 'quantity' => '300'])->assertSessionHasErrors(['traded_on' => 'Bu hakkın son günü 20 Aralık 2026; kaydın günü ondan sonra olamaz.']);
+        $this->added('rights_buy', ['traded_on' => '2026-12-20', 'quantity' => '300']);
+        $this->assertSame([400, 221_200, 221_200, 0], $this->state());
+
+        config(['stocks.enabled' => false]);
+        $this->get($this->path())->assertOk()->assertSee('THYAO hak kullanımı')->assertDontSee('islem=');
+    }
+
+    public function test_rights_left_after_selling_every_share_stay_in_the_total(): void
+    {
+        $this->rightsIssue();
+        $this->added('sell', ['traded_on' => '2026-12-11', 'price' => '5,53']);
+
+        $this->assertSame([0, 135_900, 0, 55_300 - 191_200], $this->state());
+        $this->get('/portfolio')->assertOk()->assertSee('0 lot + 300 lot hak')->assertSee('₺1.359,00')->assertDontSee('Sattıkların:');
+        foreach ([$this->path(), '/stocks/fiyatlar', '/net-worth', '/emergency-fund', '/'] as $url) {
+            $this->get($url)->assertOk();
+        }
+        $this->get('/stocks/fiyatlar')->assertSee('THYAO');
+    }
+
+    /** @return array<string, array{array<string, string>, string}> */
+    public static function badRights(): array
+    {
+        return [
+            'oran unutulmuş' => [['rights' => '', 'bonus' => '100'], 'rights'],
+            'fiyat yok' => [['rights_price' => ''], 'rights_price'], 'sıfır fiyat' => [['rights_price' => '0'], 'rights_price'], 'son gün yok' => [['rights_until' => ''], 'rights_until'],
+            'son gün bölünmeden önce' => [['rights_until' => '2026-12-09'], 'rights_until'], 'son gün çok uzak' => [['rights_until' => '2027-06-09'], 'rights_until'],
+            'çok büyük' => [['rights' => '100001'], 'rights'], 'harf' => [['rights' => 'x'], 'rights'], 'sıfır' => [['rights' => '0'], 'bonus'],
+        ];
+    }
+
+    #[DataProvider('badRights')]
+    public function test_impossible_rights_issues_are_refused(array $over, string $field): void
+    {
+        $this->added();
+        $this->send('POST', $this->path('/bolunme'), [...self::RIGHTS, ...$over])->assertSessionHasErrors($field)->assertSessionMissing('preview');
+        $this->assertSame(0, StockEvent::count());
     }
 
     public function test_price_marked_as_new_is_left_alone(): void
@@ -405,6 +521,14 @@ class StockPortfolioPageTest extends TestCase
             $html = (string) $this->get($this->path('?islem='.$form.'&hepsi=1'))->assertOk()->getContent();
             $this->assertDoesNotMatchRegularExpression('/\b(?:stocks|portfolio)\.[a-z]+\.[a-zA-Z]+/', strip_tags($html), $form);
             $this->assertSame($form === 'satis', str_contains($html, 'value="100"'));
+        }
+
+        $this->split(['split_on' => '2026-12-17', 'bonus' => '', 'cut' => '', 'rights' => '20', 'rights_price' => '1.5', 'rights_until' => '2027-01-08'])->assertSessionHasNoErrors();
+        $this->get('/portfolio')->assertOk()->assertSee('100 shares + rights for 20 shares');
+        foreach (['', '?islem=bolunme', '?islem=hak-kullan&hepsi=1', '?islem=hak-sat&hepsi=1'] as $query) {
+            $html = (string) $this->get($this->path($query))->assertOk()->assertSee('unused rights for 20 shares')->assertSee('20% rights issue')->getContent();
+            $this->assertDoesNotMatchRegularExpression('/\b(?:stocks|portfolio)\.[a-z]+\.[a-zA-Z]+/', strip_tags($html), $query);
+            $this->assertSame(str_contains($query, 'hepsi'), str_contains($html, 'value="20"'));
         }
     }
 

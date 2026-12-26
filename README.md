@@ -391,7 +391,7 @@ dış kaynağa hiç gitmez; açık sekme çerezsiz bir parçayla yenilenir (ADR 
 **Hisseler.** Borsa İstanbul hisselerinde kod ya da adla arama (`/stocks`). Liste haftada bir
 OpenFIGI'den alınır (`finance:sync-stocks`, anahtar gerekmez); fiyat içermez. Varsayılan
 olarak kapalıdır: `STOCKS_ENABLED=true` (ADR 0077). Hissenin sayfasında elindeki, alış, satış,
-bedelsiz ve birleştirme yazılır; değer, yazdığın son fiyattan hesaplanır ve net varlığa eklenir (ADR 0078).
+bedelsiz, bedelli (hak kullanımı ve hak satışı) ve birleştirme yazılır; değer, yazdığın son fiyattan hesaplanır ve net varlığa eklenir (ADR 0078).
 
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan

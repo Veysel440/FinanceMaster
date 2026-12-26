@@ -8,16 +8,18 @@ use App\Http\Requests\Concerns\ConfirmsPrice;
 use App\Http\Requests\Concerns\TradeRules;
 use App\Http\Support\AmountInput;
 use App\Http\Support\DecimalInput;
+use App\Models\StockEvent;
 use App\Models\StockTrade;
 use App\Services\Stocks\StockPortfolio;
 use App\Services\Stocks\StockTrades;
 use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** Hisse açılışı, alışı ya da satışı (ADR 0078). Düzenlemede tür değişmez. */
+/** Hisse açılışı, alışı, satışı ya da bedelli hakkının kullanımı ve satışı (ADR 0078). Düzenlemede tür değişmez. */
 class SaveStockTradeForm extends FormRequest
 {
     use ConfirmsPrice;
@@ -56,7 +58,8 @@ class SaveStockTradeForm extends FormRequest
         return [
             'side' => ['required', Rule::in(StockTrade::SIDES)],
             'quantity' => ['bail', 'required', 'string', 'regex:/^\d{1,8}(\.\d{1,4})?$/D', $this->positive()],
-            'price' => $this->stockPrice('required'),
+            // Kullanım fiyatı yazılmaz: bedellinin kaydından gelir.
+            'price' => $this->stockPrice($this->input('side') === StockTrade::RIGHTS_BUY ? 'exclude' : 'required'),
             'cost' => $opening ? $this->positiveAmount() : ['exclude'],
             'fee' => $opening ? ['exclude'] : ['nullable', ...$this->nonNegativeAmount()],
             'traded_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.self::EARLIEST, 'before_or_equal:'.BusinessDate::todayString()],
@@ -72,9 +75,15 @@ class SaveStockTradeForm extends FormRequest
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
-            $sell = $this->input('side') === 'sell';
+            $side = (string) $this->input('side');
+            $sell = $side === 'sell' || $side === StockTrade::RIGHTS_SELL;
             $day = (string) $this->input('traded_on');
-            $price = $this->scaled('price');
+            $price = $this->unitPrice();
+            if ($price === 0) {
+                $validator->errors()->add('traded_on', __('stocks.error.rights.none', ['date' => CarbonImmutable::parse($day)->locale(app()->getLocale())->translatedFormat('j F Y')]));
+
+                return;
+            }
             $trade = new Trade(0, $sell, '', $this->scaled('quantity'), $price, $this->feeMinor());
             if ($trade->gross() < 1 || $trade->gross() > self::MAX_MINOR) {
                 $validator->errors()->add('quantity', __('portfolio.error.total'));
@@ -86,16 +95,19 @@ class SaveStockTradeForm extends FormRequest
 
                 return;
             }
-            // Fiyatı ve günü değişmeyen kayıt yeniden sorulmaz.
+            // Hakkın fiyatı hissenin fiyatıyla karşılaştırılmaz. Fiyatı ve günü değişmeyen kayıt da yeniden sorulmaz.
+            if (StockTrade::isRights($side)) {
+                return;
+            }
             if ($this->edited === null || $portfolio->priceOf($this->edited) !== $price || $this->edited->traded_on->toDateString() !== $day) {
-                $stockId = $this->edited->stock_id ?? (int) $this->route('stock');
-                $last = $portfolio->lastPrices((int) $this->user()->id, $day, $stockId, $this->edited?->id, $this->input('side') === StockTrade::OPENING)[$stockId] ?? null;
+                $stockId = $this->stockId();
+                $last = $portfolio->lastPrices((int) $this->user()->id, $day, $stockId, $this->edited?->id, $side === StockTrade::OPENING)[$stockId] ?? null;
                 $this->askAboutJump($validator, 'price', $price, StockTrades::jump($price, $last), $this->input('confirm_price'));
             }
         }];
     }
 
-    /** @return array{side: 'opening'|'buy'|'sell', traded_on: string, quantity: int, price: int, cost_minor: int|null, fee_minor: int, note: string|null} */
+    /** @return array{side: 'opening'|'buy'|'sell'|'rights_buy'|'rights_sell', traded_on: string, quantity: int, price: int, cost_minor: int|null, fee_minor: int, note: string|null} */
     public function trade(): array
     {
         $side = StockTrade::SIDES[array_search($this->validated('side'), StockTrade::SIDES, true) ?: 0];
@@ -104,11 +116,23 @@ class SaveStockTradeForm extends FormRequest
             'side' => $side,
             'traded_on' => (string) $this->validated('traded_on'),
             'quantity' => $this->scaled('quantity'),
-            'price' => $this->scaled('price'),
+            'price' => $this->unitPrice(),
             'cost_minor' => $side === StockTrade::OPENING ? Money::parseMinor((string) $this->validated('cost')) : null,
             'fee_minor' => $side === StockTrade::OPENING ? 0 : $this->feeMinor(),
             'note' => $this->validated('note'),
         ];
+    }
+
+    private function stockId(): int
+    {
+        return $this->edited->stock_id ?? (int) $this->route('stock');
+    }
+
+    /** Yazılan fiyat; hak kullanımında o günkü son bedellinin kullanım fiyatı, bedelli yoksa sıfır. */
+    private function unitPrice(): int
+    {
+        return $this->input('side') !== StockTrade::RIGHTS_BUY ? $this->scaled('price') : (int) StockEvent::where('user_id', $this->user()->id)->where('stock_id', $this->stockId())
+            ->whereNotNull('rights_ratio')->where('split_on', '<=', (string) $this->input('traded_on'))->orderByDesc('split_on')->value('rights_price');
     }
 
     public function accountId(): ?int
@@ -121,7 +145,7 @@ class SaveStockTradeForm extends FormRequest
     public function attributes(): array
     {
         return [
-            'quantity' => __('stocks.form.quantity'), 'price' => __('stocks.form.price'), 'cost' => __('stocks.form.cost'), 'fee' => __('stocks.form.fee'),
+            'quantity' => __('stocks.form.quantity'), 'price' => __('stocks.form.'.($this->input('side') === StockTrade::RIGHTS_SELL ? 'rightsPrice' : 'price')), 'cost' => __('stocks.form.cost'), 'fee' => __('stocks.form.fee'),
             'traded_on' => __('portfolio.form.date'), 'account_id' => __('portfolio.form.account'), 'note' => __('portfolio.form.note'),
         ];
     }

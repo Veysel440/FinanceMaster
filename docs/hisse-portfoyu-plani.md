@@ -1,6 +1,6 @@
 # Hisse portföyü planı
 
-- Durum: Onaylandı; 1. ve 2. aşama yapıldı ([ADR 0077](adr/0077-hisse-listesi.md), [ADR 0078](adr/0078-hisse-portfoyu.md)), diğerleri başlamadı
+- Durum: Onaylandı; 1., 2. ve 3. aşama yapıldı ([ADR 0077](adr/0077-hisse-listesi.md), [ADR 0078](adr/0078-hisse-portfoyu.md)), diğerleri başlamadı
 - Tarih: 2026-12-25
 
 ## 1. Amaç
