@@ -124,6 +124,8 @@ class PrivacyLeakTest extends TestCase
         $html = (string) preg_replace([
             '/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/', '/(name="(?:_token|_once)" value=")[A-Za-z0-9]{40}(?=")/', '/\snonce="[^"]*"/',
         ], ['', '$1', ''], $html);
+        // Kavramlar sayfasındaki örnekler sabit metindir, kimsenin tutarı değildir.
+        $html = str_replace(array_map(e(...), array_column(__('stocks.terms.items'), 'example')), '', $html);
         // Piyasa fiyatı herkese açıktır; portföyde görünür kalır.
         $html = str_replace(array_map(fn (int $price) => MarketRateText::price($price, app()->getLocale()), self::MARKET), '', $html);
         preg_match_all('/(?<![\d.,%\/-])\d{1,3}(?:(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d*[.,]\d{2})(?![\d%])|[₺$€]\s?\d[\d.,]*|\d[\d.,]*\s?(?:₺|€|TL\b|TRY\b)/u', $html, $formatted);
@@ -249,6 +251,11 @@ class PrivacyLeakTest extends TestCase
     {
         $this->seedEverything();
         $id = fn (string $model) => $model::where('user_id', $this->user->id)->orderBy('id')->firstOrFail()->getKey();
+
+        $stock = '/stocks/'.StockTrade::where('user_id', $this->user->id)->value('stock_id').'?islem=seviye&hepsi=1';
+        $html = (string) $this->actingAs($this->user)->withCookie('privacy', 'on')->get($stock)->assertOk()->getContent();
+        $this->assertStringContainsString('value="33,25"', $html);
+        $this->assertSame([], $this->leaks(self::withoutFieldValues($html)));
 
         foreach ([
             '/accounts' => $id(Account::class), '/budgets' => $id(Budget::class), '/goals' => $id(Goal::class),

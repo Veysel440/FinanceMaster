@@ -41,6 +41,7 @@ use App\Services\Planning\Scenarios\ChangeKind;
 use App\Services\Planning\Scenarios\Scenarios;
 use App\Services\Portfolio\PortfolioTrades;
 use App\Services\Reconciliation\Reconciliations;
+use App\Services\Stocks\StockLevels;
 use App\Services\Stocks\StockTrades;
 use App\Services\Users\AccountEraser;
 use App\Support\BusinessDate;
@@ -282,6 +283,7 @@ class DemoData
             ]);
             $stocks->create($user->id, $stock, ['traded_on' => $today->copy()->subDays(3)->toDateString(), 'fee_minor' => 0] + $row('rights_buy', 0, 40, 1), $a['banka']->id);
             $stocks->savePrices($user->id, $on(0), [$stock->id => 38 * Trade::UNIT]);
+            app(StockLevels::class)->save($user->id, $stock->id, ['target' => 480_000, 'resistance' => 420_000, 'support' => 390_000, 'stop_loss' => 332_500]);
         }
 
         // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.

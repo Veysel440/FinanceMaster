@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SaveStockPricesForm;
 use App\Models\Stock;
 use App\Services\Portfolio\Asset;
+use App\Services\Stocks\StockLevels;
 use App\Services\Stocks\StockPortfolio;
 use App\Services\Stocks\StockTrades;
 use App\Support\BusinessDate;
@@ -29,7 +30,7 @@ class StockPriceController extends Controller
         ]);
     }
 
-    public function update(SaveStockPricesForm $request, StockTrades $trades): RedirectResponse
+    public function update(SaveStockPricesForm $request, StockTrades $trades, StockPortfolio $portfolio, StockLevels $levels): RedirectResponse
     {
         $prices = $request->prices();
         if ($prices !== []) {
@@ -39,6 +40,29 @@ class StockPriceController extends Controller
         $stockId = $request->boolean('single') ? array_key_first($prices) : null;
 
         return redirect()->to($stockId === null ? route('portfolio.index').'#hisseler' : route('stocks.show', $stockId))
-            ->with('status', trans_choice('stocks.toast.prices', count($prices), ['count' => count($prices)]));
+            ->with('status', implode(' ', [trans_choice('stocks.toast.prices', count($prices), ['count' => count($prices)]), ...$this->alerts((int) $request->user()->id, $prices, $portfolio, $levels)]));
+    }
+
+    /**
+     * Fiyatı yazılan hisselerde geçilmiş seviyeler (ADR 0080).
+     *
+     * @param  array<int, int>  $prices
+     * @return list<string>
+     */
+    private function alerts(int $userId, array $prices, StockPortfolio $portfolio, StockLevels $levels): array
+    {
+        $set = array_intersect_key($levels->for($userId), $prices);
+        if ($set === []) {
+            return [];
+        }
+        $lines = [];
+        foreach ($portfolio->for($userId, [BusinessDate::today()])['assets'] as $asset) {
+            // Yazılan gün geçmişse son fiyat başkadır: uyarı hep son fiyata göredir.
+            foreach (($set[$asset->stockId] ?? null)?->alerts($asset->price['price']) ?? [] as $name) {
+                $lines[] = __('stocks.levels.passed.'.$name, ['code' => $asset->code]);
+            }
+        }
+
+        return $lines;
     }
 }

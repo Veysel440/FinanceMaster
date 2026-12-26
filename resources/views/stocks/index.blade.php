@@ -4,6 +4,10 @@
 @endphp
 <x-layouts.app :title="__('stocks.title')">
     <x-ui.page-header :title="__('stocks.title')" :note="__('stocks.note')" />
+    <p class="mb-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <a href="{{ route('stocks.risk') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('stocks.risk.title') }}</a>
+        <a href="{{ route('stocks.terms') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('stocks.terms.title') }}</a>
+    </p>
 
     @error('code')
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
