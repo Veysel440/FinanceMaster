@@ -68,6 +68,7 @@ class PruneData extends Command
                 ->whereNotExists(fn (Builder $q) => $q->from('stock_trades')->whereColumn('stock_id', 'stocks.id'))
                 ->whereNotExists(fn (Builder $q) => $q->from('stock_events')->whereColumn('stock_id', 'stocks.id'))
                 ->whereNotExists(fn (Builder $q) => $q->from('stock_prices')->whereColumn('stock_id', 'stocks.id'))
+                ->whereNotExists(fn (Builder $q) => $q->from('transactions')->whereColumn('stock_id', 'stocks.id'))
                 ->whereNotExists(fn (Builder $q) => $q->from('stock_levels')->whereColumn('stock_id', 'stocks.id'))),
         ];
 

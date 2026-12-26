@@ -25,6 +25,7 @@ use Illuminate\Database\Query\Builder;
  * @property string $currency ISO 4217 kodu; hesabın para birimi.
  * @property string|null $expense_class Yalnızca bu işlem için kategorinin gider sınıfını ezer (ADR 0058).
  * @property int|null $project_id Ait olduğu proje (ADR 0066).
+ * @property int|null $stock_id Temettüyse hissesi (ADR 0081); yalnızca TL gelirde bulunur.
  * @property int|null $reverses_transaction_id Ters kayıtsa geri aldığı işlem; yalnızca ReverseTransaction yazar.
  * @property string $source Kaydın kaynağı (SOURCES); istekten alınmaz, kodda verilir.
  */
@@ -49,7 +50,7 @@ class Transaction extends Model
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'expense_class', 'type', 'amount', 'date', 'description', 'source',
         'recurring_rule_id', 'recurring_occurrence_on',
-        'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'reverses_transaction_id',
+        'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'stock_id', 'reverses_transaction_id',
     ];
 
     protected $casts = [
@@ -57,6 +58,7 @@ class Transaction extends Model
         'date' => 'date',
         'recurring_occurrence_on' => 'date',
         'installment_number' => 'integer',
+        'stock_id' => 'integer',
     ];
 
     protected static function booted(): void
@@ -97,6 +99,11 @@ class Transaction extends Model
                 $transaction->amount = Money::ofMinor((int) $minor, $accountCurrency);
             } else {
                 $transaction->currency = $accountCurrency->value;
+            }
+
+            // Temettü TL gelirdir: iadeye çevrilen ya da döviz hesabına taşınan kaydın hisseyle bağı kalkar.
+            if ($transaction->getAttribute('stock_id') !== null && ($transaction->type !== 'income' || $accountCurrency !== Currency::TRY)) {
+                $transaction->stock_id = null;
             }
         });
     }
@@ -182,6 +189,12 @@ class Transaction extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /** @return BelongsTo<Stock, $this> */
+    public function stock(): BelongsTo
+    {
+        return $this->belongsTo(Stock::class);
     }
 
     /** @return BelongsTo<Category, $this> */

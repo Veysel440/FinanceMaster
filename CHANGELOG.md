@@ -51,6 +51,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   `rights_until`; transfer adında hak kullanımı ve hak satışı eklendi (ADR 0078 eki).
 - Hisseye kendi destek, direnç, hedef ve zarar durdur fiyatını yazma: son fiyata uzaklık, geçince uyarı. Risk ve
   kaldıraç hesabı ile borsa kavramları sayfası ([ADR 0080](docs/adr/0080-hisse-seviyeleri.md)).
+- Hissede temettü: hesabına geçen net tutar gelir olarak yazılır ya da zaten kayıtlı gelir hisseye bağlanır. Hisse
+  sayfasında ve Portföy'de toplam getiri. API: işlem yanıtına `stock_id`, dışa aktarmaya `stock` eklendi
+  ([ADR 0081](docs/adr/0081-temettu.md)).
 - Düzeltildi: işlem ve bütçede kategori alanına dizi gönderilince, içindeki numara geçerli bir kategoriyse doğrulama
   onu kabul ediyordu.
 - Net varlık sayfası, hesaplarından ödediğin borç anaparasını bu ay ve dönem için ayrıca yazar. Net varlık

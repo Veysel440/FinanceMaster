@@ -24,28 +24,39 @@ class CategoryService
         return $this->categoryRepository->create($data);
     }
 
-    /**
-     * Kredi faizinin kategorisi. Sabit anahtarla bulunur; anahtarsız eski kayıtta
-     * iki dildeki adıyla aranıp işaretlenir (önce bir kredinin kullandığı), yoksa açılır.
-     */
     public function loanInterest(int $userId): Category
     {
+        return $this->system($userId, Category::LOAN_INTEREST, 'debts.loan.interestCategory', 'loans');
+    }
+
+    public function dividend(int $userId): Category
+    {
+        return $this->system($userId, Category::DIVIDEND, 'stocks.dividend.category', 'transactions');
+    }
+
+    /**
+     * Uygulamanın kendi yazdığı kayıtların kategorisi. Sabit anahtarla bulunur; anahtarsız
+     * eski kayıtta iki dildeki adıyla aranıp işaretlenir (önce kullanılmış olan), yoksa açılır.
+     *
+     * @param  'loans'|'transactions'  $usedBy
+     */
+    private function system(int $userId, string $key, string $label, string $usedBy): Category
+    {
         $own = Category::where('user_id', $userId);
-        $category = (clone $own)->where('system_key', Category::LOAN_INTEREST)->first();
+        $category = (clone $own)->where('system_key', $key)->first();
         if ($category !== null) {
             return $category;
         }
 
-        $names = [__('debts.loan.interestCategory', locale: 'tr'), __('debts.loan.interestCategory', locale: 'en')];
-        $named = (clone $own)->whereNull('system_key')->whereIn('name', $names)
-            ->withExists('loans')->orderByDesc('loans_exists')->orderBy('id')->first();
+        $named = (clone $own)->whereNull('system_key')->whereIn('name', [__($label, locale: 'tr'), __($label, locale: 'en')])
+            ->withExists([$usedBy.' as used'])->orderByDesc('used')->orderBy('id')->first();
         if ($named !== null) {
-            $named->update(['system_key' => Category::LOAN_INTEREST]);
+            $named->update(['system_key' => $key]);
 
             return $named;
         }
 
-        return Category::createOrFirst(['user_id' => $userId, 'system_key' => Category::LOAN_INTEREST], ['name' => __('debts.loan.interestCategory')]);
+        return Category::createOrFirst(['user_id' => $userId, 'system_key' => $key], ['name' => __($label)]);
     }
 
     /** Kullanıcının kendi kategorisi veya varsayılan kategori. */

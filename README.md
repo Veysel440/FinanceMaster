@@ -393,7 +393,8 @@ OpenFIGI'den alınır (`finance:sync-stocks`, anahtar gerekmez); fiyat içermez.
 olarak kapalıdır: `STOCKS_ENABLED=true` (ADR 0077). Hissenin sayfasında elindeki, alış, satış,
 bedelsiz, bedelli (hak kullanımı ve hak satışı) ve birleştirme yazılır; değer, yazdığın son fiyattan hesaplanır ve net varlığa eklenir (ADR 0078).
 Kendi yazdığın destek, direnç, hedef ve zarar durdur fiyatına uzaklık ile risk ve kaldıraç hesabı
-da vardır; uygulama seviye bulmaz, al ya da sat demez (ADR 0080).
+da vardır; uygulama seviye bulmaz, al ya da sat demez (ADR 0080). Temettü, hisseye bağlı gelir
+işlemidir; toplam getiriye katılır (ADR 0081).
 
 **Akıllı öneriler.** Kategori önerisi (`App\Services\Categorization`)
 kullanıcının son 1000 kaydından öğrenir: aynı açıklama, yazılanla başlayan

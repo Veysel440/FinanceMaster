@@ -121,7 +121,7 @@ maliyet = yatırılan net para + kâr eşitliği korundu.
 2. **Portföy.** Açılış, alış, satış, bedelsiz, birleştirme, tek tek ve toplu fiyat ve 10. bölümdeki bütün bağlar.
 3. **Bedelli.** Hak, kullanım, hak satışı, son gün. **Bayrak bu aşamadan sonra açılır.**
    **Ara aşama (ADR 0080):** kullanıcının yazdığı seviyeler, risk ve kaldıraç hesabı, kavramlar sayfası.
-4. **Temettü.** `transactions.stock_id`, "Temettü" kategorisi, toplam getiri. Ardından kredili işlemin kaydı ayrı aşamadır.
+4. **Temettü.** `transactions.stock_id`, "Temettü" kategorisi, toplam getiri (ADR 0081). Ardından kredili işlemin kaydı ayrı aşamadır.
 5. **API** (istenirse).
 6. **Otomatik fiyat.** Yalnızca yazılı izin ve kaynak belli olunca.
 

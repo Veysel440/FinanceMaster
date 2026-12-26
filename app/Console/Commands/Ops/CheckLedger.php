@@ -179,6 +179,10 @@ class CheckLedger extends Command
                 ->whereRaw('(to_currency = currency AND to_amount_minor <> amount_minor)'
                     .' OR (to_currency <> currency AND (to_amount_minor <= 0 OR from_account_id IS NULL OR to_account_id IS NULL))'))];
         }
+        if (Schema::hasColumn('transactions', 'stock_id')) {
+            $rules['dividend.income'] = ['Temettü, TL gelir olmalı', $this->rows('transactions', fn (Builder $q) => $q
+                ->whereNotNull('stock_id')->whereRaw("(type <> 'income' OR currency <> 'TRY')"))];
+        }
         if (Schema::hasTable('card_cycles')) {
             $rules['card.cycle'] = ['Kartın bugünkü ekstre ayarı, geçmişindeki son ayar olmalı', $this->rows('accounts', fn (Builder $q) => $q
                 ->leftJoin('card_cycles as c', fn ($j) => $j->on('c.account_id', '=', 'accounts.id')

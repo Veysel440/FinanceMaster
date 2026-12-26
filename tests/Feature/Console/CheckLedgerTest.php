@@ -83,7 +83,7 @@ class CheckLedgerTest extends TestCase
         });
 
         $this->assertSame([0, []], $this->check());
-        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 20 kural denetlendi.')->assertSuccessful();
+        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 21 kural denetlendi.')->assertSuccessful();
         $this->assertSame(0, $writes);
     }
 
@@ -105,6 +105,7 @@ class CheckLedgerTest extends TestCase
             'portföy' => [['portfolio.transfer'], 'portfolio_trades', 'UPDATE portfolio_trades SET fee_minor = fee_minor + 1 WHERE id = {id}'],
             'hisse' => [['stock.transfer'], 'stock_trades', 'UPDATE stock_trades SET fee_minor = fee_minor + 1 WHERE id = {id}'],
             'hisseden kopan transfer' => [['transfer.owner'], 'stock_trades', 'UPDATE stock_trades SET transfer_id = NULL WHERE id = {id}'],
+            'temettü gider olamaz' => [['dividend.income'], 'loan_payments', 'UPDATE transactions SET stock_id = (SELECT MIN(id) FROM stocks) WHERE id = (SELECT transaction_id FROM loan_payments WHERE id = {id})'],
             'hedef' => [['goal.total'], 'goals', 'UPDATE goals SET current_amount_minor = current_amount_minor + 1 WHERE id = {id}'],
         ];
     }

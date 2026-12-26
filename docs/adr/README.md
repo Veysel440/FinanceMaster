@@ -95,5 +95,6 @@ yeni kayda bağlantı verilir.
 | [0078](0078-hisse-portfoyu.md) | Hisse portföyü: açılış, alış, satış, bölünme ve elle fiyat | Kabul edildi |
 | [0079](0079-grafik-ve-hareket.md) | Ortak grafik alanı ve sayfa hareketi | Kabul edildi |
 | [0080](0080-hisse-seviyeleri.md) | Hisse seviyeleri, risk ve kaldıraç hesabı | Kabul edildi |
+| [0081](0081-temettu.md) | Temettü ve toplam getiri | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

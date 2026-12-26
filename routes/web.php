@@ -38,6 +38,7 @@ use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\SpendingPlanController;
 use App\Http\Controllers\Web\StockController;
+use App\Http\Controllers\Web\StockDividendController;
 use App\Http\Controllers\Web\StockEventController;
 use App\Http\Controllers\Web\StockLevelController;
 use App\Http\Controllers\Web\StockPriceController;
@@ -293,6 +294,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         Route::get('/', [StockController::class, 'show'])->middleware('throttle:60,1,web-stock')->name('stocks.show');
         Route::post('kayit', [StockTradeController::class, 'store'])->middleware(['throttle:30,1,web-stock-trade-create', SubmitOnce::class])->name('stocks.trades.store');
         Route::post('bolunme', [StockEventController::class, 'store'])->middleware('throttle:30,1,web-stock-split-create')->name('stocks.events.store');
+        Route::post('temettu', [StockDividendController::class, 'store'])->middleware(['throttle:30,1,web-stock-dividend', SubmitOnce::class])->name('stocks.dividends.store');
         Route::put('seviyeler', [StockLevelController::class, 'update'])->middleware('throttle:30,1,web-stock-levels')->name('stocks.levels.update');
     });
     Route::prefix('stocks/kayit/{stockTrade}')->whereNumber('stockTrade')->group(function () {
@@ -300,6 +302,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
         Route::put('/', [StockTradeController::class, 'update'])->middleware('throttle:30,1,web-stock-trade-edit')->name('stocks.trades.update');
         Route::delete('/', [StockTradeController::class, 'destroy'])->middleware('throttle:30,1,web-stock-trade-edit')->name('stocks.trades.destroy');
     });
+    Route::delete('stocks/temettu/{transaction}', [StockDividendController::class, 'destroy'])->whereNumber('transaction')->middleware('throttle:30,1,web-stock-dividend-edit')->name('stocks.dividends.destroy');
     Route::prefix('stocks/bolunme/{stockEvent}')->whereNumber('stockEvent')->group(function () {
         Route::get('/', [StockEventController::class, 'edit'])->middleware('throttle:60,1,web-stock-split')->name('stocks.events.edit');
         Route::put('/', [StockEventController::class, 'update'])->middleware('throttle:30,1,web-stock-split-edit')->name('stocks.events.update');

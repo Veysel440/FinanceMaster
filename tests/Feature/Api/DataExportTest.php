@@ -151,6 +151,8 @@ class DataExportTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\d$/', $doc['stock_events'][1]['rights_until']);
         $this->assertSame([['THYAO', '80'], ['THYAO', '38']], array_map(fn (array $p) => [$p['stock'], $p['price']], $doc['stock_prices']));
         $this->assertSame(['THYAO', '48', '42', '39', '33.25'], array_slice(array_values($doc['stock_levels'][0]), 1));
+        $dividends = array_values(array_filter($doc['transactions'], fn (array $t) => $t['stock'] !== null));
+        $this->assertSame([['THYAO', 'income', '637.50', 'Dividend']], array_map(fn (array $t) => [$t['stock'], $t['type'], $t['amount'], $t['category']], $dividends));
         $loan = $doc['loans'][0];
         $this->assertSame(['150000.00', '8590.00', 24, 7], [$loan['amount'], $loan['installment'], $loan['installment_count'], count($loan['payments'])]);
         $this->assertSame('150000.00', bcadd($loan['remaining'], array_reduce($loan['payments'], fn (string $sum, array $p) => bcadd($sum, $p['principal'], 2), '0'), 2));

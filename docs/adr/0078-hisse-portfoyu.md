@@ -36,7 +36,7 @@ Kullanıcı başına en çok 2.000 işlem, 500 bölünme ve 100.000 fiyat.
 
 ## Sonuçlar
 
-- Bedelli bu kararın ekiyle geldi (aşağıda). Temettü yoktur (planın 4. aşaması).
+- Bedelli bu kararın ekiyle geldi (aşağıda). Temettü [ADR 0081](0081-temettu.md) ile geldi.
 - API'de hisse yazma ve okuma uç noktası yoktur; yalnızca transfer ve net varlık yanıtları hisseyi tanır.
 - Yanlış oran ya da günle kaydedilip fiyatları çevrilen bölünme düzeltilirse o fiyatlar yeniden çevrilmez; önizleme son fiyatı gösterir.
 - Açılış silinir ya da günü değişirse o gün için yazılmış fiyat da silinir.

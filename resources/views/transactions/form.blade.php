@@ -45,6 +45,10 @@
                 <input type="hidden" name="date" value="{{ $tx->date->toDateString() }}">
             @endif
 
+            @if ($tx?->stock !== null)
+                <x-ui.alert tone="info">{{ __('stocks.dividend.linked', ['code' => $tx->stock->code]) }}</x-ui.alert>
+            @endif
+
             <fieldset @disabled($locked)>
                 <legend class="text-sm font-medium text-ink-2">{{ __('transactions.form.typeLegend') }}</legend>
                 <div class="mt-1 inline-flex rounded-[3px] border border-rule-strong p-0.5">

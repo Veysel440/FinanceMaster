@@ -208,7 +208,7 @@ class PrivacyLeakTest extends TestCase
     {
         $this->seedEverything();
         $url = '/stocks/'.StockTrade::where('user_id', $this->user->id)->value('stock_id');
-        foreach (['elimde', 'alis', 'satis', 'bolunme', 'fiyat', 'hak-kullan', 'hak-sat'] as $form) {
+        foreach (['elimde', 'alis', 'satis', 'bolunme', 'temettu', 'fiyat', 'hak-kullan', 'hak-sat'] as $form) {
             $open = (string) $this->actingAs($this->user)->withCookie('privacy', 'off')->get("{$url}?islem={$form}&hepsi=1")->assertOk()->getContent();
             $this->assertNotSame([], $this->leaks($open), $form);
             $html = (string) $this->withCookie('privacy', 'on')->get("{$url}?islem={$form}&hepsi=1")->assertOk()->getContent();

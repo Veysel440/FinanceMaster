@@ -5065,6 +5065,8 @@ export interface components {
             loan_id: number | null;
             /** @description İşlemin ait olduğu proje; yoksa null (ADR 0066). */
             project_id: number | null;
+            /** @description Temettüyse hissenin kimliği; değilse null (ADR 0081). */
+            stock_id: number | null;
             /** @description Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa "0.00". */
             refunded_amount: string;
             /** @description İadenin ya da banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */

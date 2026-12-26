@@ -22082,6 +22082,13 @@
                         ],
                         "description": "İşlemin ait olduğu proje; yoksa null (ADR 0066)."
                     },
+                    "stock_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Temettüyse hissenin kimliği; değilse null (ADR 0081)."
+                    },
                     "refunded_amount": {
                         "type": "string",
                         "description": "Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa \"0.00\"."
@@ -22115,6 +22122,7 @@
                     "installment_number",
                     "loan_id",
                     "project_id",
+                    "stock_id",
                     "refunded_amount",
                     "is_reversal",
                     "reverses_transaction_id"

@@ -66,6 +66,12 @@ class TransactionResource extends JsonResource
              * @var int|null
              */
             'project_id' => $this->project_id,
+            /**
+             * Temettüyse hissenin kimliği; değilse null (ADR 0081).
+             *
+             * @var int|null
+             */
+            'stock_id' => $this->stock_id,
             /** Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa "0.00". */
             'refunded_amount' => Money::ofMinor($this->reversedMinor(), $this->amount->currency)->toDecimal(),
             /** İadenin ya da banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */

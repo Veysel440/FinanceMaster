@@ -640,8 +640,9 @@ class DataExporter
      */
     private function transactionRows(int $userId): iterable
     {
+        $stocks = DB::table('stocks')->whereIn('id', DB::table('transactions')->where('user_id', $userId)->whereNotNull('stock_id')->select('stock_id'))->pluck('code', 'id');
         $chunks = DB::table('transactions')->where('user_id', $userId)
-            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'reverses_transaction_id', 'created_at'])
+            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'stock_id', 'reverses_transaction_id', 'created_at'])
             ->lazyById(self::CHUNK)->chunk(self::CHUNK);
         foreach ($chunks as $chunk) {
             $splits = DB::table('transaction_splits')->whereIn('transaction_id', $chunk->pluck('id'))->orderBy('id')
@@ -671,6 +672,8 @@ class DataExporter
                     'installment_number' => $t->installment_number,
                     'loan_id' => $t->loan_id,
                     'project_id' => $t->project_id,
+                    // Temettüyse hissesi (ADR 0081).
+                    'stock' => $stocks[$t->stock_id] ?? null,
                     'reverses_transaction_id' => $t->reverses_transaction_id,
                     'created_at' => $t->created_at === null ? null : str_replace(' ', 'T', $t->created_at).'+00:00',
                 ];

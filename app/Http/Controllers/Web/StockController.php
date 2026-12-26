@@ -8,6 +8,7 @@ use App\Models\Stock;
 use App\Models\StockEvent;
 use App\Models\StockTrade;
 use App\Services\Portfolio\TradeTransfers;
+use App\Services\Stocks\StockDividends;
 use App\Services\Stocks\StockLevels;
 use App\Services\Stocks\StockList;
 use App\Services\Stocks\StockPortfolio;
@@ -30,7 +31,7 @@ class StockController extends Controller
     private const RECENT_PRICES = 5;
 
     /** Hisse sayfasındaki formlar, "islem" sorgusuyla seçilir. */
-    private const FORMS = ['elimde', 'alis', 'satis', 'bolunme', 'fiyat', 'seviye'];
+    private const FORMS = ['elimde', 'alis', 'satis', 'bolunme', 'temettu', 'fiyat', 'seviye'];
 
     /** Yalnızca bedellisi yazılmış hissede. */
     private const RIGHTS_FORMS = ['hak-kullan', 'hak-sat'];
@@ -60,7 +61,7 @@ class StockController extends Controller
     }
 
     /** Bir hissenin sayfası. Özellik kapalıysa yalnızca kaydı olan görür: yazılmış kayıt kaybolmaz. */
-    public function show(Request $request, StockPortfolio $portfolio, StockLevels $levels, int $stock): View
+    public function show(Request $request, StockPortfolio $portfolio, StockLevels $levels, StockDividends $dividends, int $stock): View
     {
         $model = Stock::findOrFail($stock);
         $userId = (int) $request->user()->id;
@@ -81,6 +82,8 @@ class StockController extends Controller
             'trades' => $trades,
             'events' => $events,
             'levels' => $levels->for($userId, $model->id)[$model->id] ?? null,
+            'dividends' => $dividends->of($userId, $model->id),
+            'incomes' => $form === 'temettu' ? StockDividends::incomesFor($userId) : collect(),
             'typed' => array_reverse(array_slice($portfolio->typed($userId, $model->id), -self::RECENT_PRICES)),
             'form' => in_array($form, [...self::FORMS, ...$forms], true) ? $form : ($trades->total() === 0 ? 'elimde' : 'alis'),
             'forms' => $forms,

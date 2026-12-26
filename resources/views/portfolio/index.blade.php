@@ -62,6 +62,19 @@
                                 <dd class="font-semibold {{ $tone($p['realised']) }}">{{ $money(abs($p['realised'])) }}</dd>
                             </div>
                         @endif
+                        @if ($dividends > 0)
+                            @php
+                                $return = $p['gain'] + $p['realised'] + $dividends;
+                            @endphp
+                            <div class="flex items-baseline justify-between gap-3">
+                                <dt class="text-sm text-ink-2">{{ __('stocks.dividend.category') }}</dt>
+                                <dd class="font-semibold text-income">{{ $money($dividends) }}</dd>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-3 border-t border-rule pt-2">
+                                <dt class="text-sm font-medium text-ink">{{ __('stocks.dividend.'.($return < 0 ? 'returnLoss' : 'return')) }}</dt>
+                                <dd class="font-semibold {{ $tone($return) }}">{{ $money(abs($return)) }}</dd>
+                            </div>
+                        @endif
                     </dl>
                 </section>
 

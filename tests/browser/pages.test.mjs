@@ -30,7 +30,7 @@ for (const locale of ['tr', 'en']) {
             pages.push(...await page.run((p) => [...new Set([...document.querySelectorAll('main a[href]')].map((a) => new URL(a.href).pathname).filter((h) => new RegExp(p).test(h)))].slice(0, 2), pattern));
         }
         pages.push(...pages.filter((p) => /^\/projects\/\d+$/.test(p)).slice(0, 1).map((p) => p + '/islemler'));
-        pages.push(...pages.filter((p) => /^\/stocks\/\d+$/.test(p)).slice(0, 1).flatMap((p) => ['elimde', 'satis', 'bolunme', 'fiyat', 'seviye', 'hak-kullan', 'hak-sat'].map((form) => `${p}?islem=${form}&hepsi=1`)));
+        pages.push(...pages.filter((p) => /^\/stocks\/\d+$/.test(p)).slice(0, 1).flatMap((p) => ['elimde', 'satis', 'bolunme', 'temettu', 'fiyat', 'seviye', 'hak-kullan', 'hak-sat'].map((form) => `${p}?islem=${form}&hepsi=1`)));
         const problems = [];
         for (const path of pages) problems.push(...await auditPage(page, path, locale));
         assert.deepEqual(problems, []);

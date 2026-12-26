@@ -13,6 +13,7 @@ use App\Services\Portfolio\Asset;
 use App\Services\Portfolio\Portfolio;
 use App\Services\Portfolio\PortfolioTrades;
 use App\Services\Portfolio\TradeTransfers;
+use App\Services\Stocks\StockDividends;
 use App\Services\Stocks\StockLevels;
 use App\Services\Stocks\StockPortfolio;
 use App\Support\BusinessDate;
@@ -34,7 +35,7 @@ class PortfolioController extends Controller
 
     public function __construct(private PortfolioTrades $trades, private MarketRates $rates) {}
 
-    public function index(Request $request, Portfolio $portfolio, StockPortfolio $stockPortfolio, StockLevels $levels): View
+    public function index(Request $request, Portfolio $portfolio, StockPortfolio $stockPortfolio, StockLevels $levels, StockDividends $dividends): View
     {
         $userId = (int) $request->user()->id;
         $today = BusinessDate::today();
@@ -53,6 +54,8 @@ class PortfolioController extends Controller
 
         return view('portfolio.index', [
             'stocks' => $stocks,
+            // Kaydı kalmamış hissenin temettüsü toplama girmez: karşısında maliyet ve satış kârı yoktur.
+            'dividends' => $dividends->total($userId, array_map(fn (Asset $a) => (int) $a->stockId, $stocks)),
             'levels' => $stocks === [] ? [] : $levels->for($userId),
             'p' => PortfolioView::build([...$result['assets'], ...$stocks], array_map(fn (CarbonImmutable $d) => $d->toDateString(), $dates)),
             'gains' => $result['gains'],

@@ -77,6 +77,15 @@
                             @endif
                         </div>
                     @endif
+                    @if ($held > 0 && $dividends->isNotEmpty() && $asset->price['day'] < $dividends->first()->date->toDateString())
+                        <p class="mt-3 max-w-prose border-l-2 border-accent pl-3 text-sm text-ink-2">{{ __('stocks.dividend.oldPrice') }}@if (config('stocks.enabled')) <a href="{{ route('stocks.show', ['stock' => $stock->id, 'islem' => 'fiyat']) }}#ekle" class="font-medium text-accent underline underline-offset-2">{{ __('stocks.show.tabs.fiyat') }}</a>@endif</p>
+                    @endif
+                    @php
+                        $received = (int) $dividends->sum(fn ($d) => $d->amount->minor);
+                        // Tek kalemden oluşan getiri ayrıca yazılmaz: o satır zaten yukarıdadır.
+                        $parts = array_filter([$held > 0 ? $asset->value() - $asset->cost() : 0, $asset->gain(), $received]);
+                        $return = array_sum($parts);
+                    @endphp
                     <dl class="figures mt-4 grid grid-cols-1 gap-x-8 gap-y-2 border-t border-rule pt-3 sm:max-w-lg">
                         @if ($held > 0)
                             @php
@@ -102,8 +111,20 @@
                                 <dd class="font-semibold {{ $tone($asset->gain()) }}">{{ $money(abs($asset->gain())) }}</dd>
                             </div>
                         @endif
+                        @if ($received > 0)
+                            <div class="flex items-baseline justify-between gap-3">
+                                <dt class="text-sm text-ink-2">{{ __('stocks.dividend.category') }}</dt>
+                                <dd class="font-semibold text-income">{{ $money($received) }}</dd>
+                            </div>
+                        @endif
+                        @if (count($parts) > 1)
+                            <div class="flex items-baseline justify-between gap-3 border-t border-rule pt-2">
+                                <dt class="text-sm font-medium text-ink">{{ __('stocks.dividend.'.($return < 0 ? 'returnLoss' : 'return')) }}</dt>
+                                <dd class="font-semibold {{ $tone($return) }}">{{ $money(abs($return)) }}</dd>
+                            </div>
+                        @endif
                     </dl>
-                    <p class="mt-3 max-w-prose text-xs text-ink-3">{{ __('stocks.show.method') }}</p>
+                    <p class="mt-3 max-w-prose text-xs text-ink-3">@if (count($parts) > 1){{ __('stocks.dividend.returnNote') }} @endif{{ __('stocks.show.method') }}</p>
                 </section>
 
                 @if ($levels !== null)
@@ -154,6 +175,10 @@
                 </x-ui.sheet>
             @endif
 
+            @if ($dividends->isNotEmpty())
+                @include('stocks.partials.dividends')
+            @endif
+
             @if ($events->isNotEmpty())
                 <x-ui.sheet :title="__('stocks.split.title')" id="bolunmeler">
                     <ul class="divide-y divide-rule">
@@ -193,6 +218,8 @@
                         @include('stocks.partials.split-fields')
                         <x-ui.button>{{ __(session('preview') ? 'portfolio.form.save' : 'stocks.split.show') }}</x-ui.button>
                     </form>
+                @elseif ($form === 'temettu')
+                    @include('stocks.partials.dividend-fields')
                 @elseif ($form === 'seviye')
                     @include('stocks.partials.level-fields')
                 @elseif ($form === 'fiyat')
