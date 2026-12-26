@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Hisse alışı, satışı ya da takibe başlarken elde olan (ADR 0078).
+ * Hisse alışı, satışı, takibe başlarken elde olan ya da bedelli hakkının kullanımı ve satışı (ADR 0078).
  *
- * @property 'opening'|'buy'|'sell' $side
+ * @property 'opening'|'buy'|'sell'|'rights_buy'|'rights_sell' $side
  * @property CarbonImmutable $traded_on
  * @property int $quantity Lotun on binde biri.
- * @property int|null $price TL'nin on binde biri; açılışta boştur.
+ * @property int|null $price TL'nin on binde biri; açılışta boştur. Hak kullanımında kullanım fiyatı, hak satışında hakkın fiyatıdır.
  * @property int|null $cost_minor Yalnızca açılışta: toplam maliyet, kuruş.
  * @property int $fee_minor Komisyon ve BSMV, kuruş.
  * @property int|null $transfer_id Hesaba bağlıysa bakiyeyi değiştiren transfer.
@@ -24,10 +24,17 @@ class StockTrade extends Model
 
     public const OPENING = 'opening';
 
-    public const SIDES = [self::OPENING, 'buy', 'sell'];
+    public const RIGHTS_BUY = 'rights_buy';
+
+    public const RIGHTS_SELL = 'rights_sell';
+
+    public const SIDES = [self::OPENING, 'buy', 'sell', self::RIGHTS_BUY, self::RIGHTS_SELL];
 
     /** Türün defterdeki karşılığı. */
-    public const KINDS = [self::OPENING => StockEntry::OPENING, 'buy' => StockEntry::BUY, 'sell' => StockEntry::SELL];
+    public const KINDS = [
+        self::OPENING => StockEntry::OPENING, 'buy' => StockEntry::BUY, 'sell' => StockEntry::SELL,
+        self::RIGHTS_BUY => StockEntry::RIGHTS_BUY, self::RIGHTS_SELL => StockEntry::RIGHTS_SELL,
+    ];
 
     protected $fillable = ['user_id', 'stock_id', 'side', 'traded_on', 'quantity', 'price', 'cost_minor', 'fee_minor', 'note', 'transfer_id'];
 
@@ -52,6 +59,12 @@ class StockTrade extends Model
     public function accountId(): ?int
     {
         return $this->transfer === null ? null : ($this->transfer->from_account_id ?? $this->transfer->to_account_id);
+    }
+
+    /** Hissenin değil, bedelli hakkının kaydı mı? */
+    public static function isRights(string $side): bool
+    {
+        return $side === self::RIGHTS_BUY || $side === self::RIGHTS_SELL;
     }
 
     public function toEntry(): StockEntry

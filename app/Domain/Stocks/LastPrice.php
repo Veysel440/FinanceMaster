@@ -6,7 +6,8 @@ use App\Domain\Money\IntegerMath;
 use App\Domain\Portfolio\Trade;
 
 /**
- * Hissenin son bilinen fiyatı. Kaynağı yalnızca alış, satış ve yazılan fiyattır.
+ * Hissenin son bilinen fiyatı. Kaynağı yalnızca alış, satış ve yazılan fiyattır;
+ * hakkın kullanım ve satış fiyatı hissenin fiyatı değildir.
  * Fiyattan sonraki her bölünme fiyatı da böler: yeni fiyat yazılana kadar adet
  * artarken değer aynı kalır.
  */
@@ -27,8 +28,8 @@ final class LastPrice
     public function apply(StockEntry $entry): void
     {
         if ($entry->kind === StockEntry::SPLIT) {
-            $this->fine = self::split($this->fine, $entry->merge, $entry->bonus);
-        } elseif ($entry->kind !== StockEntry::OPENING) {
+            $this->fine = self::split($this->fine, $entry);
+        } elseif (in_array($entry->kind, [StockEntry::BUY, StockEntry::SELL, StockEntry::PRICE], true)) {
             [$this->day, $this->fine] = [$entry->day, $entry->price * 1000];
         }
     }
@@ -39,13 +40,22 @@ final class LastPrice
         return intdiv($this->fine + 500, 1000);
     }
 
-    /** Önce birleştirme, sonra bedelsiz. */
-    public static function split(int $price, ?int $merge, ?int $bonus): int
+    /**
+     * Önce birleştirme, sonra bedelsiz ve bedelli birlikte. Bedelsizden sonraki fiyat
+     * kullanım fiyatını aşmıyorsa hakkın değeri yoktur, bedelli fiyatı değiştirmez.
+     */
+    public static function split(int $price, StockEntry $split): int
     {
-        if ($merge !== null) {
-            $price = min(self::MAX, IntegerMath::mulDiv($price, StockBook::RATIO, $merge));
+        if ($split->merge !== null) {
+            $price = min(self::MAX, IntegerMath::mulDiv($price, StockBook::RATIO, $split->merge));
+        }
+        $shares = StockBook::RATIO + ($split->bonus ?? 0);
+        $plain = IntegerMath::mulDiv($price, StockBook::RATIO, $shares);
+        $use = $split->price * 1000;
+        if ($split->rights === null || $plain <= $use) {
+            return $plain;
         }
 
-        return $bonus === null ? $price : IntegerMath::mulDiv($price, StockBook::RATIO, StockBook::RATIO + $bonus);
+        return IntegerMath::mulDiv($price + IntegerMath::mulDiv($split->rights, $use, StockBook::RATIO), StockBook::RATIO, $shares + $split->rights);
     }
 }

@@ -20,7 +20,7 @@ class StockPriceController extends Controller
     {
         abort_unless(config('stocks.enabled'), 404);
         $today = BusinessDate::today();
-        $held = array_values(array_filter($portfolio->for((int) $request->user()->id, [$today])['assets'], fn (Asset $a) => $a->quantity() > 0));
+        $held = array_values(array_filter($portfolio->for((int) $request->user()->id, [$today])['assets'], fn (Asset $a) => $a->isHeld()));
 
         return view('stocks.prices', [
             'held' => $held,

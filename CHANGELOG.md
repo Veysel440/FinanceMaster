@@ -46,6 +46,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   birden; değer ve kâr Portföy'e ve Net varlık'a eklenir. Bölünme kaydedilmeden sonucu gösterilir, beklenenden çok
   farklı fiyat sorulur. API: transferlere `stock_trade_id`, net varlığa `stock` kaynağı, 409 `stock_linked` eklendi
   ([ADR 0078](docs/adr/0078-hisse-portfoyu.md)).
+- Hissede bedelli sermaye artırımı: oran, kullanım fiyatı ve son gün. Kullanılmayan hak son güne kadar değere eklenir;
+  hakkını kullandığını ya da sattığını ayrıca yazarsın. Dışa aktarmada `rights_percent`, `rights_price` ve
+  `rights_until`; transfer adında hak kullanımı ve hak satışı eklendi (ADR 0078 eki).
+- Düzeltildi: işlem ve bütçede kategori alanına dizi gönderilince, içindeki numara geçerli bir kategoriyse doğrulama
+  onu kabul ediyordu.
 - Net varlık sayfası, hesaplarından ödediğin borç anaparasını bu ay ve dönem için ayrıca yazar. Net varlık
   toplamına girmez. API: `debt_repaid` ([ADR 0075](docs/adr/0075-net-varlikta-borc-azalmasi.md)).
 - Düzeltildi: harcama planı karttaki fazla ödemeyi sonraki ekstreden düşmüyor, günlük limiti gereğinden

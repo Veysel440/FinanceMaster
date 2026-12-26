@@ -262,8 +262,23 @@ class FinancialInvariantsTest extends TestCase
 
         for ($i = 0; $i < 20; $i++) {
             $day = CarbonImmutable::parse('2026-11-01')->addDays($i)->toDateString();
-            $kind = $held === 0 ? 0 : $this->random->getInt(0, 2);
-            if ($kind === 2) {
+            $kind = $held === 0 ? 0 : $this->random->getInt(0, 3);
+            if ($kind === 3) {
+                // Bedelli: hakkın bir kısmı kullanılır, kalanı satılır.
+                $ratio = $this->random->getInt(1_000_000, 20_000_000);
+                $event = $trades->saveEvent($this->user->id, $stock, null, ['split_on' => $day, 'merge_ratio' => null, 'bonus_ratio' => null, 'rights_ratio' => $ratio, 'rights_price' => 10_000, 'rights_until' => $day]);
+                $undo[] = fn () => $trades->deleteEvent($event);
+                $rights = IntegerMath::mulDiv($held, $ratio, StockBook::RATIO);
+                $used = $this->random->getInt(0, $rights);
+                foreach ([['rights_buy', $used, 10_000], ['rights_sell', $rights - $used, 50_000]] as [$side, $quantity, $price]) {
+                    if ($quantity >= 1000) {
+                        $trade = $trades->create($this->user->id, $stock, ['side' => $side, 'traded_on' => $day, 'quantity' => $quantity, 'price' => $price, 'cost_minor' => null, 'fee_minor' => 0, 'note' => null], $this->accounts[0]->id);
+                        $held += $side === 'rights_buy' ? $quantity : 0;
+                        $cash += $trade->cash();
+                        $undo[] = fn () => $trades->delete($trade);
+                    }
+                }
+            } elseif ($kind === 2) {
                 $bonus = $this->random->getInt(1, 20_000_000);
                 $event = $trades->saveEvent($this->user->id, $stock, null, ['split_on' => $day, 'merge_ratio' => null, 'bonus_ratio' => $bonus]);
                 $held += IntegerMath::mulDiv($held, $bonus, StockBook::RATIO);

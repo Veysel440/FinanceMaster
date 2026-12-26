@@ -93,7 +93,7 @@ return [
         'updated' => 'Record updated.',
         'deleted' => 'Record deleted.',
     ],
-    'transfer' => ['buy' => ':asset purchase', 'sell' => ':asset sale'],
+    'transfer' => ['buy' => ':asset purchase', 'sell' => ':asset sale', 'rights_buy' => ':asset rights used', 'rights_sell' => ':asset rights sold'],
     'error' => [
         'oversold' => 'On :date you would have sold :sold, but you held only :held that day.',
         'stalePrice' => 'The price can\'t be refreshed right now; enter the unit price.',

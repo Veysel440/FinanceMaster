@@ -27,7 +27,15 @@ final readonly class Asset
         public ?int $stockId = null,
         /** @var list<int> O güne kadarki açılışlarda takipten önce oluşan kâr; altın ve dövizde boş. */
         public array $carried = [],
+        /** @var array{left: int, price: int, until: string, open: bool, value: int}|null Hissede kullanılmamış bedelli hakkı; değeri $values içindedir. */
+        public ?array $rights = null,
     ) {}
+
+    /** Eldeki kaldı mı? Bütün lotu satılan hissenin süren hakkı da eldedir. */
+    public function isHeld(): bool
+    {
+        return $this->quantity() > 0 || $this->value() > 0;
+    }
 
     public function quantity(): int
     {

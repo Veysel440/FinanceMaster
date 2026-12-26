@@ -93,7 +93,7 @@ return [
         'updated' => 'Kayıt güncellendi.',
         'deleted' => 'Kayıt silindi.',
     ],
-    'transfer' => ['buy' => ':asset alışı', 'sell' => ':asset satışı'],
+    'transfer' => ['buy' => ':asset alışı', 'sell' => ':asset satışı', 'rights_buy' => ':asset hak kullanımı', 'rights_sell' => ':asset hak satışı'],
     'error' => [
         'oversold' => ':date günü :sold satılmış görünüyor ama o gün elinde :held var.',
         'stalePrice' => 'Fiyat şu an yenilenemiyor; birim fiyatı yaz.',

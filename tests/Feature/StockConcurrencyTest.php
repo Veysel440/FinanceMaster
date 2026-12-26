@@ -63,6 +63,25 @@ class StockConcurrencyTest extends TestCase
         $this->assertSame([$linked ? 1 : 0, $linked ? 600_000 : 0], [Transfer::count(), app(AccountService::class)->balanceOf($this->bank->refresh())->minor]);
     }
 
+    /** Kalan hakkı biri kullanırken öteki satamaz. */
+    public function test_the_last_rights_are_spent_once(): void
+    {
+        app(StockTrades::class)->saveEvent($this->user->id, $this->stock, null, [
+            'split_on' => '2026-01-20', 'merge_ratio' => null, 'bonus_ratio' => null, 'rights_ratio' => 10_000_000, 'rights_price' => 10_000, 'rights_until' => '2026-02-10',
+        ]);
+        $spend = function (string $side, int $price): array {
+            [$op, $args] = $this->sell($this->bank->id);
+
+            return [$op, ['side' => $side, 'price' => $price] + $args];
+        };
+        $results = $this->race("SELECT id FROM users WHERE id = {$this->user->id} FOR UPDATE", [$spend('rights_buy', 10_000), $spend('rights_sell', 240_000)]);
+
+        $oks = array_column($results, 'ok');
+        sort($oks);
+        $this->assertSame([false, true], $oks);
+        $this->assertSame([1, 1], [StockTrade::whereIn('side', ['rights_buy', 'rights_sell'])->count(), Transfer::count()]);
+    }
+
     public function test_prices_written_together_do_not_lock_each_other_out(): void
     {
         $other = Stock::create(['code' => 'SISE', 'live_code' => 'SISE']);

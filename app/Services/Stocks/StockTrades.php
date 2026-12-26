@@ -4,6 +4,7 @@ namespace App\Services\Stocks;
 
 use App\Domain\Portfolio\Oversold;
 use App\Domain\Stocks\LastPrice;
+use App\Domain\Stocks\RightsRefused;
 use App\Domain\Stocks\StockBook;
 use App\Domain\Stocks\StockEntry;
 use App\Domain\Stocks\StockLimit;
@@ -22,14 +23,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Hisse kayıtları (ADR 0078): açılış, alış, satış, bölünme ve yazılan fiyat.
+ * Hisse kayıtları (ADR 0078): açılış, alış, satış, bedelli hakkı, bölünme ve yazılan fiyat.
  *
  * Her yazma önce hesabı, sonra kullanıcıyı kilitler ve hissenin bütün defterini
- * baştan yürütür: eldekinden fazla satış ya da sınırı aşan bir sonuç çıkarsa
+ * baştan yürütür: eldekinden fazla satış, olmayan hak ya da sınırı aşan bir sonuç çıkarsa
  * değişikliğin tamamı geri alınır. Böylece okunan defter her zaman geçerlidir.
  *
- * @phpstan-type TradeData array{side: 'opening'|'buy'|'sell', traded_on: string, quantity: int, price: int, cost_minor: int|null, fee_minor: int, note: string|null}
- * @phpstan-type EventData array{split_on: string, merge_ratio: int|null, bonus_ratio: int|null}
+ * @phpstan-type TradeData array{side: 'opening'|'buy'|'sell'|'rights_buy'|'rights_sell', traded_on: string, quantity: int, price: int, cost_minor: int|null, fee_minor: int, note: string|null}
+ * @phpstan-type EventData array{split_on: string, merge_ratio: int|null, bonus_ratio: int|null, rights_ratio?: int|null, rights_price?: int|null, rights_until?: string|null}
  */
 final class StockTrades
 {
@@ -138,7 +139,7 @@ final class StockTrades
 
             foreach ($this->pricesBeforeSplit($userId, $stock->id, $data, $locked?->id) as $old) {
                 if (in_array($old->day, $oldPrices, true)) {
-                    $price = intdiv(LastPrice::split($old->price * 1000, $data['merge_ratio'], $data['bonus_ratio']) + 500, 1000);
+                    $price = intdiv(LastPrice::split($old->price * 1000, (new StockEvent($data))->toEntry()) + 500, 1000);
                     $this->writePrices($userId, $old->day, [$stock->id => max(1, $price)]);
                 }
             }
@@ -311,7 +312,7 @@ final class StockTrades
         if ($before === null) {
             return [];
         }
-        $after = LastPrice::split($before->fine, $data['merge_ratio'], $data['bonus_ratio']);
+        $after = LastPrice::split($before->fine, (new StockEvent($data))->toEntry());
         $old = [];
         foreach ($this->portfolio->typed($userId, $stockId, $data['split_on']) as $typed) {
             if (abs($typed->price * 1000 - $before->fine) >= abs($typed->price * 1000 - $after)) {
@@ -323,21 +324,27 @@ final class StockTrades
         return $old;
     }
 
-    /** Defter baştan sona geçerli mi: hiçbir gün eldekinden fazla satılmamış, hiçbir değer sınırı aşmamış olmalı. */
+    /** Defter baştan sona geçerli mi: hiçbir gün eldekinden fazla lot ya da hak yazılmamış, hiçbir değer sınırı aşmamış olmalı. */
     private function check(int $userId, int $stockId, string $field): void
     {
         $entries = $this->portfolio->entries($userId, '9999-12-31', $stockId)[$stockId] ?? [];
+        $locale = app()->getLocale();
+        $date = fn (string $day) => CarbonImmutable::parse($day)->locale($locale)->translatedFormat('j F Y');
+        $lots = fn (int $quantity) => AssetText::lots($quantity, $locale, Privacy::enabled());
         try {
             StockBook::validate(StockPortfolio::sorted([...$entries, ...$this->portfolio->typed($userId, $stockId)]));
         } catch (Oversold $e) {
-            $locale = app()->getLocale();
             throw ValidationException::withMessages([$field => __('portfolio.error.oversold', [
-                'date' => CarbonImmutable::parse($e->trade->day)->locale($locale)->translatedFormat('j F Y'),
-                'held' => AssetText::lots($e->held, $locale, Privacy::enabled()),
-                'sold' => AssetText::lots($e->trade->quantity, $locale, Privacy::enabled()),
+                'date' => $date($e->trade->day), 'held' => $lots($e->held), 'sold' => $lots($e->trade->quantity),
+            ])]);
+        } catch (RightsRefused $e) {
+            // Formda sorun günündeyse uyarı da gün alanında görünür.
+            $wrongDay = $field === 'quantity' && in_array($e->reason, [RightsRefused::LATE, RightsRefused::NONE], true);
+            throw ValidationException::withMessages([$wrongDay ? 'traded_on' : $field => __('stocks.error.rights.'.$e->reason, [
+                'date' => $date($e->day), 'left' => $lots($e->left), 'asked' => $lots($e->asked),
             ])]);
         } catch (StockLimit) {
-            throw ValidationException::withMessages([$field => __('stocks.error.limit', ['lots' => AssetText::decimal(StockBook::MAX_QUANTITY, app()->getLocale())])]);
+            throw ValidationException::withMessages([$field => __('stocks.error.limit', ['lots' => AssetText::decimal(StockBook::MAX_QUANTITY, $locale)])]);
         }
     }
 }

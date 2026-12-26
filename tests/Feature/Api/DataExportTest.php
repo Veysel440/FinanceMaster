@@ -109,8 +109,8 @@ class DataExportTest extends TestCase
             'scenarios' => DB::table('scenarios')->where('user_id', $id)->count(),
             'net_worth_items' => DB::table('net_worth_items')->where('user_id', $id)->count(),
             'portfolio_trades' => 4,
-            'stock_trades' => 2,
-            'stock_events' => 1,
+            'stock_trades' => 3,
+            'stock_events' => 2,
             'stock_prices' => 2,
             'loans' => 1,
             'personal_debts' => 2,
@@ -142,11 +142,13 @@ class DataExportTest extends TestCase
         $this->assertSame([['780000.00', '810000.00'], 5], [array_column($doc['net_worth_items'][0]['values'], 'amount'), count($doc['net_worth_items'][1]['values'])]);
         $this->assertSame(['quarter', 'buy', '4', '8305.08', '0.00', 'TRY', 'Düğün hediyesi', null], array_values(array_intersect_key($doc['portfolio_trades'][0], array_flip(['asset', 'side', 'quantity', 'unit_price', 'fee', 'currency', 'note', 'transfer_id']))));
         $this->assertNotNull($doc['portfolio_trades'][3]['transfer_id']);
-        $this->assertSame([['THYAO', 'opening', '100', null, '7200.00', null], ['THYAO', 'buy', '50', '84', null, true]], array_map(
+        $this->assertSame([['THYAO', 'opening', '100', null, '7200.00', null], ['THYAO', 'buy', '50', '84', null, true], ['THYAO', 'rights_buy', '40', '1', null, true]], array_map(
             fn (array $t) => [$t['stock'], $t['side'], $t['quantity'], $t['unit_price'], $t['cost'], $t['transfer_id'] === null ? null : true], $doc['stock_trades'],
         ));
         $this->assertSame(['THYAO', '100.00000', null], [$doc['stock_events'][0]['stock'], $doc['stock_events'][0]['bonus_percent'], $doc['stock_events'][0]['reduction_percent']]);
-        $this->assertSame([['THYAO', '80'], ['THYAO', '46']], array_map(fn (array $p) => [$p['stock'], $p['price']], $doc['stock_prices']));
+        $this->assertSame([[null, null], ['20.00000', '1']], array_map(fn (array $e) => [$e['rights_percent'], $e['rights_price']], $doc['stock_events']));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\d$/', $doc['stock_events'][1]['rights_until']);
+        $this->assertSame([['THYAO', '80'], ['THYAO', '38']], array_map(fn (array $p) => [$p['stock'], $p['price']], $doc['stock_prices']));
         $loan = $doc['loans'][0];
         $this->assertSame(['150000.00', '8590.00', 24, 7], [$loan['amount'], $loan['installment'], $loan['installment_count'], count($loan['payments'])]);
         $this->assertSame('150000.00', bcadd($loan['remaining'], array_reduce($loan['payments'], fn (string $sum, array $p) => bcadd($sum, $p['principal'], 2), '0'), 2));

@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
-/** Bölünme: bedelsiz ve birleştirme (ADR 0078). Önce sonucu gösterir, onaylanınca kaydeder. */
+/** Bölünme: bedelsiz, bedelli ve birleştirme (ADR 0078). Önce sonucu gösterir, onaylanınca kaydeder. */
 class StockEventController extends Controller
 {
     public function __construct(private StockTrades $trades) {}
@@ -58,7 +58,9 @@ class StockEventController extends Controller
         }
 
         $preview = $this->trades->previewEvent($userId, $stock, $event, $request->event(), $request->oldPrices());
-        $row = fn (Asset $a): array => ['quantity' => $a->quantity(), 'price' => $a->price['price'], 'value' => $a->value()];
+        $row = fn (Asset $a): array => [
+            'quantity' => $a->quantity(), 'price' => $a->price['price'], 'rights' => ($a->rights['open'] ?? false) ? $a->rights['left'] : 0, 'value' => $a->value(),
+        ];
 
         // Dar ekranda form aşağıdadır; sonuç görünsün diye ona inilir.
         return redirect()->to(url()->previous(route('stocks.show', $stock->id)).($event === null ? '#ekle' : ''))->withInput()->with('preview', [

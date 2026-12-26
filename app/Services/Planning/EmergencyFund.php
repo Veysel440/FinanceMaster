@@ -120,7 +120,7 @@ final class EmergencyFund
     public function assets(int $userId, string $currency, CarbonImmutable $today): array
     {
         return $currency !== Currency::TRY->value ? [] : array_values(array_filter(
-            [...$this->portfolio->for($userId, [$today])['assets'], ...$this->stocks->for($userId, [$today])['assets']], fn (Asset $a) => $a->quantity() > 0,
+            [...$this->portfolio->for($userId, [$today])['assets'], ...$this->stocks->for($userId, [$today])['assets']], fn (Asset $a) => $a->isHeld(),
         ));
     }
 
