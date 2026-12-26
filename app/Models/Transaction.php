@@ -10,6 +10,7 @@ use App\Exceptions\DomainConflict;
 use App\Exceptions\InstallmentManaged;
 use App\Exceptions\LoanManaged;
 use App\Services\AccountService;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +46,12 @@ class Transaction extends Model
     public const SOURCE_LOAN = 'loan';
 
     public const SOURCES = [self::SOURCE_MANUAL, self::SOURCE_IMPORT, self::SOURCE_SMS, self::SOURCE_RECURRING, self::SOURCE_INSTALLMENT, self::SOURCE_LOAN];
+
+    /**
+     * Geri alınan tutar bu dizinden okunur. Dizin zorlanmazsa MySQL, hiç iade yokken (bütün değerler boş)
+     * onu işe yaramaz sayıp her satır için bütün tabloyu tarar.
+     */
+    private const REVERSAL_INDEX = 'transactions_reverses_transaction_id_foreign';
 
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'expense_class', 'type', 'amount', 'date', 'description', 'source',
@@ -133,10 +140,20 @@ class Transaction extends Model
     /** Geri alınmamış tutarın SQL'i. */
     public static function remaining(string $table = 'transactions'): string
     {
-        return "{$table}.amount_minor + COALESCE((SELECT SUM(reversal.amount_minor) FROM transactions reversal WHERE reversal.reverses_transaction_id = {$table}.id), 0)";
+        return "{$table}.amount_minor + COALESCE((SELECT SUM(reversal.amount_minor) FROM transactions reversal FORCE INDEX (".self::REVERSAL_INDEX.") WHERE reversal.reverses_transaction_id = {$table}.id), 0)";
     }
 
-    /** Geri alınmış tutar (artı sayı). Liste sorgusu withSum ile yükler; yoksa ayrıca sorulur. */
+    /**
+     * reversedMinor() için geri alınmış tutarı satırla birlikte yükler.
+     *
+     * @param  EloquentBuilder<Transaction>  $query
+     */
+    public function scopeWithReversed(EloquentBuilder $query): void
+    {
+        $query->withSum(['reversals' => fn (EloquentBuilder $q) => $q->forceIndex(self::REVERSAL_INDEX)], 'amount_minor');
+    }
+
+    /** Geri alınmış tutar (artı sayı). Liste sorgusu withReversed ile yükler; yoksa ayrıca sorulur. */
     public function reversedMinor(): int
     {
         $attributes = $this->getAttributes();

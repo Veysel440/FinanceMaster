@@ -252,7 +252,7 @@ class SaveTransactionRule
             'changed' => count($ids),
             'applied' => $applied,
             'truncated' => count($ids) > self::APPLY_LIMIT,
-            'sample' => $sampleIds === [] ? [] : Transaction::with('category', 'account', 'splits.category')->withSum('reversals', 'amount_minor')->whereIn('id', $sampleIds)
+            'sample' => $sampleIds === [] ? [] : Transaction::with('category', 'account', 'splits.category')->withReversed()->whereIn('id', $sampleIds)
                 ->orderByDesc('date')->orderByDesc('id')->get()->all(),
         ];
     }

@@ -61,6 +61,7 @@
     "Bu işlemin iade ya da iptal kaydı var; tutarı, tarihi, türü ve hesabı değişmez, işlem silinmez. Önce o kaydı sil.": "This transaction has a refund or cancellation, so its amount, date, type and account cannot change and it cannot be deleted. Delete that record first.",
     "Yalnızca harcamalar iade ya da iptal edilebilir.": "Only expenses can be refunded or cancelled.",
     "Tutar, işlemin henüz iade ya da iptal edilmemiş bölümünü aşamaz.": "The amount cannot exceed the part of the transaction that has not been refunded or cancelled yet.",
+    "Bir harcamaya en çok :max iade ya da iptal bağlanabilir.": "An expense can have at most :max refunds or cancellations.",
     "İade ya da iptal tarihi işlem tarihinden önce olamaz.": "The refund or cancellation date cannot be before the transaction date.",
     "Bu gelir bu harcamanın iadesi olamaz: aynı hesapta, düzenli olmayan bir gelir olmalı.": "This income cannot be a refund of this expense: it must be a non-recurring income in the same account.",
     "İade kaydedildi.": "Refund recorded.",

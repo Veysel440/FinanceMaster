@@ -58,6 +58,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Düzeltildi: uzun süreli projede bir düzenli ödemenin 400'den sonraki tekrarları yaklaşan toplama
   girmiyor, günlük pay olduğundan yüksek görünüyordu.
 - Hızlandı: Projelerim, Hedefler ve kural önizlemesi ([ölçüm](docs/performance-report.md)).
+- Düzeltildi: MySQL'de hiç iade kaydı yokken Düzenli işlemler, Yıl özeti, İşlemler ve gece içgörü işi her satır için
+  bütün işlem tablosunu okuyordu; 10 bin işlemde sayfa 6 saniye sürüyordu ([ölçüm](docs/performance-report.md)).
+- **Değişti:** bir harcamaya en çok 50 iade ya da iptal bağlanır (API: 409, `too_many_reversals`).
+- Düzeltildi: `POST /sms/commit` küçük bir `as_of` ile çağrılınca hesabın bütün geçmişini belleğe alıyordu.
+- Düzeltildi: rapor API'si boş gönderilen `period` için 500 döndürüyordu; artık aylık sayar.
 - Yeni sayfa: Harcama planım. Sonraki gelire kadar günlük limit, ödemelerin dökümü ve paranın
   yetmeyebileceği ilk gün ([ADR 0059](docs/adr/0059-harcama-plani.md)).
 - Yeni sayfa: Acil durum fonum. Zorunlu giderleri kaç ay karşıladığınız, hedef ve varış tarihi

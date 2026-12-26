@@ -20,6 +20,7 @@ use App\Services\Insights\YearReview;
 use App\Services\Planning\RecurringDetector;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -129,6 +130,21 @@ class RefundTest extends TestCase
         $post($this->tx('10', data: ['type' => 'income']), ['amount' => '5', 'date' => '2026-12-01'])->assertConflict()->assertJsonPath('code', 'not_reversible');
         $post($foreign, ['amount' => '5', 'date' => '2026-12-01'])->assertNotFound();
         $this->assertSame(0, Transaction::whereNotNull('reverses_transaction_id')->count());
+    }
+
+    /** Her düzenleme bütün iadeleri yeniden yazar: sınırsız iade tek isteği binlerce sorguya çıkarıyordu. */
+    public function test_one_purchase_takes_a_limited_number_of_refunds(): void
+    {
+        $purchase = $this->tx('500');
+        $refund = fn () => $this->postJson("/api/v1/transactions/{$purchase->id}/refunds", ['amount' => '0.01', 'date' => '2026-12-05']);
+        $refund()->assertCreated();
+        $row = (array) DB::table('transactions')->where('reverses_transaction_id', $purchase->id)->sole();
+        DB::table('transactions')->insert(array_fill(0, ReverseTransaction::MAX - 2, Arr::except($row, 'id')));
+
+        $refund()->assertCreated();
+        $refund()->assertConflict()->assertJsonPath('code', 'too_many_reversals');
+        $this->post(route('transactions.refund.store', $purchase->id), ['_once' => Str::random(40), 'amount' => '1,00', 'date' => '2026-12-06'])->assertSessionHasErrors('form');
+        $this->assertSame(ReverseTransaction::MAX, $purchase->reversals()->count());
     }
 
     public function test_the_same_request_key_writes_one_refund(): void

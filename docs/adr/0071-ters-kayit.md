@@ -17,6 +17,8 @@ kaydıyla düşüyor, aynı SMS yeniden kaydedilebiliyordu.
 2. **`ReverseTransaction` tek yazma yoludur.** Asıl işlemi kilitler, kalan tutarı kilit altında
    hesaplar. Ters kayıtların toplamı asıl tutarı aşamaz. Kısmi tutar desteklenir.
    Gelir, ters kayıt, taksit planı ve kredi kaydı bu yolla geri alınamaz.
+   Bir harcamaya en çok 50 ters kayıt bağlanır (409, `too_many_reversals`): harcama değişince hepsi yeniden
+   yazıldığından sınırsız sayı tek isteği binlerce sorguya çıkarıyordu. Sınırdan önce yazılmış fazlası durur.
    - **İade:** kullanıcı harcamanın tümünü ya da bir bölümünü işlem listesinden ya da
      `POST /transactions/{id}/refunds` ile iade eder.
    - **İade zaten gelir olarak kayıtlıysa** (SMS, ekstre) kullanıcı o geliri seçer; yeni kayıt yazılmaz,
@@ -63,11 +65,13 @@ kaydıyla düşüyor, aynı SMS yeniden kaydedilebiliyordu.
 - Gelirden çevrilen iade silinirse gelire dönmez, kayıt silinir; eski hâli denetim kaydındadır.
 - Bakiye, harcama ile iptal arasındaki günlerde bankadaki gibi harcamayı içerir.
 - Yerel ölçüm: 155 bin işlemde göç MySQL 8.4'te 5,1 sn, MariaDB 10.6'da 3,2–3,5 sn sürdü. Kısıtların toplu eklemeye etkisi ölçüm oynaklığının içinde kaldı.
+- Geri alınan tutarı satır satır toplayan sorgu dizini zorlar (`Transaction::remaining`, `withReversed`): hiç iade
+  yokken MySQL dizini bırakıp her satırda bütün tabloyu okuyordu ([ölçüm](../performance-report.md)).
 
 ## Kodda
 
 - `app/Actions/Transactions/ReverseTransaction.php`, `SyncReversals.php`, `app/Actions/Sms/CommitSms.php`
 - `database/migrations/2027_01_21_090000_add_reversals_to_transactions.php`
 - Testler: `tests/Feature/Api/TransactionReversalTest.php`, `tests/Feature/ReversalConstraintsTest.php`,
-  `tests/Feature/RefundTest.php`,
+  `tests/Feature/RefundTest.php`, `tests/Feature/TransactionIndexTest.php`,
   `tests/Feature/Api/SmsCaptureTest.php`
