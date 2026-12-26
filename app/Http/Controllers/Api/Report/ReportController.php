@@ -17,7 +17,7 @@ class ReportController extends Controller
     public function summary(ReportFilterRequest $request): JsonResponse
     {
         $data = $this->reportService->getSummary(
-            $request->input('period', 'monthly'),
+            $request->input('period') ?? 'monthly',
             $request->input('start_date'),
             $request->input('end_date')
         );
@@ -36,7 +36,7 @@ class ReportController extends Controller
     public function categoryBreakdown(ReportFilterRequest $request): JsonResponse
     {
         $data = $this->reportService->getCategoryBreakdown(
-            $request->input('period', 'monthly'),
+            $request->input('period') ?? 'monthly',
             $request->input('start_date'),
             $request->input('end_date')
         );
@@ -66,7 +66,7 @@ class ReportController extends Controller
     public function trend(ReportFilterRequest $request): JsonResponse
     {
         $data = $this->reportService->getTrendData(
-            $request->input('period', 'monthly'),
+            $request->input('period') ?? 'monthly',
             $request->input('start_date'),
             $request->input('end_date')
         );

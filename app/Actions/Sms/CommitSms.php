@@ -174,8 +174,18 @@ class CommitSms
      */
     private function ensureNoneAddedSince(int $userId, int $asOf, array $lines): void
     {
+        if ($lines === []) {
+            return;
+        }
         $added = Transaction::where('user_id', $userId)->where('id', '>', $asOf)
-            ->whereIn('account_id', array_column($lines, 0))
+            // $asOf istemciden gelir, küçük olabilir: yalnızca kalemlerin günü ve tutarı okunur, bütün geçmiş değil.
+            ->where(function ($q) use ($lines) {
+                foreach ($lines as [$accountId, , $minor, $day]) {
+                    $date = CarbonImmutable::parse($day);
+                    $q->orWhere(fn ($w) => $w->where('account_id', $accountId)->whereIn('amount_minor', [$minor, -$minor])
+                        ->whereBetween('date', [$date->subDay()->toDateString(), $date->addDay()->toDateString()]));
+                }
+            })
             ->where(fn ($q) => $q->where('amount_minor', '<', 0)->orWhere(fn ($w) => Transaction::standing($w->getQuery())))
             ->get(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date']);
         $errors = [];

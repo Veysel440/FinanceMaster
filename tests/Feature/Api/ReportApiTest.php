@@ -146,4 +146,13 @@ class ReportApiTest extends TestCase
             ->assertJsonPath('data.income_amounts', ['1250.50'])->assertJsonPath('data.expense_amounts', ['90000000000.37'])
             ->assertJsonPath('data.income', [1250.5])->assertJsonPath('data.currency', 'TRY');
     }
+
+    /** Boş bırakılan dönem null gelir ve 500 veriyordu; gönderilmemiş gibi aylık sayılır. */
+    public function test_an_empty_period_means_monthly(): void
+    {
+        $this->actingAs(User::factory()->create());
+        foreach (['summary', 'category-breakdown', 'trend'] as $report) {
+            $this->assertSame($this->getJson("/api/v1/reports/{$report}")->assertOk()->json(), $this->getJson("/api/v1/reports/{$report}?period=")->assertOk()->json());
+        }
+    }
 }

@@ -26,6 +26,11 @@ class ReversalConflict extends DomainConflict
         return new self('reversal_exceeds_amount', __('Tutar, işlemin henüz iade ya da iptal edilmemiş bölümünü aşamaz.'));
     }
 
+    public static function tooMany(int $max): self
+    {
+        return new self('too_many_reversals', __('Bir harcamaya en çok :max iade ya da iptal bağlanabilir.', ['max' => $max]));
+    }
+
     public static function beforeOriginal(): self
     {
         return new self('reversal_before_original', __('İade ya da iptal tarihi işlem tarihinden önce olamaz.'));

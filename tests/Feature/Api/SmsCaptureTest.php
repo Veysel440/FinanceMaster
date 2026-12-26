@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -559,5 +560,25 @@ class SmsCaptureTest extends TestCase
 
         $this->actingAs($this->user)->withHeader('Idempotency-Key', 'ilgisiz')
             ->postJson('/api/v1/sms/commit', ['as_of' => $asOf, 'items' => [$this->item()]])->assertCreated();
+    }
+
+    /** `as_of` istemciden gelir: 0 gönderilince hesabın bütün geçmişi belleğe alınıyordu (100 bin işlemde 10 sn, 154 MB). */
+    public function test_a_zero_as_of_reads_only_the_matching_records(): void
+    {
+        $history = fn (string $amount, string $date) => Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->card->id, 'category_id' => $this->category->id,
+            'type' => 'expense', 'amount' => $amount, 'date' => $date]);
+        foreach (range(1, 20) as $i) {
+            $history((string) $i, '2026-03-19');
+            $history('1234.56', CarbonImmutable::parse('2026-03-10')->subDays($i)->toDateString());
+        }
+        $history('1234.56', '2026-03-18');
+        $read = 0;
+        Event::listen('eloquent.retrieved: '.Transaction::class, function () use (&$read) {
+            $read++;
+        });
+
+        $this->actingAs($this->user)->withHeader('Idempotency-Key', 'sifir')->postJson('/api/v1/sms/commit', ['as_of' => 0, 'items' => [$this->item()]])
+            ->assertStatus(422)->assertJsonPath('errors', ['items.0.as_of' => [__('errors.sms.stale')]]);
+        $this->assertSame(1, $read);
     }
 }

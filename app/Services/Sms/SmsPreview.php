@@ -292,7 +292,7 @@ class SmsPreview
                 ->where(fn ($q) => $q->where('amount_minor', '<', 0)->orWhere(fn ($w) => Transaction::standing($w->getQuery())))
                 ->orderByDesc('date')->orderByDesc('id')
                 ->select(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id', 'source'])
-                ->withSum('reversals', 'amount_minor')->get()
+                ->withReversed()->get()
                 ->all();
         }
         $currencies = [];

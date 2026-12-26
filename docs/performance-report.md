@@ -1,5 +1,27 @@
 # Başarım
 
+## İade sorguları ve genel ölçüm
+
+Tarih: 2026-12-26. Önce `82c56e8`, sonra bu sürüm. MySQL 8.4 (Docker, Windows), PHP 8.5, OPcache açık.
+Süre üç isteğin ortancasıdır; ayraçta "tek" yazanlar bir kez ölçüldü.
+
+| Durum | Önce | Sonra |
+|-------|------|-------|
+| Düzenli işlemler, 10.000 işlem, hiç iade yok | 6.292 ms (tek) | 194 ms |
+| Yıl özeti, 10.000 işlem, hiç iade yok | 3.112 ms (tek) | 93 ms |
+| Gece içgörü işi, 10.000 işlem, hiç iade yok | 7.405 ms (tek) | 1.350 ms (tek) |
+| İşlem listesi, 100.000 işlem, hiç iade yok | 190 ms (tek) | 61 ms |
+| Çok iadeli harcamayı düzenleme | 1.000 iade: 11.854 ms, 4.023 sorgu (tek) | en çok 50 iade: 612–670 ms, 230 sorgu |
+| 20 SMS kaydı, `as_of` 0, 100.000 işlem | 10.117 ms, 154,5 MB (tek) | 1.032 ms, 0,9 MB (tek) |
+
+- **Neden:** iade yokken `reverses_transaction_id` dizininin bütün değerleri boştur. MySQL istatistiği onları aynı
+  sayar, dizini bırakır ve geri alınan tutarı bulmak için her işlemde bütün tabloyu okur. Süre satır sayısının
+  karesiyle artar; 100.000 işlemde sorgu 92 saniyede bitmedi. Birkaç iade eklemek istatistik yenilenene dek düzeltmez.
+  Dizin artık sorguda zorlanır (`Transaction::remaining`, `withReversed`). MariaDB 10.6 bu hataya düşmedi.
+- **Öteki sayfalar:** 100.000 işlemle 45 sayfanın ortancası 64 ms, 30'u 100 ms altında; 63 API okuma adresinin
+  ortancası 20 ms. `318c7bf` sürümüne göre başka belirgin gerileme yok.
+- **Ölçülmedi:** aynı anda çok kullanıcı, gerçek sunucuda büyük veri.
+
 ## Projeler, hedefler ve kural önizlemesi
 
 Tarih: 2026-12-24. Önce `7a41e28`, sonra bu sürüm. Veri: 50.000 işlem (20.000'i projeye bağlı),

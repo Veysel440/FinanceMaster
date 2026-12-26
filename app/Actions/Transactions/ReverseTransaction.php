@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReverseTransaction
 {
+    /** Bir harcamaya en çok bu kadar ters kayıt bağlanır: harcama değişince hepsi yeniden yazılır (SyncReversals). */
+    public const MAX = 50;
+
     public function __construct(
         private AuditLogger $audit,
         private FinancialLogger $log,
@@ -136,10 +139,13 @@ final class ReverseTransaction
             throw ReversalConflict::beforeOriginal();
         }
         // Kilitli okuma: bekleyen ikinci istek, birincinin yazdığı ters kaydı görür.
-        $reversed = (int) $locked->reversals()->lockForUpdate()->get(['amount_minor'])->sum('amount_minor');
-        $remaining = $locked->amount->plus(Money::ofMinor($reversed, $locked->amount->currency));
+        $reversals = $locked->reversals()->lockForUpdate()->get(['amount_minor']);
+        $remaining = $locked->amount->plus(Money::ofMinor((int) $reversals->sum('amount_minor'), $locked->amount->currency));
         if (! $amount->isPositive() || $amount->compare($remaining) > 0) {
             throw ReversalConflict::exceedsRemaining();
+        }
+        if ($reversals->count() >= self::MAX) {
+            throw ReversalConflict::tooMany(self::MAX);
         }
     }
 
