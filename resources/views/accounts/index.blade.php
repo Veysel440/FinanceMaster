@@ -138,12 +138,6 @@
                                     <a href="{{ route('portfolio.edit', $portfolio[$transfer->id]) }}" title="{{ __('accounts.transfers.portfolioHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.portfolioHint') }}</span>
                                     </a>
-                                @elseif (isset($stocks[$transfer->id]))
-                                    @if (config('stocks.enabled'))
-                                        <a href="{{ route('stocks.trades.edit', $stocks[$transfer->id]) }}" title="{{ __('accounts.transfers.stockHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
-                                            <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.stockHint') }}</span>
-                                        </a>
-                                    @endif
                                 @elseif ($debt !== null)
                                     <a href="{{ route($debt['loan'] ? 'loans.show' : 'debts.show', $debt['id']) }}" title="{{ __('accounts.transfers.debtHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.debtHint') }}</span>

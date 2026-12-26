@@ -1,6 +1,6 @@
 # 0078. Hisse portföyü: açılış, alış, satış, bölünme ve elle fiyat
 
-- Durum: Kabul edildi
+- Durum: Yerine geçti: [ADR 0081](0081-hisse-yalnizca-izleme.md). Kodu kaldırıldı.
 - Tarih: 2026-12-25
 
 ## Bağlam

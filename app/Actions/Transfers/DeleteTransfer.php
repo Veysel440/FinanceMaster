@@ -5,7 +5,6 @@ namespace App\Actions\Transfers;
 use App\Exceptions\DomainConflict;
 use App\Models\GoalAutosaveRun;
 use App\Models\PortfolioTrade;
-use App\Models\StockTrade;
 use App\Models\Transfer;
 use App\Services\AuditLogger;
 use App\Services\Debts\DebtLinks;
@@ -36,12 +35,9 @@ class DeleteTransfer
             if (GoalAutosaveRun::where('transfer_id', $transfer->id)->exists()) {
                 throw new DomainConflict('autosave_linked', __('errors.transfer.autosaveLinked'));
             }
-            // Portföy kaydının transferi kayıtla birlikte değişir ya da silinir (ADR 0040, 0078).
+            // Portföy kaydının transferi kayıtla birlikte değişir ya da silinir (ADR 0040).
             if (PortfolioTrade::where('transfer_id', $transfer->id)->exists()) {
                 throw new DomainConflict('portfolio_linked', __('errors.transfer.portfolioLinked'));
-            }
-            if (StockTrade::where('transfer_id', $transfer->id)->exists()) {
-                throw new DomainConflict('stock_linked', __('errors.transfer.stockLinked'));
             }
             // Borç ve kredi ödemesinin transferi de kaydıyla birlikte yönetilir (ADR 0043).
             if ($this->debts->for([$transfer->id]) !== []) {

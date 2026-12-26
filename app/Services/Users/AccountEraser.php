@@ -26,7 +26,6 @@ use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
-use App\Models\StockTrade;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\TransactionSplit;
@@ -84,8 +83,6 @@ class AccountEraser
             GoalAutosaveRun::query()->whereIn('goal_id', Goal::where('user_id', $user->id)->select('id'))->delete();
             // Altın ve döviz kayıtları da transfere RESTRICT ile bağlıdır (ADR 0040).
             PortfolioTrade::where('user_id', $user->id)->delete();
-            // Hisse kayıtları da; bölünme ve fiyatlar kullanıcıyla birlikte silinir (ADR 0078).
-            StockTrade::where('user_id', $user->id)->delete();
             // Borçlar ve krediler; ödemeleri birlikte gider, transfer, işlem ve hesaba RESTRICT ile bağlıdır (ADR 0043).
             PersonalDebt::where('user_id', $user->id)->delete();
             Loan::where('user_id', $user->id)->delete();

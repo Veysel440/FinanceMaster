@@ -13,9 +13,6 @@ use App\Models\PortfolioTrade;
 use App\Models\Project;
 use App\Models\RecurringRule;
 use App\Models\Scenario;
-use App\Models\Stock;
-use App\Models\StockEvent;
-use App\Models\StockTrade;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\User;
@@ -40,7 +37,7 @@ class PrivacyLeakTest extends TestCase
     use RefreshDatabase;
 
     /** Kullanıcının bir kaydı düzeltmek için açtığı formlar: yalnızca alanların değeri görünebilir. */
-    private const EDIT_PAGES = ['transactions.edit', 'portfolio.edit', 'stocks.trades.edit'];
+    private const EDIT_PAGES = ['transactions.edit', 'portfolio.edit'];
 
     /** Günün piyasa fiyatları (TL'nin on binde biri). */
     private const MARKET = ['usd' => 513032, 'gold' => 60645100, 'quarter' => 98870000];
@@ -86,9 +83,6 @@ class PrivacyLeakTest extends TestCase
             'project' => $id(Project::class),
             'trade' => $id(PortfolioTrade::class),
             'rule' => $id(TransactionRule::class),
-            'stock' => (string) StockTrade::where('user_id', $this->user->id)->firstOrFail()->stock_id,
-            'stockTrade' => $id(StockTrade::class),
-            'stockEvent' => $id(StockEvent::class),
         ];
     }
 
@@ -167,7 +161,6 @@ class PrivacyLeakTest extends TestCase
         foreach (self::MARKET as $symbol => $price) {
             DB::table('market_rate_days')->insert(['symbol' => $symbol, 'day' => '2026-12-10', 'buy' => $price]);
         }
-        Stock::create(['code' => 'THYAO', 'live_code' => 'THYAO', 'name' => 'TURK HAVA YOLLARI AO']);
         app(DemoData::class)->populate($this->user, 11);
 
         $goal = Goal::where('user_id', $this->user->id)->orderBy('id')->firstOrFail();
@@ -201,20 +194,6 @@ class PrivacyLeakTest extends TestCase
             $leaks[$name] = $this->leaks($html);
         }
         $this->assertSame([], array_filter($leaks));
-    }
-
-    /** Hisse sayfasının formları sorguyla seçilir; yol listesi onları dolaşmaz. */
-    public function test_stock_forms_hide_prices_and_quantities(): void
-    {
-        $this->seedEverything();
-        $url = '/stocks/'.StockTrade::where('user_id', $this->user->id)->value('stock_id');
-        foreach (['elimde', 'alis', 'satis', 'bolunme', 'fiyat', 'hak-kullan', 'hak-sat'] as $form) {
-            $open = (string) $this->actingAs($this->user)->withCookie('privacy', 'off')->get("{$url}?islem={$form}&hepsi=1")->assertOk()->getContent();
-            $this->assertNotSame([], $this->leaks($open), $form);
-            $html = (string) $this->withCookie('privacy', 'on')->get("{$url}?islem={$form}&hepsi=1")->assertOk()->getContent();
-            $this->assertSame([], $this->leaks($html), $form);
-            $this->assertDoesNotMatchRegularExpression('/\b(?:340|20) lot|value="(?:340|20)"/', $html, $form);
-        }
     }
 
     /** @return array<string, array{string}> */
@@ -251,11 +230,6 @@ class PrivacyLeakTest extends TestCase
     {
         $this->seedEverything();
         $id = fn (string $model) => $model::where('user_id', $this->user->id)->orderBy('id')->firstOrFail()->getKey();
-
-        $stock = '/stocks/'.StockTrade::where('user_id', $this->user->id)->value('stock_id').'?islem=seviye&hepsi=1';
-        $html = (string) $this->actingAs($this->user)->withCookie('privacy', 'on')->get($stock)->assertOk()->getContent();
-        $this->assertStringContainsString('value="33,25"', $html);
-        $this->assertSame([], $this->leaks(self::withoutFieldValues($html)));
 
         foreach ([
             '/accounts' => $id(Account::class), '/budgets' => $id(Budget::class), '/goals' => $id(Goal::class),

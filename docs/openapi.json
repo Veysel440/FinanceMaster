@@ -1262,8 +1262,6 @@
                                 "portfolio_trade",
                                 "project",
                                 "recurring_rule",
-                                "stock_event",
-                                "stock_trade",
                                 "transaction",
                                 "transaction_rule",
                                 "transfer",
@@ -12393,7 +12391,7 @@
         "/transfers/{id}": {
             "delete": {
                 "operationId": "transfers.destroy",
-                "summary": "Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `stock_linked` (ADR 0078)",
+                "summary": "Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040)",
                 "tags": [
                     "Transfer"
                 ],
@@ -17565,7 +17563,6 @@
                             "installments",
                             "item",
                             "portfolio",
-                            "stock",
                             "loan",
                             "people"
                         ]
@@ -17575,15 +17572,15 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Hesap, taksit planı, elle izlenen kalem, hisse ya da kredi kimliği; altın ve dövizde ve elden borçlarda null."
+                        "description": "Hesap, taksit planı, elle izlenen kalem ya da kredi kimliği; portföyde ve elden borçlarda null."
                     },
                     "name": {
                         "type": "string",
-                        "description": "Altın ve dövizde varlığın sembolü, hissede kodu; elden borçlarda boş (kişiler tek kalemde toplanır)."
+                        "description": "Portföyde varlığın sembolü; elden borçlarda boş (kişiler tek kalemde toplanır)."
                     },
                     "type": {
                         "type": "string",
-                        "description": "Hesap türü, kalem türü (\"home\", \"loan\"…), \"portfolio\", \"stock\" ya da elden borcun yönü (\"lent\", \"borrowed\")."
+                        "description": "Hesap türü, kalem türü (\"home\", \"loan\"…), \"portfolio\" ya da elden borcun yönü (\"lent\", \"borrowed\")."
                     },
                     "is_debt": {
                         "type": "boolean"
@@ -17612,7 +17609,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Elle izlenen kalemin son değer, hissenin son fiyat tarihi; diğerlerinde null."
+                        "description": "Elle izlenen kalemin son değer tarihi; diğerlerinde null."
                     }
                 },
                 "required": [
@@ -22258,7 +22255,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Para başka bir hesaptan gelmediyse boştur: altın, döviz ya da hisse satışı (ADR 0040, 0078), borç ya da alacak (ADR 0043)."
+                        "description": "Para başka bir hesaptan gelmediyse boştur: altın/döviz satışı (ADR 0040), borç ya da alacak (ADR 0043)."
                     },
                     "from_account": {
                         "type": [
@@ -22271,7 +22268,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Para başka bir hesaba gitmediyse boştur: altın, döviz ya da hisse alışı (ADR 0040, 0078), borç ya da alacak (ADR 0043)."
+                        "description": "Para başka bir hesaba gitmediyse boştur: altın/döviz alışı (ADR 0040), borç ya da alacak (ADR 0043)."
                     },
                     "to_account": {
                         "type": [
@@ -22326,13 +22323,6 @@
                         ],
                         "description": "Altın/döviz alış ya da satışından geldiyse kaydın kimliği: transfer\nsilinmez, portföydeki kayıt düzeltilir ya da silinir (ADR 0040)."
                     },
-                    "stock_trade_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "description": "Hisse alış ya da satışından geldiyse kaydın kimliği: transfer silinmez,\nhissenin sayfasındaki kayıt düzeltilir ya da silinir (ADR 0078)."
-                    },
                     "loan_id": {
                         "type": [
                             "integer",
@@ -22362,7 +22352,6 @@
                     "description",
                     "autosave_goal_id",
                     "portfolio_trade_id",
-                    "stock_trade_id",
                     "loan_id",
                     "personal_debt_id"
                 ],
@@ -22657,11 +22646,11 @@
                     },
                     "assets": {
                         "type": "array",
-                        "description": "Fona sayılacak portföy varlıkları (yalnızca TRY): \"gold\" gibi sembol ya da hissede \"stock:12\"; fiyatları yaklaşıktır.",
+                        "description": "Fona sayılacak portföy varlıkları (yalnızca TRY); fiyatları yaklaşıktır.",
                         "items": {
                             "type": "string"
                         },
-                        "maxItems": 500,
+                        "maxItems": 20,
                         "uniqueItems": true
                     }
                 },

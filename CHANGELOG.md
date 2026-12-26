@@ -40,17 +40,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   yazılır, kur ikisinden hesaplanır; gelir ya da gider sayılmaz. API: `POST /transfers` `to_amount` alır,
   yanıta `to_amount` ve `to_currency` eklendi ([ADR 0076](docs/adr/0076-doviz-bozdurma.md)).
 - Yeni sayfa: Hisseler. Borsa İstanbul'daki bütün hisselerde kod ya da adla arama; liste haftada bir
-  kendiliğinden yenilenir, listede olmayan kod elle eklenir. Fiyat gösterilmez, TradingView'in sayfasına bağlantı
-  verilir. Varsayılan olarak kapalıdır: `STOCKS_ENABLED` ([ADR 0077](docs/adr/0077-hisse-listesi.md)).
-- Hisse portföyü: elindeki hisse, alış, satış, bedelsiz ve birleştirme. Fiyatı kendin yazarsın, tek tek ya da hepsi
-  birden; değer ve kâr Portföy'e ve Net varlık'a eklenir. Bölünme kaydedilmeden sonucu gösterilir, beklenenden çok
-  farklı fiyat sorulur. API: transferlere `stock_trade_id`, net varlığa `stock` kaynağı, 409 `stock_linked` eklendi
-  ([ADR 0078](docs/adr/0078-hisse-portfoyu.md)).
-- Hissede bedelli sermaye artırımı: oran, kullanım fiyatı ve son gün. Kullanılmayan hak son güne kadar değere eklenir;
-  hakkını kullandığını ya da sattığını ayrıca yazarsın. Dışa aktarmada `rights_percent`, `rights_price` ve
-  `rights_until`; transfer adında hak kullanımı ve hak satışı eklendi (ADR 0078 eki).
-- Hisseye kendi destek, direnç, hedef ve zarar durdur fiyatını yazma: son fiyata uzaklık, geçince uyarı. Risk ve
-  kaldıraç hesabı ile borsa kavramları sayfası ([ADR 0080](docs/adr/0080-hisse-seviyeleri.md)).
+  kendiliğinden yenilenir, listede olmayan kod elle eklenir. Fiyat grafiği TradingView'in sayfasında açılır; borsa
+  kavramları örnekle anlatılır. Yalnızca izleme içindir, alış ve satış kaydı tutulmaz. Varsayılan olarak kapalıdır:
+  `STOCKS_ENABLED` ([ADR 0077](docs/adr/0077-hisse-listesi.md), [ADR 0081](docs/adr/0081-hisse-yalnizca-izleme.md)).
 - Düzeltildi: işlem ve bütçede kategori alanına dizi gönderilince, içindeki numara geçerli bir kategoriyse doğrulama
   onu kabul ediyordu.
 - Net varlık sayfası, hesaplarından ödediğin borç anaparasını bu ay ve dönem için ayrıca yazar. Net varlık

@@ -1,6 +1,7 @@
 # Hisse portföyü planı
 
-- Durum: Onaylandı; 1., 2. ve 3. aşama yapıldı ([ADR 0077](adr/0077-hisse-listesi.md), [ADR 0078](adr/0078-hisse-portfoyu.md)), diğerleri başlamadı
+- Durum: Vazgeçildi (2026-12-26); hisse bölümü yalnızca izleme içindir ([ADR 0081](adr/0081-hisse-yalnizca-izleme.md)).
+  Yalnızca 1. aşama (liste ve arama) kullanımda; aşağısı geçmiş kayıttır
 - Tarih: 2026-12-25
 
 ## 1. Amaç

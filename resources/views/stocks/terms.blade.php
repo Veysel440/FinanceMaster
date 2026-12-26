@@ -1,8 +1,7 @@
-{{-- Borsa kavramları (ADR 0080): sabit metin, örnekli. Tavsiye ve sinyal içermez. --}}
+{{-- Borsa kavramları (ADR 0081): sabit metin, örnekli. Tavsiye ve sinyal içermez. --}}
 <x-layouts.app :title="__('stocks.terms.title')">
-    <p class="mb-2 flex gap-4 text-sm">
+    <p class="mb-2 text-sm">
         <a href="{{ route('stocks.index') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('stocks.title') }}</a>
-        <a href="{{ route('stocks.risk') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('stocks.risk.title') }}</a>
     </p>
     <x-ui.page-header :title="__('stocks.terms.title')" :note="__('stocks.terms.note')" />
 

@@ -11,18 +11,13 @@ use App\Actions\Transfers\CreateTransfer;
 use App\Actions\Transfers\DeleteTransfer;
 use App\Domain\Market\MarketSymbol;
 use App\Domain\Money\Currency;
-use App\Domain\Money\IntegerMath;
 use App\Domain\Money\Money;
-use App\Domain\Stocks\StockBook;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Loan;
 use App\Models\LoanPayment;
 use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
-use App\Models\Stock;
-use App\Models\StockEvent;
-use App\Models\StockTrade;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
@@ -32,8 +27,6 @@ use App\Services\Debts\PersonalDebts;
 use App\Services\NetWorth\NetWorth;
 use App\Services\Portfolio\Portfolio;
 use App\Services\Portfolio\PortfolioTrades;
-use App\Services\Stocks\StockPortfolio;
-use App\Services\Stocks\StockTrades;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -249,68 +242,6 @@ class FinancialInvariantsTest extends TestCase
         $this->assertSame($empty, $this->state());
     }
 
-    #[DataProvider('seeds')]
-    public function test_stocks_never_sell_more_than_held_and_undo_exact(int $seed): void
-    {
-        $this->random = new Randomizer(new Mt19937($seed));
-        $trades = app(StockTrades::class);
-        $stock = Stock::create(['code' => 'THYAO', 'live_code' => 'THYAO']);
-        $empty = $this->state();
-        $undo = [];
-        $held = $cash = 0;
-        $asset = fn () => app(StockPortfolio::class)->for($this->user->id, [CarbonImmutable::parse('2026-12-15')], $stock->id)['assets'][0];
-
-        for ($i = 0; $i < 20; $i++) {
-            $day = CarbonImmutable::parse('2026-11-01')->addDays($i)->toDateString();
-            $kind = $held === 0 ? 0 : $this->random->getInt(0, 3);
-            if ($kind === 3) {
-                // Bedelli: hakkın bir kısmı kullanılır, kalanı satılır.
-                $ratio = $this->random->getInt(1_000_000, 20_000_000);
-                $event = $trades->saveEvent($this->user->id, $stock, null, ['split_on' => $day, 'merge_ratio' => null, 'bonus_ratio' => null, 'rights_ratio' => $ratio, 'rights_price' => 10_000, 'rights_until' => $day]);
-                $undo[] = fn () => $trades->deleteEvent($event);
-                $rights = IntegerMath::mulDiv($held, $ratio, StockBook::RATIO);
-                $used = $this->random->getInt(0, $rights);
-                foreach ([['rights_buy', $used, 10_000], ['rights_sell', $rights - $used, 50_000]] as [$side, $quantity, $price]) {
-                    if ($quantity >= 1000) {
-                        $trade = $trades->create($this->user->id, $stock, ['side' => $side, 'traded_on' => $day, 'quantity' => $quantity, 'price' => $price, 'cost_minor' => null, 'fee_minor' => 0, 'note' => null], $this->accounts[0]->id);
-                        $held += $side === 'rights_buy' ? $quantity : 0;
-                        $cash += $trade->cash();
-                        $undo[] = fn () => $trades->delete($trade);
-                    }
-                }
-            } elseif ($kind === 2) {
-                $bonus = $this->random->getInt(1, 20_000_000);
-                $event = $trades->saveEvent($this->user->id, $stock, null, ['split_on' => $day, 'merge_ratio' => null, 'bonus_ratio' => $bonus]);
-                $held += IntegerMath::mulDiv($held, $bonus, StockBook::RATIO);
-                $undo[] = fn () => $trades->deleteEvent($event);
-            } else {
-                $row = ['side' => $kind === 1 ? 'sell' : 'buy', 'traded_on' => $day, 'price' => $this->random->getInt(100_000, 9_000_000), 'cost_minor' => null, 'fee_minor' => $this->random->getInt(0, 5), 'note' => null];
-                if ($kind === 1) {
-                    try {
-                        $trades->create($this->user->id, $stock, [...$row, 'quantity' => $held + 1], $this->accounts[0]->id);
-                        $this->fail('Eldekinden fazlası satılamaz.');
-                    } catch (ValidationException) {
-                        $this->assertSame($held, $asset()->quantity());
-                    }
-                }
-                $quantity = $this->random->getInt(min(1000, $held ?: 1000), $kind === 1 ? $held : 50_000_000);
-                $trade = $trades->create($this->user->id, $stock, [...$row, 'quantity' => $quantity], $this->accounts[0]->id);
-                $held += $kind === 1 ? -$quantity : $quantity;
-                $cash += $trade->cash();
-                $undo[] = fn () => $trades->delete($trade);
-            }
-            $now = $asset();
-            $this->assertSame([$held, $now->gain() - $cash], [$now->quantity(), $now->cost()]);
-        }
-
-        $this->assertSame(0, Transaction::count());
-        $this->artisan('finance:ledger:check')->assertSuccessful();
-        foreach (array_reverse($undo) as $step) {
-            $step();
-        }
-        $this->assertSame($empty, $this->state());
-    }
-
     public function test_changing_the_default_currency_does_not_touch_existing_records(): void
     {
         $this->random = new Randomizer(new Mt19937(7));
@@ -438,7 +369,7 @@ class FinancialInvariantsTest extends TestCase
     /** @return array{net: int, balances: array<int, int>, counts: list<int>} */
     private function state(): array
     {
-        return ['net' => $this->netWorth(), 'balances' => $this->balances(), 'counts' => [Transaction::count(), Transfer::count(), LoanPayment::count(), PortfolioTrade::count(), StockTrade::count(), StockEvent::count()]];
+        return ['net' => $this->netWorth(), 'balances' => $this->balances(), 'counts' => [Transaction::count(), Transfer::count(), LoanPayment::count(), PortfolioTrade::count()]];
     }
 
     /** Anapara + faiz = hesaptan çıkan para; ödenen anapara + kalan = kredi tutarı. */

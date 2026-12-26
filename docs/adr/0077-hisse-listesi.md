@@ -33,7 +33,7 @@ Kullanıcı Borsa İstanbul'daki bütün hisselerde arama yapmak ve ileride hiss
 
 - OpenFIGI kimlik numaralarını kamu malı sayar, kod ve ad alanlarını açıkça anmaz. Yayından önce yazılı teyit istenmelidir.
 - Yeni halka arz listede en geç bir hafta gecikir; OpenFIGI'nin ne zaman eklediği ölçülmedi.
-- Hisse alış ve satışı bu kararın dışındadır: [ADR 0078](0078-hisse-portfoyu.md). Kaydı olan elle eklenmiş kod silinmez.
+- Hisse alış ve satışı tutulmaz; bölüm yalnızca izleme içindir ([ADR 0081](0081-hisse-yalnizca-izleme.md)).
 
 ## Kodda
 

@@ -336,7 +336,7 @@ class DebtPagesTest extends TestCase
         $interest = Transaction::sole();
 
         foreach ([$principal, $debt->transfer_id] as $transfer) {
-            $this->send('DELETE', "/transfers/{$transfer}");
+            $this->send('DELETE', "/transfers/{$transfer}")->assertSessionHasErrors(['transfer' => __('accounts.transfers.debtHint')]);
             $this->assertNotNull(Transfer::find($transfer));
         }
         $this->send('DELETE', "/transactions/{$interest->id}")->assertSessionHasErrors('form');

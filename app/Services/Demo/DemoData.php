@@ -25,7 +25,6 @@ use App\Models\PersonalDebt;
 use App\Models\Project;
 use App\Models\RecurringRule;
 use App\Models\SpendingPlanSetting;
-use App\Models\Stock;
 use App\Models\SubscriptionDetail;
 use App\Models\Transaction;
 use App\Models\Transfer;
@@ -41,8 +40,6 @@ use App\Services\Planning\Scenarios\ChangeKind;
 use App\Services\Planning\Scenarios\Scenarios;
 use App\Services\Portfolio\PortfolioTrades;
 use App\Services\Reconciliation\Reconciliations;
-use App\Services\Stocks\StockLevels;
-use App\Services\Stocks\StockTrades;
 use App\Services\Users\AccountEraser;
 use App\Support\BusinessDate;
 use Illuminate\Support\Carbon;
@@ -263,28 +260,6 @@ class DemoData
         $trade(MarketSymbol::Usd, 'buy', 300, 513032, 92, 4);
         $trade(MarketSymbol::Gold, 'buy', 1, 60645100, 95, 2, 'banka', 5000);
         $trade(MarketSymbol::Quarter, 'sell', 1, 98870000, 97, 1, 'banka');
-
-        // Hisse: liste alınmışsa. Fiyatlar uydurmadır, piyasa verisi değildir.
-        $stock = config('stocks.enabled') ? Stock::where('live_code', 'THYAO')->first() : null;
-        if ($stock !== null) {
-            $stocks = app(StockTrades::class);
-            $on = fn (int $ago) => $today->copy()->subMonthsNoOverflow($ago)->toDateString();
-            $row = fn (string $side, int $ago, int $lots, int $lira, ?int $cost = null) => [
-                'side' => $side, 'traded_on' => $on($ago), 'quantity' => $lots * Trade::UNIT, 'price' => $lira * Trade::UNIT,
-                'cost_minor' => $cost, 'fee_minor' => $side === 'opening' ? 0 : 1000, 'note' => 'Örnek fiyat',
-            ];
-            $stocks->create($user->id, $stock, $row('opening', 5, 100, 80, 720000), null);
-            $stocks->create($user->id, $stock, $row('buy', 3, 50, 84), $a['banka']->id);
-            $stocks->saveEvent($user->id, $stock, null, ['split_on' => $on(2), 'merge_ratio' => null, 'bonus_ratio' => 10_000_000]);
-            // Süren bedelli: hakkın bir kısmı kullanılmış, kalanı bekliyor.
-            $stocks->saveEvent($user->id, $stock, null, [
-                'split_on' => $today->copy()->subDays(10)->toDateString(), 'merge_ratio' => null, 'bonus_ratio' => null,
-                'rights_ratio' => 2_000_000, 'rights_price' => Trade::UNIT, 'rights_until' => $today->copy()->addDays(10)->toDateString(),
-            ]);
-            $stocks->create($user->id, $stock, ['traded_on' => $today->copy()->subDays(3)->toDateString(), 'fee_minor' => 0] + $row('rights_buy', 0, 40, 1), $a['banka']->id);
-            $stocks->savePrices($user->id, $on(0), [$stock->id => 38 * Trade::UNIT]);
-            app(StockLevels::class)->save($user->id, $stock->id, ['target' => 480_000, 'resistance' => 420_000, 'support' => 390_000, 'stop_loss' => 332_500]);
-        }
 
         // Taksitli alışverişler: kart ekranı, taksit takvimi ve nakit akışı boş kalmasın.
         // Geçmiş taksitler plan açılırken yazılır; kalanlar zamanlayıcıyla düşer.

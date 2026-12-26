@@ -9,7 +9,6 @@ use App\Http\Requests\Transfer\StoreTransferRequest;
 use App\Http\Resources\Transfer\TransferResource;
 use App\Models\GoalAutosaveRun;
 use App\Models\PortfolioTrade;
-use App\Models\StockTrade;
 use App\Models\Transfer;
 use App\Services\Debts\DebtLinks;
 use Illuminate\Http\JsonResponse;
@@ -30,13 +29,11 @@ class TransferController extends Controller
             ->paginate(20);
         // Otomatik birikimden gelen transferler (tek sorgu): silinmez, geri alınır.
         $runs = GoalAutosaveRun::whereIn('transfer_id', $transfers->pluck('id'))->pluck('goal_id', 'transfer_id');
-        // Altın, döviz ve hisse alış/satışının transferi de tek başına silinmez.
+        // Altın ve döviz alış/satışının transferi de tek başına silinmez.
         $trades = PortfolioTrade::whereIn('transfer_id', $transfers->pluck('id'))->pluck('id', 'transfer_id');
-        $stocks = StockTrade::whereIn('transfer_id', $transfers->pluck('id'))->pluck('id', 'transfer_id');
         // Borç ve kredi ödemelerinin transferi de (ADR 0043).
         $links = $debts->for($transfers->pluck('id')->all());
         $transfers->each(fn (Transfer $t) => $t->setAttribute('autosave_goal_id', $runs[$t->id] ?? null)->setAttribute('portfolio_trade_id', $trades[$t->id] ?? null)
-            ->setAttribute('stock_trade_id', $stocks[$t->id] ?? null)
             ->setAttribute('loan_id', ($links[$t->id]['loan'] ?? false) ? $links[$t->id]['id'] : null)
             ->setAttribute('personal_debt_id', ($links[$t->id]['loan'] ?? true) ? null : $links[$t->id]['id']));
 
@@ -62,7 +59,7 @@ class TransferController extends Controller
         ], 201);
     }
 
-    /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `stock_linked` (ADR 0078). */
+    /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040). */
     public function destroy(Request $request, int $id, DeleteTransfer $delete): JsonResponse
     {
         $transfer = Transfer::where('user_id', $request->user()->id)->find($id);

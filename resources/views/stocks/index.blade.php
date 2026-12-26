@@ -1,13 +1,12 @@
-{{-- BIST hisselerinde arama (ADR 0077): kod ve ad. Fiyat dış sayfada görülür, uygulamaya alınmaz. --}}
+{{-- BIST hisselerinde arama (ADR 0077): kod ve ad. Fiyat grafiği TradingView sayfasında açılır, uygulamaya alınmaz (ADR 0081). --}}
 @php
     $locale = app()->getLocale();
+    $chartUrl = fn (string $code) => 'https://'.($locale === 'tr' ? 'tr' : 'www').'.tradingview.com/symbols/BIST-'.$code.'/';
 @endphp
 <x-layouts.app :title="__('stocks.title')">
-    <x-ui.page-header :title="__('stocks.title')" :note="__('stocks.note')" />
-    <p class="mb-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <a href="{{ route('stocks.risk') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('stocks.risk.title') }}</a>
-        <a href="{{ route('stocks.terms') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('stocks.terms.title') }}</a>
-    </p>
+    <x-ui.page-header :title="__('stocks.title')" :note="__('stocks.note')">
+        <x-slot:action><x-ui.button variant="quiet" :href="route('stocks.terms')">{{ __('stocks.terms.title') }}</x-ui.button></x-slot:action>
+    </x-ui.page-header>
 
     @error('code')
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
@@ -30,12 +29,10 @@
                 @foreach ($stocks as $stock)
                     <li class="flex items-center gap-3 px-4 py-2.5">
                         <div class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
-                            <p class="w-16 shrink-0 font-semibold"><a href="{{ route('stocks.show', $stock->id) }}" class="text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">{{ $stock->live_code }}</a></p>
+                            <p class="w-16 shrink-0 font-semibold text-ink">{{ $stock->live_code }}</p>
                             <p class="text-sm break-words text-ink-2">{{ $stock->name ?? __('stocks.list.nameless') }}</p>
                         </div>
-                        <a href="{{ $stock->priceUrl($locale) }}" target="_blank" rel="noopener noreferrer" class="shrink-0 py-1 text-sm text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">
-                            {{ __('stocks.list.price') }}<span class="sr-only"> {{ __('stocks.list.priceSr', ['code' => $stock->live_code]) }}</span>
-                        </a>
+                        <x-ui.button variant="quiet" class="shrink-0" :href="$chartUrl($stock->live_code)" target="_blank" rel="noopener noreferrer"><span>{{ __('stocks.list.chart') }}<span class="sr-only"> {{ __('stocks.list.chartSr', ['code' => $stock->live_code]) }}</span></span></x-ui.button>
                     </li>
                 @endforeach
             </ul>
@@ -71,6 +68,6 @@
         @else
             {{ __('stocks.synced', ['date' => $syncedAt->timezone(\App\Support\BusinessDate::timezone())->locale($locale)->translatedFormat('j F Y')]) }}
         @endif
-        {{ __('stocks.priceNote') }}
+        {{ __('stocks.chartNote') }}
     </p>
 </x-layouts.app>
