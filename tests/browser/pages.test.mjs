@@ -11,7 +11,7 @@ const PAGES = [
     '/', '/transactions', '/transactions/yeni', '/accounts', '/budgets', '/goals', '/recurring', '/subscriptions', '/calendar', '/cashflow',
     '/net-worth', '/scenarios', '/reports', '/year-review', '/inflation', '/debts', '/debts/fazladan', '/debts/kredi/yeni', '/portfolio', '/rates',
     '/settings', '/notifications', '/profile', '/sms', '/import', '/cards', '/cards/dene', '/rules', '/categories', '/expense-classes', '/gizlilik',
-    '/spending-plan', '/emergency-fund', '/financial-health', '/insights', '/projects', '/stocks', '/stocks?q=YENIH',
+    '/spending-plan', '/emergency-fund', '/financial-health', '/insights', '/projects', '/stocks', '/stocks?q=YENIH', '/stocks/hesap', '/stocks/kavramlar',
 ];
 let browser;
 before(async () => { browser = await launch(); });
@@ -30,7 +30,7 @@ for (const locale of ['tr', 'en']) {
             pages.push(...await page.run((p) => [...new Set([...document.querySelectorAll('main a[href]')].map((a) => new URL(a.href).pathname).filter((h) => new RegExp(p).test(h)))].slice(0, 2), pattern));
         }
         pages.push(...pages.filter((p) => /^\/projects\/\d+$/.test(p)).slice(0, 1).map((p) => p + '/islemler'));
-        pages.push(...pages.filter((p) => /^\/stocks\/\d+$/.test(p)).slice(0, 1).flatMap((p) => ['elimde', 'satis', 'bolunme', 'fiyat', 'hak-kullan', 'hak-sat'].map((form) => `${p}?islem=${form}&hepsi=1`)));
+        pages.push(...pages.filter((p) => /^\/stocks\/\d+$/.test(p)).slice(0, 1).flatMap((p) => ['elimde', 'satis', 'bolunme', 'fiyat', 'seviye', 'hak-kullan', 'hak-sat'].map((form) => `${p}?islem=${form}&hepsi=1`)));
         const problems = [];
         for (const path of pages) problems.push(...await auditPage(page, path, locale));
         assert.deepEqual(problems, []);

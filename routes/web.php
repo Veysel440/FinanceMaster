@@ -39,6 +39,7 @@ use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\SpendingPlanController;
 use App\Http\Controllers\Web\StockController;
 use App\Http\Controllers\Web\StockEventController;
+use App\Http\Controllers\Web\StockLevelController;
 use App\Http\Controllers\Web\StockPriceController;
 use App\Http\Controllers\Web\StockTradeController;
 use App\Http\Controllers\Web\SubscriptionController;
@@ -285,10 +286,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,web-stock-create')->name('stocks.store');
     Route::get('stocks/fiyatlar', [StockPriceController::class, 'edit'])->middleware('throttle:60,1,web-stock-prices')->name('stocks.prices.edit');
     Route::put('stocks/fiyatlar', [StockPriceController::class, 'update'])->middleware('throttle:30,1,web-stock-prices-edit')->name('stocks.prices.update');
+    Route::get('stocks/hesap', [StockLevelController::class, 'risk'])->middleware('throttle:60,1,web-stock-risk')->name('stocks.risk');
+    Route::post('stocks/hesap', [StockLevelController::class, 'tryRisk'])->middleware('throttle:60,1,web-stock-risk-run')->name('stocks.risk.run');
+    Route::get('stocks/kavramlar', [StockLevelController::class, 'terms'])->middleware('throttle:60,1,web-stock-terms')->name('stocks.terms');
     Route::prefix('stocks/{stock}')->whereNumber('stock')->group(function () {
         Route::get('/', [StockController::class, 'show'])->middleware('throttle:60,1,web-stock')->name('stocks.show');
         Route::post('kayit', [StockTradeController::class, 'store'])->middleware(['throttle:30,1,web-stock-trade-create', SubmitOnce::class])->name('stocks.trades.store');
         Route::post('bolunme', [StockEventController::class, 'store'])->middleware('throttle:30,1,web-stock-split-create')->name('stocks.events.store');
+        Route::put('seviyeler', [StockLevelController::class, 'update'])->middleware('throttle:30,1,web-stock-levels')->name('stocks.levels.update');
     });
     Route::prefix('stocks/kayit/{stockTrade}')->whereNumber('stockTrade')->group(function () {
         Route::get('/', [StockTradeController::class, 'edit'])->middleware('throttle:60,1,web-stock-trade')->name('stocks.trades.edit');

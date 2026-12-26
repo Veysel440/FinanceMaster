@@ -5,6 +5,7 @@ namespace App\Services\Users;
 use App\Domain\Market\DecimalText;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Domain\Stocks\PriceLevels;
 use App\Domain\Stocks\StockBook;
 use App\Models\Account;
 use App\Models\AuditLog;
@@ -39,6 +40,7 @@ use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\SpendingPlanSetting;
 use App\Models\StockEvent;
+use App\Models\StockLevel;
 use App\Models\StockTrade;
 use App\Models\SubscriptionDetail;
 use App\Models\TransactionRule;
@@ -436,6 +438,12 @@ class DataExporter
                 'created_at' => $this->time($e->created_at),
             ]),
             'stock_prices' => $this->stockPriceRows($id),
+            // Yazıldığı günün fiyatına göredir; sonraki bölünmeler ekranda uygulanır.
+            'stock_levels' => $this->map(StockLevel::with('stock:id,code')->where('user_id', $id), fn (StockLevel $l) => [
+                'date' => $this->date($l->set_on),
+                'stock' => $l->stock?->code,
+                ...array_map(fn (?int $price) => $price === null ? null : AssetText::decimal($price, 'en', grouped: false), $l->only(PriceLevels::NAMES)),
+            ]),
             'reconciliations' => $this->map(Reconciliation::with('account:id,currency', 'pending')->where('user_id', $id), fn (Reconciliation $r) => [
                 'id' => $r->id,
                 'account_id' => $r->account_id,

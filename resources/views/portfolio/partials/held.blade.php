@@ -26,6 +26,7 @@
                     {{-- Kayıtlı piyasa fiyatı yoksa (hissede hiç yoktur) gösterilen, kullanıcının kendi yazdığıdır. --}}
                     {{ __('portfolio.held.now', ['price' => $masked && ! $asset->price['market'] ? $money(0) : MarketRateText::price($asset->price['price'], $locale)]) }}@if ($old) ({{ __('portfolio.held.priceOf', ['date' => $date($asset->price['day'], 'j M')]) }})@endif
                     @if ($asset->stockId !== null && StockPortfolio::isOld($asset->price['day'], $today)) <x-ui.tag tone="accent">{{ __('stocks.show.old') }}</x-ui.tag>@endif
+                    @foreach (($levels[$asset->stockId] ?? null)?->alerts($asset->price['price']) ?? [] as $name) <x-ui.tag :tone="$name === 'target' ? 'good' : ($name === 'resistance' ? 'accent' : 'bad')">{{ __('stocks.levels.alerts.'.$name) }}</x-ui.tag>@endforeach
                 </p>
                 <p class="{{ $tone($gain) }}">{{ $money(abs($gain)) }} {{ __('portfolio.held.'.($gain < 0 ? 'loss' : 'gain')) }}@if ($points !== null), {{ AssetText::percent($points, $locale) }}@endif</p>
             </div>

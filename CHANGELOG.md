@@ -49,6 +49,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Hissede bedelli sermaye artırımı: oran, kullanım fiyatı ve son gün. Kullanılmayan hak son güne kadar değere eklenir;
   hakkını kullandığını ya da sattığını ayrıca yazarsın. Dışa aktarmada `rights_percent`, `rights_price` ve
   `rights_until`; transfer adında hak kullanımı ve hak satışı eklendi (ADR 0078 eki).
+- Hisseye kendi destek, direnç, hedef ve zarar durdur fiyatını yazma: son fiyata uzaklık, geçince uyarı. Risk ve
+  kaldıraç hesabı ile borsa kavramları sayfası ([ADR 0080](docs/adr/0080-hisse-seviyeleri.md)).
 - Düzeltildi: işlem ve bütçede kategori alanına dizi gönderilince, içindeki numara geçerli bir kategoriyse doğrulama
   onu kabul ediyordu.
 - Net varlık sayfası, hesaplarından ödediğin borç anaparasını bu ay ve dönem için ayrıca yazar. Net varlık

@@ -106,6 +106,10 @@
                     <p class="mt-3 max-w-prose text-xs text-ink-3">{{ __('stocks.show.method') }}</p>
                 </section>
 
+                @if ($levels !== null)
+                    @include('stocks.partials.levels')
+                @endif
+
                 <x-ui.sheet :title="__('stocks.records.title')" id="kayitlar" class="scroll-mt-20">
                     <ul class="divide-y divide-rule">
                         @foreach ($trades as $t)
@@ -189,6 +193,8 @@
                         @include('stocks.partials.split-fields')
                         <x-ui.button>{{ __(session('preview') ? 'portfolio.form.save' : 'stocks.split.show') }}</x-ui.button>
                     </form>
+                @elseif ($form === 'seviye')
+                    @include('stocks.partials.level-fields')
                 @elseif ($form === 'fiyat')
                     <form method="POST" action="{{ route('stocks.prices.update') }}" class="space-y-4">
                         @csrf
