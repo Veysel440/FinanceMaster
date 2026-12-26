@@ -31,9 +31,9 @@ class ArrayInputTest extends TestCase
         $this->withoutVite();
         $user = User::factory()->create();
         Account::factory()->create(['user_id' => $user->id]);
-        Category::factory()->create(['user_id' => $user->id]);
+        $category = Category::factory()->create(['user_id' => $user->id]);
 
-        $this->actingAs($user)->from($page)->post($target, [$field => ['1'], '_once' => str_repeat('a', 40)])
+        $this->actingAs($user)->from($page)->post($target, [$field => [(string) $category->id], '_once' => str_repeat('a', 40)])
             ->assertRedirect($page)->assertSessionHasErrors($field);
         $this->get($page)->assertOk();
     }

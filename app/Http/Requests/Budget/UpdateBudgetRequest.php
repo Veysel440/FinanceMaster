@@ -21,7 +21,7 @@ class UpdateBudgetRequest extends FormRequest
     {
         return [
             'category_id' => [
-                'required',
+                'required', 'integer',
                 Rule::exists('categories', 'id')->where(function ($query) {
                     $query->where('user_id', auth()->id())
                         ->orWhere('is_default', true);
