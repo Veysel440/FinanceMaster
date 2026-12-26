@@ -174,6 +174,30 @@ class OperationsTest extends TestCase
         $this->artisan('finance:ops:check')->assertSuccessful();
     }
 
+    /** Denetim sorun bulunca başarısız biter; kendini gecikmiş sayarsa sorun çözülse de hep başarısız kalırdı. */
+    public function test_ops_check_recovers_once_the_problem_is_solved(): void
+    {
+        $finish = function (int $check): void {
+            foreach (app(Schedule::class)->events() as $event) {
+                $event->exitCode = str_contains((string) $event->command, 'finance:ops:check') ? $check : 0;
+                event(new ScheduledTaskFinished($event, 0.1));
+            }
+        };
+        $finish(0);
+        $this->app->detectEnvironment(fn () => 'production');
+        config(['mail.default' => 'log']);
+
+        $this->travel(2)->hours();
+        $finish(1);
+        $this->artisan('finance:ops:check')
+            ->expectsOutputToContain('MAIL_MAILER=log')
+            ->doesntExpectOutputToContain('Gecikmiş görev')
+            ->assertFailed();
+
+        config(['mail.default' => 'smtp']);
+        $this->artisan('finance:ops:check')->assertSuccessful();
+    }
+
     public function test_successful_runs_clear_lateness_within_the_grace_period(): void
     {
         $this->artisan('finance:ops:check')->assertSuccessful();
