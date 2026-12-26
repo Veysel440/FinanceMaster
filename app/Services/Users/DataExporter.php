@@ -2,11 +2,8 @@
 
 namespace App\Services\Users;
 
-use App\Domain\Market\DecimalText;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
-use App\Domain\Stocks\PriceLevels;
-use App\Domain\Stocks\StockBook;
 use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Budget;
@@ -39,9 +36,6 @@ use App\Models\ScenarioChange;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\SpendingPlanSetting;
-use App\Models\StockEvent;
-use App\Models\StockLevel;
-use App\Models\StockTrade;
 use App\Models\SubscriptionDetail;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
@@ -411,39 +405,6 @@ class DataExporter
                 'transfer_id' => $t->transfer_id,
                 'created_at' => $this->time($t->created_at),
             ]),
-            'stock_trades' => $this->map(StockTrade::with('stock:id,code')->where('user_id', $id), fn (StockTrade $t) => [
-                'id' => $t->id,
-                'date' => $this->date($t->traded_on),
-                'stock' => $t->stock?->code,
-                // "opening": takibe başlarken elde olan; maliyeti toplam yazılır, birim fiyatı yoktur.
-                'side' => $t->side,
-                'quantity' => AssetText::decimal($t->quantity, 'en', grouped: false),
-                'unit_price' => $t->price === null ? null : AssetText::decimal($t->price, 'en', grouped: false),
-                'cost' => $t->cost_minor === null ? null : Money::ofMinor($t->cost_minor, Currency::TRY)->toDecimal(),
-                'fee' => Money::ofMinor($t->fee_minor, Currency::TRY)->toDecimal(),
-                'currency' => Currency::TRY->value,
-                'note' => $t->note,
-                'transfer_id' => $t->transfer_id,
-                'created_at' => $this->time($t->created_at),
-            ]),
-            'stock_events' => $this->map(StockEvent::with('stock:id,code')->where('user_id', $id), fn (StockEvent $e) => [
-                'id' => $e->id,
-                'date' => $this->date($e->split_on),
-                'stock' => $e->stock?->code,
-                'bonus_percent' => $e->bonus_ratio === null ? null : DecimalText::fromScaled($e->bonus_ratio, 5),
-                'reduction_percent' => $e->merge_ratio === null ? null : DecimalText::fromScaled(StockBook::RATIO - $e->merge_ratio, 5),
-                'rights_percent' => $e->rights_ratio === null ? null : DecimalText::fromScaled($e->rights_ratio, 5),
-                'rights_price' => $e->rights_price === null ? null : AssetText::decimal($e->rights_price, 'en', grouped: false),
-                'rights_until' => $e->rights_until === null ? null : $this->date($e->rights_until),
-                'created_at' => $this->time($e->created_at),
-            ]),
-            'stock_prices' => $this->stockPriceRows($id),
-            // Yazıldığı günün fiyatına göredir; sonraki bölünmeler ekranda uygulanır.
-            'stock_levels' => $this->map(StockLevel::with('stock:id,code')->where('user_id', $id), fn (StockLevel $l) => [
-                'date' => $this->date($l->set_on),
-                'stock' => $l->stock?->code,
-                ...array_map(fn (?int $price) => $price === null ? null : AssetText::decimal($price, 'en', grouped: false), $l->only(PriceLevels::NAMES)),
-            ]),
             'reconciliations' => $this->map(Reconciliation::with('account:id,currency', 'pending')->where('user_id', $id), fn (Reconciliation $r) => [
                 'id' => $r->id,
                 'account_id' => $r->account_id,
@@ -703,17 +664,6 @@ class DataExporter
                 'archived_at' => $this->time($a->archived_at),
                 'created_at' => $this->time($a->created_at),
             ];
-        }
-    }
-
-    /** @return iterable<array{date: string, stock: string, price: string}> Yazılan hisse fiyatları; satırın kimliği yok, hisse hisse okunur. */
-    private function stockPriceRows(int $userId): iterable
-    {
-        $codes = DB::table('stocks')->whereIn('id', DB::table('stock_prices')->where('user_id', $userId)->distinct()->select('stock_id'))->orderBy('code')->pluck('code', 'id');
-        foreach ($codes as $id => $code) {
-            foreach (DB::table('stock_prices')->where('user_id', $userId)->where('stock_id', $id)->select('day', 'price')->lazyById(self::CHUNK, 'day') as $row) {
-                yield ['date' => substr((string) $row->day, 0, 10), 'stock' => (string) $code, 'price' => AssetText::decimal((int) $row->price, 'en', grouped: false)];
-            }
         }
     }
 

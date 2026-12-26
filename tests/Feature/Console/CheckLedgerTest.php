@@ -12,14 +12,12 @@ use App\Models\Category;
 use App\Models\Goal;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
-use App\Models\Stock;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Debts\Loans;
 use App\Services\Debts\PersonalDebts;
 use App\Services\Demo\DemoData;
 use App\Services\Portfolio\PortfolioTrades;
-use App\Services\Stocks\StockTrades;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -64,9 +62,6 @@ class CheckLedgerTest extends TestCase
         $debt = $debts->create($this->user->id, ['person' => 'Elif', 'direction' => 'lent', 'amount_minor' => 50_000, 'currency' => 'TRY', 'opened_on' => '2026-11-01', 'due_on' => null, 'note' => null], $bank->id);
         $debts->pay($debt, 50_000, '2026-12-01', $bank->id);
         app(PortfolioTrades::class)->create($this->user->id, ['symbol' => MarketSymbol::Quarter, 'side' => 'buy', 'traded_on' => '2026-12-01', 'quantity' => 10_000, 'price' => 90_000_000, 'fee_minor' => 5, 'note' => null], $bank->id);
-        app(StockTrades::class)->create($this->user->id, Stock::create(['code' => 'THYAO', 'live_code' => 'THYAO']), [
-            'side' => 'buy', 'traded_on' => '2026-12-01', 'quantity' => 100_000, 'price' => 3_001_234, 'cost_minor' => null, 'fee_minor' => 5, 'note' => null,
-        ], $bank->id);
         $refunded = Transaction::factory()->create(['user_id' => $this->user->id, 'account_id' => $bank->id, 'category_id' => $market->id, 'type' => 'expense', 'amount' => '50', 'date' => '2026-12-10']);
         app(ReverseTransaction::class)->handle($refunded, Money::ofMinor(5_000, Currency::TRY), CarbonImmutable::parse('2026-12-12'), ReversalReason::BankCancellation);
         $goal = $this->postJson('/api/v1/goals', ['title' => 'Tatil', 'target_amount' => '12000', 'end_date' => '2027-12-31'])->assertCreated()->json('data.id');
@@ -83,7 +78,7 @@ class CheckLedgerTest extends TestCase
         });
 
         $this->assertSame([0, []], $this->check());
-        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 20 kural denetlendi.')->assertSuccessful();
+        $this->artisan('finance:ledger:check')->expectsOutputToContain('Bütün kurallar sağlanıyor: 19 kural denetlendi.')->assertSuccessful();
         $this->assertSame(0, $writes);
     }
 
@@ -103,8 +98,6 @@ class CheckLedgerTest extends TestCase
             'fazla borç ödemesi' => [['transfer.owner_amount', 'debt.payments'], 'personal_debt_payments', 'UPDATE personal_debt_payments SET amount_minor = 50001 WHERE id = {id}'],
             'sahipsiz transfer' => [['transfer.owner'], 'personal_debts', 'UPDATE personal_debts SET transfer_id = NULL WHERE id = {id}'],
             'portföy' => [['portfolio.transfer'], 'portfolio_trades', 'UPDATE portfolio_trades SET fee_minor = fee_minor + 1 WHERE id = {id}'],
-            'hisse' => [['stock.transfer'], 'stock_trades', 'UPDATE stock_trades SET fee_minor = fee_minor + 1 WHERE id = {id}'],
-            'hisseden kopan transfer' => [['transfer.owner'], 'stock_trades', 'UPDATE stock_trades SET transfer_id = NULL WHERE id = {id}'],
             'hedef' => [['goal.total'], 'goals', 'UPDATE goals SET current_amount_minor = current_amount_minor + 1 WHERE id = {id}'],
         ];
     }

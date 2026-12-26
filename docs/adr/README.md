@@ -92,8 +92,9 @@ yeni kayda bağlantı verilir.
 | [0075](0075-net-varlikta-borc-azalmasi.md) | Net varlıkta ödenen borç anaparası ayrı bilgidir | Kabul edildi |
 | [0076](0076-doviz-bozdurma.md) | Döviz bozdurma: iki tutarlı transfer | Kabul edildi |
 | [0077](0077-hisse-listesi.md) | BIST hisse listesi ve arama | Kabul edildi |
-| [0078](0078-hisse-portfoyu.md) | Hisse portföyü: açılış, alış, satış, bölünme ve elle fiyat | Kabul edildi |
+| [0078](0078-hisse-portfoyu.md) | Hisse portföyü: açılış, alış, satış, bölünme ve elle fiyat | Yerine geçti: [0081](0081-hisse-yalnizca-izleme.md) |
 | [0079](0079-grafik-ve-hareket.md) | Ortak grafik alanı ve sayfa hareketi | Kabul edildi |
-| [0080](0080-hisse-seviyeleri.md) | Hisse seviyeleri, risk ve kaldıraç hesabı | Kabul edildi |
+| [0080](0080-hisse-seviyeleri.md) | Hisse seviyeleri, risk ve kaldıraç hesabı | Yerine geçti: [0081](0081-hisse-yalnizca-izleme.md) |
+| [0081](0081-hisse-yalnizca-izleme.md) | Hisse bölümü yalnızca izleme içindir | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

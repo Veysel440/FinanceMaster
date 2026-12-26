@@ -6,9 +6,6 @@ use App\Domain\Money\Currency;
 use App\Http\Requests\Concerns\MoneyRules;
 use App\Http\Requests\Concerns\PlanningAccountRules;
 use App\Models\EmergencyFundSetting;
-use App\Models\PortfolioTrade;
-use App\Models\StockTrade;
-use App\Services\Stocks\StockPortfolio;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,26 +36,9 @@ class UpdateEmergencyFundRequest extends FormRequest
             /** Fonun durduğu hesaplar; boş liste varsayılana (birikim hesapları) döner. */
             'account_ids' => ['sometimes', 'array', 'max:100'],
             'account_ids.*' => $this->planningAccount(),
-            /** Fona sayılacak portföy varlıkları (yalnızca TRY): "gold" gibi sembol ya da hissede "stock:12"; fiyatları yaklaşıktır. */
-            'assets' => ['sometimes', 'array', 'max:500'],
-            'assets.*' => ['string', 'distinct', $this->ownAsset()],
+            /** Fona sayılacak portföy varlıkları (yalnızca TRY); fiyatları yaklaşıktır. */
+            'assets' => ['sometimes', 'array', 'max:20'],
+            'assets.*' => ['string', 'distinct', Rule::exists('portfolio_trades', 'symbol')->where('user_id', $this->user()->id)],
         ];
-    }
-
-    /** Yalnızca kullanıcının kaydı olan varlık seçilebilir. */
-    private function ownAsset(): \Closure
-    {
-        $own = null;
-
-        return function (string $attribute, mixed $value, \Closure $fail) use (&$own): void {
-            $id = $this->user()->id;
-            $own ??= [
-                ...PortfolioTrade::where('user_id', $id)->toBase()->distinct()->pluck('symbol')->all(),
-                ...StockTrade::where('user_id', $id)->toBase()->distinct()->pluck('stock_id')->map(fn (mixed $stock) => StockPortfolio::symbol((int) $stock))->all(),
-            ];
-            if (! in_array($value, $own, true)) {
-                $fail('validation.exists')->translate();
-            }
-        };
     }
 }

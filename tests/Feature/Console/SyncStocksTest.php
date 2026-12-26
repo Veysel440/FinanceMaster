@@ -3,7 +3,6 @@
 namespace Tests\Feature\Console;
 
 use App\Models\Stock;
-use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -306,20 +305,12 @@ class SyncStocksTest extends TestCase
     {
         $this->sync();
         Stock::create(['live_code' => 'YANLS', 'code' => 'YANLS']);
-        // Birinin kaydı ya da yalnızca yazılmış fiyatı, seviyesi kalan kod silinmez.
-        $used = Stock::create(['live_code' => 'ELDEH', 'code' => 'ELDEH']);
-        $priced = Stock::create(['live_code' => 'FIYAT', 'code' => 'FIYAT']);
-        $planned = Stock::create(['live_code' => 'SEVIY', 'code' => 'SEVIY']);
-        $userId = User::factory()->create()->id;
-        DB::table('stock_levels')->insert(['user_id' => $userId, 'stock_id' => $planned->id, 'set_on' => now()->toDateString(), 'support' => 10_000]);
-        DB::table('stock_trades')->insert(['user_id' => $userId, 'stock_id' => $used->id, 'side' => 'buy', 'traded_on' => now()->toDateString(), 'quantity' => 10_000, 'price' => 10_000]);
-        DB::table('stock_prices')->insert(['user_id' => $userId, 'stock_id' => $priced->id, 'day' => now()->toDateString(), 'price' => 10_000]);
         $this->at(now()->addDays(7)->toDateTimeString());
         Stock::create(['live_code' => 'YENIH', 'code' => 'YENIH']);
         $this->at(now()->addSecond()->toDateTimeString());
         $this->artisan('finance:prune')->expectsOutputToContain('elle eklenmiş hisse: 1 silindi')->assertSuccessful();
 
         $this->assertArrayNotHasKey('YANLS', $this->live());
-        $this->assertCount(10, $this->live());
+        $this->assertCount(7, $this->live());
     }
 }

@@ -59,7 +59,6 @@ return [
         'accounts' => 'The accounts must be active and belong to you.',
         'autosaveLinked' => 'This transfer is linked to a goal by automatic saving. Undo the automatic saving from the goal\'s contributions.',
         'portfolioLinked' => 'This transfer is linked to a gold or currency record. Edit or delete the record in your portfolio.',
-        'stockLinked' => 'This transfer is linked to a stock record. Edit or delete the record on the stock’s page.',
         'debtLinked' => 'This transfer is linked to a debt or loan. Edit or delete the record on the Debts page.',
     ],
     'profile' => [

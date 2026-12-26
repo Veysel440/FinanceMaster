@@ -4,10 +4,8 @@ namespace App\Console\Commands\Ops;
 
 use App\Models\Account;
 use App\Models\PortfolioTrade;
-use App\Models\StockTrade;
 use Closure;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -46,13 +44,11 @@ class CheckLedger extends Command
         'personal_debt_payments' => '2027_01_05_090000_create_debts_tables',
         'loans' => '2027_01_05_090000_create_debts_tables',
         'loan_payments' => '2027_01_05_090000_create_debts_tables',
-        'stock_trades' => '2027_01_25_090000_create_stock_trades_tables',
     ];
 
     /** Kural → okuduğu, sonradan gelen tablolar. */
     private const NEEDS = [
         'portfolio.transfer' => ['portfolio_trades'],
-        'stock.transfer' => ['stock_trades'],
         'split.amount' => ['transaction_splits'],
         'split.total' => ['transaction_splits'],
         'split.main_category' => ['transaction_splits'],
@@ -121,7 +117,7 @@ class CheckLedger extends Command
     private function rules(array $pending): array
     {
         $owners = array_diff_key(self::OWNERS, array_flip($pending));
-        $owning = array_diff([...array_keys(self::OWNERS), 'portfolio_trades', 'stock_trades'], $pending);
+        $owning = array_diff([...array_keys(self::OWNERS), 'portfolio_trades'], $pending);
         // Kirli veri ters kayıt göçünü durdurduysa komut sütun eklenmeden önce de çalışmalı.
         $reversible = Schema::hasColumn('transactions', 'reverses_transaction_id');
         // Döviz bozdurma göçünden önce giren birim çıkanınkidir.
@@ -134,14 +130,13 @@ class CheckLedger extends Command
             'transfer.account_match' => ['Transferin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->join('accounts as a', fn ($j) => $j->on('a.id', '=', 'transfers.from_account_id')->orOn('a.id', '=', 'transfers.to_account_id'))
                 ->whereRaw("a.user_id <> transfers.user_id OR a.currency <> CASE WHEN a.id = transfers.from_account_id THEN transfers.currency ELSE transfers.{$received} END"))],
-            'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi, portföy ya da hisse kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
+            'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi ya da portföy kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->whereNull('from_account_id')->orWhereNull('to_account_id'))
                 ->whereRaw('('.implode(' + ', array_map(
                     fn (string $table) => "(SELECT COUNT(*) FROM {$table} WHERE {$table}.transfer_id = transfers.id)", $owning,
                 ) ?: ['0']).') <> 1'))],
             'transfer.owner_amount' => ['Bağlı transferin tutarı kaydınkiyle aynı olmalı', $this->ownerAmounts($owners)],
-            'portfolio.transfer' => ['Portföy transferinin tutarı ve yönü alış ya da satışınki olmalı', $this->tradeTransfers(PortfolioTrade::with('transfer'), fn (PortfolioTrade $t) => $t->toTrade()->cash())],
-            'stock.transfer' => ['Hisse transferinin tutarı ve yönü alış ya da satışınki olmalı', $this->tradeTransfers(StockTrade::with('transfer'), fn (StockTrade $t) => $t->cash())],
+            'portfolio.transfer' => ['Portföy transferinin tutarı ve yönü alış ya da satışınki olmalı', $this->portfolioTransfers()],
             'transaction.amount' => ['İşlem tutarı artı, ters kayıtta eksi olmalı', $this->rows('transactions', fn (Builder $q) => $q
                 ->whereRaw($reversible ? '(amount_minor > 0) <> (reverses_transaction_id IS NULL) OR amount_minor = 0' : 'amount_minor <= 0'))],
             'transaction.account_match' => ['İşlemin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transactions', fn (Builder $q) => $q
@@ -242,23 +237,16 @@ class CheckLedger extends Command
         };
     }
 
-    /**
-     * Miktar × fiyat yuvarlaması SQL'de yinelenmez; uygulamanın kendi hesabı kullanılır.
-     *
-     * @template TTrade of PortfolioTrade|StockTrade
-     *
-     * @param  EloquentBuilder<TTrade>  $trades
-     * @param  Closure(TTrade): int  $cash
-     */
-    private function tradeTransfers(EloquentBuilder $trades, Closure $cash): Closure
+    /** Miktar × fiyat yuvarlaması SQL'de yinelenmez; uygulamanın kendi hesabı kullanılır. */
+    private function portfolioTransfers(): Closure
     {
-        return function () use ($trades, $cash): array {
+        return function (): array {
             $ids = [];
             $count = 0;
-            foreach ($trades->whereNotNull('transfer_id')->lazyById(500) as $trade) {
+            foreach (PortfolioTrade::with('transfer')->whereNotNull('transfer_id')->lazyById(500) as $trade) {
                 $transfer = $trade->transfer;
                 $signed = $transfer === null ? 0 : ($transfer->from_account_id === null ? $transfer->amount->minor : -$transfer->amount->minor);
-                if ($signed !== $cash($trade)) {
+                if ($signed !== $trade->toTrade()->cash()) {
                     $count++;
                     if (count($ids) < self::EXAMPLES) {
                         $ids[] = $trade->id;

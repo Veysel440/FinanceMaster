@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Hisse arama sayfası ve elle kod ekleme (ADR 0077). */
+/** Hisse arama sayfası, elle kod ekleme ve kavramlar (ADR 0077, 0081). */
 class StockPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -71,14 +71,17 @@ class StockPageTest extends TestCase
         $this->assertSame($expected, $this->codes($query));
     }
 
-    public function test_page_lists_every_stock_with_a_price_link_but_no_price(): void
+    public function test_page_lists_every_stock_with_a_chart_link_and_no_trading(): void
     {
         $this->seedList();
         $this->get('/stocks')->assertOk()
             ->assertSee('9 hisse')->assertSee('TURK HAVA YOLLARI AO')
-            ->assertSee('href="https://tr.tradingview.com/symbols/BIST-THYAO/" target="_blank" rel="noopener noreferrer"', false)
+            ->assertSee('href="https://tr.tradingview.com/symbols/BIST-THYAO/"', false)->assertSee('target="_blank" rel="noopener noreferrer"', false)
             ->assertSee('Liste 26 Aralık 2026 tarihinde OpenFIGI’den alındı.')   // İstanbul saatiyle
-            ->assertSee('href="'.url('/stocks').'"', false);
+            ->assertSee('Grafiği aç')->assertSee('Burada hisse alınıp satılmaz')
+            ->assertSee('href="'.url('/stocks').'"', false)->assertSee('href="'.url('/stocks/kavramlar').'"', false);
+        // Yalnızca izleme: hissenin kayıt sayfası yoktur.
+        $this->get('/stocks/'.Stock::firstOrFail()->id)->assertNotFound();
 
         $this->user->update(['locale' => 'en']);
         $this->get('/stocks?q=thyao')->assertOk()->assertSee('1 stock')->assertDontSee('1 stocks')
@@ -100,10 +103,19 @@ class StockPageTest extends TestCase
         $this->get('/stocks')->assertOk()->assertSee('Hisse listesi henüz alınmadı');
     }
 
+    public function test_terms_are_explained_in_both_languages(): void
+    {
+        $this->get('/stocks/kavramlar')->assertOk()->assertSee('Direnç')->assertSee('Açığa satış')->assertSee('F/K')->assertSee('PD/DD')->assertSee('tavsiyesi değildir');
+        $this->user->update(['locale' => 'en']);
+        $this->get('/stocks/kavramlar')->assertOk()->assertSee('Resistance')->assertSee('Short selling');
+        $this->assertSame(count(__('stocks.terms.items', locale: 'tr')), count(__('stocks.terms.items', locale: 'en')));
+    }
+
     public function test_disabled_feature_has_no_page_and_no_menu(): void
     {
         config(['stocks.enabled' => false]);
         $this->get('/stocks')->assertNotFound();
+        $this->get('/stocks/kavramlar')->assertNotFound();
         $this->post('/stocks', ['code' => 'YENIH'])->assertNotFound();
         $this->get('/rates')->assertOk()->assertDontSee(url('/stocks'));
         $this->assertSame(0, Stock::count());

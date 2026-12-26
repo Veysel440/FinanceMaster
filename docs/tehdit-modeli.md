@@ -240,7 +240,7 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 | **D** Zamanlayıcının sessizce durması | Hata ve sıfırdan farklı çıkış kodu bildirilir; patlayan görev ötekileri durdurmaz | `HostingModeTest::test_inline_failure_is_reported_releases_lock_and_next_task_still_runs` |
 | **S** Başka sitenin paylaşım formuyla kullanıcıyı oturumdan düşürmesi | `POST /paylas` oturumsuz çalışır, çerez yazmaz, gövdeyi okumaz | `PwaTest::test_share_fallback_ignores_body_and_never_touches_session` |
 
-### 4.10 Altın ve döviz kurları, hisseler (ADR 0034, 0077, 0078, 0080)
+### 4.10 Altın ve döviz kurları, hisse listesi (ADR 0034, 0077)
 
 | Tehdit | Önlem | Kanıt |
 |--------|-------|-------|
@@ -251,10 +251,6 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 | **T** Hisse listesinin eksik ya da bozuk gelmesi | Ya hep ya hiç yazılır; bir tür belirgin küçülürse reddedilir | `SyncStocksTest::test_incomplete_or_failed_fetch_changes_nothing`, `SyncStocksTest::test_shrunken_list_is_refused_unless_forced` |
 | **T** Kullanıcının ortak listeyi kirletmesi | Yalnızca kod alınır, ad alınmaz; satırı kodu tam yazan görür; günlük sınır, haftalık temizlik | `StockPageTest::test_missing_code_can_be_added_once`, `StockPageTest::test_daily_limit_is_per_user_and_existing_codes_do_not_count` |
 | **D** Elle eklenen kodun liste yenilemeyi durdurması | Yerinden olacak kodlar önce boşaltılır | `SyncStocksTest::test_code_added_by_hand_never_blocks_the_list` |
-| **I/T** Başkasının hisse kaydını, bölünmesini ya da fiyatını okumak veya değiştirmek | Kayıt yalnızca oturumdaki kullanıcıyla aranır (yoksa 404), politika denetler; fiyat kullanıcının satırına yazılır | `StockPortfolioPageTest::test_records_of_others_do_not_exist` |
-| **I/T** Başkasının seviyesini okumak ya da değiştirmek; hesaplanan tutarın adreste görünmesi | Seviye yalnızca oturumdaki kullanıcının satırıdır; son hesap oturumda durur | `StockLevelPageTest::test_levels_are_personal_and_need_a_record`, `StockLevelPageTest::test_risk_calculation_is_shown_and_not_stored` |
-| **T** Son lotları eşzamanlı iki kez satmak, kalan hakkı iki kez kullanmak; hisseye bağlı transferi tek başına silmek | Hesap ve kullanıcı satırı kilitlenir, defter baştan yürütülür; bağlı transfer 409 ve `RESTRICT` ile korunur | `StockConcurrencyTest::test_two_sales_of_the_last_lots_leave_one`, `StockConcurrencyTest::test_the_last_rights_are_spent_once`, `StockPortfolioPageTest::test_linked_transfer_is_managed_from_the_record` |
-| **T** Bölünmeyle taşan sayı ya da geçersiz defter bırakıp sayfaları kilitlemek | Adet, fiyat ve değer sınırı; sonuç geçersizse değişiklik geri alınır | `StockBookTest::test_results_outside_the_limits_are_refused`, `StockPortfolioPageTest::test_split_used_by_a_later_sale_cannot_be_deleted` |
 | **E** Açık sekmenin oturumu sonsuza dek uzatması | Yenileme parçası oturumsuz ve çerezsiz | `RatesPageTest::test_fragment_is_sessionless_and_localised` |
 
 ### 4.11 Tedarik zinciri ve süreç

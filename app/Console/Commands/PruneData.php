@@ -62,13 +62,8 @@ class PruneData extends Command
                 ->whereNotNull('resolved_at')->where('updated_at', '<', now()->subDays(self::INSIGHT_DAYS))),
             'enflasyon bildirim kaydı' => $this->chunked(fn () => DB::table('inflation_notices')
                 ->where('created_at', '<', now()->subDays(self::INFLATION_NOTICE_DAYS))),
-            // Birinin kaydı olan hisse silinmez (ADR 0078).
             'elle eklenmiş hisse' => $this->chunked(fn () => DB::table('stocks')
-                ->whereNull('figi')->where('created_at', '<', now()->subDays(self::UNUSED_STOCK_DAYS))
-                ->whereNotExists(fn (Builder $q) => $q->from('stock_trades')->whereColumn('stock_id', 'stocks.id'))
-                ->whereNotExists(fn (Builder $q) => $q->from('stock_events')->whereColumn('stock_id', 'stocks.id'))
-                ->whereNotExists(fn (Builder $q) => $q->from('stock_prices')->whereColumn('stock_id', 'stocks.id'))
-                ->whereNotExists(fn (Builder $q) => $q->from('stock_levels')->whereColumn('stock_id', 'stocks.id'))),
+                ->whereNull('figi')->where('created_at', '<', now()->subDays(self::UNUSED_STOCK_DAYS))),
         ];
 
         foreach ($counts as $what => $count) {

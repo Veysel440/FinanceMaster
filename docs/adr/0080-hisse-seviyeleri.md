@@ -1,6 +1,6 @@
 # 0080. Hisse seviyeleri, risk ve kaldıraç hesabı
 
-- Durum: Kabul edildi
+- Durum: Yerine geçti: [ADR 0081](0081-hisse-yalnizca-izleme.md). Kavramlar sayfası kaldı, gerisi kaldırıldı.
 - Tarih: 2026-12-26
 
 ## Bağlam

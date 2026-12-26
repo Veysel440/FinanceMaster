@@ -4,7 +4,6 @@ namespace App\View;
 
 use App\Domain\Market\MarketSymbol;
 use App\Domain\Portfolio\Trade;
-use App\Services\Portfolio\Asset;
 
 /** Portföy miktar ve oranlarının metni. Tam sayı aritmetiği. */
 final class AssetText
@@ -13,18 +12,6 @@ final class AssetText
     public static function quantity(int $scaled, MarketSymbol $symbol, string $locale, bool $masked = false): string
     {
         return ($masked ? '•••' : self::decimal($scaled, $locale)).' '.self::unit($symbol);
-    }
-
-    /** "Gram altın", "USD" ya da hissenin kodu. */
-    public static function name(Asset $asset): string
-    {
-        return $asset->code !== '' ? $asset->code : __('rates.symbols.'.$asset->symbol);
-    }
-
-    /** "1.250,5 lot". */
-    public static function lots(int $scaled, string $locale, bool $masked = false): string
-    {
-        return ($masked ? '•••' : self::decimal($scaled, $locale)).' '.__('stocks.unit');
     }
 
     public static function unit(MarketSymbol $symbol): string

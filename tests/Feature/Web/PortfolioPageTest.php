@@ -450,7 +450,7 @@ class PortfolioPageTest extends TestCase
             $this->assertSame($h['points'][$k + 1]['net'] - $h['points'][$k]['net'], array_sum($change));
         }
 
-        $this->actingAs($this->user)->get('/net-worth')->assertOk()->assertSee('Gram altın')->assertSee('Altın, döviz ve hisse fiyatı')->assertSee(route('portfolio.index'));
+        $this->actingAs($this->user)->get('/net-worth')->assertOk()->assertSee('Gram altın')->assertSee('Altın ve döviz fiyatı')->assertSee(route('portfolio.index'));
     }
 
     public function test_before_price_history_own_prices_are_used_and_said(): void

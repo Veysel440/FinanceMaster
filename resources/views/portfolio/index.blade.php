@@ -1,10 +1,11 @@
 {{--
-    Portföy (ADR 0040, 0078): altın, döviz ve hissenin bugünkü değeri ve kâr, eldekiler, değer
+    Altın ve döviz portföyü (ADR 0040): bugünkü değer ve kâr, eldekiler, değer
     ve maliyet grafiği, alış/satış kayıtları ve kayıt formu. Gizlilik modunda
     tutar ve miktar gizlenir, grafik çizilmez; piyasa fiyatı görünür.
 --}}
-@use('App\Services\Portfolio\Asset')
-@use('App\Services\Stocks\StockPortfolio')
+@use('App\Domain\Market\MarketSymbol')
+@use('App\Domain\Money\IntegerMath')
+@use('App\Domain\Portfolio\Trade')
 @use('App\View\AssetText')
 @use('App\View\ChartScale')
 @use('App\View\MarketRateText')
@@ -16,15 +17,10 @@
     $money = fn (int $m) => MoneyFormatter::format($m, 'TRY', $locale, $masked);
     $date = fn ($d, string $fmt = 'j M Y') => \Carbon\CarbonImmutable::parse($d)->locale($locale)->translatedFormat($fmt);
     $tone = fn (int $m) => $m < 0 ? 'text-danger' : ($m > 0 ? 'text-income' : 'text-ink-2');
-    $hasGold = $records->total() > 0 || $filter !== null;
-    $empty = ! $hasGold && $stocks === [];
-    $gold = array_values(array_filter($p['held'], fn (array $h) => $h['asset']->stockId === null));
-    $shares = array_values(array_filter($p['held'], fn (array $h) => $h['asset']->stockId !== null));
-    $soldOut = array_filter($stocks, fn (Asset $a) => ! $a->isHeld());
-    $oldPrices = array_map(fn (Asset $a) => $a->code, array_filter($stocks, fn (Asset $a) => $a->isHeld() && StockPortfolio::isOld($a->price['day'], $today)));
+    $empty = $records->total() === 0 && $filter === null;
 @endphp
 <x-layouts.app :title="__('portfolio.title')">
-    <x-ui.page-header :title="__('portfolio.title')" :note="__($stocks === [] ? 'portfolio.note' : 'stocks.portfolio.note')" />
+    <x-ui.page-header :title="__('portfolio.title')" :note="__('portfolio.note')" />
 
     @if ($errors->any())
         {{-- Geniş ekranda alan hatası formun yanında görünür; dar ekranda form aşağıda kalır. --}}
@@ -43,7 +39,7 @@
                 <section aria-labelledby="deger-baslik">
                     <h2 id="deger-baslik" class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('portfolio.result.value') }}</h2>
                     <p class="figures mt-1 font-serif text-4xl font-semibold tracking-[-0.01em] break-words text-ink sm:text-5xl">{{ $money($p['value']) }}</p>
-                    <p class="mt-1 text-sm text-ink-2">{{ __($stocks === [] ? 'portfolio.result.note' : 'stocks.portfolio.value') }}</p>
+                    <p class="mt-1 text-sm text-ink-2">{{ __('portfolio.result.note') }}</p>
                     @if ($stale !== [])
                         <x-ui.alert tone="info" class="mt-3">{{ __('portfolio.result.stale', ['assets' => implode(', ', array_map(fn (string $s) => __('rates.symbols.'.$s), $stale))]) }}</x-ui.alert>
                     @endif
@@ -65,39 +61,39 @@
                     </dl>
                 </section>
 
-                @if ($hasGold)
                 <x-ui.sheet :title="__('portfolio.held.title')" id="eldekiler">
-                    @if ($gold === [])
+                    @if ($p['held'] === [])
                         <p class="p-4 text-sm text-ink-2">{{ __('portfolio.held.none') }}</p>
                     @else
-                        @include('portfolio.partials.held', ['held' => $gold])
+                        <ul class="divide-y divide-rule">
+                            @foreach ($p['held'] as ['asset' => $asset, 'share' => $share, 'gain' => $gain, 'points' => $points])
+                                @php
+                                    $symbol = MarketSymbol::from($asset->symbol);
+                                    $average = IntegerMath::mulDiv($asset->cost(), Trade::UNIT * 100, $asset->quantity());
+                                    $old = $asset->price['day'] < $today->toDateString();
+                                @endphp
+                                <li class="px-4 py-3">
+                                    <div class="flex items-baseline justify-between gap-3">
+                                        <p class="min-w-0 font-medium text-ink">{{ __('rates.symbols.'.$asset->symbol) }} <span class="figures font-normal whitespace-nowrap text-ink-2">{{ AssetText::quantity($asset->quantity(), $symbol, $locale, $masked) }}</span></p>
+                                        <p class="figures shrink-0 font-semibold text-ink">{{ $money($asset->value()) }}</p>
+                                    </div>
+                                    <div class="figures mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-ink-3">
+                                        <p>
+                                            @unless ($masked){{ __('portfolio.held.average', ['price' => MarketRateText::price($average, $locale)]) }} · @endunless
+                                            {{-- Kayıtlı fiyat yoksa gösterilen, kullanıcının kendi işlem fiyatıdır. --}}
+                                            {{ __('portfolio.held.now', ['price' => $masked && ! $asset->price['market'] ? $money(0) : MarketRateText::price($asset->price['price'], $locale)]) }}@if ($old) ({{ __('portfolio.held.priceOf', ['date' => $date($asset->price['day'], 'j M')]) }})@endif
+                                        </p>
+                                        <p class="{{ $tone($gain) }}">{{ $money(abs($gain)) }} {{ __('portfolio.held.'.($gain < 0 ? 'loss' : 'gain')) }}@if ($points !== null), {{ AssetText::percent($points, $locale) }}@endif</p>
+                                    </div>
+                                    <div class="mt-2 flex items-center gap-2">
+                                        <x-ui.meter class="flex-1" :percent="$share / 10" />
+                                        <span class="figures w-12 shrink-0 text-right text-xs text-ink-2"><span aria-hidden="true">{{ AssetText::percent($share, $locale, signed: false) }}</span><span class="sr-only">{{ __('portfolio.held.share', ['share' => AssetText::percent($share, $locale, signed: false)]) }}</span></span>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
                     @endif
                 </x-ui.sheet>
-                @endif
-
-                @if ($stocks !== [])
-                    <x-ui.sheet :title="__('stocks.title')" id="hisseler" class="scroll-mt-20">
-                        @if (config('stocks.enabled') && $shares !== [])
-                            <x-slot:aside><a href="{{ route('stocks.prices.edit') }}" class="shrink-0 text-sm text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('stocks.portfolio.update') }}</a></x-slot:aside>
-                        @endif
-                        @if ($oldPrices !== [])
-                            <p class="border-b border-rule px-4 py-2.5 text-sm text-ink-2">{{ __('stocks.portfolio.old', ['stocks' => implode(', ', $oldPrices), 'days' => StockPortfolio::FRESH_DAYS]) }}</p>
-                        @endif
-                        @if ($shares === [])
-                            <p class="p-4 text-sm text-ink-2">{{ __('stocks.portfolio.none') }}</p>
-                        @else
-                            @include('portfolio.partials.held', ['held' => $shares])
-                        @endif
-                        @if ($soldOut !== [])
-                            <p class="flex flex-wrap gap-x-3 gap-y-1 border-t border-rule px-4 py-2.5 text-sm text-ink-2">
-                                {{ __('stocks.portfolio.soldOut') }}
-                                @foreach ($soldOut as $asset)
-                                    <a href="{{ route('stocks.show', $asset->stockId) }}" class="underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ $asset->code }}</a>
-                                @endforeach
-                            </p>
-                        @endif
-                    </x-ui.sheet>
-                @endif
 
                 @if (count($p['days']) > 1)
                     <section aria-labelledby="zaman-baslik">
@@ -154,13 +150,9 @@
                         @unless ($p['exact'])
                             <p class="mt-2 text-xs text-ink-3">{{ __('portfolio.chart.approx') }}</p>
                         @endunless
-                        @unless ($p['exactStocks'])
-                            <p class="mt-2 text-xs text-ink-3">{{ __('stocks.portfolio.approx') }}</p>
-                        @endunless
                     </section>
                 @endif
 
-                @if ($hasGold)
                 <x-ui.sheet :title="__('portfolio.records.title')" id="kayitlar" class="scroll-mt-20">
                     @if (count($symbols) > 1)
                         <nav aria-label="{{ __('portfolio.records.filter') }}" class="flex flex-wrap gap-1 border-b border-rule px-4 py-2">
@@ -214,11 +206,6 @@
                         </nav>
                     @endif
                 </x-ui.sheet>
-                @endif
-            @endif
-
-            @if ($stocks === [] && config('stocks.enabled'))
-                <p class="max-w-prose text-sm text-ink-2">{{ __('stocks.portfolio.empty') }} <a href="{{ route('stocks.index') }}" class="text-accent underline underline-offset-2">{{ __('stocks.portfolio.find') }}</a></p>
             @endif
         </div>
 

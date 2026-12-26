@@ -32,7 +32,6 @@ class TransferController extends Controller
         } catch (DomainConflict $e) {
             return redirect()->to(route('accounts.index').'#transferler')->withErrors(['transfer' => __('accounts.transfers.'.match ($e->errorCode) {
                 'portfolio_linked' => 'portfolioHint',
-                'stock_linked' => 'stockHint',
                 'debt_linked' => 'debtHint',
                 default => 'autosaveHint',
             })]);

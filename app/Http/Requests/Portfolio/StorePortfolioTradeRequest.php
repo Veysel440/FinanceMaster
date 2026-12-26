@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests\Portfolio;
 
+use App\Domain\Market\DecimalText;
 use App\Domain\Market\MarketSymbol;
+use App\Domain\Money\Money;
 use App\Domain\Portfolio\Trade;
-use App\Http\Requests\Concerns\TradeRules;
+use App\Http\Requests\Concerns\MoneyRules;
+use App\Models\Account;
 use App\Models\PortfolioTrade;
 use App\Services\Portfolio\PortfolioTrades;
 use App\Support\BusinessDate;
@@ -16,7 +19,12 @@ use Illuminate\Validation\Validator;
 /** Altın ya da döviz alışı/satışı (ADR 0040). Fiyat boşsa o günün kayıtlı fiyatı yazılır. */
 class StorePortfolioTradeRequest extends FormRequest
 {
-    use TradeRules;
+    use MoneyRules;
+
+    public const EARLIEST = '2000-01-01';
+
+    /** Bir kaydın en büyük tutarı (MoneyRules::MAX_AMOUNT), kuruş. */
+    private const MAX_MINOR = 99_999_999_999;
 
     private int $price = 0;
 
@@ -47,7 +55,7 @@ class StorePortfolioTradeRequest extends FormRequest
             /** Gelecekte olamaz. */
             'traded_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.self::EARLIEST, 'before_or_equal:'.BusinessDate::todayString()],
             /** Verilirse para bu TL hesabından çıkar ya da bu hesaba girer; gelir ve gider sayılmaz. Kredi kartı olamaz. */
-            'account_id' => ['bail', 'nullable', 'integer', $this->ownTlAccount(fn () => $this->editedTrade()?->accountId())],
+            'account_id' => ['bail', 'nullable', 'integer', $this->ownTlAccount()],
             'note' => ['nullable', 'string', 'max:120'],
         ];
     }
@@ -137,6 +145,40 @@ class StorePortfolioTradeRequest extends FormRequest
         $symbol = $this->symbol();
 
         return 'regex:/^'.($symbol?->isCurrency() ? '\d{1,7}' : '\d{1,6}').($symbol?->isCoin() ? '' : '(\.\d{1,4})?').'$/D';
+    }
+
+    private function scaled(string $field): int
+    {
+        return (int) DecimalText::toScaled((string) $this->input($field), 4);
+    }
+
+    private function feeMinor(): int
+    {
+        return $this->filled('fee') ? Money::parseMinor((string) $this->input('fee')) : 0;
+    }
+
+    private function positive(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            if (DecimalText::toScaled($value, 4) < 1) {
+                $fail(__('portfolio.error.positive'));
+            }
+        };
+    }
+
+    /**
+     * Kullanıcının TL hesabı (kart değil). Düzenlemede, kayda zaten bağlı hesap
+     * arşivlenmiş olsa da seçili kalabilir; para kısmı değişirse servis reddeder.
+     */
+    private function ownTlAccount(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            $account = Account::where('user_id', $this->user()->id)->whereKey((int) $value)->first();
+            if ($account === null || ! PortfolioTrades::accepts($account)
+                || ($account->isArchived() && $this->editedTrade()?->accountId() !== $account->id)) {
+                $fail(__('portfolio.error.account'));
+            }
+        };
     }
 
     protected function editedTrade(): ?PortfolioTrade
