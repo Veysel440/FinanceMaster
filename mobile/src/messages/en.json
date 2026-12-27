@@ -16,7 +16,7 @@
     "form": {
         "amountRequired": "Enter the amount.",
         "categoryRequired": "Choose a category.",
-        "contributionHint": "A contribution does not change account balances; if you really move the money to a savings account, also add a transfer on the website.",
+        "contributionHint": "A contribution does not change account balances; if you really move the money to a savings account, also add a transfer under Accounts.",
         "titleRequired": "Enter a name.",
         "accountsRequired": "Choose the source and savings accounts.",
         "clear": "{field}: clear"
@@ -48,9 +48,6 @@
         "varies": "The amount changes every period (bill)",
         "variesHint": "Nothing is recorded automatically; you enter the actual amount when it is due. The amount above is the first estimate."
     },
-    "cards": {
-        "addOnWeb": "For now a card account can only be opened in the web app. Open an account of type \"Credit card\" and enter its statement day and limit."
-    },
     "chart": {
         "pickDay": "Tap the chart for a day's estimate."
     },
@@ -62,7 +59,7 @@
         "another": "Choose another file",
         "tooBig": "The file can be at most 4 MB.",
         "unreadable": "The phone could not open this file. Download it to the phone and try again.",
-        "needAccount": "To import, first open an account on the website."
+        "needAccount": "To import, first open an account."
     },
     "lock": {
         "label": "App lock",

@@ -152,7 +152,8 @@ WHAT IT IS
 Finance Master is a personal bookkeeping app. Users type in their own income and expenses and see budgets, reports and plans. It is a record-keeping tool, comparable to a spreadsheet.
 
 WHAT IT DOES NOT DO
-- No bank connection, no payments, no transfers, no lending, no trading, no brokerage.
+- No bank connection, no payments, no money transfers, no lending, no trading, no brokerage.
+- "Make a transfer" only records a move between two accounts the user typed in. No real money moves.
 - No investment advice. Exchange and gold rates are shown for information only.
 - No in-app purchases, no ads, no analytics or tracking SDKs.
 

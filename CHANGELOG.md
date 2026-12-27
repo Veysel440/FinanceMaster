@@ -11,7 +11,7 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   ekleme, düzeltme, silme ve arama, hesaplar, dil ve tutar gizleme. Henüz mağazada değildir
   ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
 - Yeni: uygulamanın ikinci aşaması. Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim,
-  nakit akışı, kartlar ve taksitler, raporlar. Hesap açma ve transfer web'den yapılır.
+  nakit akışı, kartlar ve taksitler, raporlar.
 - Yeni: üçüncü aşamanın ilk yarısı. Krediler (ödeme planı, ara ödeme, erken kapama, geri alma), kişilerle borç ve geri
   ödemeler, altın ve döviz portföyü, net varlık ve aylık geçmişi. Takvimdeki kredi ve borç günleri kendi sayfasını açar.
 - Yeni: üçüncü aşamanın ikinci yarısı. Projeler ve geçmiş işlemleri bağlama, senaryolar ve değişiklikleri, kişisel enflasyon,
@@ -22,6 +22,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
 - Yeni: mağaza hazırlığı. Uygulama kimliği, derleme ve imza ayarları (EAS), iki dilde mağaza metinleri, beyan tablosu ve
   [mağazaya çıkış rehberi](docs/magazaya-cikis.md). İlk sürüm yalnızca telefon içindir, sürüm numarası 1.0.0.
+- Yeni: mobil uygulamada hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma. Hesabı
+  olmayan kullanıcı ilk hesabını özet sayfasından açar.
 - Yeni: herkese açık hesap silme sayfası (`/hesap-silme`); mağazalar bu adresi ister. Gizlilik ve silme sayfaları `?dil=en` ile
   İngilizce açılır, telefon uygulaması gizlilik bildirimini kendi dilinde açar.
 - Güvenlik: Android uygulaması artık kullanmadığı "diğer uygulamaların üzerinde göster" ve depolama izinlerini istemez.
@@ -29,6 +31,7 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - CI: "Mobil cihaz" iş akışı Android ve iPhone uygulamasını derler, benzeticide gezer ve mağaza ekran görüntülerini çeker.
 - API: `GET/PUT/DELETE /profile/push-device`. Giriş, iki adımlı doğrulama, kayıt ve şifre isteme uçları isteğe bağlı `locale` alır
   (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.
+- Düzeltildi: kart alanlarının ve transferde geçen tutarın Türkçe doğrulama iletileri alanın İngilizce adını yazıyordu.
 - Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
 - Düzeltildi: SMS'ten kayıt sonrasındaki ileti iptalleri "silindi" diye anlatıyordu. İptal kaydı silmez, ters kayıt yazar.
 - Düzeltildi: mobil uygulamada tutarlar gizliyken takvim ve nakit akışı, borçlu kişinin adını gösteriyordu.

@@ -84,9 +84,9 @@ export function Button({
 }
 
 /** Alt çizgisiz metin düğmesi yerine geçen bağlantı; dokunma alanı 44 puandır. */
-export function LinkButton({ label, onPress, tone = "ink2", expanded }: { label: string; onPress: () => void; tone?: Tone; /** Altındaki bölümü açıp kapatan düğmede. */ expanded?: boolean }) {
+export function LinkButton({ label, spoken, onPress, tone = "ink2", expanded }: { label: string; /** Ekran okuyucunun söylediği; listede hangi satır olduğu anlaşılsın. */ spoken?: string; onPress: () => void; tone?: Tone; /** Altındaki bölümü açıp kapatan düğmede. */ expanded?: boolean }) {
     return (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onPress} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={spoken} accessibilityState={{ expanded }} onPress={onPress} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
             <Text size="body" tone={tone} style={{ textDecorationLine: "underline" }}>{label}</Text>
         </Pressable>
     );

@@ -148,4 +148,15 @@ class AccountApiTest extends TestCase
 
         $this->assertSame(0, Transaction::count());
     }
+
+    /** Telefonda tarayıcının alan denetimi yoktur: iletiyi kullanıcı görür. */
+    public function test_card_field_errors_name_the_field_in_turkish(): void
+    {
+        $user = User::factory()->create(['locale' => 'tr']);
+
+        $this->actingAs($user)->postJson('/api/v1/accounts', ['name' => 'Kart', 'type' => 'credit_card', 'statement_day' => 40, 'card_last_four' => '12'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.statement_day.0', 'Hesap kesim günü en fazla 31 olabilir.')
+            ->assertJsonPath('errors.card_last_four.0', 'Kartın son 4 hanesi geçerli biçimde değil.');
+    }
 }

@@ -16,7 +16,7 @@
     "form": {
         "amountRequired": "Tutarı yaz.",
         "categoryRequired": "Bir kategori seç.",
-        "contributionHint": "Katkı hesap bakiyesini değiştirmez; parayı gerçekten birikim hesabına taşıyorsan web sitesinden transfer de gir.",
+        "contributionHint": "Katkı hesap bakiyesini değiştirmez; parayı gerçekten birikim hesabına taşıyorsan Hesaplar'dan transfer de gir.",
         "titleRequired": "Bir ad yaz.",
         "accountsRequired": "Kaynak ve birikim hesabını seç.",
         "clear": "{field}: temizle"
@@ -48,9 +48,6 @@
         "varies": "Tutar her dönem değişir (fatura)",
         "variesHint": "İşlem kendiliğinden yazılmaz; günü gelince gerçek tutarı girersiniz. Yukarıdaki tutar ilk tahmindir."
     },
-    "cards": {
-        "addOnWeb": "Kart hesabı şimdilik yalnızca web arayüzünden açılır. Türü \"Kredi kartı\" olan bir hesap aç; kesim günü ve limitini de gir."
-    },
     "chart": {
         "pickDay": "Bir günün tahmini için grafiğe dokun."
     },
@@ -62,7 +59,7 @@
         "another": "Başka dosya seç",
         "tooBig": "Dosya en fazla 4 MB olabilir.",
         "unreadable": "Bu dosya telefondan açılamadı. Dosyayı telefona indirip yeniden dene.",
-        "needAccount": "İçe aktarmak için önce web sitesinden bir hesap aç."
+        "needAccount": "İçe aktarmak için önce bir hesap aç."
     },
     "lock": {
         "label": "Uygulama kilidi",

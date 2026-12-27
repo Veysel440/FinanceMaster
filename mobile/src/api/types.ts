@@ -48,6 +48,7 @@ export type SmsPattern = Schemas["SmsPatternResource"];
 export type SmsPreviewItem = Schemas["SmsPreviewItemResource"];
 export type Summary = Schemas["ReportSummaryResource"];
 export type Transaction = Schemas["TransactionResource"];
+export type Transfer = Schemas["TransferResource"];
 export type Trend = DataOf<"/reports/trend">;
 export type User = Schemas["UserResource"];
 export type CategoryBreakdown = DataOf<"/reports/category-breakdown">;
