@@ -1,0 +1,18 @@
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+# `expo prebuild` üretir
+/android
+/ios
+# İmza dosyaları asla depoya girmez
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*
+!.env.example

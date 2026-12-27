@@ -297,6 +297,41 @@ jobs:
       - name: Güvenlik denetimi (npm, üretim bağımlılıkları)
         run: npm audit --omit=dev --audit-level=high
 
+  mobile:
+    name: Mobil uygulama (Android ve iOS paketi)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Lint, tip denetimi ve testler
+        run: npm run check
+
+      # Mağaza derlemesi değildir: telefonda çalışan JavaScript paketinin iki
+      # platform için de derlendiğini gösterir. Adres yalnızca yer tutucudur.
+      - name: Android ve iOS paketi
+        run: npx expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/mobil"
+        env:
+          EXPO_PUBLIC_API_URL: https://sunucu.invalid
+          EXPO_NO_TELEMETRY: 1
+
+      - name: Güvenlik denetimi (npm, üretim bağımlılıkları)
+        run: npm audit --omit=dev --audit-level=high
+
   docker:
     name: Docker (yığın, yedek, geri yükleme provası)
     runs-on: ubuntu-latest

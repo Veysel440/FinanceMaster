@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Finance Master",
+    "slug": "finance-master",
+    "version": "0.1.0",
+    "scheme": "financemaster",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1e3a2f"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      "expo-font",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/adaptive-icon.png",
+          "backgroundColor": "#1e3a2f",
+          "imageWidth": 220
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+/** API tipleri `docs/openapi.json` belgesinden üretilir (ADR 0010); elle yazılmaz. */
+import type { components, paths } from "@shared/api/schema";
+
+type Schemas = components["schemas"];
+type DataOf<P extends keyof paths> = paths[P] extends {
+    get: { responses: { 200: { content: { "application/json": { data: infer D } } } } };
+}
+    ? D
+    : never;
+
+export type Account = Schemas["AccountResource"];
+export type Budget = Schemas["BudgetResource"];
+export type Category = Schemas["CategoryResource"];
+export type CategorySuggestion = Schemas["CategorySuggestionResource"];
+export type Summary = Schemas["ReportSummaryResource"];
+export type Transaction = Schemas["TransactionResource"];
+export type User = Schemas["UserResource"];
+export type CategoryBreakdown = DataOf<"/reports/category-breakdown">;
+export type DemoStatus = DataOf<"/demo">;
+export type PageMeta = { current_page: number; last_page: number; per_page: number; total: number };
