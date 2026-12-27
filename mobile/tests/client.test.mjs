@@ -6,11 +6,11 @@ const texts = { fallback: "yedek", network: "ağ", tooMany: "çok" };
 const realFetch = globalThis.fetch;
 let calls = [];
 
-function server(status, body) {
+function server(status, body, headers = {}) {
     calls = [];
     globalThis.fetch = async (url, init) => {
         calls.push({ url, ...init });
-        return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+        return new Response(body === null || typeof body === "string" ? body : JSON.stringify(body), { status, headers });
     };
 }
 const failure = (promise) => promise.then(() => assert.fail("hata bekleniyordu"), (e) => e);
@@ -74,4 +74,26 @@ test("hata iletisi: alan hatası, ulaşılamama, sınır ve sunucu hatası", asy
     const offline = await failure(getData("/x"));
     assert.equal(offline.status, 0);
     assert.equal(errorMessage(offline, texts), "ağ");
+});
+
+test("dosya çok parçalı gövdeyle gider: türünü ve ayracını fetch yazar", async () => {
+    server(200, { data: {} });
+    const body = new FormData();
+    body.append("account_id", "3");
+    await request("POST", "/imports/preview", { body });
+    assert.equal(calls[0].body, body);
+    assert.equal("Content-Type" in calls[0].headers, false);
+});
+
+test("meşgul sunucunun bekleme süresi 1–30 saniyeye çekilir; başka hatada yoktur", async () => {
+    const wait = async (status, header) => {
+        server(status, { message: "Meşgul" }, header === undefined ? {} : { "Retry-After": header });
+        return (await failure(getData("/x"))).retryAfter;
+    };
+    assert.deepEqual([await wait(503, "7"), await wait(503, "900"), await wait(503, "0"), await wait(503), await wait(503, "Wed, 21 Oct 2026 07:28:00 GMT"), await wait(500, "7")], [7, 30, 5, 5, 5, null]);
+});
+
+test("gövdesiz 204 başarıdır: silme isteği hata göstermez", async () => {
+    server(204, null);
+    assert.equal(await request("DELETE", "/import-templates/3"), null);
 });

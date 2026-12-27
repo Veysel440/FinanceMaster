@@ -84,9 +84,9 @@ export function Button({
 }
 
 /** Alt çizgisiz metin düğmesi yerine geçen bağlantı; dokunma alanı 44 puandır. */
-export function LinkButton({ label, onPress, tone = "ink2" }: { label: string; onPress: () => void; tone?: Tone }) {
+export function LinkButton({ label, onPress, tone = "ink2", expanded }: { label: string; onPress: () => void; tone?: Tone; /** Altındaki bölümü açıp kapatan düğmede. */ expanded?: boolean }) {
     return (
-        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onPress} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
             <Text size="body" tone={tone} style={{ textDecorationLine: "underline" }}>{label}</Text>
         </Pressable>
     );
@@ -296,6 +296,16 @@ export function LinkRow({ label, detail, below, onPress, children }: { label: st
 }
 
 /** Kısa durum etiketi ("Aşıldı", "Durduruldu"). */
+/** Onay kutusunun görüntüsü; dokunulan satır kendi `accessibilityState` değerini verir. */
+export function CheckMark({ checked }: { checked: boolean }) {
+    const colors = useColors();
+    return (
+        <View style={{ width: 24, height: 24, borderRadius: 3, borderWidth: 1, borderColor: checked ? colors.accent : colors.ruleStrong, backgroundColor: checked ? colors.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
+            {checked && <Check size={16} color={colors.accentInk} />}
+        </View>
+    );
+}
+
 export function Tag({ children, tone = "ink2" }: { children: string; tone?: Tone }) {
     const colors = useColors();
     return (

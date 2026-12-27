@@ -53,5 +53,15 @@
     },
     "chart": {
         "pickDay": "Bir günün tahmini için grafiğe dokun."
+    },
+    "sms": {
+        "note": "Bankanın harcama SMS'ini kopyalayıp buraya yapıştır; okunan bilgileri kontrol edip kaydet. Uygulama SMS'lerini kendisi okumaz."
+    },
+    "import": {
+        "pick": "Dosya seç",
+        "another": "Başka dosya seç",
+        "tooBig": "Dosya en fazla 4 MB olabilir.",
+        "unreadable": "Bu dosya telefondan açılamadı. Dosyayı telefona indirip yeniden dene.",
+        "needAccount": "İçe aktarmak için önce web sitesinden bir hesap aç."
     }
 }

@@ -28,7 +28,7 @@ class TransactionController extends Controller
     /** En yeni önce, 10/sayfa. Filtreler: tür, kategori, hesap, proje, metin araması (`q`) ve tarih aralığı (`from`, `to`). */
     public function index(IndexTransactionRequest $request): JsonResponse
     {
-        $filters = $request->safe()->only(['type', 'category_id', 'account_id', 'project_id', 'q', 'from', 'to', 'per_page']);
+        $filters = $request->safe()->only(['type', 'category_id', 'account_id', 'project_id', 'without_project', 'q', 'from', 'to', 'per_page']);
         $transactions = $this->transactionService->getUserTransactions($filters);
 
         return response()->json([

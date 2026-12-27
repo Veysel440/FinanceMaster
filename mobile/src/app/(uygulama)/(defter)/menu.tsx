@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, Gem, HandCoins, PiggyBank, Repeat, Scale, Settings, Target } from "@/ui/icons";
+import { Bell, CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, MessageSquareText, PiggyBank, Repeat, Scale, Settings, Target } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
@@ -17,7 +17,15 @@ const SECTIONS = [
     { href: "/borclar", title: "debts.title", Icon: HandCoins },
     { href: "/net-varlik", title: "networth.title", Icon: Scale },
     { href: "/portfoy", title: "portfolio.title", Icon: Gem },
+    { href: "/projeler", title: "projects.title", Icon: FolderOpen },
+    { href: "/senaryolar", title: "scenarios.title", Icon: GitBranch },
+    { href: "/enflasyon", title: "common.nav.inflation", Icon: Flame },
     { href: "/raporlar", title: "common.nav.reports", Icon: ChartColumn },
+] as const;
+
+const INPUTS = [
+    { href: "/sms", title: "common.nav.sms", Icon: MessageSquareText },
+    { href: "/ice-aktar", title: "common.nav.import", Icon: FileUp },
 ] as const;
 
 /** Alt çubuğa sığmayan bölümler. */
@@ -30,6 +38,10 @@ export default function Menu() {
                 {SECTIONS.map(({ href, title, Icon }) => <MenuRow key={href} href={href} label={t(title)} Icon={Icon} />)}
             </Sheet>
             <Sheet>
+                {INPUTS.map(({ href, title, Icon }) => <MenuRow key={href} href={href} label={t(title)} Icon={Icon} />)}
+            </Sheet>
+            <Sheet>
+                <MenuRow href="/bildirimler" label={t("common.nav.notifications")} Icon={Bell} />
                 <MenuRow href="/ayarlar" label={t("common.nav.settings")} detail={user?.email} Icon={Settings} />
             </Sheet>
         </Page>

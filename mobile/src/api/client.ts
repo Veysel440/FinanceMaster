@@ -2,6 +2,8 @@
 export const SERVER_URL = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
 const TIMEOUT_MS = 20_000;
+/** Dosya yavaş bağlantıda uzun gider, PDF'in okunması da sürer. */
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 export class ApiError extends Error {
     /** HTTP durumu; sunucuya hiç ulaşılamadıysa 0. */
@@ -9,13 +11,16 @@ export class ApiError extends Error {
     /** Sunucunun sabit hata kodu; ulaşılamadıysa "network". */
     readonly code: string | null;
     readonly errors: Record<string, string[]>;
+    /** Sunucu geçici olarak meşgulse (503) kaç saniye sonra yeniden denenmeli; değilse null. */
+    readonly retryAfter: number | null;
 
-    constructor(status: number, code: string | null, message: string, errors: Record<string, string[]> = {}) {
+    constructor(status: number, code: string | null, message: string, errors: Record<string, string[]> = {}, retryAfter: number | null = null) {
         super(message);
         this.name = "ApiError";
         this.status = status;
         this.code = code;
         this.errors = errors;
+        this.retryAfter = retryAfter;
     }
 }
 
@@ -41,7 +46,8 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path
     const sentWith = token;
     const abort = new AbortController();
     const cancel = () => abort.abort();
-    const timer = setTimeout(cancel, TIMEOUT_MS);
+    const upload = options.body instanceof FormData;
+    const timer = setTimeout(cancel, upload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
     options.signal?.addEventListener("abort", cancel);
 
     let response: Response;
@@ -54,11 +60,12 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path
             signal: abort.signal,
             headers: {
                 Accept: "application/json",
-                ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
+                // Dosyalı gövdenin türünü ve ayracını fetch kendisi yazar.
+                ...(options.body === undefined || upload ? {} : { "Content-Type": "application/json" }),
                 ...(sentWith === null ? {} : { Authorization: `Bearer ${sentWith}` }),
                 ...(options.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
             },
-            body: options.body === undefined ? undefined : JSON.stringify(options.body),
+            body: options.body === undefined ? undefined : upload ? (options.body as FormData) : JSON.stringify(options.body),
         });
         body = await response.text().then((text) => {
             try {
@@ -74,13 +81,20 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path
         options.signal?.removeEventListener("abort", cancel);
     }
 
-    if (response.ok && body !== null) return body as T;
+    // 204'ün gövdesi yoktur; başka bir başarıda gövdenin okunamaması hatadır.
+    if (response.status === 204 || (response.ok && body !== null)) return body as T;
 
     // Önceki oturumdan geç gelen yanıt yeni oturumu kapatmasın.
     if (response.status === 401 && sentWith !== null && sentWith === token) onExpired();
 
     const problem = (body ?? {}) as { message?: string; code?: string; errors?: Record<string, string[]> };
-    throw new ApiError(response.status, problem.code ?? null, problem.message ?? "", problem.errors ?? {});
+    throw new ApiError(response.status, problem.code ?? null, problem.message ?? "", problem.errors ?? {}, response.status === 503 ? waitSeconds(response.headers.get("Retry-After")) : null);
+}
+
+/** Retry-After başlığı 1–30 saniye arasına çekilir; okunamıyorsa 5. */
+function waitSeconds(header: string | null): number {
+    const seconds = Number(header);
+    return Number.isFinite(seconds) && seconds > 0 ? Math.min(30, Math.max(1, Math.round(seconds))) : 5;
 }
 
 export async function getData<T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> {

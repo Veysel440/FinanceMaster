@@ -2,12 +2,10 @@
 import type { components, paths } from "@shared/api/schema";
 
 type Schemas = components["schemas"];
-type DataOf<P extends keyof paths> = paths[P] extends {
-    get: { responses: { 200: { content: { "application/json": { data: infer D } } } } };
-}
-    ? D
-    : never;
+type Body<P extends keyof paths> = paths[P] extends { get: { responses: { 200: { content: { "application/json": infer B } } } } } ? B : never;
+type DataOf<P extends keyof paths> = Body<P> extends { data: infer D } ? D : never;
 
+export type AppNotification = Schemas["NotificationResource"];
 export type Account = Schemas["AccountResource"];
 export type Budget = Schemas["BudgetResource"];
 export type CalendarDay = Schemas["CalendarDayResource"];
@@ -20,6 +18,10 @@ export type CategorySuggestion = Schemas["CategorySuggestionResource"];
 export type Forecast = Schemas["ForecastResource"];
 export type Goal = Schemas["GoalResource"];
 export type GoalContribution = Schemas["GoalContributionResource"];
+export type ImportPreview = Schemas["ImportPreviewResource"];
+export type ImportRow = Schemas["ImportRowResource"];
+export type ImportTemplate = Schemas["ImportTemplateResource"];
+export type Inflation = Schemas["InflationResource"];
 export type InstallmentPlan = Schemas["InstallmentPlanResource"];
 export type ItemKind = Schemas["ItemKind"];
 export type Loan = Schemas["LoanResource"];
@@ -33,9 +35,17 @@ export type PersonalDebt = Schemas["PersonalDebtResource"];
 export type PersonalDebtTotal = Schemas["PersonalDebtTotalResource"];
 export type Portfolio = Schemas["PortfolioResource"];
 export type PortfolioTrade = Schemas["PortfolioTradeResource"];
+export type NotificationPage = Body<"/notifications">;
+export type Project = Schemas["ProjectResource"];
+export type ProjectPage = Body<"/projects/{id}">;
 export type RecurringPending = Schemas["RecurringPendingResource"];
 export type RecurringRule = Schemas["RecurringRuleResource"];
 export type RecurringSuggestion = Schemas["RecurringSuggestionResource"];
+export type Scenario = Schemas["ScenarioResource"];
+export type ScenarioChange = Schemas["ScenarioChangeResource"];
+export type ScenarioTemplate = Schemas["StoreScenarioRequest"]["template"];
+export type SmsPattern = Schemas["SmsPatternResource"];
+export type SmsPreviewItem = Schemas["SmsPreviewItemResource"];
 export type Summary = Schemas["ReportSummaryResource"];
 export type Transaction = Schemas["TransactionResource"];
 export type Trend = DataOf<"/reports/trend">;

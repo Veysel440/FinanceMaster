@@ -6,8 +6,10 @@
 **Sonradan değişenler (2026-12-27):** Aşama 2 yazıldı. Oturum isteyen ekranlar `src/app/(uygulama)/` klasöründedir: tek
 koruma bütün klasörü kapsar, yeni sayfa eklenirken listeye yazmak gerekmez. Ortak dosyalara takvim, taksit ve otomatik birikim
 hesapları eklendi. `POST /goals` da tekrar korumasına alındı.
-Aşama 3 ikiye bölündü; ilk yarısı (kredi, kişi borcu, portföy, net varlık) yazıldı. Bu bölümlerin metni yalnızca
-`resources/lang` altında vardı: `mobile:texts` komutu onları telefon için üretir (madde 3).
+Aşama 3 ikiye bölündü; ikisi de yazıldı. Kredi, borç, portföy, net varlık, proje ve senaryo metinleri ile SMS ekranının
+bir bölümü yalnızca `resources/lang` altında vardı: `mobile:texts` komutu onları telefon için üretir (madde 3).
+Seçilen ekstre telefonda saklanmaz: bellekten gönderilir, iOS'un açtığı geçici kopya okunur okunmaz silinir. Dosya seçimi,
+Expo'nun zaten kurduğu `expo-file-system` ile yapılır.
 
 ## Bağlam
 
@@ -42,7 +44,7 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 | 1 | Giriş, iki adımlı doğrulama, demo, özet, işlemler, hesaplar, ayarlar (yazıldı) |
 | 2 | Bütçe, hedef, düzenli ödeme, takvim, nakit akışı, kart ve taksit, rapor (yazıldı) |
 | 3a | Kredi, kişiyle borç, portföy, net varlık (yazıldı) |
-| 3b | Senaryo, proje, bildirimler, SMS yapıştırma, içe aktarma, enflasyon |
+| 3b | Senaryo, proje, bildirimler, SMS yapıştırma, içe aktarma, enflasyon (yazıldı) |
 | 4 | Kayıt, parola sıfırlama, hesap silme ve veri indirme, biyometrik kilit, anlık bildirim |
 | 5 | Mağaza: uygulama kimliği, imza, ekran görüntüleri, beyanlar, kapalı test |
 

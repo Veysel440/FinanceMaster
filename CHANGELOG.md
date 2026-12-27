@@ -14,10 +14,15 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   nakit akışı, kartlar ve taksitler, raporlar. Hesap açma ve transfer web'den yapılır.
 - Yeni: üçüncü aşamanın ilk yarısı. Krediler (ödeme planı, ara ödeme, erken kapama, geri alma), kişilerle borç ve geri
   ödemeler, altın ve döviz portföyü, net varlık ve aylık geçmişi. Takvimdeki kredi ve borç günleri kendi sayfasını açar.
+- Yeni: üçüncü aşamanın ikinci yarısı. Projeler ve geçmiş işlemleri bağlama, senaryolar ve değişiklikleri, kişisel enflasyon,
+  bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre aktarma. Uygulama telefonun SMS'lerini okumaz, dosyayı saklamaz.
+- Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
+- Düzeltildi: SMS'ten kayıt sonrasındaki ileti iptalleri "silindi" diye anlatıyordu. İptal kaydı silmez, ters kayıt yazar.
 - Düzeltildi: mobil uygulamada tutarlar gizliyken takvim ve nakit akışı, borçlu kişinin adını gösteriyordu.
 - Geliştirici: `php artisan mobile:texts`, telefonun metinlerini `resources/lang` dosyalarından üretir.
 - API: `POST /goals` isteğe bağlı `Idempotency-Key` alır: yanıtı kaybolan istek yinelenince ikinci hedef açılmaz.
 - API: `GET /transactions` isteğe bağlı `per_page` alır (1–50, varsayılan 10).
+- API: `GET /transactions` isteğe bağlı `without_project` alır: yalnızca bir projeye bağlanabilecek işlemler döner.
 
 ### Belgeler
 - README, kurulum rehberleri, tehdit modeli ve mimari kararlar koda göre güncellendi: bütün API uçları, komutlar,
