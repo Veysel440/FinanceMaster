@@ -4,7 +4,7 @@
 
 **Sonradan değişenler (2026-12-27):**
 
-- Kopyanın biçim sürümü 2'dir.
+- Kopyanın biçim sürümü 3'tür; anlık bildirim alan telefonlar da içindedir ([ADR 0083](0083-anlik-bildirim-ve-uygulama-kilidi.md)).
 - Günlüklere tutar ve açıklama yazılmaz ([ADR 0050](0050-gizlilik-sinirlari.md)).
 - Yedekler varsayılan olarak 7 gün, 4 hafta ve 6 ay saklanır ([ADR 0016](0016-docker-ve-sifreli-yedekleme.md)).
 - İşlem listesi CSV ve Excel olarak da indirilir ([ADR 0029](0029-islem-disa-aktarma.md)).
