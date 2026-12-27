@@ -82,3 +82,10 @@ export const formatShortMonth = (month: string, locale: Locale) => dateText(`${m
 
 /** Pazartesiden pazara kısa gün adları. */
 export const weekdayNames = (locale: Locale) => Array.from({ length: 7 }, (_, i) => dateText(`2024-01-0${i + 1}`, locale, { weekday: "short" }));
+
+/** Sunucunun verdiği an: bugünse "14:05", değilse "3 Ara 14:05". */
+export function formatTime(iso: string, locale: Locale, now = new Date()): string {
+    const at = new Date(iso);
+    const clock = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+    return isoDate(at) === isoDate(now) ? clock : `${formatShortDay(isoDate(at), locale)} ${clock}`;
+}

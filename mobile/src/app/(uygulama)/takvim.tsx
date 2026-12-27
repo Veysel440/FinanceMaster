@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTranslations } from "use-intl";
@@ -13,6 +13,7 @@ import { useColors } from "@/theme";
 import { Amount, Line, LinkButton, Loaded, Sheet, Text } from "@/ui";
 import { MonthNav } from "@/ui/MonthNav";
 import { Page } from "@/ui/Page";
+import { usePerson } from "@/ui/usePerson";
 import { isoDate, weekdayNames } from "@/utils/format";
 
 export default function Calendar() {
@@ -149,18 +150,20 @@ function Marks() {
 
 const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurring: "recurring", installment: "installment", loan: "loan", debt: "debt", receivable: "receivable", cancel_by: "cancel_by" } as const;
 
-/** Olayın sayfası; kredi ve kişi borcunun telefonda henüz sayfası yoktur. */
-function openEvent({ kind, ref_id: id }: CalendarEvent): (() => void) | undefined {
-    if (kind === "recurring" || kind === "cancel_by") return () => router.push({ pathname: "/kural", params: { id } });
-    if (kind === "goal_deadline") return () => router.push({ pathname: "/hedef", params: { id } });
-    if (kind === "installment" || kind === "card_due") return () => router.push("/kartlar");
-    return undefined;
+/** Olayın sayfası. */
+function eventHref({ kind, ref_id: id }: CalendarEvent): Href {
+    if (kind === "recurring" || kind === "cancel_by") return { pathname: "/kural", params: { id } };
+    if (kind === "goal_deadline") return { pathname: "/hedef", params: { id } };
+    if (kind === "loan") return { pathname: "/kredi", params: { id } };
+    if (kind === "debt" || kind === "receivable") return { pathname: "/kisi-borcu", params: { id } };
+    return "/kartlar";
 }
 
 function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]; events: CalendarEvent[] }) {
     const t = useTranslations("calendar.day");
     const colors = useColors();
     const { money } = useFormat();
+    const person = usePerson();
     const row = { minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottomWidth: 1, borderColor: colors.rule } as const;
 
     return (
@@ -172,22 +175,19 @@ function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]
                     {minorOf(d.expense) !== 0 && <Line label={t(minorOf(d.expense) > 0 ? "expense" : "refund")}><Amount value={d.expense} currency={d.currency} kind="expense" font="strong" /></Line>}
                 </React.Fragment>
             ))}
-            {events.map((e, i) => {
-                const open = openEvent(e);
-                return (
-                    <Pressable key={i} accessibilityRole={open ? "button" : undefined} disabled={!open} onPress={open} style={({ pressed }) => [row, { backgroundColor: pressed ? colors.paper2 : "transparent" }]}>
-                        <View style={{ flex: 1, gap: 2 }}>
-                            <Text numberOfLines={2}>{e.title}</Text>
-                            <Text size="small" tone={e.kind === "card_due" || e.kind === "cancel_by" ? "danger" : "ink3"}>{t(KIND_LABEL[e.kind])}</Text>
-                        </View>
-                        {e.kind === "goal_deadline" ? (
-                            <Text size="small" tone="ink2">{minorOf(e.amount) > 0 ? t("remaining", { amount: money(e.amount ?? 0, e.currency) }) : t("goalDone")}</Text>
-                        ) : (
-                            <Amount value={e.amount ?? 0} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
-                        )}
-                    </Pressable>
-                );
-            })}
+            {events.map((e, i) => (
+                <Pressable key={i} accessibilityRole="button" onPress={() => router.push(eventHref(e))} style={({ pressed }) => [row, { backgroundColor: pressed ? colors.paper2 : "transparent" }]}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                        <Text numberOfLines={2}>{e.kind === "debt" || e.kind === "receivable" ? person(e.title) : e.title}</Text>
+                        <Text size="small" tone={e.kind === "card_due" || e.kind === "cancel_by" ? "danger" : "ink3"}>{t(KIND_LABEL[e.kind])}</Text>
+                    </View>
+                    {e.kind === "goal_deadline" ? (
+                        <Text size="small" tone="ink2">{minorOf(e.amount) > 0 ? t("remaining", { amount: money(e.amount ?? 0, e.currency) }) : t("goalDone")}</Text>
+                    ) : (
+                        <Amount value={e.amount ?? 0} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
+                    )}
+                </Pressable>
+            ))}
         </Sheet>
     );
 }

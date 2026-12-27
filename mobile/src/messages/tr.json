@@ -4,9 +4,11 @@
         "more": "Ayarlar"
     },
     "nav": {
-        "back": "Geri"
+        "back": "Geri",
+        "older": "Daha eski kayıtlar"
     },
     "error": {
+        "failed": "İşlem tamamlanamadı. Biraz sonra yeniden dene.",
         "network": "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.",
         "tooMany": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
         "previousSaved": "Önceki denemen sunucuya ulaşmış ve kaydedilmiş. Bunu ayrı bir kayıt olarak eklemek istiyorsan yeniden gönder."

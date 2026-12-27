@@ -11,6 +11,8 @@ export { default as ChevronRight } from "lucide-react-native/icons/chevron-right
 export { default as CreditCard } from "lucide-react-native/icons/credit-card";
 export { default as Eye } from "lucide-react-native/icons/eye";
 export { default as EyeOff } from "lucide-react-native/icons/eye-off";
+export { default as Gem } from "lucide-react-native/icons/gem";
+export { default as HandCoins } from "lucide-react-native/icons/hand-coins";
 export { default as Landmark } from "lucide-react-native/icons/landmark";
 export { default as Menu } from "lucide-react-native/icons/menu";
 export { default as Pencil } from "lucide-react-native/icons/pencil";
@@ -18,6 +20,7 @@ export { default as PiggyBank } from "lucide-react-native/icons/piggy-bank";
 export { default as Plus } from "lucide-react-native/icons/plus";
 export { default as ReceiptText } from "lucide-react-native/icons/receipt-text";
 export { default as Repeat } from "lucide-react-native/icons/repeat";
+export { default as Scale } from "lucide-react-native/icons/scale";
 export { default as Settings } from "lucide-react-native/icons/settings";
 export { default as Target } from "lucide-react-native/icons/target";
 export { default as Trash2 } from "lucide-react-native/icons/trash-2";

@@ -150,9 +150,9 @@ export function ClearButton({ label, onPress }: { label: string; onPress: () => 
     return <IconButton label={t("clear", { field: label })} onPress={onPress}><X size={18} color={colors.ink3} /></IconButton>;
 }
 
-export type Option = { value: number; label: string; detail?: string };
+export type Option<T extends string | number = number> = { value: T; label: string; detail?: string };
 
-export function Select({
+export function Select<T extends string | number>({
     label,
     placeholder,
     options,
@@ -161,9 +161,9 @@ export function Select({
 }: {
     label: string;
     placeholder?: string;
-    options: Option[];
-    value: number | null;
-    onChange: (value: number) => void;
+    options: Option<T>[];
+    value: T | null;
+    onChange: (value: T) => void;
 }) {
     const [open, setOpen] = useState(false);
     const colors = useColors();
@@ -252,8 +252,8 @@ export function Sheet({ title, aside, children }: { title?: string; aside?: Reac
     return (
         <View style={{ borderWidth: 1, borderColor: colors.rule, borderRadius: 4, backgroundColor: colors.sheet }}>
             {title && (
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, minHeight: 48, borderBottomWidth: 1, borderColor: colors.rule }}>
-                    <Text size="title" font="serif" accessibilityRole="header">{title}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, paddingVertical: 8, minHeight: 48, borderBottomWidth: 1, borderColor: colors.rule }}>
+                    <Text size="title" font="serif" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Text>
                     {aside}
                 </View>
             )}
@@ -273,6 +273,25 @@ export function Line({ label, hint, last = false, children }: { label: string; h
             </View>
             {hint && <Text size="small" tone="ink3">{hint}</Text>}
         </View>
+    );
+}
+
+/** Dokununca sayfası açılan satır: solda ad ve ayrıntı, sağda tutar. */
+export function LinkRow({ label, detail, below, onPress, children }: { label: string; detail?: string; /** Etiket ya da çubuk. */ below?: React.ReactNode; onPress: () => void; children?: React.ReactNode }) {
+    const colors = useColors();
+    return (
+        <Pressable
+            accessibilityRole="button"
+            onPress={onPress}
+            style={({ pressed }) => ({ minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, gap: 4, justifyContent: "center", borderBottomWidth: 1, borderColor: colors.rule, backgroundColor: pressed ? colors.paper2 : "transparent" })}
+        >
+            <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+                <Text numberOfLines={2} style={{ flex: 1 }}>{label}</Text>
+                <View style={{ alignItems: "flex-end", flexShrink: 1 }}>{children}</View>
+            </View>
+            {detail && <Text size="small" tone="ink3">{detail}</Text>}
+            {below}
+        </Pressable>
     );
 }
 

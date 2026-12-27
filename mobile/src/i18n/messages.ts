@@ -27,12 +27,18 @@ import enRecurring from "@shared/messages/en/recurring.json";
 import enReports from "@shared/messages/en/reports.json";
 import enTransactions from "@shared/messages/en/transactions.json";
 import enMobile from "@/messages/en.json";
+import enServer from "@/messages/server.en.json";
+import trServer from "@/messages/server.tr.json";
 import trMobile from "@/messages/tr.json";
 
 export type Locale = "tr" | "en";
 
-/** Ortak metinler Next.js istemcisinin dil dosyalarından gelir; yalnızca telefona özel olanlar "mobile" altındadır. */
+/**
+ * Ortak metinler Next.js istemcisinin dil dosyalarından gelir; orada olmayan bölümlerinki
+ * `php artisan mobile:texts` ile web arayüzünden üretilir (server.*.json); yalnızca telefona özel olanlar "mobile" altındadır.
+ */
 const tr = {
+    ...trServer,
     accounts: trAccounts,
     auth: trAuth,
     budgets: trBudgets,
@@ -51,6 +57,7 @@ const tr = {
 };
 
 const en: typeof tr = {
+    ...enServer,
     accounts: enAccounts,
     auth: enAuth,
     budgets: enBudgets,

@@ -4,9 +4,11 @@
         "more": "Settings"
     },
     "nav": {
-        "back": "Back"
+        "back": "Back",
+        "older": "Older records"
     },
     "error": {
+        "failed": "This could not be completed. Please try again shortly.",
         "network": "Couldn't reach the server. Check your connection and try again.",
         "tooMany": "Too many attempts. Wait a little and try again.",
         "previousSaved": "Your previous attempt reached the server and was saved. Send again if you want this as a separate entry."

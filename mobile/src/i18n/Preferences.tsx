@@ -3,7 +3,8 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import { IntlProvider } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { read, write } from "@/auth/vault";
-import { formatDate, formatDay, formatMoney, formatMonth, formatShortDay, formatShortMonth, formatWeekday, formatWhole, percentText, shareText } from "@/utils/format";
+import { decimalText, formatPrice } from "@/utils/assets";
+import { formatDate, formatDay, formatMoney, formatMonth, formatShortDay, formatShortMonth, formatTime, formatWeekday, formatWhole, percentText, shareText } from "@/utils/format";
 import { MESSAGES, type Locale } from "./messages";
 
 type Preferences = {
@@ -66,9 +67,14 @@ export function useFormat() {
             weekday: (day: string) => formatWeekday(day, locale),
             month: (month: string) => formatMonth(month, locale),
             shortMonth: (month: string) => formatShortMonth(month, locale),
+            time: (iso: string) => formatTime(iso, locale),
             /** Kuruşsuz eksen değeri. Gizliyken grafik hiç çizilmediği için gizlemez. */
             whole: (minor: number, currency: string) => formatWhole(minor, currency, locale),
             percent: (percent: string) => percentText(percent, locale),
+            /** Altın, gümüş ve döviz miktarı. Fiyatı belli varlığın miktarı tutarını ele verir: gizlenir. */
+            quantity: (quantity: string) => (hidden ? "•••" : decimalText(quantity, locale)),
+            /** Birim fiyat piyasa bilgisidir, gizlenmez. */
+            price: (price: string) => formatPrice(price, locale),
             share: (minor: number, totalMinor: number) => shareText(minor, totalMinor, locale),
         }),
         [locale, hidden],

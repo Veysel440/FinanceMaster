@@ -2,7 +2,10 @@ import { Stack } from "expo-router";
 import { useColors } from "@/theme";
 
 /** Formlar alttan açılır; geri kalan sayfalar üst üste biner. */
-const FORMS = ["kayit", "butce", "hedef-duzenle", "katki", "birikim", "kural", "fatura", "taksit"];
+const FORMS = [
+    "kayit", "butce", "hedef-duzenle", "katki", "birikim", "kural", "fatura", "taksit",
+    "kredi-duzenle", "kredi-odeme", "kisi-borcu-duzenle", "borc-odeme", "portfoy-kaydi", "varlik-duzenle", "varlik-degeri",
+];
 
 /** Oturum isteyen bütün ekranlar bu klasördedir: kök yerleşim oturum yokken klasörü tümden kapatır. */
 export default function SignedIn() {
