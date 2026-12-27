@@ -3,6 +3,8 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Category;
+use App\Models\Goal;
+use App\Models\GoalContribution;
 use App\Models\IdempotencyKey;
 use App\Models\Transaction;
 use App\Models\User;
@@ -35,6 +37,20 @@ class IdempotencyTest extends TestCase
 
         $this->assertSame($first->json('data.id'), $second->json('data.id'));
         $this->assertSame(1, Transaction::count());
+    }
+
+    /** Açılış birikimi olan hedef, yanıtı telefona ulaşmayan istek yinelenince ikinci kez açılmaz. */
+    public function test_goal_is_opened_once_for_the_same_key(): void
+    {
+        $user = User::factory()->create();
+        $goal = ['title' => 'Tatil', 'target_amount' => '1000.00', 'current_amount' => '250.00', 'end_date' => now()->addYear()->toDateString()];
+
+        $this->actingAs($user)->withHeader('Idempotency-Key', 'hedef-1')->postJson('/api/v1/goals', $goal)->assertCreated();
+        $this->actingAs($user)->withHeader('Idempotency-Key', 'hedef-1')->postJson('/api/v1/goals', $goal)
+            ->assertCreated()->assertHeader('Idempotent-Replayed', 'true');
+
+        $this->assertSame(1, Goal::count());
+        $this->assertSame(1, GoalContribution::count());
     }
 
     public function test_same_key_with_different_body_is_rejected(): void
