@@ -20,7 +20,7 @@ final class TransactionFilters
 {
     /**
      * @param  Builder<Transaction>  $query
-     * @param  array{type?: string|null, category_id?: int|string|null, account_id?: int|string|null, project_id?: int|string|null, q?: string|null, from?: string|null, to?: string|null}  $filters
+     * @param  array{type?: string|null, category_id?: int|string|null, account_id?: int|string|null, project_id?: int|string|null, without_project?: bool|int|string|null, q?: string|null, from?: string|null, to?: string|null}  $filters
      * @return Builder<Transaction>
      */
     public static function apply(Builder $query, int $userId, array $filters): Builder
@@ -39,6 +39,11 @@ final class TransactionFilters
 
         if (! empty($filters['project_id'])) {
             $query->where('transactions.project_id', (int) $filters['project_id']);
+        }
+
+        if (! empty($filters['without_project'])) {
+            // Ters kayıt tek başına projeye bağlanmaz; asıl işlemi izler.
+            $query->whereNull('transactions.project_id')->where('transactions.amount_minor', '>', 0);
         }
 
         if (! empty($filters['q'])) {

@@ -11268,6 +11268,17 @@
                         }
                     },
                     {
+                        "name": "without_project",
+                        "in": "query",
+                        "description": "1: yalnızca projeye bağlanabilecek, projesi olmayan işlemler.",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "q",
                         "in": "query",
                         "description": "Açıklamada ya da kategori adında geçen metin.",
@@ -11741,6 +11752,17 @@
                         "schema": {
                             "type": [
                                 "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "without_project",
+                        "in": "query",
+                        "description": "1: yalnızca projeye bağlanabilecek, projesi olmayan işlemler.",
+                        "schema": {
+                            "type": [
+                                "boolean",
                                 "null"
                             ]
                         }

@@ -12198,6 +12198,8 @@ export interface operations {
                 category_id?: number | null;
                 account_id?: number | null;
                 project_id?: number | null;
+                /** @description 1: yalnızca projeye bağlanabilecek, projesi olmayan işlemler. */
+                without_project?: boolean | null;
                 /** @description Açıklamada ya da kategori adında geçen metin. */
                 q?: string | null;
                 /** @description Bu tarihten itibaren (dahil), YYYY-MM-DD. */
@@ -12490,6 +12492,8 @@ export interface operations {
                 category_id?: number | null;
                 account_id?: number | null;
                 project_id?: number | null;
+                /** @description 1: yalnızca projeye bağlanabilecek, projesi olmayan işlemler. */
+                without_project?: boolean | null;
                 /** @description Açıklamada ya da kategori adında geçen metin. */
                 q?: string | null;
                 /** @description Bu tarihten itibaren (dahil), YYYY-MM-DD. */
