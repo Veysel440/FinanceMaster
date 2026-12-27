@@ -14,6 +14,7 @@ auth.json
 vendor
 node_modules
 finance-master-frontend
+mobile
 
 storage
 bootstrap/cache/*.php

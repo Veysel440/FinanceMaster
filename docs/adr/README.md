@@ -96,5 +96,6 @@ yeni kayda bağlantı verilir.
 | [0079](0079-grafik-ve-hareket.md) | Ortak grafik alanı ve sayfa hareketi | Kabul edildi |
 | [0080](0080-hisse-seviyeleri.md) | Hisse seviyeleri, risk ve kaldıraç hesabı | Yerine geçti: [0081](0081-hisse-yalnizca-izleme.md) |
 | [0081](0081-hisse-yalnizca-izleme.md) | Hisse bölümü yalnızca izleme içindir | Kabul edildi |
+| [0082](0082-mobil-uygulama.md) | Mobil uygulama Expo (React Native) ile yazılır | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

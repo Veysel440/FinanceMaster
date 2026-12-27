@@ -1,0 +1,323 @@
+import React, { useState } from "react";
+import {
+    ActivityIndicator,
+    FlatList,
+    Modal,
+    Pressable,
+    Text as NativeText,
+    TextInput,
+    View,
+    type StyleProp,
+    type TextInputProps,
+    type TextProps,
+    type TextStyle,
+    type ViewStyle,
+} from "react-native";
+import { Check, ChevronDown, X } from "@/ui/icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslations } from "use-intl";
+import { minorOf } from "@shared/utils/money.ts";
+import { errorMessage } from "@/api/client";
+import { useFormat } from "@/i18n/Preferences";
+import { FONTS, useColors } from "@/theme";
+
+type Tone = "ink" | "ink2" | "ink3" | "danger" | "income" | "accent";
+
+const SIZES = { small: 13, body: 16, title: 19, page: 32, hero: 44 } as const;
+
+export function Text({
+    size = "body",
+    tone = "ink",
+    font = "text",
+    style,
+    ...props
+}: TextProps & { size?: keyof typeof SIZES; tone?: Tone; font?: keyof typeof FONTS }) {
+    const colors = useColors();
+    return <NativeText {...props} style={[{ color: colors[tone], fontFamily: FONTS[font], fontSize: SIZES[size] }, style]} />;
+}
+
+export function Button({
+    label,
+    onPress,
+    variant = "primary",
+    disabled = false,
+    busy = false,
+    style,
+}: {
+    label: string;
+    onPress: () => void;
+    variant?: "primary" | "quiet" | "danger";
+    disabled?: boolean;
+    busy?: boolean;
+    style?: StyleProp<ViewStyle>;
+}) {
+    const colors = useColors();
+    const color = { primary: colors.accentInk, quiet: colors.ink, danger: colors.danger }[variant];
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: disabled || busy, busy }}
+            disabled={disabled || busy}
+            onPress={onPress}
+            style={({ pressed }) => [
+                {
+                    minHeight: 48,
+                    paddingHorizontal: 18,
+                    borderRadius: 4,
+                    borderWidth: variant === "primary" ? 0 : 1,
+                    borderColor: variant === "danger" ? colors.danger : colors.ruleStrong,
+                    backgroundColor: variant === "primary" ? (pressed ? colors.accentHover : colors.accent) : pressed ? colors.paper2 : "transparent",
+                    opacity: disabled || busy ? 0.6 : 1,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                },
+                style,
+            ]}
+        >
+            {busy && <ActivityIndicator size="small" color={color} />}
+            <NativeText style={{ color, fontFamily: FONTS.strong, fontSize: 16, textAlign: "center", flexShrink: 1 }}>{label}</NativeText>
+        </Pressable>
+    );
+}
+
+/** Alt çizgisiz metin düğmesi yerine geçen bağlantı; dokunma alanı 44 puandır. */
+export function LinkButton({ label, onPress, tone = "ink2" }: { label: string; onPress: () => void; tone?: Tone }) {
+    return (
+        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
+            <Text size="body" tone={tone} style={{ textDecorationLine: "underline" }}>{label}</Text>
+        </Pressable>
+    );
+}
+
+const useFieldStyle = (): TextStyle => {
+    const colors = useColors();
+    return {
+        minHeight: 48,
+        borderWidth: 1,
+        borderColor: colors.ruleStrong,
+        borderRadius: 4,
+        backgroundColor: colors.sheet,
+        color: colors.ink,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontFamily: FONTS.text,
+        fontSize: 16,
+    };
+};
+
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+    const colors = useColors();
+    const field = useFieldStyle();
+    return (
+        <View style={{ gap: 6 }}>
+            <Text size="small" tone="ink2" font="strong">{label}</Text>
+            <TextInput accessibilityLabel={label} placeholderTextColor={colors.ink3} selectionColor={colors.accent} {...props} style={[field, style]} />
+        </View>
+    );
+}
+
+/** Görünüşü alan, davranışı düğme olan satır (seçim ve tarih alanları). */
+export function FieldButton({ label, value, placeholder, onPress }: { label: string; value?: string; placeholder?: string; onPress: () => void }) {
+    const colors = useColors();
+    const field = useFieldStyle();
+    return (
+        <View style={{ gap: 6 }}>
+            <Text size="small" tone="ink2" font="strong">{label}</Text>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityValue={{ text: value ?? placeholder }}
+                onPress={onPress}
+                style={[field, { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }]}
+            >
+                <Text tone={value ? "ink" : "ink3"} numberOfLines={1} style={{ flexShrink: 1 }}>{value ?? placeholder}</Text>
+                <ChevronDown size={18} color={colors.ink3} />
+            </Pressable>
+        </View>
+    );
+}
+
+export type Option = { value: number; label: string; detail?: string };
+
+export function Select({
+    label,
+    placeholder,
+    options,
+    value,
+    onChange,
+}: {
+    label: string;
+    placeholder?: string;
+    options: Option[];
+    value: number | null;
+    onChange: (value: number) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const colors = useColors();
+    const insets = useSafeAreaInsets();
+    const t = useTranslations("common.nav");
+    const close = () => setOpen(false);
+    return (
+        <>
+            <FieldButton label={label} value={options.find((o) => o.value === value)?.label} placeholder={placeholder} onPress={() => setOpen(true)} />
+            <Modal visible={open} transparent animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+                <Pressable accessible={false} onPress={close} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)" }} />
+                <View accessibilityViewIsModal style={{ maxHeight: "75%", backgroundColor: colors.paper, paddingBottom: insets.bottom }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 20, borderBottomWidth: 1, borderColor: colors.ink }}>
+                        <Text size="title" font="serif" accessibilityRole="header">{label}</Text>
+                        <IconButton label={t("close")} onPress={close}><X size={22} color={colors.ink} /></IconButton>
+                    </View>
+                    <FlatList
+                        data={options}
+                        keyExtractor={(o) => String(o.value)}
+                        renderItem={({ item }) => (
+                            <Pressable
+                                accessibilityRole="radio"
+                                accessibilityState={{ checked: item.value === value }}
+                                onPress={() => {
+                                    onChange(item.value);
+                                    close();
+                                }}
+                                style={({ pressed }) => ({
+                                    minHeight: 52,
+                                    paddingHorizontal: 20,
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                    gap: 12,
+                                    borderBottomWidth: 1,
+                                    borderColor: colors.rule,
+                                    backgroundColor: pressed ? colors.paper2 : "transparent",
+                                })}
+                            >
+                                <Text font={item.value === value ? "strong" : "text"} style={{ flexShrink: 1 }}>{item.label}</Text>
+                                {item.value === value ? <Check size={18} color={colors.accent} /> : item.detail ? <Text size="small" tone="ink3">{item.detail}</Text> : null}
+                            </Pressable>
+                        )}
+                    />
+                </View>
+            </Modal>
+        </>
+    );
+}
+
+export function IconButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
+    return (
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
+            {children}
+        </Pressable>
+    );
+}
+
+/** İki ya da üç seçenekli anahtar (gider/gelir, dil). */
+export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
+    const colors = useColors();
+    return (
+        <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", borderWidth: 1, borderColor: colors.ruleStrong, borderRadius: 4, padding: 2 }}>
+            {options.map((o) => {
+                const active = o.value === value;
+                return (
+                    <Pressable
+                        key={o.value}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active }}
+                        onPress={() => onChange(o.value)}
+                        style={{ flex: 1, minHeight: 44, borderRadius: 3, alignItems: "center", justifyContent: "center", backgroundColor: active ? colors.ink : "transparent" }}
+                    >
+                        <NativeText style={{ color: active ? colors.paper : colors.ink2, fontFamily: active ? FONTS.strong : FONTS.text, fontSize: 16 }}>{o.label}</NativeText>
+                    </Pressable>
+                );
+            })}
+        </View>
+    );
+}
+
+/** Defter yaprağı: başlıklı bölüm. */
+export function Sheet({ title, aside, children }: { title?: string; aside?: React.ReactNode; children: React.ReactNode }) {
+    const colors = useColors();
+    return (
+        <View style={{ borderWidth: 1, borderColor: colors.rule, borderRadius: 4, backgroundColor: colors.sheet }}>
+            {title && (
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, minHeight: 48, borderBottomWidth: 1, borderColor: colors.rule }}>
+                    <Text size="title" font="serif" accessibilityRole="header">{title}</Text>
+                    {aside}
+                </View>
+            )}
+            {children}
+        </View>
+    );
+}
+
+/**
+ * Tutar: gelir "+", gider "−" ile yazılır; renk yalnızca yardımcıdır. Eksi gider
+ * geri alınan paradır (ADR 0071) ve "+" ile yazılır. Tür verilmezse işaret tutarındır.
+ */
+export function Amount({ value, currency, kind, style, ...props }: { value: string | number; currency: string; kind?: "income" | "expense" } & Omit<React.ComponentProps<typeof Text>, "children">) {
+    const t = useTranslations("common.amount");
+    const { money } = useFormat();
+    const negative = minorOf(value) < 0;
+    const refund = kind === "expense" && negative;
+    const sign = kind === undefined ? (negative ? "−" : "") : kind === "income" || refund ? "+" : "−";
+    const spoken = kind === undefined ? "" : refund ? t("refund") : t(kind);
+    return (
+        <Text
+            tone={kind === "income" ? "income" : "ink"}
+            {...props}
+            accessibilityLabel={`${sign === "−" && kind === undefined ? "−" : ""}${money(value, currency)}${spoken}`}
+            style={[{ fontVariant: ["tabular-nums", "lining-nums"] }, style]}
+        >
+            {sign}{money(value, currency)}
+        </Text>
+    );
+}
+
+export function Notice({ children, tone = "danger" }: { children: React.ReactNode; tone?: "danger" | "accent" }) {
+    const colors = useColors();
+    return (
+        <View
+            accessibilityRole={tone === "danger" ? "alert" : undefined}
+            accessibilityLiveRegion="polite"
+            style={{ padding: 12, borderRadius: 4, borderWidth: 1, borderColor: tone === "danger" ? colors.danger : colors.accent, backgroundColor: tone === "danger" ? colors.dangerWash : colors.accentWash }}
+        >
+            <Text>{children}</Text>
+        </View>
+    );
+}
+
+export function Loading() {
+    const colors = useColors();
+    const t = useTranslations("common.state");
+    return (
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={t("loading")} style={{ padding: 40, alignItems: "center" }}>
+            <ActivityIndicator color={colors.accent} />
+        </View>
+    );
+}
+
+/** Veri alınamadı: 0 gösterilmez, hata söylenir. */
+export function LoadFailed({ onRetry }: { onRetry: () => void }) {
+    const t = useTranslations("common.state");
+    return (
+        <View style={{ gap: 12 }}>
+            <Notice>{t("loadFailed")}</Notice>
+            <Button variant="quiet" label={t("retry")} onPress={onRetry} />
+        </View>
+    );
+}
+
+export function Empty({ title, hint }: { title: string; hint?: string }) {
+    return (
+        <View style={{ paddingVertical: 28, paddingHorizontal: 16, gap: 6 }}>
+            <Text size="title" font="serif">{title}</Text>
+            {hint && <Text tone="ink2">{hint}</Text>}
+        </View>
+    );
+}
+
+/** Hata iletisini seçili dilde üretir. */
+export function useErrorText() {
+    const t = useTranslations("mobile.error");
+    return (error: unknown, fallback: string) => errorMessage(error, { fallback, network: t("network"), tooMany: t("tooMany") });
+}

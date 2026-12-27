@@ -1,0 +1,57 @@
+# 0082. Mobil uygulama Expo (React Native) ile yazılır
+
+- Durum: Kabul edildi
+- Tarih: 2026-12-26
+
+## Bağlam
+
+Uygulama App Store ve Google Play'de yayımlanacak. Web arayüzü telefonda çalışıyor, ama siteyi çerçeveye koyan bir uygulama
+Apple'ın 4.2 maddesine ("yeniden paketlenmiş web sitesi") takılabilir ve telefonun güvenli deposunu, bildirimini,
+biyometrik kilidini kullanamaz. API hazırdır: bütün modüller `/api/v1` altındadır ([ADR 0051](0051-modullerin-apisi.md)), telefon
+için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar koruması ([ADR 0004](0004-idempotency-key.md)) vardır.
+
+## Karar
+
+1. **Expo SDK 58, tek kod, iki platform:** `mobile/`. Seçilmeyenler: web görünümü kabuğu (yukarıdaki risk), Flutter (dil
+   dosyaları, para hesabı ve API tipleri baştan yazılırdı), iki ayrı yerel uygulama (iki kat bakım).
+2. **İş kuralı telefonda yazılmaz.** Bakiye, bütçe, rapor sunucudan gelir. Tutar metin olarak taşınır, ekranda tam sayı
+   kuruşla işlenir.
+3. **Ortak dosyaların kopyası yoktur.** Dil dosyaları, `money.ts`, `amountInput.ts`, `budget.ts` ve API tipleri Next.js
+   istemcisinden `@shared/*` ile okunur. O dosyalar paket içe aktarmaz; aktarırsa mobil CI işi durur.
+4. **Oturum:** belirteç iOS Anahtar Zinciri ya da Android Keystore'dadır, yedeğe ve başka cihaza taşınmaz. Android yedeği
+   kapalıdır. 401 gelince bellek temizlenir ve giriş ekranı açılır.
+5. **Finansal veri telefona yazılmaz.** Bağlantı yoksa ekran bunu söyler; eski bakiye güncelmiş gibi gösterilmez.
+6. **Kayıt iki kez yazılmaz.** Form açılırken bir anahtar üretilir; yanıt kaybolur ve kullanıcı yeniden basarsa aynı anahtar gider.
+7. **Mağaza sürümü şifresiz sunucuyla derlenmez** (`app.config.js`). SMS okuma izni istenmez: Google
+   Play'de kısıtlı izindir, iOS'ta hiç yoktur; SMS yapıştırılarak eklenir.
+8. **İşlem listesi `per_page` alır** (1–50, varsayılan 10). 10'luk sayfayla 121 kaydın sonuna inmek 13 istek
+   sürüyordu; istek sınırı dakikada 120'dir.
+
+## Aşamalar
+
+| # | Kapsam |
+|---|---|
+| 1 | Giriş, iki adımlı doğrulama, demo, özet, işlemler, hesaplar, ayarlar (bu kayıt) |
+| 2 | Bütçe, hedef, düzenli ödeme, takvim, nakit akışı, kart ve taksit, rapor |
+| 3 | Kredi, borç, portföy, net varlık, senaryo, proje, bildirimler, SMS yapıştırma, içe aktarma, enflasyon |
+| 4 | Kayıt, parola sıfırlama, hesap silme ve veri indirme, biyometrik kilit, anlık bildirim |
+| 5 | Mağaza: uygulama kimliği, imza, ekran görüntüleri, beyanlar, kapalı test |
+
+## Mağaza koşulları (resmî sayfalar, 2026-12-26)
+
+- Apple: yıllık 99 USD. Para yönetimi uygulamasını hizmeti sunan kurumun göndermesi beklenir (3.2.1 viii); bireysel hesap
+  reddedilebilir, göndermeden önce App Review'a sorulmalıdır. Hesap açılabiliyorsa uygulama içinden silinebilmelidir (5.1.1 v).
+- Google Play: bir kez 25 USD. Yeni bireysel hesap, yayından önce en az 12 kişiyle 14 gün kesintisiz kapalı test yapar. Finansal
+  özellik ve veri güvenliği beyanı zorunludur.
+- Uygulama kimliği (`com.…`) yayımdan sonra değişmez; bu yüzden henüz seçilmedi.
+
+## Sonuçlar
+
+- Next.js istemcisi artık yalnızca eski arayüz değildir: ortak dosyaları mobil de kullanır, silinmeden önce taşınmalıdır.
+- Paket sürümlerini Expo SDK belirler; Dependabot `mobile/` için yalnızca güvenlik güncellemesi açar.
+- Aşama 1 tarayıcı önizlemesinde denendi ve iki platformun JavaScript paketi derlendi. **Gerçek telefonda ya da
+  benzeticide henüz çalıştırılmadı.**
+
+## Kodda
+
+`mobile/src/api/client.ts`, `mobile/src/auth/`, `mobile/src/app/`, `mobile/tests/`; `IndexTransactionRequest`; CI: `mobile` işi

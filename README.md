@@ -118,6 +118,7 @@ Ana uygulama tek parçadır; arayüz ve API aynı iş kurallarını kullanır:
 | **Uygulama** | repo kökü (Laravel 13) | Blade arayüzü (`resources/views`, Vite), iş kuralları, veri, kimlik doğrulama |
 | **REST API** | repo kökü (`routes/api.php`, `/api/v1`) | Mobil ve üçüncü taraf istemciler; sözleşme `docs/openapi.json` |
 | **Next.js istemcisi** (isteğe bağlı) | `finance-master-frontend/` | Eski arayüz; yeni sayfalar eklenmez (ADR 0033, 0044) |
+| **Mobil uygulama** (geliştiriliyor) | `mobile/` | Android ve iOS, Expo; API'yi kullanır, dil dosyaları ve para hesabı Next.js istemcisiyle ortak (ADR 0082) |
 
 Web denetleyicileri de API denetleyicileri de aynı `app/Actions` ve
 `app/Services` sınıflarını çağırır; kural iki yerde yazılmaz.
@@ -840,6 +841,20 @@ npm run dev
   etkileyen her yazma `ledger` grubunu geçersiz kılar; hesaplar, işlemler,
   bütçeler ve raporlar birlikte tazelenir.
 
+### 5.3.2 Mobil uygulama
+
+```bash
+cd mobile
+npm install
+cp .env.example .env    # EXPO_PUBLIC_API_URL: sunucunun kök adresi
+npm run web             # tarayıcıda önizleme
+npm start               # telefonda: Expo Go ile QR kodu okutulur
+```
+
+Telefonda denerken adres `localhost` olamaz (telefonun kendisidir): bilgisayarın yerel ağ adresi
+yazılır ve sunucu o adresten açılır (`php artisan serve --host=0.0.0.0`). Tarayıcı önizlemesi için
+sunucunun `CORS_ALLOWED_ORIGINS` ayarında `http://localhost:8081` olmalıdır; telefonda gerekmez.
+
 ### 5.4 Ortam değişkenleri
 
 `.env.example`'daki kritik değişkenler:
@@ -1138,6 +1153,9 @@ FinanceMaster/
 │   ├── postcss.config.mjs
 │   ├── tsconfig.json
 │   └── eslint.config.mjs
+├── mobile/                           # Expo (React Native): Android ve iOS uygulaması
+│   ├── src/                          # app/ ekranlar, api/, auth/, i18n/, theme/, ui/, utils/
+│   └── tests/                        # node --test
 ├── composer.json
 ├── phpunit.xml
 └── README.md
@@ -1168,7 +1186,7 @@ Tüm endpoint'ler `/api/v1` prefix'i altındadır. Base URL: `http://localhost:8
 
 | Method | URI | Middleware | Açıklama |
 |--------|-----|-----------|----------|
-| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id, account_id, `q` metin araması, `from`/`to` tarih aralığı; 10/sayfa) |
+| `GET`    | `/api/v1/transactions`         | `auth:sanctum` | Liste (type, category_id, account_id, `q` metin araması, `from`/`to` tarih aralığı; `per_page` en çok 50, varsayılan 10/sayfa) |
 | `POST`   | `/api/v1/transactions`         | `auth:sanctum` | Yeni işlem (`account_id` isteğe bağlı); gider ise bütçe eşikleri denetlenir. `Idempotency-Key` desteklenir |
 | `GET`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Tek işlem detayı |
 | `PUT`    | `/api/v1/transactions/{id}`    | `auth:sanctum` | Güncelle |
@@ -1557,8 +1575,8 @@ sonuçları olduğu.
 
 ### 9.3 Kod kalite kontrolleri ve CI
 
-Her push ve PR'da `.github/workflows/ci.yml` altı iş çalıştırır: arka uç (MySQL 8
-ve MariaDB 10.6), arayüz varlıkları, tarayıcı, Next.js ve Docker yığını. Aynı denetimler
+Her push ve PR'da `.github/workflows/ci.yml` yedi iş çalıştırır: arka uç (MySQL 8
+ve MariaDB 10.6), arayüz varlıkları, tarayıcı, Next.js, mobil ve Docker yığını. Aynı denetimler
 yerelde de çalıştırılabilir:
 
 **Arka uç** (PHP 8.4, MySQL 8):
@@ -1590,6 +1608,14 @@ npm run api:types && git diff --exit-code src/api/schema.d.ts
 npm run build                       # Next üretim derlemesi
 npm run start                       # (ayrı terminalde) derlenmiş sürümü çalıştırır
 node scripts/check-csp.mjs http://127.0.0.1:3000   # CSP gerçekten uygulanıyor mu
+npm audit --omit=dev --audit-level=high
+```
+
+**Mobil uygulama** (Node 22, `mobile/` içinde):
+
+```bash
+npm run check                       # ESLint, tsc --noEmit, node --test
+npx expo export --platform android --platform ios   # iki platformun JavaScript paketi
 npm audit --omit=dev --audit-level=high
 ```
 

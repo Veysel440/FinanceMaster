@@ -89,4 +89,17 @@ class TransactionFilterTest extends TestCase
 
         $this->assertSame([], $this->descriptions('q=kira'));
     }
+
+    public function test_page_size_is_optional_and_bounded(): void
+    {
+        $this->getJson('/api/v1/transactions')->assertOk()->assertJsonPath('meta.per_page', 10);
+
+        $this->getJson('/api/v1/transactions?per_page=3&page=2')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta', ['current_page' => 2, 'last_page' => 2, 'per_page' => 3, 'total' => 4]);
+
+        foreach (['0', '51', 'hepsi'] as $invalid) {
+            $this->getJson('/api/v1/transactions?per_page='.$invalid)->assertUnprocessable()->assertJsonValidationErrors('per_page');
+        }
+    }
 }

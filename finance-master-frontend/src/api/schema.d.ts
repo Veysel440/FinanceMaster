@@ -12203,6 +12203,8 @@ export interface operations {
                 from?: string | null;
                 /** @description Bu tarihe kadar (dahil), YYYY-MM-DD. */
                 to?: string | null;
+                /** @description Sayfadaki kayıt sayısı; verilmezse 10. */
+                per_page?: number | null;
             };
             header?: never;
             path?: never;

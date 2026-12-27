@@ -1,0 +1,22 @@
+{
+    "tabs": {
+        "accounts": "Hesaplar",
+        "more": "Ayarlar"
+    },
+    "error": {
+        "network": "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.",
+        "tooMany": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
+        "previousSaved": "Önceki denemen sunucuya ulaşmış ve kaydedilmiş. Bunu ayrı bir kayıt olarak eklemek istiyorsan yeniden gönder."
+    },
+    "form": {
+        "amountRequired": "Tutarı yaz.",
+        "categoryRequired": "Bir kategori seç."
+    },
+    "more": {
+        "privacyHint": "Ekrandaki tutarlar ••• olarak yazılır.",
+        "languageFailed": "Dil değiştirilemedi.",
+        "logoutConfirm": "Çıkış yapmak istediğine emin misin?",
+        "logoutDemo": "Çıkınca demo hesabı ve içindeki veriler silinir. Çıkılsın mı?",
+        "version": "Sürüm {version}"
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "tabs": {
+        "accounts": "Accounts",
+        "more": "Settings"
+    },
+    "error": {
+        "network": "Couldn't reach the server. Check your connection and try again.",
+        "tooMany": "Too many attempts. Wait a little and try again.",
+        "previousSaved": "Your previous attempt reached the server and was saved. Send again if you want this as a separate entry."
+    },
+    "form": {
+        "amountRequired": "Enter the amount.",
+        "categoryRequired": "Choose a category."
+    },
+    "more": {
+        "privacyHint": "Amounts on screen are written as •••.",
+        "languageFailed": "Couldn't change the language.",
+        "logoutConfirm": "Are you sure you want to sign out?",
+        "logoutDemo": "Signing out deletes the demo account and its data. Sign out?",
+        "version": "Version {version}"
+    }
+}

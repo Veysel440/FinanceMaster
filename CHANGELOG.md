@@ -6,6 +6,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 
 ## [Yayımlanmadı]
 
+### Mobil uygulama
+- Yeni: Android ve iOS uygulamasının ilk aşaması (`mobile/`). Giriş, iki adımlı doğrulama, demo, aylık özet, işlem
+  ekleme, düzeltme, silme ve arama, hesaplar, dil ve tutar gizleme. Henüz mağazada değildir
+  ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
+- API: `GET /transactions` isteğe bağlı `per_page` alır (1–50, varsayılan 10).
+
 ### Planlama ve finansal durum
 - Yeni sayfa: Projelerim. Tatil, araba, ev gibi bir amacın kategorilere dağılan giderleri tek
   toplamda; günlük ya da aylık ortalama. Kategori, bütçe ve raporlar değişmez

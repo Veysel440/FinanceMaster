@@ -1,0 +1,52 @@
+{
+  "name": "finance-master-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/alias.mjs \"tests/*.test.mjs\"",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@expo-google-fonts/public-sans": "^0.4.2",
+    "@expo-google-fonts/source-serif-4": "^0.4.2",
+    "@expo/metro-runtime": "~58.0.19",
+    "@formatjs/intl-getcanonicallocales": "^4.0.2",
+    "@formatjs/intl-locale": "^5.6.1",
+    "@formatjs/intl-pluralrules": "^8.0.0",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "@tanstack/react-query": "^5.108.10",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.18",
+    "expo-localization": "~58.0.5",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "lucide-react-native": "^1.96.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4",
+    "use-intl": "^4.16.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
+    "typescript": "~6.0"
+  },
+  "overrides": {
+    "css-select": "^7.0.0"
+  }
+}

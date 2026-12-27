@@ -81,6 +81,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **I** Parola sıfırlamayla hesap keşfi | Kayıtlı/kayıtsız adrese aynı yanıt; bağlantı kuyrukta hazırlanır (süre farkı yok); hatalı belirteç ile kayıtsız adres aynı hatayı alır | `PasswordResetTest::test_response_does_not_reveal_whether_account_exists` |
 | **R** "Şifremi ben değiştirmedim" | Parola değişikliği/sıfırlaması, 2FA açma/kapama, kurtarma kodu kullanımı denetim kaydına yazılır ve kullanıcıya e-posta gider | `AccountSecurityNotification` |
 | **S** Oturum çerezinin XSS ile çalınması | Çerez `HttpOnly`; ön yüz token saklamaz | ADR 0007 |
+| **S** Çalınan ya da yedeği açılan telefondan belirtecin alınması | iOS Anahtar Zinciri / Android Keystore; yedeğe ve başka cihaza taşınmaz; belirteç 30 günde biter, çıkışta silinir. Uygulama kilidi (biyometrik) henüz yok | [ADR 0082](adr/0082-mobil-uygulama.md) |
 | **S** Oturum sabitleme | Girişte oturum kimliği yenilenir | `ApiAuthController::authenticatedResponse` |
 | **S** CSRF (başka siteden istek) | Sanctum stateful + `XSRF-TOKEN`; `SameSite=Lax`; CORS yalnızca `CORS_ALLOWED_ORIGINS` | `SecurityHeadersTest::test_cors_allows_only_configured_origins` |
 | **S** Çalınan oturumla hesabın kalıcı ele geçirilmesi | E-posta değişikliği parola + yeni adres doğrulaması ister, eski adres bilgilendirilir; onayda bütün oturum ve token'lar silinir | `EmailChangeTest` (16 test) |
