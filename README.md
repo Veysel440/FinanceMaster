@@ -871,10 +871,14 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 
 #### 5.3.2 Mobil uygulama
 
-Android ve iOS uygulamasının ilk aşaması yazıldı: giriş, iki adımlı doğrulama, demo,
-aylık özet, işlem ekleme, düzeltme, silme ve arama, hesaplar, dil ve tutar gizleme.
-Mağazada değildir ve gerçek bir telefonda henüz denenmedi
-([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
+Android ve iOS uygulamasının ilk iki aşaması yazıldı:
+
+- Giriş, iki adımlı doğrulama, demo, aylık özet, işlem ekleme, düzeltme, silme ve arama, dil ve tutar gizleme.
+- Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
+  taksitler, raporlar.
+
+Hesaplar yalnızca görüntülenir; hesap ve kart açma ile transfer web'den yapılır. Uygulama mağazada değildir ve gerçek bir
+telefonda henüz denenmedi ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
 
 ```bash
 cd mobile
@@ -1357,7 +1361,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET/PUT/DELETE` | `/scenarios/{id}` | Mevcut planla karşılaştırma ve bakiye çizgileri |
 | `POST` | `/scenarios/{id}/copy`, `/changes` | Kopyala, değişiklik ekle. **T** |
 | `PUT/DELETE` | `/scenarios/{id}/changes/{change}` | Tek değişiklik |
-| `GET/POST` | `/goals` | Hedefler: kalan, ayda gereken, son 3 ayın ortalaması, `on_track`; yeni hedef |
+| `GET/POST` | `/goals` | Hedefler: kalan, ayda gereken, son 3 ayın ortalaması, `on_track`; yeni hedef **T** |
 | `GET/PUT/DELETE` | `/goals/{id}` | Biriken tutar burada değişmez. Katkısı ya da otomatik birikim geçmişi olan hedef silinmez, arşivlenir (`result`) |
 | `POST` | `/goals/{id}/restore` | Arşivden çıkarır |
 | `GET/POST` | `/goals/{id}/contributions` | Katkılar; artı tutar ayırır, eksi geri alır **T**. `DELETE /goals/{id}/contributions/{contribution}` siler |
@@ -1650,7 +1654,7 @@ Ayrıntılar [değişiklik günlüğünde](CHANGELOG.md) ve [ADR'lerdedir](docs/
 
 | İş | Durum |
 |----|-------|
-| **Mobil uygulama** | İlk aşama yazıldı. Sırada gerçek telefonda deneme, sonra kalan sayfalar, bildirim ve uygulama kilidi, mağaza hazırlığı (ADR 0082) |
+| **Mobil uygulama** | İlk iki aşama yazıldı. Sırada gerçek telefonda deneme, sonra kalan sayfalar, bildirim ve uygulama kilidi, mağaza hazırlığı (ADR 0082) |
 | **Hisse listesinin kaynağı** | Yayında açmadan önce OpenFIGI'den kullanım için yazılı onay (ADR 0077) |
 | **Statik analiz** | Larastan seviye 5; yükseltilmesi [teknik borç listesindedir](docs/remaining-technical-debt.md) |
 
