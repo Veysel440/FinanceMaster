@@ -29,7 +29,8 @@ env:
   DB_USERNAME: root
   DB_PASSWORD: root
   QUEUE_CONNECTION: sync
-  MARKET_RATES_ENABLED: false
+  # Kurlar okunsun; örnekleri gez.sh yazar. Çeken zamanlayıcı burada çalışmaz.
+  MARKET_RATES_ENABLED: true
   PASSWORD_BREACH_CHECK: false
   PHP_CLI_SERVER_WORKERS: 4
   EXPO_NO_TELEMETRY: 1
@@ -166,6 +167,13 @@ jobs:
             xcrun simctl boot "$cihaz"
             xcrun simctl bootstatus "$cihaz" -b
             xcrun simctl status_bar "$cihaz" override --time 9:41 --batteryState charged --batteryLevel 100
+            # İlk açılışta benzetici dakikalarca arka plan işi yapar; o sırada ekran görüntüsü zaman aşımına uğruyor.
+            for _ in $(seq 30); do
+              yuk="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
+              echo "İşlemci yükü: $yuk"
+              [ "$yuk" -lt 6 ] && break
+              sleep 10
+            done
             xcrun simctl install "$cihaz" mobile/ios/build/Build/Products/Release-iphonesimulator/FinanceMaster.app
             bash mobile/cihaz/gez.sh "ekranlar/${cihaz// /-}"
             xcrun simctl shutdown "$cihaz"
