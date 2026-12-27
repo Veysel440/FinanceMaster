@@ -3,6 +3,11 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-17
 
+**Sonradan değişenler (2026-12-27):**
+
+- Portföy API'dedir: `/api/v1/portfolio` ([ADR 0051](0051-modullerin-apisi.md)).
+- Kaynağın fiyatı bayatsa boş fiyat kendiliğinden dolmaz, kullanıcı yazar ([ADR 0048](0048-fiyat-tazeligi.md)).
+
 ## Bağlam
 
 Kullanıcı "ne kadar altınım ve dövizim var, kaça geldi, bugün ne eder?"

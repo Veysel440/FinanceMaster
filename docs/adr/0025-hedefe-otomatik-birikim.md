@@ -2,6 +2,8 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):** Paranın taşınıp taşınmayacağını `moves_money` alanı belirler; verilmezse hesaplara bakılır ([ADR 0045](0045-otomatik-birikim-niyeti.md)).
+
 ## Bağlam
 
 Hedeflere katkı elle giriliyordu. Düzenli birikim yapan kullanıcı her ay aynı

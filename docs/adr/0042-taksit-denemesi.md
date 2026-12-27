@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-17
 
+**Sonradan değişenler (2026-12-27):** Kredi modülü yapıldı ([ADR 0043](0043-borc-ve-krediler.md)).
+
 ## Bağlam
 
 Kartlar sayfası süren taksitleri gösteriyordu ama "bunu 12 taksitle alırsam ne

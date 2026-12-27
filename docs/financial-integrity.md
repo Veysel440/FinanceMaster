@@ -33,7 +33,7 @@ hiçbir kaydı düzeltmez, bozuk kayıt varsa 1 ile çıkar.
 ## Tahmin ve gerçek ayrımı
 
 Planlama modülleri hiçbir finansal kaydı değiştirmez; yalnızca kendi ayarlarını, aylık sağlık
-özetini ve içgörü kaydını yazar.
+özetini ve içgörü kaydını yazar. Acil durum fonu, kullanıcı isterse bir hedef oluşturur.
 
 | Kural | Uygulama |
 |-------|----------|
@@ -63,8 +63,10 @@ Planlama modülleri hiçbir finansal kaydı değiştirmez; yalnızca kendi ayarl
 | "Kredi faizi" kategorisi | Dil değişince ikincisi oluşuyordu | Göç bir anahtar sütunu ekler; var olan kategoriler birleştirilmez |
 | Next.js toplamları | Farklı birimler toplanıyordu | Yalnızca gösterim |
 
-Hiçbir finansal kayıt sessizce dönüştürülmedi. Tek göç
-`2027_01_06_090000_add_moves_money_to_goal_autosaves` bir sütun ekler ve geri alınabilir.
+Hiçbir finansal kayıt sessizce dönüştürülmedi. Göçler sütun, tablo ya da kısıt ekler. Transfer
+kısıtları (`2027_01_20`) ve ters kayıt (`2027_01_21`) göçleri kurala uymayan kayıt varsa hiçbir şeyi
+değiştirmeden durur. Ters kayıt, kart döngüsü (`2027_01_22`) ve döviz bozdurma (`2027_01_23`) göçleri,
+eski şemada gösterilemeyen kayıt varsa geri alınmayı reddeder.
 
 ## Bilinen sınırlar
 

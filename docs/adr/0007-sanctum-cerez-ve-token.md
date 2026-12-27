@@ -2,6 +2,12 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):**
+
+- Öteki tarayıcı oturumları sonraki istekte değil hemen silinir (oturum sürücüsü `database` iken), değişikliği yapan cihaz açık kalır ([ADR 0049](0049-oturum-kurali.md)).
+- İki adımlı doğrulamayı açma ve kapatma `Sessions::endOthers` kullanır. `endAll` şifre sıfırlama, e-posta değişikliği ve art arda yanlış şifre içindir.
+- Mobil uygulama Bearer belirteç kullanır ([ADR 0082](0082-mobil-uygulama.md)).
+
 ## Bağlam
 
 İlk sürümde ön yüz Bearer token'ı `localStorage`'da tutuyordu. Sayfada

@@ -10,14 +10,15 @@ FinanceMaster'ı Node.js ve Docker olmadan, sıradan bir cPanel hesabında
 | Gerekli | Nerede bakılır |
 |---------|----------------|
 | PHP 8.3 ya da 8.4 (hem site hem komut satırı) | cPanel → MultiPHP Manager / Select PHP Version |
-| Uzantılar: `bcmath`, `curl`, `dom`, `fileinfo`, `intl`, `mbstring`, `openssl`, `pdo_mysql`, `xmlreader`, `zip` (`sodium` yalnızca şifreli yedek için; `opcache` hız için önerilir) | Select PHP Version → Extensions |
+| Uzantılar: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `hash`, `iconv`, `intl`, `json`, `mbstring`, `openssl`, `pdo_mysql`, `session`, `tokenizer`, `xml`, `xmlreader`, `zip`, `zlib` (çoğu hazır gelir; `sodium` yalnızca şifreli yedek için; `opcache` hız için önerilir) | Select PHP Version → Extensions |
 | MySQL 8.4 ya da MariaDB 10.6 (testler ikisinde de geçer) | cPanel → MySQL Databases |
 | Cron (en geç 5 dakikada bir) | cPanel → Cron Jobs |
 | Alan adında geçerli SSL | cPanel → SSL/TLS Status |
 
 > Site HTTPS'te açıldığında tarayıcılar alan adını bir yıl boyunca yalnızca
 > HTTPS ile açar (HSTS). Aynı alan adındaki öteki siteler de HTTPS'te
-> çalışıyor olmalı. Alt alanlar etkilenmez.
+> çalışıyor olmalı. Alt dizinde (`/finans`) alt alanlar etkilenmez; **kökte
+> kurulumda bütün alt alanlar da kapsanır**.
 
 `proc_open` kapalı olabilir; uygulama yine çalışır, ama PDF ekstre okunamaz
 (CSV ve Excel okunur) ve yedek panelden alınır.
@@ -56,8 +57,9 @@ Web klasörü farklıysa: `--web=httpdocs/finans`, kökte kurulum için
 `--web=public_html`. Composer komut olarak kurulu değilse:
 `--composer=/yol/composer.phar`.
 
-Çıktı `dist/financemaster-<commit>.zip` ve `.sha256` dosyasıdır. Pakette `.env`,
-test, kullanıcı dosyası ya da geliştirme aracı yoktur.
+Paket son commit'ten üretilir; kaydedilmemiş değişiklik varsa komut durur. Çıktı
+`dist/financemaster-<commit>.zip` (`--alt-php=83` ile `…-alt83.zip`) ve `.sha256`
+dosyasıdır. Pakette `.env`, test, kullanıcı dosyası ya da geliştirme aracı yoktur.
 
 ## 2. Yükleyin
 
@@ -76,11 +78,14 @@ Arşivi hesabın **ana dizinine** (`/home/hesap`) yükleyip orada açın:
 1. cPanel'de bir veritabanı ve yalnızca ona yetkili bir kullanıcı oluşturun.
 2. `financemaster/.env.example` dosyasını `.env` adıyla kopyalayın ve dosya
    iznini **600** yapın.
-3. Adresi (`APP_URL`, `FRONTEND_URL`, `SESSION_PATH`), `DB_*`, `MAIL_*` ve
-   `PRIVACY_CONTACT` alanlarını doldurun.
+3. Adresi (`APP_URL`, `FRONTEND_URL`, `SESSION_PATH`), `DB_*`, `MAIL_*`,
+   `PRIVACY_CONTACT` ve uyarıların gideceği `OPS_ALERT_EMAIL` alanlarını doldurun.
 
 Dosyadaki varsayılanlar tanıtım içindir: demo açık, kayıt kapalı. Parolaları ve
 `.env` içeriğini kimseyle paylaşmayın.
+
+Hazır kategorileri (Maaş, Market, Fatura…) demo hesabı oluşturur. Demo hiç
+açılmayacaksa kullanıcılar kendi kategorilerini ekler.
 
 ## 4. İlk çalıştırma
 
@@ -113,8 +118,9 @@ Panel dakikalık cron'a izin vermiyorsa `*/5` kullanın: hiçbir görev kaçmaz,
 e-postalar en fazla beş dakika gecikir. Altın ve döviz fiyatını o arada açık
 sayfa kendisi yeniler.
 
-Hisseler kapalı gelir. `.env` içinde `STOCKS_ENABLED=true` yapınca liste bir saat içinde kendiliğinden alınır;
-beklememek için `php artisan finance:sync-stocks` (yaklaşık iki dakika sürer).
+Hisse araması kapalı gelir. Açmak için `.env` içinde `STOCKS_ENABLED=true` yapıp `php artisan optimize`
+çalıştırın; liste bir saat içinde kendiliğinden alınır. Beklememek için `php artisan finance:sync-stocks`
+(yaklaşık iki dakika sürer).
 
 ## 6. Denetim
 

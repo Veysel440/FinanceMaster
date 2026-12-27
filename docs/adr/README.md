@@ -11,7 +11,8 @@ ve bedellerini kaydeder. Her kayıt aynı yapıdadır:
 - **Kodda:** Kararın uygulandığı dosyalar ve onu koruyan testler
 
 Bir karar değişirse eski kayıt silinmez; durumu "Yerine geçti" yapılır ve
-yeni kayda bağlantı verilir.
+yeni kayda bağlantı verilir. Karar geçerliyken bir ayrıntı değişirse metin
+yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu eklenir.
 
 | No | Karar | Durum |
 |----|-------|-------|
@@ -38,7 +39,7 @@ yeni kayda bağlantı verilir.
 | [0021](0021-sms-ile-kayit.md) | SMS ile kayıt: sözlük, öğrenen kalıp, saklanmayan metin | Kabul edildi |
 | [0022](0022-is-takvimi-ve-saat-dilimi.md) | Zaman damgası UTC, "bugün" Türkiye takvimine göre | Kabul edildi |
 | [0023](0023-isletim-izleme-ve-saklama.md) | İşletim izleme, saklama süreleri ve tedarik zinciri | Kabul edildi |
-| [0024](0024-odeme-hatirlatici.md) | Ödeme hatırlatıcı: kart ve tekrarlayan gider, her ödeme bir kez | Kabul edildi |
+| [0024](0024-odeme-hatirlatici.md) | Ödeme hatırlatıcı: kart, tekrarlayan gider, kredi, kişi borcu ve iptal günü; her ödeme bir kez | Kabul edildi |
 | [0025](0025-hedefe-otomatik-birikim.md) | Hedefe otomatik birikim: sabit ya da gelir yüzdesi, ayda bir kez | Kabul edildi |
 | [0026](0026-olagandisi-harcama-uyarisi.md) | Olağandışı harcama uyarısı: imleçle tarama, ortanca ve MAD | Kabul edildi |
 | [0027](0027-duzenli-odemeden-kural-onerisi.md) | Düzenli ödemeden kural önerisi: dokunulan seriler, tek tıkla kural | Kabul edildi |

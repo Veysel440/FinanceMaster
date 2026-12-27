@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-09
 
+**Sonradan değişenler (2026-12-27):** Dizine `expense_class` ve `loan_id` sütunları da girdi ([ADR 0058](0058-gider-siniflari.md)).
+
 ## Bağlam
 
 Resmî TÜFE, ortalama bir hanenin sepetini ölçer. Kullanıcının harcaması bu

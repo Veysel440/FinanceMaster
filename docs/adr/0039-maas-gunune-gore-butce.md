@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-17
 
+**Sonradan değişenler (2026-12-27):** Tek dönem API ile de kaydırılır: `PUT /api/v1/budget-periods/{month}` ([ADR 0051](0051-modullerin-apisi.md)).
+
 ## Bağlam
 
 Maaşı ayın 15'inde yatan biri için takvim ayı iki maaşı karıştırır: ayın ilk
