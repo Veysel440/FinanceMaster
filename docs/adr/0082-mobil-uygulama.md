@@ -13,6 +13,10 @@ Expo'nun zaten kurduğu `expo-file-system` ile yapılır.
 Aşama 4 yazıldı; bildirim ve kilidin kararları [ADR 0083](0083-anlik-bildirim-ve-uygulama-kilidi.md)'tedir. Oturumsuz ekranlar
 artık üçtür: giriş, kayıt ve şifre isteme.
 Aşama 5'in depodaki bölümü yazıldı (madde 9–12); hesaplar, kapalı test ve gönderim [rehberdedir](../magazaya-cikis.md).
+Hiçbir aşamada yazılı olmayan hesap ve kart açma, düzeltme, kapatma ile hesaplar arası transfer de eklendi; yeni uç
+gerekmedi. Kapatma mı silme mi olacağına sunucu karar verir. Farklı para birimleri arasında geçen tutar kullanıcıdan istenir
+([ADR 0076](0076-doviz-bozdurma.md)). Hedef, portföy, kredi ve borç kaydına bağlı transfer listeden
+silinmez, kendi kaydını açar.
 
 ## Bağlam
 
@@ -73,7 +77,6 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 
 - Next.js istemcisi artık yalnızca eski arayüz değildir: ortak dosyaları mobil de kullanır, silinmeden önce taşınmalıdır.
 - Paket sürümlerini Expo SDK belirler; Dependabot `mobile/` için yalnızca güvenlik güncellemesi açar.
-- Hesap ve kart açma, düzeltme ve hesaplar arası transfer telefonda yoktur, hiçbir aşamada da yazılı değildir; web'den yapılır.
 - API'de karşılığı olmayan üç şey telefonda yoktur: kredide "Fazladan ödersem?" hesabı, kredi eklerken aynı düzenli ödeme
   uyarısı, portföyün zaman içindeki değer ve maliyet grafiği. Net varlık geçmişi 6 ya da 12 aydır; web 24 ay da gösterir.
 - Yazılan aşamalar tarayıcı önizlemesinde denendi ve iki platformun JavaScript paketi derlendi. **Gerçek telefonda ya da

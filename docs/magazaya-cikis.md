@@ -180,6 +180,4 @@ altın ve döviz portföyü kullanıcının elle yazdığı kayıttır, alım sa
 
 - iPad için ayrı düzen ve ekran görüntüsü yoktur; uygulama iPad'de telefon boyutunda açılır. Destek sonradan eklenebilir.
 - Örnek kayıtların adları Türkçedir; İngilizce ekran görüntülerinde de öyle görünür.
-- Hesap ve kart açma ile hesaplar arası transfer telefonda yoktur. Yeni kullanıcı web'e gitmek zorunda kalır; incelemede eksik
-  bulunabilir.
 - Şifre sıfırlama bağlantısı telefonun tarayıcısında açılır.

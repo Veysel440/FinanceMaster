@@ -878,6 +878,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 
 - Giriş, iki adımlı doğrulama, demo, aylık özet, işlem ekleme, düzeltme, silme ve arama, dil ve tutar gizleme.
+- Hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma.
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
   taksitler, raporlar.
 - Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
@@ -886,8 +887,8 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Kayıt olma, şifre sıfırlama bağlantısı isteme, bütün veriyi indirme, hesabı silme; yüz, parmak izi ya da ekran
   şifresiyle uygulama kilidi; anlık bildirim ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
 
-Hesaplar yalnızca görüntülenir; hesap ve kart açma ile transfer web'den yapılır. Uygulama mağazada değildir ve gerçek bir
-telefonda henüz denenmedi ([ADR 0082](docs/adr/0082-mobil-uygulama.md)). Yayın adımları, beyanlar ve mağaza metinleri:
+Uygulama mağazada değildir ve gerçek bir telefonda henüz denenmedi
+([ADR 0082](docs/adr/0082-mobil-uygulama.md)). Yayın adımları, beyanlar ve mağaza metinleri:
 [mağazaya çıkış rehberi](docs/magazaya-cikis.md).
 
 ```bash
