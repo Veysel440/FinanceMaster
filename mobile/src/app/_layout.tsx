@@ -75,8 +75,7 @@ function Screens() {
             <StatusBar style={user ? "auto" : "light"} />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
                 <Stack.Protected guard={user !== null}>
-                    <Stack.Screen name="(defter)" />
-                    <Stack.Screen name="kayit" options={{ presentation: "modal" }} />
+                    <Stack.Screen name="(uygulama)" />
                 </Stack.Protected>
                 <Stack.Protected guard={user === null}>
                     <Stack.Screen name="giris" />

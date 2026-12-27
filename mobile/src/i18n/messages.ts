@@ -1,18 +1,30 @@
 import trAccounts from "@shared/messages/tr/accounts.json";
 import trAuth from "@shared/messages/tr/auth.json";
 import trBudgets from "@shared/messages/tr/budgets.json";
+import trCalendar from "@shared/messages/tr/calendar.json";
+import trCards from "@shared/messages/tr/cards.json";
+import trCashflow from "@shared/messages/tr/cashflow.json";
 import trCommon from "@shared/messages/tr/common.json";
 import trDashboard from "@shared/messages/tr/dashboard.json";
 import trDemo from "@shared/messages/tr/demo.json";
+import trGoals from "@shared/messages/tr/goals.json";
 import trPrivacy from "@shared/messages/tr/privacy.json";
+import trRecurring from "@shared/messages/tr/recurring.json";
+import trReports from "@shared/messages/tr/reports.json";
 import trTransactions from "@shared/messages/tr/transactions.json";
 import enAccounts from "@shared/messages/en/accounts.json";
 import enAuth from "@shared/messages/en/auth.json";
 import enBudgets from "@shared/messages/en/budgets.json";
+import enCalendar from "@shared/messages/en/calendar.json";
+import enCards from "@shared/messages/en/cards.json";
+import enCashflow from "@shared/messages/en/cashflow.json";
 import enCommon from "@shared/messages/en/common.json";
 import enDashboard from "@shared/messages/en/dashboard.json";
 import enDemo from "@shared/messages/en/demo.json";
+import enGoals from "@shared/messages/en/goals.json";
 import enPrivacy from "@shared/messages/en/privacy.json";
+import enRecurring from "@shared/messages/en/recurring.json";
+import enReports from "@shared/messages/en/reports.json";
 import enTransactions from "@shared/messages/en/transactions.json";
 import enMobile from "@/messages/en.json";
 import trMobile from "@/messages/tr.json";
@@ -24,11 +36,17 @@ const tr = {
     accounts: trAccounts,
     auth: trAuth,
     budgets: trBudgets,
+    calendar: trCalendar,
+    cards: trCards,
+    cashflow: trCashflow,
     common: trCommon,
     dashboard: trDashboard,
     demo: trDemo,
+    goals: trGoals,
     mobile: trMobile,
     privacy: trPrivacy,
+    recurring: trRecurring,
+    reports: trReports,
     transactions: trTransactions,
 };
 
@@ -36,11 +54,17 @@ const en: typeof tr = {
     accounts: enAccounts,
     auth: enAuth,
     budgets: enBudgets,
+    calendar: enCalendar,
+    cards: enCards,
+    cashflow: enCashflow,
     common: enCommon,
     dashboard: enDashboard,
     demo: enDemo,
+    goals: enGoals,
     mobile: enMobile,
     privacy: enPrivacy,
+    recurring: enRecurring,
+    reports: enReports,
     transactions: enTransactions,
 };
 

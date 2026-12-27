@@ -3,6 +3,9 @@
         "accounts": "Accounts",
         "more": "Settings"
     },
+    "nav": {
+        "back": "Back"
+    },
     "error": {
         "network": "Couldn't reach the server. Check your connection and try again.",
         "tooMany": "Too many attempts. Wait a little and try again.",
@@ -10,7 +13,11 @@
     },
     "form": {
         "amountRequired": "Enter the amount.",
-        "categoryRequired": "Choose a category."
+        "categoryRequired": "Choose a category.",
+        "contributionHint": "A contribution does not change account balances; if you really move the money to a savings account, also add a transfer on the website.",
+        "titleRequired": "Enter a name.",
+        "accountsRequired": "Choose the source and savings accounts.",
+        "clear": "{field}: clear"
     },
     "more": {
         "privacyHint": "Amounts on screen are written as •••.",
@@ -18,5 +25,31 @@
         "logoutConfirm": "Are you sure you want to sign out?",
         "logoutDemo": "Signing out deletes the demo account and its data. Sign out?",
         "version": "Version {version}"
+    },
+    "budgets": {
+        "legend": "The orange line is how much of the period has passed; if the bar is past it, spending is running fast."
+    },
+    "bills": {
+        "title": "Waiting payments",
+        "hint": "Bills that are due but have no amount yet. Tap one to enter what you paid, or skip this period if there was no payment.",
+        "estimate": "estimate {amount}",
+        "form": "Bill payment",
+        "amount": "Amount paid ({currency})",
+        "date": "Payment date",
+        "pay": "Save",
+        "skip": "Skip this period",
+        "skipConfirm": "Mark {name} as not paid this period? No transaction is written.",
+        "paid": "Payment recorded.",
+        "skipped": "Skipped for this period.",
+        "failed": "Couldn't record the payment.",
+        "settled": "This bill is no longer waiting.",
+        "varies": "The amount changes every period (bill)",
+        "variesHint": "Nothing is recorded automatically; you enter the actual amount when it is due. The amount above is the first estimate."
+    },
+    "cards": {
+        "addOnWeb": "For now a card account can only be opened in the web app. Open an account of type \"Credit card\" and enter its statement day and limit."
+    },
+    "chart": {
+        "pickDay": "Tap the chart for a day's estimate."
     }
 }

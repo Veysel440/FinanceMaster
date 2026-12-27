@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import { IntlProvider } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { read, write } from "@/auth/vault";
-import { formatDate, formatDay, formatMoney, formatMonth } from "@/utils/format";
+import { formatDate, formatDay, formatMoney, formatMonth, formatShortDay, formatShortMonth, formatWeekday, formatWhole, percentText, shareText } from "@/utils/format";
 import { MESSAGES, type Locale } from "./messages";
 
 type Preferences = {
@@ -62,7 +62,14 @@ export function useFormat() {
             money: (amount: string | number, currency: string) => formatMoney(amount, currency, locale, hidden),
             date: (day: string) => formatDate(day, locale),
             day: (day: string) => formatDay(day, locale),
-            month: (day: string) => formatMonth(day, locale),
+            shortDay: (day: string) => formatShortDay(day, locale),
+            weekday: (day: string) => formatWeekday(day, locale),
+            month: (month: string) => formatMonth(month, locale),
+            shortMonth: (month: string) => formatShortMonth(month, locale),
+            /** Kuruşsuz eksen değeri. Gizliyken grafik hiç çizilmediği için gizlemez. */
+            whole: (minor: number, currency: string) => formatWhole(minor, currency, locale),
+            percent: (percent: string) => percentText(percent, locale),
+            share: (minor: number, totalMinor: number) => shareText(minor, totalMinor, locale),
         }),
         [locale, hidden],
     );
