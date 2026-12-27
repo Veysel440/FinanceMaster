@@ -12,7 +12,7 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, formatMonth, isoDate } from "@/utils/format";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
 import { INSTALLMENT_COUNTS, splitInstallments } from "@/utils/installments";
 import { fromMinor as unit, parseMinor } from "@/utils/money";
 import { isMoneyHidden } from "@/utils/privacy";
@@ -441,7 +441,7 @@ function PurchaseForm({
             </label>
             <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
                 <label className={labelClass}>{t("amount", { currency: cur })}
-                    <input name="amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={form.amount} onChange={change} required placeholder="0.00" className={`${fieldClass} figures`} />
+                    <input name="amount" type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} value={form.amount} onChange={change} required placeholder="0.00" className={`${fieldClass} figures`} />
                 </label>
                 <label className={labelClass}>{t("count")}
                     <select name="installment_count" value={form.installment_count} onChange={change} className={`${fieldClass} figures`}>

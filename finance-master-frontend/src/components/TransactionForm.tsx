@@ -11,7 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { isoDate } from "@/utils/format";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
 
 type Props = {
     /** Düzenlenen kayıt; yoksa yeni kayıt fişi. Değişince bileşen `key` ile yeniden kurulmalı. */
@@ -175,7 +175,7 @@ export default function TransactionForm({ editing, preferredAccountId, onDone, o
                     onChange={change}
                     type="text"
                     inputMode="decimal"
-                    pattern="\d+([.,]\d{1,2})?"
+                    pattern={AMOUNT_PATTERN}
                     autoComplete="off"
                     autoFocus={autoFocus}
                     required

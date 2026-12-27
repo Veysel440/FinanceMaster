@@ -11,7 +11,7 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
 import { type Autosave, autosavePayload } from "@/utils/autosave";
 
 const emptyForm = { title: "", target_amount: "", current_amount: "", end_date: "" };
@@ -74,7 +74,7 @@ function ContributionForm({ goal, onDone }: { goal: Goal; onDone: () => void }) 
             </fieldset>
             <div className="grid gap-3 sm:grid-cols-[10rem_10rem_minmax(0,1fr)]">
                 <label className={labelClass}>{t("amount", { currency: goal.currency })}
-                    <input name="amount" value={form.amount} onChange={change} type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" autoComplete="off" required autoFocus placeholder="0.00" className={`${fieldClass} figures`} />
+                    <input name="amount" value={form.amount} onChange={change} type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} autoComplete="off" required autoFocus placeholder="0.00" className={`${fieldClass} figures`} />
                 </label>
                 <label className={labelClass}>{t("date")}
                     <input name="date" value={form.date} onChange={change} type="date" max={isoDate(new Date())} required className={fieldClass} />
@@ -234,7 +234,7 @@ function AutosaveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
             <div className="grid gap-3 sm:grid-cols-[10rem_10rem]">
                 {mode === "fixed" ? (
                     <label className={labelClass}>{t("amount", { currency: goal.currency })}
-                        <input value={amount} onChange={(e) => setAmount(e.target.value)} type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" autoComplete="off" required placeholder="0,00" className={`${fieldClass} figures`} />
+                        <input value={amount} onChange={(e) => setAmount(e.target.value)} type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} autoComplete="off" required placeholder="0,00" className={`${fieldClass} figures`} />
                     </label>
                 ) : (
                     <label className={labelClass}>{t("percent")}
@@ -558,11 +558,11 @@ const Goals = () => {
                             <input name="title" value={form.title} onChange={change} maxLength={255} required placeholder={t("form.titlePlaceholder")} className={fieldClass} />
                         </label>
                         <label className={labelClass}>{t("form.target", { currency })}
-                            <input name="target_amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={form.target_amount} onChange={change} required placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
+                            <input name="target_amount" type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} value={form.target_amount} onChange={change} required placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
                         </label>
                         {!editId && (
                             <label className={labelClass}>{t("form.current")}
-                                <input name="current_amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={form.current_amount} onChange={change} placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
+                                <input name="current_amount" type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} value={form.current_amount} onChange={change} placeholder={t("form.amountPlaceholder")} className={`${fieldClass} figures`} />
                                 <span className="mt-1 block text-xs font-normal text-ink-3">{t("form.currentHint")}</span>
                             </label>
                         )}
