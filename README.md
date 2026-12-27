@@ -871,11 +871,12 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 
 #### 5.3.2 Mobil uygulama
 
-Android ve iOS uygulamasının ilk iki aşaması yazıldı:
+Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 
 - Giriş, iki adımlı doğrulama, demo, aylık özet, işlem ekleme, düzeltme, silme ve arama, dil ve tutar gizleme.
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
   taksitler, raporlar.
+- Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 
 Hesaplar yalnızca görüntülenir; hesap ve kart açma ile transfer web'den yapılır. Uygulama mağazada değildir ve gerçek bir
 telefonda henüz denenmedi ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
@@ -893,7 +894,8 @@ yazılır ve sunucu o adresten açılır (`php artisan serve --host=0.0.0.0`). T
 sunucunun `CORS_ALLOWED_ORIGINS` ayarında `http://localhost:8081` olmalıdır; telefonda gerekmez.
 
 Dil dosyaları, para hesabı ve API tipleri `finance-master-frontend/src` ile ortaktır;
-o klasör taşınmadan silinemez.
+o klasör taşınmadan silinemez. Kredi, borç, portföy ve net varlık metinleri `resources/lang`
+dosyalarından üretilir; orada bir metin değişince `php artisan mobile:texts` çalıştırılır.
 
 #### 5.3.3 Next.js istemcisi (isteğe bağlı)
 
@@ -1049,6 +1051,7 @@ Elle çalıştırılanlar:
 | `finance:autosave:legacy-report` | Ayrışmış eski otomatik birikim kayıtlarını listeler ([ADR 0032](docs/adr/0032-otomatik-birikim-geri-alma-ve-hedef-arsivi.md)) |
 | `finance:backup:keygen`, `:list`, `:check`, `:restore` | Yedek anahtarı, liste, tazelik, geri yükleme (§5.8) |
 | `api:openapi` | API belgesini üretir (§7.11) |
+| `mobile:texts` | Mobil uygulamanın sunucudan alınan metinlerini üretir (§5.3.2) |
 
 ### 5.6 Veritabanı
 
@@ -1206,7 +1209,7 @@ FinanceMaster/
 ├── app/
 │   ├── Actions/          # para yazan tek amaçlı işlemler (Transactions, Transfers, Import, Sms …)
 │   ├── Casts/            # AsMoney
-│   ├── Console/Commands/ # finance:* komutları, api:openapi
+│   ├── Console/Commands/ # finance:* komutları, api:openapi, mobile:texts
 │   ├── Domain/           # saf kurallar: Money, Card, Budget, Debt, Calendar, Inflation …
 │   ├── Exceptions/       # API hata biçimi, 409 çakışmaları
 │   ├── Http/
@@ -1624,6 +1627,7 @@ npm audit --omit=dev --audit-level=high
 2. Küçük, kendi içinde tamamlanmış commit'ler at.
 3. Pre-merge checklist:
    - Yeni API ucu varsa §7'ye satır eklendi, `api:openapi` çalıştırıldı mı?
+   - `resources/lang` altında mobilin de kullandığı bir metin değiştiyse `mobile:texts` çalıştırıldı mı?
    - Yeni ortam değişkeni ya da zamanlanmış görev varsa §5.4 / §5.5 güncel mi?
    - Tasarım kararı varsa [ADR](docs/adr/README.md) ve [CHANGELOG](CHANGELOG.md) yazıldı mı?
    - Göç eklendiyse dolu ve boş veritabanında, geri almayla birlikte denendi mi?
@@ -1654,7 +1658,7 @@ Ayrıntılar [değişiklik günlüğünde](CHANGELOG.md) ve [ADR'lerdedir](docs/
 
 | İş | Durum |
 |----|-------|
-| **Mobil uygulama** | İlk iki aşama yazıldı. Sırada gerçek telefonda deneme, sonra kalan sayfalar, bildirim ve uygulama kilidi, mağaza hazırlığı (ADR 0082) |
+| **Mobil uygulama** | İlk iki aşama ve üçüncünün yarısı yazıldı. Sırada gerçek telefonda deneme, kalan sayfalar, bildirim ve uygulama kilidi, mağaza hazırlığı (ADR 0082) |
 | **Hisse listesinin kaynağı** | Yayında açmadan önce OpenFIGI'den kullanım için yazılı onay (ADR 0077) |
 | **Statik analiz** | Larastan seviye 5; yükseltilmesi [teknik borç listesindedir](docs/remaining-technical-debt.md) |
 

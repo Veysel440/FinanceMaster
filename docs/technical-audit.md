@@ -60,7 +60,7 @@ incelemesinde bulundu ve düzeltildi.
 Tablo 2026-12-22 denetimindendir. Sonradan eklenenler: harcama planı, acil durum fonu, finansal sağlık,
 içgörüler, abonelik analizi, yıl özeti, gider sınıfları ve projeler Blade ile API'dedir, Next.js'te yoktur.
 Hisse listesi yalnızca Blade'dedir. Mobil uygulama genel bakış, işlemler, hesaplar (salt görüntüleme),
-bütçe, hedef, düzenli ödeme, takvim, nakit akışı, kart ve raporları kapsar ([ADR 0082](adr/0082-mobil-uygulama.md)).
+bütçe, hedef, düzenli ödeme, takvim, nakit akışı, kart, rapor, kredi, kişi borcu, portföy ve net varlığı kapsar ([ADR 0082](adr/0082-mobil-uygulama.md)).
 
 | Modül | Blade | Next.js | API |
 |-------|-------|---------|-----|

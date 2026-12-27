@@ -4,30 +4,33 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, PiggyBank, Repeat, Settings, Target } from "@/ui/icons";
+import { CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, Gem, HandCoins, PiggyBank, Repeat, Scale, Settings, Target } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
-    { href: "/butceler", name: "budgets", Icon: Target },
-    { href: "/hedefler", name: "goals", Icon: PiggyBank },
-    { href: "/duzenli", name: "recurring", Icon: Repeat },
-    { href: "/takvim", name: "calendar", Icon: CalendarDays },
-    { href: "/nakit-akisi", name: "cashflow", Icon: ChartLine },
-    { href: "/kartlar", name: "cards", Icon: CreditCard },
-    { href: "/raporlar", name: "reports", Icon: ChartColumn },
+    { href: "/butceler", title: "common.nav.budgets", Icon: Target },
+    { href: "/hedefler", title: "common.nav.goals", Icon: PiggyBank },
+    { href: "/duzenli", title: "common.nav.recurring", Icon: Repeat },
+    { href: "/takvim", title: "common.nav.calendar", Icon: CalendarDays },
+    { href: "/nakit-akisi", title: "common.nav.cashflow", Icon: ChartLine },
+    { href: "/kartlar", title: "common.nav.cards", Icon: CreditCard },
+    { href: "/borclar", title: "debts.title", Icon: HandCoins },
+    { href: "/net-varlik", title: "networth.title", Icon: Scale },
+    { href: "/portfoy", title: "portfolio.title", Icon: Gem },
+    { href: "/raporlar", title: "common.nav.reports", Icon: ChartColumn },
 ] as const;
 
 /** Alt çubuğa sığmayan bölümler. */
 export default function Menu() {
-    const t = useTranslations("common.nav");
+    const t = useTranslations();
     const { user } = useAuth();
     return (
-        <Page title={t("menu")}>
+        <Page title={t("common.nav.menu")}>
             <Sheet>
-                {SECTIONS.map(({ href, name, Icon }) => <MenuRow key={href} href={href} label={t(name)} Icon={Icon} />)}
+                {SECTIONS.map(({ href, title, Icon }) => <MenuRow key={href} href={href} label={t(title)} Icon={Icon} />)}
             </Sheet>
             <Sheet>
-                <MenuRow href="/ayarlar" label={t("settings")} detail={user?.email} Icon={Settings} />
+                <MenuRow href="/ayarlar" label={t("common.nav.settings")} detail={user?.email} Icon={Settings} />
             </Sheet>
         </Page>
     );

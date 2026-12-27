@@ -11,6 +11,7 @@ import { useColors } from "@/theme";
 import { Amount, Empty, Line, LinkButton, Loaded, Notice, Segments, Sheet, Text } from "@/ui";
 import { BalanceChart } from "@/ui/BalanceChart";
 import { Page } from "@/ui/Page";
+import { usePerson } from "@/ui/usePerson";
 import { isoDate } from "@/utils/format";
 
 const RANGES = ["30", "60", "90"] as const;
@@ -47,6 +48,7 @@ function ForecastView({ forecast: f }: { forecast: Forecast }) {
     const tCharts = useTranslations("common.charts");
     const { money, shortDay } = useFormat();
     const { hidden } = usePreferences();
+    const person = usePerson();
     const today = isoDate(new Date());
     const signed = (value: string) => `${minorOf(value) < 0 ? "−" : ""}${money(value, f.currency)}`;
     const balance = (value: string) => <Amount value={value} currency={f.currency} font="strong" tone={minorOf(value) < 0 ? "danger" : "ink"} />;
@@ -87,7 +89,7 @@ function ForecastView({ forecast: f }: { forecast: Forecast }) {
                     </View>
                 )}
                 {f.items.map((item, i) => (
-                    <DatedRow key={i} date={item.date} title={item.title} notes={[...(item.on_card ? [t("items.onCard")] : []), ...(item.date === today ? [t("items.overdue")] : [])]} amount={item.amount} currency={f.currency} type={item.type} />
+                    <DatedRow key={i} date={item.date} title={item.source === "debt" ? person(item.title) : item.title} notes={[...(item.on_card ? [t("items.onCard")] : []), ...(item.date === today ? [t("items.overdue")] : [])]} amount={item.amount} currency={f.currency} type={item.type} />
                 ))}
             </Sheet>
             <Sheet title={t("method.title")}>

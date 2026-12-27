@@ -6,6 +6,8 @@
 **Sonradan değişenler (2026-12-27):** Aşama 2 yazıldı. Oturum isteyen ekranlar `src/app/(uygulama)/` klasöründedir: tek
 koruma bütün klasörü kapsar, yeni sayfa eklenirken listeye yazmak gerekmez. Ortak dosyalara takvim, taksit ve otomatik birikim
 hesapları eklendi. `POST /goals` da tekrar korumasına alındı.
+Aşama 3 ikiye bölündü; ilk yarısı (kredi, kişi borcu, portföy, net varlık) yazıldı. Bu bölümlerin metni yalnızca
+`resources/lang` altında vardı: `mobile:texts` komutu onları telefon için üretir (madde 3).
 
 ## Bağlam
 
@@ -22,6 +24,8 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
    kuruşla işlenir.
 3. **Ortak dosyaların kopyası yoktur.** Dil dosyaları, API tipleri ve hesap dosyaları (`money.ts`, `amountInput.ts`, `budget.ts`,
    `calendar.ts`, `installments.ts`, `autosave.ts`) Next.js istemcisinden `@shared/*` ile okunur. O dosyalar paket içe aktarmaz; aktarırsa mobil CI işi durur.
+   Next.js istemcisinde olmayan bölümlerin metnini `php artisan mobile:texts`, `resources/lang` dosyalarından
+   `mobile/src/messages/server.{tr,en}.json` dosyalarına yazar. Web metni değişip bu dosyalar yenilenmezse `MobileTextsTest` durur.
 4. **Oturum:** belirteç iOS Anahtar Zinciri ya da Android Keystore'dadır, yedeğe ve başka cihaza taşınmaz. Android yedeği
    kapalıdır. 401 gelince bellek temizlenir ve giriş ekranı açılır.
 5. **Finansal veri telefona yazılmaz.** Bağlantı yoksa ekran bunu söyler; eski bakiye güncelmiş gibi gösterilmez.
@@ -37,7 +41,8 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 |---|---|
 | 1 | Giriş, iki adımlı doğrulama, demo, özet, işlemler, hesaplar, ayarlar (yazıldı) |
 | 2 | Bütçe, hedef, düzenli ödeme, takvim, nakit akışı, kart ve taksit, rapor (yazıldı) |
-| 3 | Kredi, borç, portföy, net varlık, senaryo, proje, bildirimler, SMS yapıştırma, içe aktarma, enflasyon |
+| 3a | Kredi, kişiyle borç, portföy, net varlık (yazıldı) |
+| 3b | Senaryo, proje, bildirimler, SMS yapıştırma, içe aktarma, enflasyon |
 | 4 | Kayıt, parola sıfırlama, hesap silme ve veri indirme, biyometrik kilit, anlık bildirim |
 | 5 | Mağaza: uygulama kimliği, imza, ekran görüntüleri, beyanlar, kapalı test |
 
@@ -54,9 +59,11 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 - Next.js istemcisi artık yalnızca eski arayüz değildir: ortak dosyaları mobil de kullanır, silinmeden önce taşınmalıdır.
 - Paket sürümlerini Expo SDK belirler; Dependabot `mobile/` için yalnızca güvenlik güncellemesi açar.
 - Hesap ve kart açma, düzeltme ve hesaplar arası transfer telefonda yoktur, hiçbir aşamada da yazılı değildir; web'den yapılır.
-- Aşama 1 ve 2 tarayıcı önizlemesinde denendi ve iki platformun JavaScript paketi derlendi. **Gerçek telefonda ya da
+- API'de karşılığı olmayan üç şey telefonda yoktur: kredide "Fazladan ödersem?" hesabı, kredi eklerken aynı düzenli ödeme
+  uyarısı, portföyün zaman içindeki değer ve maliyet grafiği. Net varlık geçmişi 6 ya da 12 aydır; web 24 ay da gösterir.
+- Yazılan aşamalar tarayıcı önizlemesinde denendi ve iki platformun JavaScript paketi derlendi. **Gerçek telefonda ya da
   benzeticide henüz çalıştırılmadı.**
 
 ## Kodda
 
-`mobile/src/api/client.ts`, `mobile/src/auth/`, `mobile/src/app/`, `mobile/tests/`; `IndexTransactionRequest`; CI: `mobile` işi
+`mobile/src/api/client.ts`, `mobile/src/auth/`, `mobile/src/app/`, `mobile/tests/`; `ExportMobileTexts`, `MobileTextsTest`; `IndexTransactionRequest`; CI: `mobile` işi
