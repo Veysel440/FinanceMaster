@@ -877,6 +877,8 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
   taksitler, raporlar.
 - Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
+- Projeler, senaryolar, kişisel enflasyon, uygulama içi bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre
+  aktarma. Uygulama telefonun SMS'lerini okumaz; seçilen dosyayı telefonda saklamaz.
 
 Hesaplar yalnızca görüntülenir; hesap ve kart açma ile transfer web'den yapılır. Uygulama mağazada değildir ve gerçek bir
 telefonda henüz denenmedi ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
@@ -894,8 +896,8 @@ yazılır ve sunucu o adresten açılır (`php artisan serve --host=0.0.0.0`). T
 sunucunun `CORS_ALLOWED_ORIGINS` ayarında `http://localhost:8081` olmalıdır; telefonda gerekmez.
 
 Dil dosyaları, para hesabı ve API tipleri `finance-master-frontend/src` ile ortaktır;
-o klasör taşınmadan silinemez. Kredi, borç, portföy ve net varlık metinleri `resources/lang`
-dosyalarından üretilir; orada bir metin değişince `php artisan mobile:texts` çalıştırılır.
+o klasör taşınmadan silinemez. Kredi, borç, portföy, net varlık, proje, senaryo ve SMS metinleri
+`resources/lang` dosyalarından üretilir; orada bir metin değişince `php artisan mobile:texts` çalıştırılır.
 
 #### 5.3.3 Next.js istemcisi (isteğe bağlı)
 
@@ -1271,7 +1273,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 
 | Yöntem | Yol | Açıklama |
 |--------|-----|----------|
-| `GET` | `/transactions` | Liste: `type`, `category_id`, `account_id`, `project_id`, `q` metin araması, `from`/`to`; `per_page` en çok 50, varsayılan 10 |
+| `GET` | `/transactions` | Liste: `type`, `category_id`, `account_id`, `project_id`, `without_project`, `q` metin araması, `from`/`to`; `per_page` en çok 50, varsayılan 10 |
 | `POST` | `/transactions` | Yeni işlem (`account_id` isteğe bağlı); gider ise bütçe eşikleri denetlenir. **T** |
 | `GET/PUT/DELETE` | `/transactions/{id}` | Tek işlem |
 | `POST` | `/transactions/{id}/refunds` | Harcamanın tümünü ya da bir bölümünü iade eder (ters kayıt). **T** |
@@ -1658,7 +1660,7 @@ Ayrıntılar [değişiklik günlüğünde](CHANGELOG.md) ve [ADR'lerdedir](docs/
 
 | İş | Durum |
 |----|-------|
-| **Mobil uygulama** | İlk iki aşama ve üçüncünün yarısı yazıldı. Sırada gerçek telefonda deneme, kalan sayfalar, bildirim ve uygulama kilidi, mağaza hazırlığı (ADR 0082) |
+| **Mobil uygulama** | İlk üç aşama yazıldı. Sırada gerçek telefonda deneme; kayıt, anlık bildirim ve uygulama kilidi; mağaza hazırlığı (ADR 0082) |
 | **Hisse listesinin kaynağı** | Yayında açmadan önce OpenFIGI'den kullanım için yazılı onay (ADR 0077) |
 | **Statik analiz** | Larastan seviye 5; yükseltilmesi [teknik borç listesindedir](docs/remaining-technical-debt.md) |
 
