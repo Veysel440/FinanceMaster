@@ -673,6 +673,14 @@
                                             "null"
                                         ],
                                         "maxLength": 255
+                                    },
+                                    "locale": {
+                                        "type": "string",
+                                        "description": "Hata iletilerinin dili.",
+                                        "enum": [
+                                            "tr",
+                                            "en"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -809,6 +817,14 @@
                                             "null"
                                         ],
                                         "maxLength": 32
+                                    },
+                                    "locale": {
+                                        "type": "string",
+                                        "description": "Hata iletilerinin dili.",
+                                        "enum": [
+                                            "tr",
+                                            "en"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -956,6 +972,14 @@
                                     },
                                     "password": {
                                         "type": "string"
+                                    },
+                                    "locale": {
+                                        "type": "string",
+                                        "description": "Hesabın dili; verilmezse Türkçe.",
+                                        "enum": [
+                                            "tr",
+                                            "en"
+                                        ]
                                     },
                                     "password_confirmation": {
                                         "type": "string"
@@ -6520,6 +6544,14 @@
                                         "type": "string",
                                         "format": "email",
                                         "maxLength": 255
+                                    },
+                                    "locale": {
+                                        "type": "string",
+                                        "description": "Hata iletilerinin dili.",
+                                        "enum": [
+                                            "tr",
+                                            "en"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -8116,6 +8148,206 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/profile/push-device": {
+            "get": {
+                "operationId": "pushDevice.show",
+                "tags": [
+                    "PushDevice"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "available": {
+                                                    "type": "boolean",
+                                                    "description": "Bu sunucu anlık bildirim gönderiyor mu; false ise seçenek gösterilmez."
+                                                },
+                                                "enabled": {
+                                                    "type": "boolean",
+                                                    "description": "Bu telefon kayıtlı mı?"
+                                                }
+                                            },
+                                            "required": [
+                                                "available",
+                                                "enabled"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "pushDevice.update",
+                "summary": "Telefonu kaydeder; adresi değişmişse yeniler. Tekrarı zararsızdır",
+                "tags": [
+                    "PushDevice"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "description": "Expo'nun telefona verdiği adres.",
+                                        "pattern": "^Expo(nent)?PushToken\\[[\\w-]+\\]$",
+                                        "maxLength": 255
+                                    },
+                                    "platform": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ios",
+                                            "android"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "token",
+                                    "platform"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "available": {
+                                                    "type": "boolean"
+                                                },
+                                                "enabled": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "available",
+                                                "enabled"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "pushDevice.destroy",
+                "tags": [
+                    "PushDevice"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "available": {
+                                                    "type": "boolean"
+                                                },
+                                                "enabled": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "available",
+                                                "enabled"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }

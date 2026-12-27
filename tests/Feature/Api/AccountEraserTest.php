@@ -66,6 +66,7 @@ class AccountEraserTest extends TestCase
             'user_id' => $user->id, 'key' => 'anahtar-'.$seed, 'request_hash' => hash('sha256', $seed), 'created_at' => now(),
         ]);
         DB::table('monthly_summary_deliveries')->insert(['user_id' => $user->id, 'month' => '2026-11', 'created_at' => now()]);
+        DB::table('push_devices')->insert(['user_id' => $user->id, 'personal_access_token_id' => $user->tokens()->value('id'), 'token' => "ExponentPushToken[{$seed}]", 'platform' => 'ios']);
         DB::table('payment_reminders')->insert(['user_id' => $user->id, 'kind' => 'card', 'ref_id' => 1, 'due_on' => '2026-11-10', 'created_at' => now()]);
         $transactionId = DB::table('transactions')->where('user_id', $user->id)->value('id');
         DB::table('spending_alerts')->insert(['user_id' => $user->id, 'transaction_id' => $transactionId, 'amount_minor' => 100, 'typical_minor' => 10, 'created_at' => now()]);

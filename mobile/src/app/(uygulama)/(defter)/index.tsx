@@ -13,6 +13,7 @@ import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
 import { Amount, Empty, IconButton, LinkButton, Loaded, Meter, Notice, Sheet, Text } from "@/ui";
 import { CategoryBars } from "@/ui/CategoryBars";
+import { DeletionBanner } from "@/ui/DeletionBanner";
 import { EntryRow } from "@/ui/EntryRow";
 import { NotificationBell } from "@/ui/NotificationBell";
 import { Page } from "@/ui/Page";
@@ -67,6 +68,7 @@ export default function Overview() {
             }
         >
             {user?.is_demo && <Notice tone="accent">{tDemo("title")} {demo.data && tDemo("body", { hours: demo.data.ttl_hours })}</Notice>}
+            <DeletionBanner />
             <Loaded query={overview}>
                 {(data) => (
                     <>

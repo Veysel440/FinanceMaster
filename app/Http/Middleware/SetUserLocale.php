@@ -8,7 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Oturum açmış kullanıcının dil ayarını (tr/en) uygular; doğrulama ve
- * hata mesajları bu dilde döner. Oturum yoksa APP_LOCALE kullanılır.
+ * hata mesajları bu dilde döner. Oturum yoksa isteğin `locale` alanı, o da
+ * yoksa APP_LOCALE kullanılır.
  */
 class SetUserLocale
 {
@@ -16,7 +17,7 @@ class SetUserLocale
 
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->user()?->locale;
+        $locale = $request->user()->locale ?? $request->input('locale');
 
         if (in_array($locale, self::SUPPORTED, true)) {
             app()->setLocale($locale);

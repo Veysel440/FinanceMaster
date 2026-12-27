@@ -10,6 +10,8 @@ Aşama 3 ikiye bölündü; ikisi de yazıldı. Kredi, borç, portföy, net varl�
 bir bölümü yalnızca `resources/lang` altında vardı: `mobile:texts` komutu onları telefon için üretir (madde 3).
 Seçilen ekstre telefonda saklanmaz: bellekten gönderilir, iOS'un açtığı geçici kopya okunur okunmaz silinir. Dosya seçimi,
 Expo'nun zaten kurduğu `expo-file-system` ile yapılır.
+Aşama 4 yazıldı; bildirim ve kilidin kararları [ADR 0083](0083-anlik-bildirim-ve-uygulama-kilidi.md)'tedir. Oturumsuz ekranlar
+artık üçtür: giriş, kayıt ve şifre isteme.
 
 ## Bağlam
 
@@ -45,7 +47,7 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 | 2 | Bütçe, hedef, düzenli ödeme, takvim, nakit akışı, kart ve taksit, rapor (yazıldı) |
 | 3a | Kredi, kişiyle borç, portföy, net varlık (yazıldı) |
 | 3b | Senaryo, proje, bildirimler, SMS yapıştırma, içe aktarma, enflasyon (yazıldı) |
-| 4 | Kayıt, parola sıfırlama, hesap silme ve veri indirme, biyometrik kilit, anlık bildirim |
+| 4 | Kayıt, parola sıfırlama, hesap silme ve veri indirme, biyometrik kilit, anlık bildirim (yazıldı; bildirim, mağaza hesapları açılınca denenecek) |
 | 5 | Mağaza: uygulama kimliği, imza, ekran görüntüleri, beyanlar, kapalı test |
 
 ## Mağaza koşulları (resmî sayfalar, 2026-12-26)

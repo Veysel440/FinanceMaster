@@ -684,6 +684,9 @@ Grafikler elle çizilmiş SVG'dir.
 - **Oturum kuralı** — Parola değişince ya da iki adımlı doğrulama açılıp
   kapanınca öteki cihazlar kapanır; web ve API'de aynıdır
   ([ADR 0049](docs/adr/0049-oturum-kurali.md)).
+- **Uygulama kilidi (mobil)** — Açılışta ve bir dakikadan uzun arkada kalınca yüz, parmak izi ya da ekran şifresi
+  sorulur; doğrulamayı telefon yapar. Anlık bildirimde tutar ve ad bulunmaz
+  ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
 - **Gizlilik modu** — Açıkken tutarların rakamları sayfaya hiç yazılmaz
   ([ADR 0050](docs/adr/0050-gizlilik-sinirlari.md)).
 - **Giriş hatası** — Yanlış kimlik bilgisinde tek tip mesaj; hesabın var olup
@@ -879,6 +882,8 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Projeler, senaryolar, kişisel enflasyon, uygulama içi bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre
   aktarma. Uygulama telefonun SMS'lerini okumaz; seçilen dosyayı telefonda saklamaz.
+- Kayıt olma, şifre sıfırlama bağlantısı isteme, bütün veriyi indirme, hesabı silme; yüz, parmak izi ya da ekran
+  şifresiyle uygulama kilidi; anlık bildirim ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
 
 Hesaplar yalnızca görüntülenir; hesap ve kart açma ile transfer web'den yapılır. Uygulama mağazada değildir ve gerçek bir
 telefonda henüz denenmedi ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
@@ -894,6 +899,11 @@ npm start               # telefonda: Expo Go ile QR kodu okutulur
 Telefonda denerken adres `localhost` olamaz (telefonun kendisidir): bilgisayarın yerel ağ adresi
 yazılır ve sunucu o adresten açılır (`php artisan serve --host=0.0.0.0`). Tarayıcı önizlemesi için
 sunucunun `CORS_ALLOWED_ORIGINS` ayarında `http://localhost:8081` olmalıdır; telefonda gerekmez.
+
+**Anlık bildirim** kapalı gelir. Açmak için sunucuda `PUSH_ENABLED=true`, derlemede `mobile/.env` içinde `EAS_PROJECT_ID`
+(expo.dev'deki projenin numarası) gerekir; Android ayrıca Firebase'in `google-services.json` dosyasını (`GOOGLE_SERVICES_JSON`)
+ve Expo'ya yüklenmiş FCM anahtarını, iOS ücretli Apple hesabını ister. Anlık bildirim ve Face ID Expo Go'da çalışmaz:
+geliştirme derlemesi (`npx expo run:android`, `run:ios`) gerekir.
 
 Dil dosyaları, para hesabı ve API tipleri `finance-master-frontend/src` ile ortaktır;
 o klasör taşınmadan silinemez. Kredi, borç, portföy, net varlık, proje, senaryo ve SMS metinleri
@@ -976,6 +986,8 @@ değer koddaki varsayılandır. Docker için `.env.docker.example`, paylaşıml�
 | `MARKET_RATES_ENABLED` | Altın ve döviz fiyatları (anahtar gerekmez) | `true` |
 | `EVDS_API_KEY` | TÜFE için TCMB EVDS anahtarı (ücretsiz); boşsa CSV ile yüklenir | (boş) |
 | `STOCKS_ENABLED` | Borsa İstanbul hisse listesi ve arama | `false` |
+| `PUSH_ENABLED` | Mobil uygulamaya anlık bildirim; Expo'nun hizmetiyle gider (ADR 0083) | `false` |
+| `EXPO_ACCESS_TOKEN` | Yalnızca Expo hesabında bildirim için ek güvenlik açıksa | (boş) |
 
 **Dosya ve hesap sınırları**
 
@@ -1414,6 +1426,7 @@ Rapor uçları `?period=daily|weekly|monthly|yearly|custom` ve
 | `POST` | `/profile/export` | Bütün veriyi JSON dosyası olarak indir (`password`) |
 | `POST/DELETE` | `/profile/deletion` | Hesap silme iste (202, `deletion_scheduled_for`) ya da isteği iptal et |
 | `POST/DELETE` | `/profile/photo` | Profil fotoğrafı |
+| `GET/PUT/DELETE` | `/profile/push-device` | İsteği yapan telefonun anlık bildirimi: açık mı, kaydet (`token`, `platform`), kapat. Yalnızca Bearer oturumu; çıkışta kendiliğinden silinir |
 | `GET/PUT` | `/settings` | Para birimi, dil, hatırlatma ve bildirim tercihleri |
 | `GET` | `/notifications` | Bildirimler (20/sayfa) |
 | `POST` | `/notifications/{id}/read`, `/notifications/read-all` | Okundu işaretle |
@@ -1660,7 +1673,7 @@ Ayrıntılar [değişiklik günlüğünde](CHANGELOG.md) ve [ADR'lerdedir](docs/
 
 | İş | Durum |
 |----|-------|
-| **Mobil uygulama** | İlk üç aşama yazıldı. Sırada gerçek telefonda deneme; kayıt, anlık bildirim ve uygulama kilidi; mağaza hazırlığı (ADR 0082) |
+| **Mobil uygulama** | İlk dört aşama yazıldı. Sırada gerçek telefonda deneme, anlık bildirim için hesapların açılması ve mağaza hazırlığı (ADR 0082, 0083) |
 | **Hisse listesinin kaynağı** | Yayında açmadan önce OpenFIGI'den kullanım için yazılı onay (ADR 0077) |
 | **Statik analiz** | Larastan seviye 5; yükseltilmesi [teknik borç listesindedir](docs/remaining-technical-debt.md) |
 

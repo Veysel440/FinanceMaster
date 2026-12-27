@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { PushBridge } from "@/push/PushBridge";
 import { useColors } from "@/theme";
 
 /** Formlar alttan açılır; geri kalan sayfalar üst üste biner. */
@@ -12,9 +13,12 @@ const FORMS = [
 export default function SignedIn() {
     const colors = useColors();
     return (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
-            <Stack.Screen name="(defter)" />
-            {FORMS.map((name) => <Stack.Screen key={name} name={name} options={{ presentation: "modal" }} />)}
-        </Stack>
+        <>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
+                <Stack.Screen name="(defter)" />
+                {FORMS.map((name) => <Stack.Screen key={name} name={name} options={{ presentation: "modal" }} />)}
+            </Stack>
+            <PushBridge />
+        </>
     );
 }
