@@ -2,13 +2,17 @@
   "expo": {
     "name": "Finance Master",
     "slug": "finance-master",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "scheme": "financemaster",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "ios": {
-      "supportsTablet": true,
+      "bundleIdentifier": "io.github.veysel440.financemaster",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true
       }
@@ -18,6 +22,12 @@
       "en": "./languages/en.json"
     },
     "android": {
+      "package": "io.github.veysel440.financemaster",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

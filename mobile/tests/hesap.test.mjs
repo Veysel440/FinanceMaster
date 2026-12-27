@@ -34,7 +34,23 @@ test("Face ID izninin nedeni iki dilde de yazılıdır, simgeler yerindedir", ()
     assert.ok(existsSync(new URL(expo.plugins.find((p) => p[0] === "expo-notifications")[1].icon, root)));
 });
 
-test("derleme ayarı: proje numarası yoksa bildirim kapalı kalır, mağaza sürümü şifresiz sunucuyla derlenmez", () => {
+test("uygulama kimliği iki mağazada aynıdır ve değişmez", () => {
+    // İlk yüklemeden sonra değiştirilemez: başka kimlik mağazada başka bir uygulamadır.
+    const { expo } = json("app.json");
+    assert.equal(expo.android.package, "io.github.veysel440.financemaster");
+    assert.equal(expo.ios.bundleIdentifier, expo.android.package);
+});
+
+test("dolaylı gelenler dahil bütün paketler Expo'nun denediği sürümdedir", () => {
+    // Uyuşmayan yerel paket lint, test ve JavaScript paketinden geçer; Android derlemesi durur (react-native-worklets 0.15).
+    // Düzeltmesi: npx expo install <paket>
+    const semver = createRequire(import.meta.url)("semver");
+    const expected = Object.entries(json("node_modules/expo/bundledNativeModules.json")).filter(([name]) => existsSync(new URL(`node_modules/${name}/package.json`, root)));
+    assert.ok(expected.length > 20);
+    assert.deepEqual(expected.filter(([name, range]) => !semver.satisfies(json(`node_modules/${name}/package.json`).version, range)), []);
+});
+
+test("derleme ayarı: proje numarası yoksa bildirim kapalı kalır, uygulama şifresiz sunucuyla derlenmez", () => {
     const build = createRequire(import.meta.url)("../app.config.js");
     const config = { name: "x", android: { allowBackup: false } };
     const with_ = (env) => {
@@ -48,5 +64,5 @@ test("derleme ayarı: proje numarası yoksa bildirim kapalı kalır, mağaza sü
     };
     assert.deepEqual(with_({ EAS_PROJECT_ID: "", GOOGLE_SERVICES_JSON: "" }), config);
     assert.deepEqual(with_({ EAS_PROJECT_ID: "p-1", GOOGLE_SERVICES_JSON: "./g.json" }), { ...config, extra: { eas: { projectId: "p-1" } }, android: { allowBackup: false, googleServicesFile: "./g.json" } });
-    assert.throws(() => with_({ EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_API_URL: "http://sunucu.invalid" }), /https/);
+    for (const EXPO_PUBLIC_API_URL of ["", "http://sunucu.invalid"]) assert.throws(() => with_({ EAS_BUILD_PROFILE: "preview", EXPO_PUBLIC_API_URL }), /https/);
 });

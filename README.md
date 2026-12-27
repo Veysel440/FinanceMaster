@@ -639,6 +639,7 @@ Grafikler elle çizilmiş SVG'dir.
 - **Gizlilik bildirimi (KVKK)** — `/gizlilik` sayfası hangi verinin neden
   işlendiğini, saklama sürelerini, paylaşılan hizmetleri, çerezleri ve
   hakları anlatır; kayıt sayfasından ve Profil'den bağlantı verilir.
+  Hesap silme adımları herkese açık `/hesap-silme` sayfasındadır.
   Veri sorumlusu adresi `PRIVACY_CONTACT` ile verilir (Next.js istemcisinde
   derleme anında `NEXT_PUBLIC_PRIVACY_CONTACT`).
 - **Parola sıfırlama** — `POST /forgot-password` adres kayıtlı olsun olmasın
@@ -886,7 +887,8 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
   şifresiyle uygulama kilidi; anlık bildirim ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
 
 Hesaplar yalnızca görüntülenir; hesap ve kart açma ile transfer web'den yapılır. Uygulama mağazada değildir ve gerçek bir
-telefonda henüz denenmedi ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
+telefonda henüz denenmedi ([ADR 0082](docs/adr/0082-mobil-uygulama.md)). Yayın adımları, beyanlar ve mağaza metinleri:
+[mağazaya çıkış rehberi](docs/magazaya-cikis.md).
 
 ```bash
 cd mobile
@@ -900,8 +902,8 @@ Telefonda denerken adres `localhost` olamaz (telefonun kendisidir): bilgisayarı
 yazılır ve sunucu o adresten açılır (`php artisan serve --host=0.0.0.0`). Tarayıcı önizlemesi için
 sunucunun `CORS_ALLOWED_ORIGINS` ayarında `http://localhost:8081` olmalıdır; telefonda gerekmez.
 
-**Anlık bildirim** kapalı gelir. Açmak için sunucuda `PUSH_ENABLED=true`, derlemede `mobile/.env` içinde `EAS_PROJECT_ID`
-(expo.dev'deki projenin numarası) gerekir; Android ayrıca Firebase'in `google-services.json` dosyasını (`GOOGLE_SERVICES_JSON`)
+**Anlık bildirim** kapalı gelir. Açmak için sunucuda `PUSH_ENABLED=true`, derlemede expo.dev'deki projenin numarası
+(`EAS_PROJECT_ID` ya da `app.json` içinde `extra.eas.projectId`) gerekir; Android ayrıca Firebase'in `google-services.json` dosyasını (`GOOGLE_SERVICES_JSON`)
 ve Expo'ya yüklenmiş FCM anahtarını, iOS ücretli Apple hesabını ister. Anlık bildirim ve Face ID Expo Go'da çalışmaz:
 geliştirme derlemesi (`npx expo run:android`, `run:ios`) gerekir.
 
@@ -1594,7 +1596,8 @@ sonuçları olduğu.
 
 Her push ve PR'da `.github/workflows/ci.yml` yedi iş çalıştırır: arka uç (MySQL 8
 ve MariaDB 10.6), arayüz varlıkları, tarayıcı, Next.js, mobil ve Docker yığını. Aynı denetimler
-yerelde de çalıştırılabilir:
+yerelde de çalıştırılabilir. Uygulamanın kimliği, bağımlılıkları ya da simgeleri değişince `mobil-cihaz.yml` de çalışır:
+Android ve iPhone uygulamasını derler, benzeticide gezer, ekran görüntülerini çeker (Actions'tan elle de başlatılır).
 
 **Arka uç** (PHP 8.4, MySQL 8):
 
@@ -1673,7 +1676,7 @@ Ayrıntılar [değişiklik günlüğünde](CHANGELOG.md) ve [ADR'lerdedir](docs/
 
 | İş | Durum |
 |----|-------|
-| **Mobil uygulama** | İlk dört aşama yazıldı. Sırada gerçek telefonda deneme, anlık bildirim için hesapların açılması ve mağaza hazırlığı (ADR 0082, 0083) |
+| **Mobil uygulama** | Beş aşamanın depodaki işi yazıldı. Sırada mağaza hesapları, gerçek telefonda deneme ve kapalı test ([rehber](docs/magazaya-cikis.md)) |
 | **Hisse listesinin kaynağı** | Yayında açmadan önce OpenFIGI'den kullanım için yazılı onay (ADR 0077) |
 | **Statik analiz** | Larastan seviye 5; yükseltilmesi [teknik borç listesindedir](docs/remaining-technical-debt.md) |
 

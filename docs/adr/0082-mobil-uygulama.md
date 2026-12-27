@@ -12,6 +12,7 @@ Seçilen ekstre telefonda saklanmaz: bellekten gönderilir, iOS'un açtığı ge
 Expo'nun zaten kurduğu `expo-file-system` ile yapılır.
 Aşama 4 yazıldı; bildirim ve kilidin kararları [ADR 0083](0083-anlik-bildirim-ve-uygulama-kilidi.md)'tedir. Oturumsuz ekranlar
 artık üçtür: giriş, kayıt ve şifre isteme.
+Aşama 5'in depodaki bölümü yazıldı (madde 9–12); hesaplar, kapalı test ve gönderim [rehberdedir](../magazaya-cikis.md).
 
 ## Bağlam
 
@@ -38,6 +39,15 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
    Play'de kısıtlı izindir, iOS'ta hiç yoktur; SMS yapıştırılarak eklenir.
 8. **İşlem listesi `per_page` alır** (1–50, varsayılan 10). 10'luk sayfayla 121 kaydın sonuna inmek 13 istek
    sürüyordu; istek sınırı dakikada 120'dir.
+9. **Uygulama kimliği `io.github.veysel440.financemaster`** iki mağazada aynıdır. Depo zaten herkese açık olduğu için yeni bir
+   bilgi vermez; canlı sitenin alan adını kullanmak onu depoya yazmak olurdu. İlk yüklemeye kadar değiştirilebilir, sonra değişmez.
+10. **İmza ve derleme EAS'tedir** (`mobile/eas.json`): iPhone paketi Mac olmadan derlenir, anahtarlar depoya ve bilgisayara inmez.
+    Mağaza yüklemesi taslak olarak düşer, kendiliğinden yayımlanmaz.
+11. **Gerçek derleme CI'da denenir** (`mobil-cihaz.yml`): Android ve iPhone uygulaması derlenir, benzeticide örnek hesapla gezilir;
+    mağaza ekran görüntüleri buradan çıkar. Uzun sürdüğü için yalnızca derlemeyi etkileyen dosyalarda çalışır. Aynı iş, pakette
+    beyanda olmayan bir izin (SMS, konum, rehber, depolama, reklam kimliği) varsa durur.
+12. **İlk sürüm yalnızca telefon içindir** (`supportsTablet: false`). iPad desteği ayrı ekran görüntüsü ve deneme ister; sonradan
+    eklenebilir.
 
 ## Aşamalar
 
@@ -48,7 +58,7 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 | 3a | Kredi, kişiyle borç, portföy, net varlık (yazıldı) |
 | 3b | Senaryo, proje, bildirimler, SMS yapıştırma, içe aktarma, enflasyon (yazıldı) |
 | 4 | Kayıt, parola sıfırlama, hesap silme ve veri indirme, biyometrik kilit, anlık bildirim (yazıldı; bildirim, mağaza hesapları açılınca denenecek) |
-| 5 | Mağaza: uygulama kimliği, imza, ekran görüntüleri, beyanlar, kapalı test |
+| 5 | Mağaza: uygulama kimliği, imza, ekran görüntüleri, beyanlar (yazıldı); kapalı test (mağaza hesapları açılınca) |
 
 ## Mağaza koşulları (resmî sayfalar, 2026-12-26)
 
@@ -56,7 +66,8 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
   reddedilebilir, göndermeden önce App Review'a sorulmalıdır. Hesap açılabiliyorsa uygulama içinden silinebilmelidir (5.1.1 v).
 - Google Play: bir kez 25 USD. Yeni bireysel hesap, yayından önce en az 12 kişiyle 14 gün kesintisiz kapalı test yapar. Finansal
   özellik ve veri güvenliği beyanı zorunludur.
-- Uygulama kimliği (`com.…`) yayımdan sonra değişmez; bu yüzden henüz seçilmedi.
+- Google, hesap silmenin web'den de istenebildiği herkese açık bir adres ister: `/hesap-silme`.
+- Ayrıntı, kaynaklar ve doldurulacak formlar: [mağazaya çıkış rehberi](../magazaya-cikis.md).
 
 ## Sonuçlar
 
@@ -66,8 +77,8 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 - API'de karşılığı olmayan üç şey telefonda yoktur: kredide "Fazladan ödersem?" hesabı, kredi eklerken aynı düzenli ödeme
   uyarısı, portföyün zaman içindeki değer ve maliyet grafiği. Net varlık geçmişi 6 ya da 12 aydır; web 24 ay da gösterir.
 - Yazılan aşamalar tarayıcı önizlemesinde denendi ve iki platformun JavaScript paketi derlendi. **Gerçek telefonda ya da
-  benzeticide henüz çalıştırılmadı.**
+  benzeticide henüz çalıştırılmadı**; ilk benzetici denemesi `mobil-cihaz.yml` ilk kez çalışınca yapılır.
 
 ## Kodda
 
-`mobile/src/api/client.ts`, `mobile/src/auth/`, `mobile/src/app/`, `mobile/tests/`; `ExportMobileTexts`, `MobileTextsTest`; `IndexTransactionRequest`; CI: `mobile` işi
+`mobile/src/api/client.ts`, `mobile/src/auth/`, `mobile/src/app/`, `mobile/tests/`; `ExportMobileTexts`, `MobileTextsTest`; `IndexTransactionRequest`; CI: `mobile` işi, `mobil-cihaz.yml`; `mobile/cihaz/`

@@ -1,13 +1,10 @@
 {{--
     KVKK aydınlatma metni: oturum açmadan okunur, metin dil dosyasındadır
     (resources/lang/*/privacy.php) ve koddaki saklama süreleriyle uyumlu
-    tutulmalıdır. İletişim adresi config('app.privacy_contact'); geçerli bir
-    e-posta değilse gösterilmez.
+    tutulmalıdır.
 --}}
 @php
     $sections = ['collect', 'purpose', 'retention', 'sharing', 'cookies', 'security', 'rights'];
-    $contact = trim((string) config('app.privacy_contact'));
-    $contact = preg_match('/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/', $contact) === 1 ? $contact : null;
     // Metindeki süreler koddaki ve ayarlardaki değerlerdir; elle güncellenmez.
     $facts = [
         'days' => (int) config('accounts.deletion_grace_days'),
@@ -57,17 +54,11 @@
 
                 <section id="contact" aria-labelledby="contact-baslik" class="mt-10 scroll-mt-6">
                     <h2 id="contact-baslik" class="font-serif text-xl font-semibold"><span class="text-ink-3 tabular-nums">{{ count($sections) + 1 }}.</span> {{ __('privacy.contact.title') }}</h2>
-                    <p class="mt-3 max-w-[68ch] leading-relaxed text-ink-2">
-                        @if ($contact)
-                            {{ __('privacy.contact.withEmail') }}
-                            <a href="mailto:{{ $contact }}" class="font-medium text-accent underline underline-offset-2">{{ $contact }}</a>
-                        @else
-                            {{ __('privacy.contact.withoutEmail') }}
-                        @endif
-                    </p>
+                    @include('partials.privacy-contact')
                 </section>
 
-                <p class="mt-12 border-t border-rule pt-6 text-sm">
+                <p class="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t border-rule pt-6 text-sm">
+                    <a href="{{ route('account-deletion') }}" class="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">{{ __('accountDeletion.title') }}</a>
                     <a href="{{ auth()->check() ? route('profile.show') : route('login') }}" class="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">{{ __('privacy.back') }}</a>
                 </p>
             </article>

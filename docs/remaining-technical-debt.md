@@ -13,7 +13,7 @@ Tarih: 2026-12-27. Hiçbiri veri kaybına ya da yanlış kayda yol açmaz.
 | 7 | Genel bakış eskisinden yavaş ([ölçüm](performance-report.md)) | 100.000 işlemde 0,3–0,45 sn | Yavaşlık yaşanırsa bakiyeyi işlem yazılırken güncellenen sütunda tut |
 | 8 | İçgörü ve puan eşikleri sabit | Herkese aynı ölçü | Kullanım verisi olmadan değiştirme |
 | 9 | `migrate:reset` Aralık 2026'daki kart dizini göçünde durur (master'da da) | Veritabanını sıfıra geri alma; yükseltme etkilenmez | O göçün `down()` sırasını ayrı bir değişiklikte düzelt |
-| 10 | Mobil uygulama gerçek telefonda denenmedi | Klavye, geri tuşu, güvenli saklama, uygulama kilidi, klasör seçme ve anlık bildirim yalnızca kodda ve web önizlemesinde görüldü | Mağazadan önce Android ve iPhone'da dene |
+| 10 | Mobil uygulama gerçek telefonda denenmedi | Klavye, geri tuşu, güvenli saklama, uygulama kilidi, klasör seçme ve anlık bildirim yalnızca kodda ve web önizlemesinde görüldü | Mağazadan önce Android ve iPhone'da dene ([liste](magazaya-cikis.md#24-kendi-telefonunda-deneme)) |
 | 11 | Hisse listesini herkese göstermek için OpenFIGI'nin yazılı teyidi alınmadı | Özellik kapalı gelir (`STOCKS_ENABLED=false`) | Teyit gelince aç ([ADR 0077](adr/0077-hisse-listesi.md)) |
 | 12 | Dinî bayram tarihleri 2030'a kadar tabloda | Sonrasında iş günü kayması bayramı bilmez; `finance:ops:check` önceden uyarır | Resmî tarihler açıklanınca ekle |
 

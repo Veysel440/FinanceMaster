@@ -110,7 +110,7 @@ function Limit({ card }: { card: CardOverview }) {
     const pending = Math.min(card.pending_installments_minor, limit - debt);
     return (
         <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: 12 }}>
                 <Text tone="ink2">{t("available")}</Text>
                 <Text font="strong" tone={available < 0 ? "danger" : "ink"}>{amount(available)}<Text size="small" tone="ink3"> / {amount(limit)}</Text></Text>
             </View>
