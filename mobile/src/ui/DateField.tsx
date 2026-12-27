@@ -3,32 +3,52 @@ import { Platform, View } from "react-native";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
 import { dayToDate, isoDate } from "@/utils/format";
-import { FieldButton, Text } from "./index";
+import { ClearButton, FieldButton, Text } from "./index";
 
-type Props = { label: string; value: string; onChange: (day: string) => void };
+export type DateFieldProps = {
+    label: string;
+    /** YYYY-MM-DD; boş bırakılabilen alanda null. */
+    value: string | null;
+    onChange: (day: string) => void;
+    /** Verilirse alan boşaltılabilir. */
+    onClear?: () => void;
+    min?: string;
+    max?: string;
+};
 
-/** Telefonun kendi tarih seçicisi. Değer YYYY-MM-DD metnidir. */
-export function DateField({ label, value, onChange }: Props) {
+/** Telefonun kendi tarih seçicisi. */
+export function DateField({ label, value, onChange, onClear, min, max }: DateFieldProps) {
     const { date } = useFormat();
     const { locale } = usePreferences();
     const colors = useColors();
+    const picker = {
+        value: dayToDate(value ?? min ?? isoDate(new Date())),
+        minimumDate: min === undefined ? undefined : dayToDate(min),
+        maximumDate: max === undefined ? undefined : dayToDate(max),
+    };
+    const clear = value !== null && onClear && <ClearButton label={label} onPress={onClear} />;
 
     if (Platform.OS === "android") {
-        const pick = () => DateTimePickerAndroid.open({ value: dayToDate(value), mode: "date", onValueChange: (_, picked) => onChange(isoDate(picked)) });
-        return <FieldButton label={label} value={date(value)} onPress={pick} />;
+        const pick = () => DateTimePickerAndroid.open({ ...picker, mode: "date", onValueChange: (_, picked) => onChange(isoDate(picked)) });
+        return <FieldButton label={label} value={value === null ? undefined : date(value)} onPress={pick} aside={clear} />;
     }
+    // iOS seçicisi değersiz duramaz: boş alan önce düğmedir, dokununca bugünün tarihiyle açılır.
+    if (value === null) return <FieldButton label={label} onPress={() => onChange(isoDate(picker.value))} />;
     return (
         <View style={{ gap: 6, alignItems: "flex-start" }}>
             <Text size="small" tone="ink2" font="strong">{label}</Text>
-            <DateTimePicker
-                accessibilityLabel={label}
-                value={dayToDate(value)}
-                mode="date"
-                display="compact"
-                locale={locale}
-                accentColor={colors.accent}
-                onValueChange={(_, picked) => onChange(isoDate(picked))}
-            />
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <DateTimePicker
+                    {...picker}
+                    accessibilityLabel={label}
+                    mode="date"
+                    display="compact"
+                    locale={locale}
+                    accentColor={colors.accent}
+                    onValueChange={(_, picked) => onChange(isoDate(picked))}
+                />
+                {clear}
+            </View>
         </View>
     );
 }

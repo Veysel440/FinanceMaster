@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
 import { normalizeAmountInput } from "@/utils/amountInput";
+import { type Autosave, autosavePayload } from "@/utils/autosave";
 
 const emptyForm = { title: "", target_amount: "", current_amount: "", end_date: "" };
 
@@ -159,21 +160,7 @@ function ContributionHistory({ goal, locale }: { goal: Goal; locale: string }) {
     );
 }
 
-type Autosave = NonNullable<Goal["autosave"]>;
-
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
-
-/** Otomatik birikim planının gönderilecek gövdesi (ADR 0025). */
-const autosavePayload = (a: Pick<Autosave, "mode" | "amount" | "percent" | "day" | "moves_money" | "from_account_id" | "to_account_id">, paused: boolean) => ({
-    mode: a.mode,
-    day: a.day,
-    ...(a.mode === "fixed" ? { amount: a.amount } : { percent: a.percent }),
-    // Açıkça gider: hesabı silinmiş transfer planı sessizce yalnız katkıya dönmez (ADR 0045).
-    moves_money: a.moves_money,
-    from_account_id: a.from_account_id,
-    to_account_id: a.to_account_id,
-    paused,
-});
 
 /** Otomatik birikim planı: her ay sabit tutar ya da önceki ayın gelirinin yüzdesi. */
 function AutosaveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {

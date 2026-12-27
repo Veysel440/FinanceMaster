@@ -3,6 +3,9 @@
         "accounts": "Hesaplar",
         "more": "Ayarlar"
     },
+    "nav": {
+        "back": "Geri"
+    },
     "error": {
         "network": "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.",
         "tooMany": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
@@ -10,7 +13,11 @@
     },
     "form": {
         "amountRequired": "Tutarı yaz.",
-        "categoryRequired": "Bir kategori seç."
+        "categoryRequired": "Bir kategori seç.",
+        "contributionHint": "Katkı hesap bakiyesini değiştirmez; parayı gerçekten birikim hesabına taşıyorsan web sitesinden transfer de gir.",
+        "titleRequired": "Bir ad yaz.",
+        "accountsRequired": "Kaynak ve birikim hesabını seç.",
+        "clear": "{field}: temizle"
     },
     "more": {
         "privacyHint": "Ekrandaki tutarlar ••• olarak yazılır.",
@@ -18,5 +25,31 @@
         "logoutConfirm": "Çıkış yapmak istediğine emin misin?",
         "logoutDemo": "Çıkınca demo hesabı ve içindeki veriler silinir. Çıkılsın mı?",
         "version": "Sürüm {version}"
+    },
+    "budgets": {
+        "legend": "Turuncu çizgi dönemin geçen kısmıdır; dolu kısım onu geçtiyse harcama hızlı gidiyor."
+    },
+    "bills": {
+        "title": "Bekleyen ödemeler",
+        "hint": "Günü gelen ama tutarı girilmemiş faturalar. Dokunup ödediğiniz tutarı yazın; ödeme yoksa bu dönemi atlayın.",
+        "estimate": "tahmin {amount}",
+        "form": "Fatura ödemesi",
+        "amount": "Ödenen tutar ({currency})",
+        "date": "Ödeme günü",
+        "pay": "Kaydet",
+        "skip": "Bu dönemi atla",
+        "skipConfirm": "{name} bu dönem ödenmedi olarak geçilsin mi? İşlem yazılmaz.",
+        "paid": "Ödeme kaydedildi.",
+        "skipped": "Bu dönem atlandı.",
+        "failed": "Ödeme kaydedilemedi.",
+        "settled": "Bu fatura artık beklemiyor.",
+        "varies": "Tutar her dönem değişir (fatura)",
+        "variesHint": "İşlem kendiliğinden yazılmaz; günü gelince gerçek tutarı girersiniz. Yukarıdaki tutar ilk tahmindir."
+    },
+    "cards": {
+        "addOnWeb": "Kart hesabı şimdilik yalnızca web arayüzünden açılır. Türü \"Kredi kartı\" olan bir hesap aç; kesim günü ve limitini de gir."
+    },
+    "chart": {
+        "pickDay": "Bir günün tahmini için grafiğe dokun."
     }
 }

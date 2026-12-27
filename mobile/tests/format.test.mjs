@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayToDate, formatDate, formatMoney, formatMonth, isoDate } from "../src/utils/format.ts";
+import { addDays, amountText, dayToDate, formatDate, formatMoney, formatMonth, formatWhole, isoDate, percentText, shareText, weekdayNames } from "../src/utils/format.ts";
 
 test("tutar web arayüzüyle (Intl) aynı yazılır", () => {
     for (const [locale, tag] of [["tr", "tr-TR"], ["en", "en-US"]]) {
@@ -25,4 +25,23 @@ test("gün saat dilimiyle kaymaz", () => {
     assert.equal(isoDate(dayToDate("2026-12-31T00:00:00.000000Z")), "2026-12-31");
     assert.equal(formatDate("2026-12-03", "tr"), "3 Ara 2026");
     assert.equal(formatMonth("2026-12-31", "en"), "December 2026");
+    assert.equal(formatMonth("2026-12", "tr"), "Aralık 2026");
+    assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+    assert.equal(addDays("2026-03-01", -1), "2026-02-28");
+    assert.deepEqual([weekdayNames("tr")[0], weekdayNames("en")[6]], ["Pzt", "Sun"]);
+});
+
+test("form alanı ve eksen metni", () => {
+    assert.equal(amountText("1250.50", "tr"), "1250,50");
+    assert.equal(amountText(null, "tr"), "");
+    assert.equal(formatWhole(-500000, "TRY", "tr"), "−₺5.000");
+    assert.equal(formatWhole(123456700, "USD", "en"), "$1,234,567");
+});
+
+test("yüzdeler: gereksiz sıfır yazılmaz, küçük pay bir ondalıkla yazılır", () => {
+    assert.deepEqual(["10.00", "12.50", "0.25", "100"].map((p) => percentText(p, "tr")), ["10", "12,5", "0,25", "100"]);
+    assert.equal(shareText(425, 10000, "tr"), "4,3");
+    assert.equal(shareText(500, 10000, "en"), "5");
+    assert.equal(shareText(3333, 10000, "en"), "33");
+    assert.equal(shareText(0, 0, "tr"), "0");
 });

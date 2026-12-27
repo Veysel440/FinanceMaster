@@ -10,6 +10,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Yeni: Android ve iOS uygulamasının ilk aşaması (`mobile/`). Giriş, iki adımlı doğrulama, demo, aylık özet, işlem
   ekleme, düzeltme, silme ve arama, hesaplar, dil ve tutar gizleme. Henüz mağazada değildir
   ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
+- Yeni: uygulamanın ikinci aşaması. Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim,
+  nakit akışı, kartlar ve taksitler, raporlar. Hesap açma ve transfer web'den yapılır.
+- API: `POST /goals` isteğe bağlı `Idempotency-Key` alır: yanıtı kaybolan istek yinelenince ikinci hedef açılmaz.
 - API: `GET /transactions` isteğe bağlı `per_page` alır (1–50, varsayılan 10).
 
 ### Belgeler

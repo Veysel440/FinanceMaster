@@ -1,0 +1,55 @@
+import { Pressable, View } from "react-native";
+import { useColors } from "@/theme";
+import { Text } from "./index";
+
+type Column = {
+    key: string;
+    label: string;
+    /** Ekran okuyucunun söylediği: ay ve tutarlar. */
+    spoken: string;
+    bars: { minor: number; color: string }[];
+};
+
+/** Aylık sütunlar. Sütuna dokununca o ay seçilir; tutarı grafiğin üstünde sayfa yazar. */
+export function Columns({ columns, selected, onSelect }: { columns: Column[]; selected: string; onSelect: (key: string) => void }) {
+    const colors = useColors();
+    const largest = Math.max(...columns.flatMap((c) => c.bars.map((b) => b.minor)), 1);
+    return (
+        <View style={{ flexDirection: "row", paddingHorizontal: 10, paddingBottom: 8 }}>
+            {columns.map((column) => {
+                const active = column.key === selected;
+                return (
+                    <Pressable
+                        key={column.key}
+                        accessibilityRole="button"
+                        accessibilityLabel={column.spoken}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => onSelect(column.key)}
+                        style={{ flex: 1, borderRadius: 3, paddingTop: 6, paddingBottom: 4, backgroundColor: active ? colors.paper2 : "transparent" }}
+                    >
+                        <View style={{ height: 130, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 2, borderBottomWidth: 1, borderColor: colors.ruleStrong }}>
+                            {column.bars.map((bar, i) => (
+                                <View key={i} style={{ width: 8, height: bar.minor > 0 ? Math.max(2, (bar.minor * 128) / largest) : 0, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: bar.color }} />
+                            ))}
+                        </View>
+                        <Text numberOfLines={1} tone={active ? "ink" : "ink3"} font={active ? "strong" : "text"} style={{ fontSize: 11, textAlign: "center", paddingTop: 4 }}>{column.label}</Text>
+                    </Pressable>
+                );
+            })}
+        </View>
+    );
+}
+
+/** Grafik anahtarı: renk ve adı. */
+export function Legend({ items }: { items: { color: string; label: string }[] }) {
+    return (
+        <View accessible={false} style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: 16, paddingBottom: 12 }}>
+            {items.map(({ color, label }) => (
+                <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: color }} />
+                    <Text size="small" tone="ink2">{label}</Text>
+                </View>
+            ))}
+        </View>
+    );
+}

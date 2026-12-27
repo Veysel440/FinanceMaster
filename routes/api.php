@@ -90,6 +90,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('recurring-rules/suggestions/{key}/accept', [RecurringRuleController::class, 'accept'])
             ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('api.recurring-rules.suggestions.accept');
         Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('api.imports.store');
+        Route::post('goals', [GoalController::class, 'store'])->name('api.goals.store');
         Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('api.goals.contributions.store');
         Route::post('goals/{goal}/autosave/runs/{run}/reverse', [GoalController::class, 'reverseAutosaveRun'])
             ->whereNumber(['goal', 'run'])->name('api.goals.autosave.runs.reverse');
@@ -148,7 +149,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('categories/suggest', [CategoryController::class, 'suggest']);
     Route::apiResource('categories', CategoryController::class)->names('api.categories');
     Route::apiResource('budgets', BudgetController::class)->names('api.budgets');
-    Route::apiResource('goals', GoalController::class)->names('api.goals');
+    Route::apiResource('goals', GoalController::class)->names('api.goals')->except('store');
     Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('api.goals.contributions.index');
     Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('api.goals.contributions.destroy');
     Route::put('goals/{goal}/autosave', [GoalController::class, 'saveAutosave'])->name('api.goals.autosave.update');

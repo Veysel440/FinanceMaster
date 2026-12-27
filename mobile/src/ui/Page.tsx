@@ -1,32 +1,50 @@
+import { router } from "expo-router";
 import React, { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslations } from "use-intl";
 import { useColors } from "@/theme";
-import { Text } from "./index";
+import { ArrowLeft } from "@/ui/icons";
+import { IconButton, Text } from "./index";
 
 /** Sayfa altında yeni kayıt düğmesinin örtmediği boşluk. */
 export const PAGE_BOTTOM = 96;
 
-export function PageTitle({ title, action }: { title: string; action?: React.ReactNode }) {
+export function PageTitle({ title, back = false, action }: { title: string; back?: boolean; action?: React.ReactNode }) {
     const colors = useColors();
+    const t = useTranslations("mobile.nav");
     return (
-        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.ink, paddingBottom: 6 }}>
-            <Text size="page" font="serif" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Text>
+        <View style={{ flexDirection: "row", alignItems: back ? "center" : "flex-end", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.ink, paddingBottom: 6 }}>
+            {back && (
+                <View style={{ marginLeft: -14 }}>
+                    <IconButton label={t("back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/menu"))}><ArrowLeft size={24} color={colors.ink} /></IconButton>
+                </View>
+            )}
+            <Text size={back ? "heading" : "page"} font="serif" accessibilityRole="header" style={{ flexShrink: 1, flexGrow: 1 }}>{title}</Text>
             {action}
         </View>
     );
 }
 
-/** Çekince yenilenen, kenar boşluklu sekme sayfası. */
-export function Page({ title, action, onRefresh, children }: { title: string; action?: React.ReactNode; onRefresh?: () => Promise<unknown>; children: React.ReactNode }) {
+type PageProps = {
+    title: string;
+    /** Sekme değil, menüden açılan sayfa: geri düğmesi olur, yeni kayıt düğmesi olmaz. */
+    back?: boolean;
+    action?: React.ReactNode;
+    onRefresh?: () => Promise<unknown>;
+    children: React.ReactNode;
+};
+
+/** Çekince yenilenen, kenar boşluklu sayfa. */
+export function Page({ title, back = false, action, onRefresh, children }: PageProps) {
     const insets = useSafeAreaInsets();
     const refresh = useRefresh(onRefresh);
     return (
         <ScrollView
             refreshControl={refresh}
-            contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: PAGE_BOTTOM, paddingHorizontal: 20, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}
+            contentContainerStyle={{ paddingTop: insets.top + (back ? 4 : 16), paddingBottom: back ? insets.bottom + 32 : PAGE_BOTTOM, paddingHorizontal: 20, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}
         >
-            <PageTitle title={title} action={action} />
+            <PageTitle title={title} back={back} action={action} />
             {children}
         </ScrollView>
     );
