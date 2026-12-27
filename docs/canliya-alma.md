@@ -118,7 +118,8 @@ BACKUP_ENABLED=false
 ```
 
 İsteğe bağlı satırlar: `STOCKS_ENABLED=true` (BIST hisse araması; fiyat içermez), `EVDS_API_KEY`
-(resmî TÜFE'yi kendiliğinden alır), `MARKET_RATES_ENABLED=false` (altın ve dövizi kapatır).
+(resmî TÜFE'yi kendiliğinden alır), `MARKET_RATES_ENABLED=false` (altın ve dövizi kapatır), `PUSH_ENABLED=true`
+(mobil uygulamaya anlık bildirim; önce [ADR 0083](adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)'teki hesaplar açılır).
 Hisse aramasını herkese açmadan önce [tehdit modelindeki](tehdit-modeli.md#6-canlıya-alma-denetim-listesi)
 OpenFIGI maddesine bakın.
 

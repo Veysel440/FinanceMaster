@@ -56,7 +56,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
         └── kullanıcının e-posta       │ ⑥    │ ⑤    │ ⑦
             kutusu            Mobil uygulama  │   HIBP, Trunçgil, TCMB,
                               (Bearer         │   EVDS, OpenFIGI
-                              belirteç)       │
+                              belirteç)       │   Expo (bildirim)
                                      CSV/Excel/PDF ekstre
 ```
 
@@ -67,7 +67,8 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 5. Yüklenen ekstre dosyası: içeriği tamamen kullanıcı kontrolünde.
 6. Mobil uygulama ↔ API: çerez yok, Bearer belirteç; girdiler tarayıcıdaki gibi güvenilmez.
 7. API → dış kaynaklar: yalnızca parola özetinin ilk 5 karakteri (HIBP) ve herkese açık veri istekleri
-   gider, finansal veri gitmez. Gelen yanıt güvenilmez.
+   gider, finansal veri gitmez. Anlık bildirim açıksa Expo'ya telefonun adresi ve bildirimin türü gider.
+   Gelen yanıt güvenilmez.
 
 ## 4. STRIDE analizi
 
@@ -88,7 +89,10 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **I** Parola sıfırlamayla hesap keşfi | Kayıtlı/kayıtsız adrese aynı yanıt; bağlantı kuyrukta hazırlanır (süre farkı yok); hatalı belirteç ile kayıtsız adres aynı hatayı alır | `PasswordResetTest::test_response_does_not_reveal_whether_account_exists` |
 | **R** "Şifremi ben değiştirmedim" | Parola değişikliği/sıfırlaması, 2FA açma/kapama, kurtarma kodu kullanımı denetim kaydına yazılır ve kullanıcıya e-posta gider | `AccountSecurityNotification` |
 | **S** Oturum çerezinin XSS ile çalınması | Çerez `HttpOnly`; ön yüz token saklamaz | ADR 0007 |
-| **S** Çalınan ya da yedeği açılan telefondan belirtecin alınması | iOS Anahtar Zinciri / Android Keystore; yedeğe ve başka cihaza taşınmaz; belirteç 30 günde biter, çıkışta silinir. Uygulama kilidi (biyometrik) henüz yok | [ADR 0082](adr/0082-mobil-uygulama.md) |
+| **S** Çalınan ya da yedeği açılan telefondan belirtecin alınması | iOS Anahtar Zinciri / Android Keystore; yedeğe ve başka cihaza taşınmaz; belirteç 30 günde biter, çıkışta silinir | [ADR 0082](adr/0082-mobil-uygulama.md) |
+| **I** Kilidi açık telefonu eline alanın kayıtları görmesi | İsteğe bağlı uygulama kilidi: açılışta ve bir dakikadan uzun arkada kalınca yüz, parmak izi ya da ekran şifresi; arkadayken ekran örtülür; kapatmak da doğrulama ister | ADR 0083, `mobile/tests/hesap.test.mjs` |
+| **I** Anlık bildirimden finansal bilgi sızması (kilit ekranı, Expo, Apple, Google) | İletide yalnızca bildirimin türü vardır; tutar, hesap, kategori ve kişi adı yoktur | ADR 0083, `PushNotificationTest` |
+| **I** Çıkış yapılmış ya da başkasına geçmiş telefona bildirim gitmesi | Adres oturum satırına bağlıdır, oturumla birlikte silinir; aynı telefonda yeni hesap adresi devralır; süresi dolmuş oturuma gönderilmez | `PushNotificationTest` |
 | **S** Oturum sabitleme | Girişte oturum kimliği yenilenir | `ApiAuthController::authenticatedResponse` |
 | **S** CSRF (başka siteden istek) | Sanctum stateful + `XSRF-TOKEN`; `SameSite=Lax`; CORS yalnızca `CORS_ALLOWED_ORIGINS` | `SecurityHeadersTest::test_cors_allows_only_configured_origins` |
 | **S** Çalınan oturumla hesabın kalıcı ele geçirilmesi | E-posta değişikliği parola + yeni adres doğrulaması ister, eski adres bilgilendirilir; onayda bütün oturum ve token'lar silinir | `EmailChangeTest` (16 test) |
@@ -333,11 +337,11 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      erişebilir; çerez yolu bunu önlemez.
    - Öneri: gerçek kullanıcı verisi için ayrı alan adı ya da alt alan; alt
      dizin yalnızca tanıtım için.
-9. **Mobil uygulamada uygulama kilidi yok.**
-   - Durum: belirteç telefonun güvenli deposundadır ve 30 günde biter, ama
-     kilidi açık telefonu eline alan uygulamayı açabilir. Gerçek telefonda
-     henüz denenmedi ([ADR 0082](adr/0082-mobil-uygulama.md)).
-   - Öneri: mağazaya çıkmadan biyometrik kilit ve gerçek cihaz denemesi.
+9. **Uygulama kilidi kapalı gelir ve gerçek telefonda denenmedi.**
+   - Durum: kilidi açmamış kullanıcının açık telefonunu eline alan kayıtları görebilir.
+     Android'in "son uygulamalar" görüntüsü örtüden önce alınabilir
+     ([ADR 0083](adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
+   - Öneri: mağazaya çıkmadan Android ve iPhone'da denemek.
 10. **Hisse listesinin gösterim izni teyit edilmedi.**
     - Durum: OpenFIGI kimlik numaralarını kamu malı sayar, kod ve ad
       alanlarını açıkça anmaz. Özellik bu yüzden kapalı gelir.

@@ -16,6 +16,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   ödemeler, altın ve döviz portföyü, net varlık ve aylık geçmişi. Takvimdeki kredi ve borç günleri kendi sayfasını açar.
 - Yeni: üçüncü aşamanın ikinci yarısı. Projeler ve geçmiş işlemleri bağlama, senaryolar ve değişiklikleri, kişisel enflasyon,
   bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre aktarma. Uygulama telefonun SMS'lerini okumaz, dosyayı saklamaz.
+- Yeni: dördüncü aşama. Kayıt olma, şifre sıfırlama bağlantısı isteme, bütün veriyi indirme, hesabı silme ve silmeyi iptal
+  etme; yüz, parmak izi ya da ekran şifresiyle uygulama kilidi; anlık bildirim. Bildirimde tutar ve ad yazmaz, 22.00–08.00 arası
+  gönderilmez. Anlık bildirim kapalı gelir: `PUSH_ENABLED`
+  ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
+- API: `GET/PUT/DELETE /profile/push-device`. Giriş, iki adımlı doğrulama, kayıt ve şifre isteme uçları isteğe bağlı `locale` alır
+  (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.
 - Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
 - Düzeltildi: SMS'ten kayıt sonrasındaki ileti iptalleri "silindi" diye anlatıyordu. İptal kaydı silmez, ters kayıt yazar.
 - Düzeltildi: mobil uygulamada tutarlar gizliyken takvim ve nakit akışı, borçlu kişinin adını gösteriyordu.
