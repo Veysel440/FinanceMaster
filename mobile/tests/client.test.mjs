@@ -97,3 +97,15 @@ test("gövdesiz 204 başarıdır: silme isteği hata göstermez", async () => {
     server(204, null);
     assert.equal(await request("DELETE", "/import-templates/3"), null);
 });
+
+test("indirilen dosya olduğu gibi döner; yarıda kesilen ya da reddedilen indirme hatadır", async () => {
+    const file = '{\n  "tutar": "1250.50",\n  "id": 3\n}\n';
+    server(200, file);
+    assert.equal(await request("POST", "/profile/export", { body: { password: "x" }, file: true }), file);
+
+    server(200, file.slice(0, 20));
+    assert.equal((await failure(request("POST", "/profile/export", { file: true }))).status, 200);
+
+    server(422, { message: "Geçersiz", errors: { password: ["Mevcut şifre yanlış."] } });
+    assert.equal(errorMessage(await failure(request("POST", "/profile/export", { file: true })), texts), "Mevcut şifre yanlış.");
+});

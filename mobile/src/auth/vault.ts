@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 // iOS Anahtar Zinciri / Android Keystore. Bulut yedeğine ve başka cihaza taşınmaz.
 const options: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
-type Key = "token" | "privacy";
+type Key = "token" | "privacy" | "lock";
 
 export async function read(key: Key): Promise<string | null> {
     try {

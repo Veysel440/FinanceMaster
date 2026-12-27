@@ -6,6 +6,7 @@ import trCards from "@shared/messages/tr/cards.json";
 import trCashflow from "@shared/messages/tr/cashflow.json";
 import trCommon from "@shared/messages/tr/common.json";
 import trDashboard from "@shared/messages/tr/dashboard.json";
+import trDataRights from "@shared/messages/tr/dataRights.json";
 import trDemo from "@shared/messages/tr/demo.json";
 import trGoals from "@shared/messages/tr/goals.json";
 import trImport from "@shared/messages/tr/import.json";
@@ -23,6 +24,7 @@ import enCards from "@shared/messages/en/cards.json";
 import enCashflow from "@shared/messages/en/cashflow.json";
 import enCommon from "@shared/messages/en/common.json";
 import enDashboard from "@shared/messages/en/dashboard.json";
+import enDataRights from "@shared/messages/en/dataRights.json";
 import enDemo from "@shared/messages/en/demo.json";
 import enGoals from "@shared/messages/en/goals.json";
 import enImport from "@shared/messages/en/import.json";
@@ -53,6 +55,7 @@ const tr = {
     cashflow: trCashflow,
     common: trCommon,
     dashboard: trDashboard,
+    dataRights: trDataRights,
     demo: trDemo,
     goals: trGoals,
     import: trImport,
@@ -75,6 +78,7 @@ const en: typeof tr = {
     cashflow: enCashflow,
     common: enCommon,
     dashboard: enDashboard,
+    dataRights: enDataRights,
     demo: enDemo,
     goals: enGoals,
     import: enImport,

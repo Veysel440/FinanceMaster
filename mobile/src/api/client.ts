@@ -2,7 +2,7 @@
 export const SERVER_URL = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
 const TIMEOUT_MS = 20_000;
-/** Dosya yavaş bağlantıda uzun gider, PDF'in okunması da sürer. */
+/** Dosya yavaş bağlantıda uzun gider ya da gelir, PDF'in okunması da sürer. */
 const UPLOAD_TIMEOUT_MS = 120_000;
 
 export class ApiError extends Error {
@@ -34,7 +34,7 @@ export function setSession(next: string | null, expired: () => void = () => unde
 }
 
 type Query = Record<string, string | number | null | undefined>;
-type Options = { query?: Query; body?: unknown; idempotencyKey?: string; signal?: AbortSignal };
+type Options = { query?: Query; body?: unknown; idempotencyKey?: string; signal?: AbortSignal; /** Yanıt dosyadır: gövde çözülmeden, metin olarak döner. */ file?: boolean };
 
 function queryString(query: Query = {}): string {
     const pairs = Object.entries(query).filter(([, v]) => v !== null && v !== undefined && v !== "");
@@ -47,11 +47,12 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path
     const abort = new AbortController();
     const cancel = () => abort.abort();
     const upload = options.body instanceof FormData;
-    const timer = setTimeout(cancel, upload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
+    const timer = setTimeout(cancel, upload || options.file ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
     options.signal?.addEventListener("abort", cancel);
 
     let response: Response;
     let body: unknown;
+    let text = "";
     try {
         response = await fetch(`${SERVER_URL}/api/v1${path}${queryString(options.query)}`, {
             method,
@@ -67,13 +68,12 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path
             },
             body: options.body === undefined ? undefined : upload ? (options.body as FormData) : JSON.stringify(options.body),
         });
-        body = await response.text().then((text) => {
-            try {
-                return JSON.parse(text) as unknown;
-            } catch {
-                return null; // Araya giren bir sunucunun HTML hata sayfası.
-            }
-        });
+        text = await response.text();
+        try {
+            body = JSON.parse(text);
+        } catch {
+            body = null; // Araya giren bir sunucunun HTML hata sayfası ya da yarıda kesilmiş dosya.
+        }
     } catch {
         throw new ApiError(0, "network", "");
     } finally {
@@ -82,7 +82,7 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path
     }
 
     // 204'ün gövdesi yoktur; başka bir başarıda gövdenin okunamaması hatadır.
-    if (response.status === 204 || (response.ok && body !== null)) return body as T;
+    if (response.status === 204 || (response.ok && body !== null)) return (options.file ? text : body) as T;
 
     // Önceki oturumdan geç gelen yanıt yeni oturumu kapatmasın.
     if (response.status === 401 && sentWith !== null && sentWith === token) onExpired();

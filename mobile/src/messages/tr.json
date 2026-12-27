@@ -63,5 +63,30 @@
         "tooBig": "Dosya en fazla 4 MB olabilir.",
         "unreadable": "Bu dosya telefondan açılamadı. Dosyayı telefona indirip yeniden dene.",
         "needAccount": "İçe aktarmak için önce web sitesinden bir hesap aç."
+    },
+    "lock": {
+        "label": "Uygulama kilidi",
+        "hint": "Uygulama açılınca ve bir dakikadan uzun arkada kalınca yüz, parmak izi ya da ekran şifresi sorulur.",
+        "locked": "Defterin kilitli.",
+        "unlock": "Kilidi aç",
+        "prompt": "Defterini görmek için doğrula",
+        "promptOn": "Uygulama kilidini açmak için doğrula",
+        "promptOff": "Uygulama kilidini kapatmak için doğrula",
+        "noScreenLock": "Önce telefonunun ayarlarından ekran şifresi, parmak izi ya da yüz tanıma kur.",
+        "stuck": "Telefonunda ekran kilidi kalmamış, bu yüzden doğrulama yapılamıyor. Telefonun ayarlarından yeniden kur ya da çıkış yapıp şifrenle gir."
+    },
+    "push": {
+        "label": "Anlık bildirimler",
+        "hint": "Bütçe, ödeme günü ve olağandışı harcama uyarıları bu telefona gelir. Bildirimde tutar yazmaz; 22.00–08.00 arası gönderilmez.",
+        "denied": "Bu uygulamanın bildirim izni kapalı. Telefonun ayarlarından açıp yeniden dene.",
+        "openSettings": "Telefonun ayarlarını aç",
+        "failed": "Anlık bildirim ayarı değiştirilemedi."
+    },
+    "data": {
+        "detail": "Verilerini indir ya da hesabını sil",
+        "pickFolder": "Dosya hazır. Kaydedileceği klasörü seç.",
+        "save": "Klasör seç ve kaydet",
+        "saved": "Dosya seçtiğin klasöre kaydedildi. Bütün finansal kayıtların içindedir; güvenli bir yerde sakla.",
+        "saveFailed": "Dosya bu klasöre yazılamadı. Başka bir klasör seç."
     }
 }

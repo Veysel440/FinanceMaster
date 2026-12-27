@@ -52,4 +52,6 @@ export type Trend = DataOf<"/reports/trend">;
 export type User = Schemas["UserResource"];
 export type CategoryBreakdown = DataOf<"/reports/category-breakdown">;
 export type DemoStatus = DataOf<"/demo">;
+export type RegistrationStatus = DataOf<"/registration">;
+export type PushDevice = DataOf<"/profile/push-device">;
 export type PageMeta = { current_page: number; last_page: number; per_page: number; total: number };

@@ -63,5 +63,30 @@
         "tooBig": "The file can be at most 4 MB.",
         "unreadable": "The phone could not open this file. Download it to the phone and try again.",
         "needAccount": "To import, first open an account on the website."
+    },
+    "lock": {
+        "label": "App lock",
+        "hint": "Asks for your face, fingerprint or screen passcode when the app opens and after it has been in the background for over a minute.",
+        "locked": "Your ledger is locked.",
+        "unlock": "Unlock",
+        "prompt": "Verify to see your ledger",
+        "promptOn": "Verify to turn on the app lock",
+        "promptOff": "Verify to turn off the app lock",
+        "noScreenLock": "First set up a screen passcode, fingerprint or face recognition in your phone's settings.",
+        "stuck": "Your phone no longer has a screen lock, so we can't verify you. Set one up in your phone's settings, or log out and sign in with your password."
+    },
+    "push": {
+        "label": "Push notifications",
+        "hint": "Budget, due date and unusual spending alerts come to this phone. They never show amounts and aren't sent between 22:00 and 08:00.",
+        "denied": "Notifications are turned off for this app. Turn them on in your phone's settings and try again.",
+        "openSettings": "Open phone settings",
+        "failed": "Couldn't change the push notification setting."
+    },
+    "data": {
+        "detail": "Download your data or delete your account",
+        "pickFolder": "The file is ready. Choose a folder to save it in.",
+        "save": "Choose folder and save",
+        "saved": "The file was saved to the folder you chose. It contains all of your financial records; keep it somewhere safe.",
+        "saveFailed": "Couldn't write the file to this folder. Choose another one."
     }
 }

@@ -108,13 +108,14 @@ const useFieldStyle = (): TextStyle => {
     };
 };
 
-export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, hint, style, ...props }: TextInputProps & { label: string; hint?: string }) {
     const colors = useColors();
     const field = useFieldStyle();
     return (
         <View style={{ gap: 6 }}>
             <Text size="small" tone="ink2" font="strong">{label}</Text>
-            <TextInput accessibilityLabel={label} placeholderTextColor={colors.ink3} selectionColor={colors.accent} {...props} style={[field, style]} />
+            <TextInput accessibilityLabel={label} accessibilityHint={hint} placeholderTextColor={colors.ink3} selectionColor={colors.accent} {...props} style={[field, style]} />
+            {hint && <Text size="small" tone="ink3">{hint}</Text>}
         </View>
     );
 }
