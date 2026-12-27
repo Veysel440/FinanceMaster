@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-16
 
+**Sonradan değişenler (2026-12-27):** Günlük fiyat geçmişi artık `market_rate_days` tablosunda tutulur ([ADR 0036](0036-net-varlik.md)).
+
 ## Bağlam
 
 Kullanıcı altın ve dövizin son durumunu uygulamada görmek istiyor.

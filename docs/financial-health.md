@@ -28,13 +28,14 @@ Aylık gelir ve gider özeti, krediler, kart taksitleri, bütçeler ve devirleri
 
 ## Finansal varsayımlar
 
-- Düzenli gelirde son üç, düzensizde son on iki tam ay kullanılır. Düzensiz: en düşük ay en yüksek ayın yarısından az.
+- Düzenli gelirde son üç, düzensizde son on iki tam ay kullanılır. Düzensiz: son altı kayıtlı ayda (en az üç) en düşük ay en yüksek ayın yarısından az.
 - Kredi anaparası nakit akışında çıkıştır, birikim oranında gider değildir.
+- Ödemede üç gün gecikme zamanında sayılır (`grace_days`); kararı verilmemiş ödeme hesaba girmez.
 - Zamanlayıcının yazdığı kayıt ödeme kanıtı sayılmaz. Kartta son güne kadar ödeme yapılmış ya da kesim günü borç kalmamış olması yeterlidir.
 
 ## Eksik veri davranışı
 
-Hesaplanamayan bileşen puan almaz, nedeni yazar ve ağırlığı düşer. Ağırlığın yüzde 60'ı hesaplanamıyorsa toplam puan yoktur. Gelir ve gider bileşenleri için en az iki kayıtlı ay, ödeme düzeni için en az üç ödeme gerekir. Yalnızca kredi taksidi yazılmış ay kayıtlı ay sayılmaz.
+Hesaplanamayan bileşen puan almaz, nedeni yazar ve ağırlığı düşer. Hesaplanan ağırlık yüzde 60'ın altındaysa toplam puan yoktur. Gelir ve gider bileşenleri için en az iki kayıtlı ay, ödeme düzeni için en az üç ödeme gerekir. Yalnızca kredi taksidi yazılmış ay kayıtlı ay sayılmaz.
 
 ## Yuvarlama yöntemi
 
@@ -58,4 +59,4 @@ Aylık özet, fon ve sağlık arasında paylaşılır. Geçmiş, ayda bir satır
 
 ## Bilinen sınırlamalar
 
-Ağırlıklar bir tasarım kararıdır, istatistiksel model değildir. Modül kurulmadan önceki aylar için geçmiş puan üretilmez.
+Ağırlıklar bir tasarım kararıdır, istatistiksel model değildir. Modül kurulmadan önceki aylar için geçmiş puan üretilmez. Son 90 günde işlemi olmayan kullanıcı için aylık kayıt yazılmaz.

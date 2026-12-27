@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-24
 
+**Sonradan değişenler (2026-12-27):** Vadesi gelmemişse ikiden eski ekstreler de ayrı izlenir ([ADR 0073](0073-kart-dongusu.md)).
+
 ## Bağlam
 
 Ekstrede "ödenen", yalnızca kesimden sonra karta gelen transferlerdi. Bu iki yanlış sonuç veriyordu:

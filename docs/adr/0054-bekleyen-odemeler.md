@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-22
 
+**Sonradan değişenler (2026-12-27):** Elle girilen kayıtla bekleyen ödemenin eşleşmesi önerilir, kullanıcı onaylayınca bağlanır ([ADR 0063](0063-abonelik-merkezi.md)).
+
 ## Bağlam
 
 Düzenli kural her dönem sabit tutar yazar. Elektrik ya da su faturasında bu tutar hep

@@ -12,6 +12,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
 - API: `GET /transactions` isteğe bağlı `per_page` alır (1–50, varsayılan 10).
 
+### Belgeler
+- README, kurulum rehberleri, tehdit modeli ve mimari kararlar koda göre güncellendi: bütün API uçları, komutlar,
+  zamanlanmış görevler ve ortam değişkenleri; yeni ekran görüntüleri.
+- Düzeltildi: README, SQLite ile kurulabileceğini söylüyordu. Göçler SQLite'ta çalışmaz; MySQL 8 ya da
+  MariaDB 10.6 gerekir.
+- Düzeltildi: canlıya alma rehberindeki saatlik denetim satırı yanlış klasörü kullanıyor ve bulduğu sorunu
+  yazmıyordu. Eski rehberle kurduysanız [cron satırını](docs/canliya-alma.md#9-güncelleme) değiştirin.
+
 ### Planlama ve finansal durum
 - Yeni sayfa: Projelerim. Tatil, araba, ev gibi bir amacın kategorilere dağılan giderleri tek
   toplamda; günlük ya da aylık ortalama. Kategori, bütçe ve raporlar değişmez

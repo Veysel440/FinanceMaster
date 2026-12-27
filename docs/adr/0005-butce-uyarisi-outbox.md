@@ -3,6 +3,8 @@
 **Durum:** Kabul edildi (2026-12: "en fazla bir kez" yerine "en az bir kez";
 gönderim kuyruğa taşındı, okuma yalıtımı READ COMMITTED)
 
+**Sonradan değişenler (2026-12-27):** Bütçenin tutarı, ayı ya da kategorisi değişince eşik kayıtları silinir; aynı eşik yeniden bildirilebilir.
+
 ## Bağlam
 
 Bir gider bütçenin %80 ya da %100 eşiğini geçince kullanıcıya bildirim

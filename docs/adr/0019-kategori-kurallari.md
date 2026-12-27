@@ -2,6 +2,11 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):**
+
+- Kural proje de atayabilir ([ADR 0067](0067-projeye-baglama.md)).
+- Geçmişe uygularken kredi kayıtları ve ters kayıtlar da atlanır ([ADR 0043](0043-borc-ve-krediler.md), [ADR 0071](0071-ters-kayit.md)).
+
 ## Bağlam
 
 Kategori önerisi (geçmiş kayıtlardan öğrenme) kullanıcının daha önce ne

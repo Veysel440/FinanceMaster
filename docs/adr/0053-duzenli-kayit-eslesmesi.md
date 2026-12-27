@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-22
 
+**Sonradan değişenler (2026-12-27):** Kuralın gününden önce çekilen ödeme artık sıradaki tekrarı kapatır ([ADR 0054](0054-bekleyen-odemeler.md)).
+
 ## Bağlam
 
 Düzenli kural sabit günde sabit tutar yazar. Banka aynı ödemeyi birkaç gün sonra ya

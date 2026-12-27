@@ -2,6 +2,8 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):** Bu kayıt Next.js istemcisini anlatır. Varsayılan Blade arayüzünün nonce'lu politikası `app/Http/Middleware/WebSecurityHeaders.php` içindedir ([ADR 0044](0044-docker-blade-arayuzu.md)).
+
 ## Bağlam
 
 Ön yüz finansal verileri gösterir ve oturum çerezine dayanır (ADR 0007).

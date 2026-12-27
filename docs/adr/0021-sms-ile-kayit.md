@@ -2,6 +2,11 @@
 
 **Durum:** Kabul edildi. İptal harcamayı artık silmez, ters kayıt yazar ([ADR 0071](0071-ters-kayit.md)).
 
+**Sonradan değişenler (2026-12-27):**
+
+- "Olası tekrar" düzenli kayıt ve beklenen ödemeyle eşleşmeyi de kapsar; SMS, düzenli kaydın tutarını düzeltebilir (`correct`) ([ADR 0053](0053-duzenli-kayit-eslesmesi.md), [ADR 0054](0054-bekleyen-odemeler.md)).
+- Paylaşım adresi Blade arayüzünde `sms?paylasim=1`'dir; `shared=1` yalnızca Next.js istemcisindedir ([ADR 0044](0044-docker-blade-arayuzu.md)).
+
 ## Bağlam
 
 Türkiye'de bankalar her kart harcaması, gelen/giden havale ve iade için

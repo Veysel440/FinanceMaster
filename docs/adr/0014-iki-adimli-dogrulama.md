@@ -2,6 +2,11 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):**
+
+- Öteki oturumlar iki adımlı doğrulama kapatılınca da kapanır ([ADR 0049](0049-oturum-kurali.md)).
+- Karekodu yalnızca Next.js istemcisi çizer. Varsayılan Blade sayfası kurulum anahtarını metin olarak gösterir.
+
 ## Bağlam
 
 Şifre tek başına zayıf bir kapıdır: başka bir sitede sızan şifre burada da
