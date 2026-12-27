@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Linking, Platform, ScrollView, View } from "react
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
 import { SERVER_URL } from "@/api/client";
+import { usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
 import { LinkButton, Notice, Text } from "./index";
 
@@ -11,6 +12,7 @@ export function AuthPage({ title, error, children }: { title: string; error: str
     const t = useTranslations("auth.layout");
     const tCommon = useTranslations("common");
     const tPrivacy = useTranslations("privacy");
+    const { locale } = usePreferences();
     const colors = useColors();
     const insets = useSafeAreaInsets();
     return (
@@ -24,7 +26,7 @@ export function AuthPage({ title, error, children }: { title: string; error: str
                     <Text size="title" font="serif" accessibilityRole="header">{title}</Text>
                     {error !== null && <Notice>{error}</Notice>}
                     {children}
-                    <LinkButton label={tPrivacy("title")} tone="ink3" onPress={() => void Linking.openURL(`${SERVER_URL}/gizlilik`)} />
+                    <LinkButton label={tPrivacy("title")} tone="ink3" onPress={() => void Linking.openURL(`${SERVER_URL}/gizlilik?dil=${locale}`)} />
                 </View>
             </ScrollView>
         </KeyboardAvoidingView>

@@ -1,0 +1,181 @@
+# Uygulamayı gerçekten derler, benzeticide açar, örnek hesapla gezer ve mağaza ekran görüntülerini çeker
+# (docs/magazaya-cikis.md). Uzun sürdüğü için yalnızca derlemeyi etkileyen dosyalar değişince ya da elle çalışır.
+# Mağazaya gidecek imzalı derleme burada değil EAS'te yapılır.
+name: Mobil cihaz
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/mobil-cihaz.yml
+      - mobile/app.json
+      - mobile/app.config.js
+      - mobile/package-lock.json
+      - mobile/assets/**
+      - mobile/cihaz/**
+
+concurrency:
+  group: mobil-cihaz-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DB_CONNECTION: mysql
+  DB_HOST: 127.0.0.1
+  DB_PORT: 3306
+  DB_DATABASE: mobil
+  DB_USERNAME: root
+  DB_PASSWORD: root
+  QUEUE_CONNECTION: sync
+  MARKET_RATES_ENABLED: false
+  PASSWORD_BREACH_CHECK: false
+  PHP_CLI_SERVER_WORKERS: 4
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  android:
+    name: Android (derleme ve ekranlar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    services:
+      mysql:
+        image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: mobil
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, intl, gd
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Örnek verili sunucu
+        run: bash mobile/cihaz/sunucu.sh
+
+      # Benzetici, şifresiz yerel sunucuya bağlanır (10.0.2.2: çalıştırıcının kendisi). Bu izin mağaza derlemesinde yoktur.
+      - name: Uygulamayı derle
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: http://10.0.2.2:8000
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          cd android
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      # Mağazaya "SMS, rehber, konum, kamera, depolama okumaz; reklam kimliği yok" denir: paket de öyle olmalı.
+      - name: İzinler beyanla aynı mı
+        run: |
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump permissions mobile/android/app/build/outputs/apk/release/app-release.apk | tee izinler.txt
+          grep -q android.permission.INTERNET izinler.txt
+          if grep -E 'SMS|CONTACTS|LOCATION|CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|AD_ID|SYSTEM_ALERT_WINDOW' izinler.txt; then exit 1; fi
+
+      - name: Benzetici için KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Ekranları gez
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: adb install mobile/android/app/build/outputs/apk/release/app-release.apk && bash mobile/cihaz/gez.sh ekranlar/android
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ekranlar-android
+          path: |
+            ekranlar
+            sunucu.log
+            izinler.txt
+          retention-days: 14
+
+  ios:
+    name: iPhone (derleme ve ekranlar)
+    runs-on: macos-26
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, intl, gd
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Veritabanı
+        run: |
+          brew install --quiet mysql@8.4
+          bin="$(brew --prefix mysql@8.4)/bin"
+          "$bin/mysql.server" start
+          "$bin/mysql" -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED BY 'root'; CREATE DATABASE mobil CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+
+      - name: Örnek verili sunucu
+        run: bash mobile/cihaz/sunucu.sh
+
+      - name: Uygulamayı derle
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:8000
+          LANG: en_US.UTF-8
+        run: |
+          npm ci
+          npx expo prebuild --platform ios
+          xcodebuild -quiet -workspace ios/FinanceMaster.xcworkspace -scheme FinanceMaster -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 build
+
+      # App Store iki ekran boyunu ister: büyük (1320x2868) ve orta (1206x2622).
+      - name: Ekranları gez
+        run: |
+          for cihaz in "iPhone 17 Pro Max" "iPhone 17 Pro"; do
+            xcrun simctl boot "$cihaz"
+            xcrun simctl bootstatus "$cihaz" -b
+            xcrun simctl status_bar "$cihaz" override --time 9:41 --batteryState charged --batteryLevel 100
+            xcrun simctl install "$cihaz" mobile/ios/build/Build/Products/Release-iphonesimulator/FinanceMaster.app
+            bash mobile/cihaz/gez.sh "ekranlar/${cihaz// /-}"
+            xcrun simctl shutdown "$cihaz"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ekranlar-iphone
+          path: |
+            ekranlar
+            sunucu.log
+          retention-days: 14

@@ -99,7 +99,7 @@ export default function Settings() {
                 </Sheet>
             )}
             <Button variant="quiet" label={t("nav.logout")} busy={leaving} onPress={() => void leave()} />
-            <LinkButton label={tPrivacy("title")} onPress={() => void Linking.openURL(`${SERVER_URL}/gizlilik`)} />
+            <LinkButton label={tPrivacy("title")} onPress={() => void Linking.openURL(`${SERVER_URL}/gizlilik?dil=${locale}`)} />
             <Text size="small" tone="ink3">{tMobile("more.version", { version: Constants.expoConfig?.version ?? "" })}</Text>
         </Page>
     );

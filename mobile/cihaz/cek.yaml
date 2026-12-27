@@ -1,0 +1,9 @@
+# Veri gelene ve hareket bitene kadar bekler, ekranı çeker.
+appId: io.github.veysel440.financemaster
+---
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    notVisible: "${YUKLENIYOR}"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${DIL}-${AD}
