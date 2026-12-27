@@ -1556,6 +1556,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile/push-device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pushDevice.show"];
+        /** Telefonu kaydeder; adresi değişmişse yeniler. Tekrarı zararsızdır */
+        put: operations["pushDevice.update"];
+        post?: never;
+        delete: operations["pushDevice.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{account}/reconciliation/complete": {
         parameters: {
             query?: never;
@@ -6004,6 +6021,11 @@ export interface operations {
                     email: string;
                     password: string;
                     device_name?: string | null;
+                    /**
+                     * @description Hata iletilerinin dili.
+                     * @enum {string}
+                     */
+                    locale?: "tr" | "en";
                 };
             };
         };
@@ -6057,6 +6079,11 @@ export interface operations {
                     challenge: string;
                     code?: string | null;
                     recovery_code?: string | null;
+                    /**
+                     * @description Hata iletilerinin dili.
+                     * @enum {string}
+                     */
+                    locale?: "tr" | "en";
                 };
             };
         };
@@ -6136,6 +6163,11 @@ export interface operations {
                     /** Format: email */
                     email: string;
                     password: string;
+                    /**
+                     * @description Hesabın dili; verilmezse Türkçe.
+                     * @enum {string}
+                     */
+                    locale?: "tr" | "en";
                     password_confirmation: string;
                 };
             };
@@ -9505,6 +9537,11 @@ export interface operations {
                 "application/json": {
                     /** Format: email */
                     email: string;
+                    /**
+                     * @description Hata iletilerinin dili.
+                     * @enum {string}
+                     */
+                    locale?: "tr" | "en";
                 };
             };
         };
@@ -10451,6 +10488,129 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "pushDevice.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Bu sunucu anlık bildirim gönderiyor mu; false ise seçenek gösterilmez. */
+                            available: boolean;
+                            /** @description Bu telefon kayıtlı mı? */
+                            enabled: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "pushDevice.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Expo'nun telefona verdiği adres. */
+                    token: string;
+                    /** @enum {string} */
+                    platform: "ios" | "android";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            available: boolean;
+                            enabled: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "pushDevice.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            available: boolean;
+                            enabled: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

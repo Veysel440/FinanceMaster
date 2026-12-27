@@ -22,6 +22,8 @@ class PasswordResetController extends Controller
     {
         $validated = $request->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
+            /** Hata iletilerinin dili. */
+            'locale' => ['sometimes', 'in:tr,en'],
         ]);
 
         SendPasswordResetLink::dispatch(mb_strtolower($validated['email']));

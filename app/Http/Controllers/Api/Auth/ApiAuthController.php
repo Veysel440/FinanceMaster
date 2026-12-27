@@ -37,6 +37,8 @@ class ApiAuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:255'],
+            /** Hata iletilerinin dili. */
+            'locale' => ['sometimes', 'in:tr,en'],
         ]);
 
         $user = $credentials->handle($validated['email'], $validated['password']);
@@ -70,6 +72,8 @@ class ApiAuthController extends Controller
             'challenge' => ['required', 'string', 'max:128'],
             'code' => ['nullable', 'required_without:recovery_code', 'string', 'max:16'],
             'recovery_code' => ['nullable', 'required_without:code', 'string', 'max:32'],
+            /** Hata iletilerinin dili. */
+            'locale' => ['sometimes', 'in:tr,en'],
         ]);
 
         $resolved = $verify->handle($validated['challenge'], $validated['code'] ?? null, $validated['recovery_code'] ?? null);
@@ -88,12 +92,15 @@ class ApiAuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
+            /** Hesabın dili; verilmezse Türkçe. */
+            'locale' => ['sometimes', 'in:tr,en'],
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'locale' => $validated['locale'] ?? 'tr',
         ]);
 
         $this->authLogger->registered($user->id, $user->email);

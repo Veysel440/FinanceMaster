@@ -28,6 +28,7 @@ use App\Models\PersonalDebt;
 use App\Models\PersonalDebtPayment;
 use App\Models\PortfolioTrade;
 use App\Models\Project;
+use App\Models\PushDevice;
 use App\Models\Reconciliation;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
@@ -74,9 +75,10 @@ class DataExporter
 
     /**
      * 2: otomatik birikim planları ve çalışmaları, bildirim tercihleri, hedefin
-     * arşiv tarihi, kredi planının ayrıntısı eklendi. Eski alanlar aynıdır.
+     * arşiv tarihi, kredi planının ayrıntısı eklendi.
+     * 3: anlık bildirim alan telefonlar eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     private const CHUNK = 500;
 
@@ -297,6 +299,11 @@ class DataExporter
                 'transaction_id' => $r->transaction_id,
                 'installment_plan_id' => $r->installment_plan_id,
                 'created_at' => $this->time($r->created_at),
+            ]),
+            // Telefonun bildirim adresi yazılmaz: bilen herkes o telefona ileti gönderebilir.
+            'push_devices' => $this->map(PushDevice::where('user_id', $id), fn (PushDevice $d) => [
+                'platform' => $d->platform,
+                'created_at' => $this->time($d->created_at),
             ]),
             'budgets' => $this->map(Budget::where('user_id', $id), fn (Budget $b) => [
                 'id' => $b->id,

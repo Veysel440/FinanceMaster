@@ -1,7 +1,7 @@
 {
     "metaTitle": "Privacy notice",
     "title": "Privacy notice",
-    "updated": "Last updated: 22 December 2026",
+    "updated": "Last updated: 27 December 2026",
     "intro": "FinanceMaster is an app for keeping your personal finance records. This notice explains which of your data we process and why, how long we keep it and how you can exercise your rights, under the Turkish Personal Data Protection Law No. 6698 (KVKK).",
     "back": "Go back",
     "toc": "On this page",
@@ -14,7 +14,8 @@
                 "The financial records you enter: accounts, transactions, transfers, budgets, goals, categories and recurring payments. From an import, only the transactions you confirm are saved permanently.",
                 "If you turn on two-step verification: the encrypted verification key and hashes of your recovery codes.",
                 "Security records: your open sessions (with IP address and browser details) and a history of changes to your account (what, when and from which IP address).",
-                "Your in-app notifications (budget alerts, monthly summary)."
+                "Your in-app notifications (budget alerts, monthly summary).",
+                "If you turn on push notifications in the phone app: your phone's notification address and type (iPhone or Android). It is deleted when you log out or turn the option off."
             ]
         },
         "purpose": {
@@ -42,6 +43,7 @@
             "items": [
                 "The email delivery service: only your email address and the content of emails sent to you (e.g. a password reset link).",
                 "Password breach check (Have I Been Pwned): when you register or change your password, only the first 5 characters of its SHA-1 hash are sent. Your password, the full hash and your identity are never sent; the request cannot be linked to you.",
+                "If you turn on push notifications, Expo and, depending on your phone, Apple or Google: your phone's notification address, the type of notification (e.g. budget exceeded) and its time. Amounts, accounts, categories and people's names are not sent.",
                 "The hosting provider: the servers the app runs on.",
                 "Exchange rate, gold and inflation data are fetched from outside sources once for all users; these requests contain nothing about you.",
                 "Competent authorities, where the law requires it.",
@@ -60,6 +62,7 @@
             "title": "How do we protect it?",
             "items": [
                 "Connections are encrypted with HTTPS; passwords are stored as hashes; optional two-step verification is available.",
+                "In the phone app, your session is kept in the phone's secure storage and your financial records are not written to the phone. If you turn on the app lock, your phone checks your face or fingerprint; that information never reaches the app or us.",
                 "Every user can access only their own records; this rule is checked on the server for every request.",
                 "Backups are encrypted with a key that is not kept on the server; they cannot be read even if the server or the backup storage is compromised."
             ]
