@@ -25,6 +25,7 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Yeni: herkese açık hesap silme sayfası (`/hesap-silme`); mağazalar bu adresi ister. Gizlilik ve silme sayfaları `?dil=en` ile
   İngilizce açılır, telefon uygulaması gizlilik bildirimini kendi dilinde açar.
 - Güvenlik: Android uygulaması artık kullanmadığı "diğer uygulamaların üzerinde göster" ve depolama izinlerini istemez.
+- Düzeltme: mobil uygulamanın dolaylı gelen üç paketi Expo'nun denediği sürüme sabitlendi; Android derlemesi bu yüzden duruyordu.
 - CI: "Mobil cihaz" iş akışı Android ve iPhone uygulamasını derler, benzeticide gezer ve mağaza ekran görüntülerini çeker.
 - API: `GET/PUT/DELETE /profile/push-device`. Giriş, iki adımlı doğrulama, kayıt ve şifre isteme uçları isteğe bağlı `locale` alır
   (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.

@@ -41,6 +41,15 @@ test("uygulama kimliği iki mağazada aynıdır ve değişmez", () => {
     assert.equal(expo.ios.bundleIdentifier, expo.android.package);
 });
 
+test("dolaylı gelenler dahil bütün paketler Expo'nun denediği sürümdedir", () => {
+    // Uyuşmayan yerel paket lint, test ve JavaScript paketinden geçer; Android derlemesi durur (react-native-worklets 0.15).
+    // Düzeltmesi: npx expo install <paket>
+    const semver = createRequire(import.meta.url)("semver");
+    const expected = Object.entries(json("node_modules/expo/bundledNativeModules.json")).filter(([name]) => existsSync(new URL(`node_modules/${name}/package.json`, root)));
+    assert.ok(expected.length > 20);
+    assert.deepEqual(expected.filter(([name, range]) => !semver.satisfies(json(`node_modules/${name}/package.json`).version, range)), []);
+});
+
 test("derleme ayarı: proje numarası yoksa bildirim kapalı kalır, uygulama şifresiz sunucuyla derlenmez", () => {
     const build = createRequire(import.meta.url)("../app.config.js");
     const config = { name: "x", android: { allowBackup: false } };
