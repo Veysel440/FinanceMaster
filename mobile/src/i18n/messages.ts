@@ -8,6 +8,9 @@ import trCommon from "@shared/messages/tr/common.json";
 import trDashboard from "@shared/messages/tr/dashboard.json";
 import trDemo from "@shared/messages/tr/demo.json";
 import trGoals from "@shared/messages/tr/goals.json";
+import trImport from "@shared/messages/tr/import.json";
+import trInflation from "@shared/messages/tr/inflation.json";
+import trNotifications from "@shared/messages/tr/notifications.json";
 import trPrivacy from "@shared/messages/tr/privacy.json";
 import trRecurring from "@shared/messages/tr/recurring.json";
 import trReports from "@shared/messages/tr/reports.json";
@@ -22,6 +25,9 @@ import enCommon from "@shared/messages/en/common.json";
 import enDashboard from "@shared/messages/en/dashboard.json";
 import enDemo from "@shared/messages/en/demo.json";
 import enGoals from "@shared/messages/en/goals.json";
+import enImport from "@shared/messages/en/import.json";
+import enInflation from "@shared/messages/en/inflation.json";
+import enNotifications from "@shared/messages/en/notifications.json";
 import enPrivacy from "@shared/messages/en/privacy.json";
 import enRecurring from "@shared/messages/en/recurring.json";
 import enReports from "@shared/messages/en/reports.json";
@@ -49,7 +55,10 @@ const tr = {
     dashboard: trDashboard,
     demo: trDemo,
     goals: trGoals,
+    import: trImport,
+    inflation: trInflation,
     mobile: trMobile,
+    notifications: trNotifications,
     privacy: trPrivacy,
     recurring: trRecurring,
     reports: trReports,
@@ -68,7 +77,10 @@ const en: typeof tr = {
     dashboard: enDashboard,
     demo: enDemo,
     goals: enGoals,
+    import: enImport,
+    inflation: enInflation,
     mobile: enMobile,
+    notifications: enNotifications,
     privacy: enPrivacy,
     recurring: enRecurring,
     reports: enReports,

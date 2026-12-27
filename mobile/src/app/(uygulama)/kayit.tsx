@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { getData, request } from "@/api/client";
-import type { Account, Category, CategorySuggestion, Transaction } from "@/api/types";
+import type { Account, Category, CategorySuggestion, Project, Transaction } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { usePreferences } from "@/i18n/Preferences";
 import { FONTS } from "@/theme";
@@ -18,29 +18,34 @@ import { useWrite } from "@/ui/useWrite";
 import { amountText, isoDate } from "@/utils/format";
 import { useDebounced } from "@/utils/useDebounced";
 
-/** Kayıt fişi: yeni gelir/gider ya da `id` verilirse var olan kaydın düzeltilmesi. */
+/** Listede "yok" seçeneğinin değeri. */
+const NONE = 0;
+
+/** Kayıt fişi: yeni gelir/gider ya da `id` verilirse var olan kaydın düzeltilmesi. `project`, seçili gelen projedir. */
 export default function EntryScreen() {
-    const { id } = useLocalSearchParams<{ id?: string }>();
+    const { id, project } = useLocalSearchParams<{ id?: string; project?: string }>();
     const t = useTranslations("transactions");
     const form = useFormData(["entry", id ?? "new"], async (signal) => {
-        const [accounts, categories, entry] = await Promise.all([
+        const [accounts, categories, projects, entry] = await Promise.all([
             getData<Account[]>("/accounts", undefined, signal),
             getData<Category[]>("/categories", undefined, signal),
+            getData<Project[]>("/projects", undefined, signal),
             id ? getData<Transaction>(`/transactions/${encodeURIComponent(id)}`, undefined, signal) : null,
         ]);
-        return { accounts, categories, entry };
+        return { accounts, categories, projects, entry };
     });
 
     return (
         <FormScreen title={id ? t("form.editTitle") : t("panel.title")}>
-            <Loaded query={form}>{(data) => <EntryForm key={data.entry?.id ?? "new"} {...data} />}</Loaded>
+            <Loaded query={form}>{(data) => <EntryForm key={data.entry?.id ?? "new"} {...data} startProject={Number(project) || NONE} />}</Loaded>
         </FormScreen>
     );
 }
 
-function EntryForm({ accounts, categories, entry }: { accounts: Account[]; categories: Category[]; entry: Transaction | null }) {
+function EntryForm({ accounts, categories, projects, entry, startProject }: { accounts: Account[]; categories: Category[]; projects: Project[]; entry: Transaction | null; startProject: number }) {
     const t = useTranslations("transactions");
     const tMobile = useTranslations("mobile");
+    const tProjects = useTranslations("projects");
     const { user } = useAuth();
     const { locale } = usePreferences();
     const { busy, error, setError, save } = useWrite();
@@ -52,6 +57,7 @@ function EntryForm({ accounts, categories, entry }: { accounts: Account[]; categ
     const [accountId, setAccountId] = useState<number | null>(entry?.account_id ?? accounts[0]?.id ?? null);
     // Kullanıcının kendi seçtiği kategori; yoksa öneri kullanılır.
     const [chosen, setChosen] = useState<number | null>(entry?.category_id ?? null);
+    const [projectId, setProjectId] = useState(entry === null ? startProject : (entry.project_id ?? NONE));
 
     const typed = description.trim();
     const settled = useDebounced(typed);
@@ -68,7 +74,7 @@ function EntryForm({ accounts, categories, entry }: { accounts: Account[]; categ
         if (amount.trim() === "") return setError(tMobile("form.amountRequired"));
         if (categoryId === null) return setError(tMobile("form.categoryRequired"));
         // Tutar metin olarak gider; kayan noktaya çevrilmez. Değişmeyen hesap gönderilmez: arşivlenmiş olabilir.
-        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined) };
+        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined), project_id: projectId || null };
         void save(
             entry
                 ? { name: "save", send: () => request("PUT", `/transactions/${entry.id}`, { body }), done: t("toast.updated"), failed: t("toast.updateFailed") }
@@ -92,6 +98,14 @@ function EntryForm({ accounts, categories, entry }: { accounts: Account[]; categ
             </View>
             {accounts.length > 1 && <Select label={t("form.account")} options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.currency }))} value={accountId} onChange={setAccountId} />}
             <DateField label={t("form.date")} value={day} onChange={setDay} />
+            {projects.length > 0 && (
+                <Select
+                    label={tProjects("transaction.label")}
+                    options={[{ value: NONE, label: tProjects("transaction.none") }, ...projects.map((p) => ({ value: p.id, label: p.name, detail: p.status === "finished" ? tProjects("finished") : undefined }))]}
+                    value={projectId}
+                    onChange={setProjectId}
+                />
+            )}
             {error !== null && <Notice>{error}</Notice>}
             <Button label={busy === "save" ? t("form.saving") : entry ? t("form.update") : t("form.submit")} busy={busy === "save"} disabled={busy !== null} onPress={submit} />
             {entry && <Button variant="danger" label={t("ledger.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />}

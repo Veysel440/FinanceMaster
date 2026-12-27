@@ -53,5 +53,15 @@
     },
     "chart": {
         "pickDay": "Tap the chart for a day's estimate."
+    },
+    "sms": {
+        "note": "Copy your bank's spending SMS and paste it here, then check what was read and save it. The app does not read your messages by itself."
+    },
+    "import": {
+        "pick": "Choose a file",
+        "another": "Choose another file",
+        "tooBig": "The file can be at most 4 MB.",
+        "unreadable": "The phone could not open this file. Download it to the phone and try again.",
+        "needAccount": "To import, first open an account on the website."
     }
 }

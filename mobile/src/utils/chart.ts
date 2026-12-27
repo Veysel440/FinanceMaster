@@ -10,21 +10,33 @@ export function axisTicks(lo: number, hi: number): number[] {
     return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step);
 }
 
-/** Bakiye tahmininin çizimi: beklenen çizgi, olası aralık ve eksen; tutarlar kuruş, konumlar piksel. */
-export function balanceChart(points: { expected: string; low: string; high: string }[], width: number, height: number) {
-    const rows = points.map((p) => ({ expected: minorOf(p.expected), low: minorOf(p.low), high: minorOf(p.high) }));
-    let lo = Math.min(...rows.map((r) => r.low));
-    const hi = Math.max(...rows.map((r) => r.high));
+/** Gün gün çizgilerin ortak ekseni; tutarlar kuruş, konumlar piksel. */
+export function dayChart(series: number[][], width: number, height: number) {
+    let lo = Math.min(...series.flat());
+    const hi = Math.max(...series.flat());
     // Sıfıra yakın ya da hiç değişmeyen bakiyede eksen sıfırdan başlar: küçük bir iniş büyük görünmesin.
     if (lo > 0 && (lo === hi || lo * 100 < hi * 35)) lo = 0;
     const ticks = axisTicks(lo, hi);
     const bottom = ticks[0];
     const top = ticks[ticks.length - 1];
 
-    const x = (i: number) => (rows.length < 2 ? 0 : (i * width) / (rows.length - 1));
+    const days = series[0].length;
+    const x = (i: number) => (days < 2 ? 0 : (i * width) / (days - 1));
     const y = (minor: number) => height - ((minor - bottom) * height) / (top - bottom);
-    const at = (i: number, minor: number) => `${x(i).toFixed(1)},${y(minor).toFixed(1)}`;
-    const line = `M${rows.map((r, i) => at(i, r.expected)).join("L")}`;
-    const band = `M${rows.map((r, i) => at(i, r.low)).join("L")}L${rows.map((r, i) => at(i, r.high)).reverse().join("L")}Z`;
-    return { rows, ticks, x, y, line, band };
+    const dots = (row: number[]) => row.map((minor, i) => `${x(i).toFixed(1)},${y(minor).toFixed(1)}`);
+    return {
+        ticks,
+        x,
+        y,
+        line: (row: number[]) => `M${dots(row).join("L")}`,
+        area: (low: number[], high: number[]) => `M${dots(low).join("L")}L${dots(high).reverse().join("L")}Z`,
+    };
+}
+
+/** Bakiye tahmininin çizimi: beklenen çizgi, olası aralık ve eksen. */
+export function balanceChart(points: { expected: string; low: string; high: string }[], width: number, height: number) {
+    const rows = points.map((p) => ({ expected: minorOf(p.expected), low: minorOf(p.low), high: minorOf(p.high) }));
+    const [expected, low, high] = (["expected", "low", "high"] as const).map((key) => rows.map((r) => r[key]));
+    const chart = dayChart([expected, low, high], width, height);
+    return { ...chart, rows, line: chart.line(expected), band: chart.area(low, high) };
 }

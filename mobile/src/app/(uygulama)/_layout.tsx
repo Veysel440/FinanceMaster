@@ -5,6 +5,7 @@ import { useColors } from "@/theme";
 const FORMS = [
     "kayit", "butce", "hedef-duzenle", "katki", "birikim", "kural", "fatura", "taksit",
     "kredi-duzenle", "kredi-odeme", "kisi-borcu-duzenle", "borc-odeme", "portfoy-kaydi", "varlik-duzenle", "varlik-degeri",
+    "proje-duzenle", "proje-bagla", "senaryo-duzenle", "senaryo-degisiklik",
 ];
 
 /** Oturum isteyen bütün ekranlar bu klasördedir: kök yerleşim oturum yokken klasörü tümden kapatır. */

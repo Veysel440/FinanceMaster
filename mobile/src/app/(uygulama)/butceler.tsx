@@ -46,14 +46,14 @@ export default function Budgets() {
 
 function Month({ budgets, today }: { budgets: Budget[]; today: string }) {
     const colors = useColors();
-    const { money, shortDay } = useFormat();
+    const { money, signed, shortDay } = useFormat();
     const period = budgetPeriod(budgets[0]);
     return (
         <>
             <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 2, borderBottomWidth: 1, borderColor: colors.rule }}>
                 {budgetTotals(budgets).map((sum) => (
                     <Text key={sum.currency} tone="ink2" style={{ fontVariant: ["tabular-nums"] }}>
-                        {money(fromMinor(sum.spent), sum.currency)} / {money(fromMinor(sum.limit), sum.currency)}
+                        {signed(fromMinor(sum.spent), sum.currency)} / {money(fromMinor(sum.limit), sum.currency)}
                     </Text>
                 ))}
                 <Text size="small" tone="ink3">{shortDay(period.start)} – {shortDay(period.end)}</Text>
@@ -67,10 +67,10 @@ function Row({ budget, elapsed }: { budget: Budget; elapsed?: number }) {
     const t = useTranslations("budgets.list");
     const tCharts = useTranslations("common.charts");
     const colors = useColors();
-    const { money } = useFormat();
+    const { signed } = useFormat();
     const usage = budgetUsage(budget);
     const name = budget.category ?? t("budgetFallback");
-    const amount = (minor: number) => money(fromMinor(minor), budget.currency);
+    const amount = (minor: number) => signed(fromMinor(minor), budget.currency);
     const left = { amount: amount(Math.abs(usage.remaining)) };
 
     return (

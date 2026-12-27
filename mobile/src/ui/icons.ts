@@ -1,5 +1,6 @@
 // Simgeler tek tek alınır: paketin kök girişi bütün simgeleri (2,5 MB) uygulamaya katar.
 export { default as ArrowLeft } from "lucide-react-native/icons/arrow-left";
+export { default as Bell } from "lucide-react-native/icons/bell";
 export { default as BookOpen } from "lucide-react-native/icons/book-open";
 export { default as CalendarDays } from "lucide-react-native/icons/calendar-days";
 export { default as ChartColumn } from "lucide-react-native/icons/chart-column";
@@ -11,10 +12,15 @@ export { default as ChevronRight } from "lucide-react-native/icons/chevron-right
 export { default as CreditCard } from "lucide-react-native/icons/credit-card";
 export { default as Eye } from "lucide-react-native/icons/eye";
 export { default as EyeOff } from "lucide-react-native/icons/eye-off";
+export { default as FileUp } from "lucide-react-native/icons/file-up";
+export { default as Flame } from "lucide-react-native/icons/flame";
+export { default as FolderOpen } from "lucide-react-native/icons/folder-open";
 export { default as Gem } from "lucide-react-native/icons/gem";
+export { default as GitBranch } from "lucide-react-native/icons/git-branch";
 export { default as HandCoins } from "lucide-react-native/icons/hand-coins";
 export { default as Landmark } from "lucide-react-native/icons/landmark";
 export { default as Menu } from "lucide-react-native/icons/menu";
+export { default as MessageSquareText } from "lucide-react-native/icons/message-square-text";
 export { default as Pencil } from "lucide-react-native/icons/pencil";
 export { default as PiggyBank } from "lucide-react-native/icons/piggy-bank";
 export { default as Plus } from "lucide-react-native/icons/plus";

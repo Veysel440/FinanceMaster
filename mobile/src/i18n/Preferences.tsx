@@ -1,6 +1,7 @@
 import { getLocales } from "expo-localization";
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { IntlProvider } from "use-intl";
+import { minorOf } from "@shared/utils/money.ts";
 import { useAuth } from "@/auth/AuthContext";
 import { read, write } from "@/auth/vault";
 import { decimalText, formatPrice } from "@/utils/assets";
@@ -61,6 +62,11 @@ export function useFormat() {
     return useMemo(
         () => ({
             money: (amount: string | number, currency: string) => formatMoney(amount, currency, locale, hidden),
+            /** Eksi işaretiyle; `plus` verilirse artı da yazılır (fark ve değişim). */
+            signed: (amount: string | number, currency: string, plus = false) => {
+                const minor = minorOf(amount);
+                return `${minor < 0 ? "−" : plus && minor > 0 ? "+" : ""}${formatMoney(amount, currency, locale, hidden)}`;
+            },
             date: (day: string) => formatDate(day, locale),
             day: (day: string) => formatDay(day, locale),
             shortDay: (day: string) => formatShortDay(day, locale),

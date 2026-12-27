@@ -14,6 +14,7 @@ import { useColors } from "@/theme";
 import { Amount, Empty, IconButton, LinkButton, Loaded, Meter, Notice, Sheet, Text } from "@/ui";
 import { CategoryBars } from "@/ui/CategoryBars";
 import { EntryRow } from "@/ui/EntryRow";
+import { NotificationBell } from "@/ui/NotificationBell";
 import { Page } from "@/ui/Page";
 import { isoDate } from "@/utils/format";
 
@@ -57,9 +58,12 @@ export default function Overview() {
             title={month(today)}
             onRefresh={overview.refetch}
             action={
-                <IconButton label={hidden ? tCommon("privacy.show") : tCommon("privacy.hide")} onPress={() => setHidden(!hidden)}>
-                    {hidden ? <EyeOff size={22} color={colors.ink2} /> : <Eye size={22} color={colors.ink2} />}
-                </IconButton>
+                <View style={{ flexDirection: "row" }}>
+                    <NotificationBell />
+                    <IconButton label={hidden ? tCommon("privacy.show") : tCommon("privacy.hide")} onPress={() => setHidden(!hidden)}>
+                        {hidden ? <EyeOff size={22} color={colors.ink2} /> : <Eye size={22} color={colors.ink2} />}
+                    </IconButton>
+                </View>
             }
         >
             {user?.is_demo && <Notice tone="accent">{tDemo("title")} {demo.data && tDemo("body", { hours: demo.data.ttl_hours })}</Notice>}

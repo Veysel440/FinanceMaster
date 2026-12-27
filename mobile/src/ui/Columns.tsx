@@ -40,13 +40,13 @@ export function Columns({ columns, selected, onSelect }: { columns: Column[]; se
     );
 }
 
-/** Grafik anahtarı: renk ve adı. */
-export function Legend({ items }: { items: { color: string; label: string }[] }) {
+/** Grafik anahtarı: renk ve adı; kesik çizgi kesik gösterilir. */
+export function Legend({ items }: { items: { color: string; label: string; dashed?: boolean }[] }) {
     return (
         <View accessible={false} style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: 16, paddingBottom: 12 }}>
-            {items.map(({ color, label }) => (
+            {items.map(({ color, label, dashed }) => (
                 <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: color }} />
+                    {dashed ? <View style={{ width: 16, borderTopWidth: 2, borderStyle: "dashed", borderColor: color }} /> : <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: color }} />}
                     <Text size="small" tone="ink2">{label}</Text>
                 </View>
             ))}

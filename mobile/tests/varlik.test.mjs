@@ -32,7 +32,8 @@ test("fiyat saati: bugünse yalnızca saat", () => {
 
 test("web'den aktarılan metinlerin yer tutucuları iki dilde de aynıdır ve doldurulur", () => {
     const flat = (o, prefix = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? flat(v, `${prefix}${k}.`) : [[prefix + k, v]]));
-    const names = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    // Çoğulun kalıp sayısı dile göre değişir; doldurulacak adlar aynı olmalıdır.
+    const names = (text) => [...new Set([...text.matchAll(/\{(\w+)(?:\}|, plural)/g)].map((m) => m[1]))].sort();
     const tr = json("../src/messages/server.tr.json");
     const en = json("../src/messages/server.en.json");
     const english = new Map(flat(en));
@@ -40,9 +41,13 @@ test("web'den aktarılan metinlerin yer tutucuları iki dilde de aynıdır ve do
     for (const [key, text] of flat(tr)) {
         assert.deepEqual(names(text), names(english.get(key) ?? ""), key);
         for (const [locale, messages] of [["tr", tr], ["en", en]]) {
-            const values = Object.fromEntries(names(text).map((n) => [n, "x"]));
-            const written = createTranslator({ locale, messages, timeZone: "Europe/Istanbul", onError: (e) => assert.fail(`${locale} ${key}: ${e.message}`) })(key, values);
-            assert.doesNotMatch(written, /[{}]|(^|\s):[a-z]/, `${locale} ${key}`);
+            const translate = createTranslator({ locale, messages, timeZone: "Europe/Istanbul", onError: (e) => assert.fail(`${locale} ${key}: ${e.message}`) });
+            for (const count of names(text).includes("count") ? [0, 1, 5] : [1]) {
+                const values = Object.fromEntries(names(text).map((n) => [n, n === "count" ? count : "x"]));
+                assert.doesNotMatch(translate(key, values), /[{}]|(^|\s):[a-z]/, `${locale} ${key}`);
+            }
         }
     }
+    const inEnglish = createTranslator({ locale: "en", messages: en, timeZone: "Europe/Istanbul" });
+    assert.deepEqual([0, 1, 5].map((count) => inEnglish("scenarios.list.changes", { count })), ["No changes", "1 change", "5 changes"]);
 });
