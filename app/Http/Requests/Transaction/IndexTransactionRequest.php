@@ -54,6 +54,8 @@ class IndexTransactionRequest extends FormRequest
             'from' => ['nullable', 'date_format:Y-m-d'],
             /** Bu tarihe kadar (dahil), YYYY-MM-DD. */
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            /** Sayfadaki kayıt sayısı; verilmezse 10. */
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];
     }
 }

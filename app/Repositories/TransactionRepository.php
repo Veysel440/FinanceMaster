@@ -17,7 +17,7 @@ class TransactionRepository implements TransactionRepositoryInterface
             $filters,
         );
 
-        return $query->latest('date')->latest('id')->paginate(10);
+        return $query->latest('date')->latest('id')->paginate((int) ($filters['per_page'] ?? 10));
     }
 
     public function findForUser(int $userId, int $id): ?Transaction
