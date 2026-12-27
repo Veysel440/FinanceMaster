@@ -32,6 +32,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
 - Düzeltildi: SMS'ten kayıt sonrasındaki ileti iptalleri "silindi" diye anlatıyordu. İptal kaydı silmez, ters kayıt yazar.
 - Düzeltildi: mobil uygulamada tutarlar gizliyken takvim ve nakit akışı, borçlu kişinin adını gösteriyordu.
+- Düzeltildi: İngilizce yazılan tutar (`4,250.00`) mobil uygulamada reddediliyordu, web formları da binlik ayraçlı yazımı iki dilde
+  almıyordu. Artık `4,250.00` ve `4.250,00` aynı okunur. Grupları tutmayan yazım (`1.23,45`) düzeltilmez, reddedilir.
 - Geliştirici: `php artisan mobile:texts`, telefonun metinlerini `resources/lang` dosyalarından üretir.
 - API: `POST /goals` isteğe bağlı `Idempotency-Key` alır: yanıtı kaybolan istek yinelenince ikinci hedef açılmaz.
 - API: `GET /transactions` isteğe bağlı `per_page` alır (1–50, varsayılan 10).

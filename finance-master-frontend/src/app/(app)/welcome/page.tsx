@@ -12,7 +12,7 @@ import { Button, fieldClass, labelClass } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { isoDate } from "@/utils/format";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
 
 const STEPS = ["currency", "account", "entry", "budget"] as const;
 type Step = (typeof STEPS)[number];
@@ -212,7 +212,7 @@ export default function Welcome() {
                             </select>
                         </label>
                         <label className={labelClass}>{t("fields.openingBalance", { currency })}
-                            <input value={account.opening_balance} onChange={(e) => setAccount((a) => ({ ...a, opening_balance: e.target.value }))} inputMode="decimal" pattern="-?\d+([.,]\d{1,2})?" placeholder="0.00" className={`${fieldClass} figures`} />
+                            <input value={account.opening_balance} onChange={(e) => setAccount((a) => ({ ...a, opening_balance: e.target.value }))} inputMode="decimal" pattern={`-?(${AMOUNT_PATTERN})`} placeholder="0.00" className={`${fieldClass} figures`} />
                             <span className="mt-1 block text-xs font-normal text-ink-3">{t("fields.openingBalanceHint")}</span>
                         </label>
                         <div className="flex items-center justify-between gap-3">
@@ -239,7 +239,7 @@ export default function Welcome() {
                             ))}
                         </div>
                         <label className={labelClass}>{t("fields.amount", { currency: user?.currency ?? currency })}
-                            <input value={entry.amount} onChange={(e) => setEntry((x) => ({ ...x, amount: e.target.value }))} required inputMode="decimal" pattern="\d+([.,]\d{1,2})?" placeholder="0.00" className={`${fieldClass} figures text-lg`} />
+                            <input value={entry.amount} onChange={(e) => setEntry((x) => ({ ...x, amount: e.target.value }))} required inputMode="decimal" pattern={AMOUNT_PATTERN} placeholder="0.00" className={`${fieldClass} figures text-lg`} />
                         </label>
                         <label className={labelClass}>{t("fields.category")}
                             <select value={entry.category_id} onChange={(e) => setEntry((x) => ({ ...x, category_id: e.target.value }))} required className={fieldClass}>
@@ -264,7 +264,7 @@ export default function Welcome() {
                             </select>
                         </label>
                         <label className={labelClass}>{t("fields.monthlyLimit", { currency: user?.currency ?? currency })}
-                            <input value={budget.amount} onChange={(e) => setBudget((b) => ({ ...b, amount: e.target.value }))} required inputMode="decimal" pattern="\d+([.,]\d{1,2})?" placeholder="0.00" className={`${fieldClass} figures`} />
+                            <input value={budget.amount} onChange={(e) => setBudget((b) => ({ ...b, amount: e.target.value }))} required inputMode="decimal" pattern={AMOUNT_PATTERN} placeholder="0.00" className={`${fieldClass} figures`} />
                             <span className="mt-1 block text-xs font-normal text-ink-3">{t("fields.monthlyLimitHint")}</span>
                         </label>
                         <div className="flex items-center justify-between gap-3">

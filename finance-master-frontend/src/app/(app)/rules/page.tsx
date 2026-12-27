@@ -13,7 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDate, formatMoney } from "@/utils/format";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
 
 const MATCH_TYPES: RuleMatchType[] = ["contains", "starts_with", "equals"];
 
@@ -327,10 +327,10 @@ export default function RulesPage() {
                                 </label>
                                 <div className="grid grid-cols-2 gap-2">
                                     <label className={labelClass}>{t("form.amountMin", { currency: amountCurrency })}
-                                        <input name="amount_min" value={form.amount_min} onChange={change} inputMode="decimal" pattern="\d+([.,]\d{1,2})?" placeholder="0.00" className={`${fieldClass} figures`} />
+                                        <input name="amount_min" value={form.amount_min} onChange={change} inputMode="decimal" pattern={AMOUNT_PATTERN} placeholder="0.00" className={`${fieldClass} figures`} />
                                     </label>
                                     <label className={labelClass}>{t("form.amountMax", { currency: amountCurrency })}
-                                        <input name="amount_max" value={form.amount_max} onChange={change} inputMode="decimal" pattern="\d+([.,]\d{1,2})?" placeholder="0.00" className={`${fieldClass} figures`} />
+                                        <input name="amount_max" value={form.amount_max} onChange={change} inputMode="decimal" pattern={AMOUNT_PATTERN} placeholder="0.00" className={`${fieldClass} figures`} />
                                     </label>
                                 </div>
                             </div>

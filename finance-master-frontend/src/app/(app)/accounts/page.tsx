@@ -13,7 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
 import { fromMinor, minorOf } from "@/utils/money";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
 
 // Hesap türünün mesaj anahtarı (accounts.types.*); etiket render sırasında çözülür.
 const TYPE_KEYS = {
@@ -334,11 +334,11 @@ const Accounts = () => {
                                     </select>
                                 </label>
                                 <label className={labelClass}>{from ? t("transferForm.amountWithCurrency", { currency: from.currency }) : t("transferForm.amount")}
-                                    <input name="amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={transferForm.amount} onChange={changeTransfer} required placeholder="0.00" className={`${fieldClass} figures`} />
+                                    <input name="amount" type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} value={transferForm.amount} onChange={changeTransfer} required placeholder="0.00" className={`${fieldClass} figures`} />
                                 </label>
                                 {exchange && (
                                     <label className={labelClass}>{t("transferForm.toAmount", { currency: to.currency })}
-                                        <input name="to_amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={transferForm.to_amount} onChange={changeTransfer} required placeholder="0.00" className={`${fieldClass} figures`} />
+                                        <input name="to_amount" type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} value={transferForm.to_amount} onChange={changeTransfer} required placeholder="0.00" className={`${fieldClass} figures`} />
                                         <span className="mt-1 block text-xs font-normal text-ink-3">{t("transferForm.toAmountHint")}</span>
                                     </label>
                                 )}
@@ -374,7 +374,7 @@ const Accounts = () => {
                             {editId !== null && <span className="mt-1 block text-xs font-normal text-ink-3">{t("accountForm.currencyLocked")}</span>}
                         </label>
                         <label className={labelClass}>{t("accountForm.openingBalance")}
-                            <input name="opening_balance" type="text" inputMode="decimal" pattern="-?\d+([.,]\d{1,2})?" value={accountForm.opening_balance} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
+                            <input name="opening_balance" type="text" inputMode="decimal" pattern={`-?(${AMOUNT_PATTERN})`} value={accountForm.opening_balance} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
                             <span className="mt-1 block text-xs font-normal text-ink-3">{t("accountForm.openingBalanceHint")}</span>
                         </label>
                         <label className={labelClass}>{t("accountForm.cardLastFour")}
@@ -399,7 +399,7 @@ const Accounts = () => {
                                     </select>
                                 </label>
                                 <label className={labelClass}>{t("accountForm.creditLimit")}
-                                    <input name="credit_limit" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={accountForm.credit_limit} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
+                                    <input name="credit_limit" type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} value={accountForm.credit_limit} onChange={changeAccount} placeholder="0.00" className={`${fieldClass} figures`} />
                                 </label>
                             </fieldset>
                         )}
