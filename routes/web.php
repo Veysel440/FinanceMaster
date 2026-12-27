@@ -99,6 +99,9 @@ Route::get('rates/parca/{variant}/{locale}', [RateController::class, 'fragment']
 // Gizlilik bildirimi (KVKK): herkese açık, sabit sayfa.
 Route::view('gizlilik', 'privacy')->name('privacy');
 
+// Hesap silme adımları: mağaza kaydına yazılan adres, herkese açık sabit sayfa.
+Route::view('hesap-silme', 'account-deletion')->name('account-deletion');
+
 // E-posta değişikliği onayı: oturumla da oturumsuz da açılır; yetki bağlantıdaki belirteçtir.
 Route::get('email-dogrula', [EmailChangeController::class, 'show'])->name('email-change.show');
 Route::post('email-dogrula', [EmailChangeController::class, 'confirm'])->middleware('throttle:6,1,web-email-change-confirm')->name('email-change.confirm');

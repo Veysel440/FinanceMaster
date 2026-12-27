@@ -128,8 +128,38 @@ class WelcomePrivacyPagesTest extends TestCase
         $this->actingAs($this->user)->get('/gizlilik')->assertOk()->assertSee(route('profile.show'), false);
     }
 
+    /** Adımlarda yazan menü ve düğme adları ekrandakilerle aynıdır; adres mağaza kaydındadır, değişmez. */
+    public function test_account_deletion_page_is_public_and_names_the_real_steps(): void
+    {
+        config(['app.privacy_contact' => 'kvkk@example.test', 'accounts.deletion_grace_days' => 11, 'backup.keep.monthly' => 5]);
+
+        foreach (['tr', 'en'] as $locale) {
+            $t = fn (string $key) => trans($key, [], $locale);
+            $html = $this->withCookie('locale', $locale)->get('/hesap-silme')->assertOk()
+                ->assertSee($t('accountDeletion.title'))
+                ->assertSee(route('profile.show').'#veriler', false)
+                ->assertSee('mailto:kvkk@example.test', false)
+                ->getContent();
+            $text = html_entity_decode(strip_tags($html), ENT_QUOTES);
+            foreach (['common.brand', 'common.nav.menu', 'common.nav.settings', 'common.nav.profile', 'dataRights.title', 'dataRights.delete.start', 'dataRights.delete.submit', 'auth.login.forgot'] as $key) {
+                $this->assertStringContainsString($t($key), $text, "$locale: $key");
+            }
+            $this->assertMatchesRegularExpression('/\b11 (gün|days)\b/u', $text);
+            $this->assertMatchesRegularExpression('/\b5 (ay|months)\b/u', $text);
+        }
+
+        $this->get('/gizlilik')->assertSee(route('account-deletion'), false);
+    }
+
     public function test_privacy_page_follows_language(): void
     {
-        $this->withCookie('locale', 'en')->get('/gizlilik')->assertOk()->assertSee(trans('privacy.title', [], 'en'));
+        // Mağaza kaydındaki adres dili kendisi söyler; bilinmeyen değer ve dizi yok sayılır.
+        $this->get('/hesap-silme?dil=en')->assertOk()->assertSee('<html lang="en"', false)->assertSee(trans('accountDeletion.title', [], 'en'));
+        foreach (['', '?dil=xx', '?dil[]=en'] as $query) {
+            $this->get('/gizlilik'.$query)->assertOk()->assertSee('<html lang="tr"', false);
+        }
+
+        // Ziyaretçinin sayfadaki dil düğmesiyle seçtiği dil adrestekinden önce gelir.
+        $this->withCookie('locale', 'en')->get('/gizlilik?dil=tr')->assertOk()->assertSee(trans('privacy.title', [], 'en'));
     }
 }
