@@ -10,16 +10,18 @@ import type { CardOverview, CardsData, InstallmentPlan } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
-import { Button, Empty, Line, LinkButton, Loaded, Sheet, Tag, Text } from "@/ui";
+import { Button, Empty, IconButton, Line, LinkButton, Loaded, Sheet, Tag, Text } from "@/ui";
 import { Columns, Legend } from "@/ui/Columns";
 import { confirm } from "@/ui/confirm";
+import { Pencil } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 import { useWrite } from "@/ui/useWrite";
 import { isoDate } from "@/utils/format";
 
+const addCard = () => router.push({ pathname: "/hesap-duzenle", params: { type: "credit_card" } });
+
 export default function Cards() {
     const t = useTranslations("cards");
-    const tMobile = useTranslations("mobile.cards");
     const { user } = useAuth();
     const page = useQuery({
         queryKey: ["ledger", "cards"],
@@ -34,10 +36,14 @@ export default function Cards() {
             <Loaded query={page}>
                 {({ cards, schedule, plans }) =>
                     cards.length === 0 ? (
-                        <Sheet><Empty title={t("empty.title")} hint={tMobile("addOnWeb")} /></Sheet>
+                        <>
+                            <Sheet><Empty title={t("empty.title")} hint={t("empty.hint")} /></Sheet>
+                            <Button label={t("empty.action")} onPress={addCard} />
+                        </>
                     ) : (
                         <>
                             <Button label={t("form.title")} onPress={() => router.push("/taksit")} />
+                            <Button variant="quiet" label={t("empty.action")} onPress={addCard} />
                             {cards.map((card) => <CardSheet key={card.account_id} card={card} plans={plans.filter((p) => p.account_id === card.account_id)} />)}
                             <Schedule schedule={schedule} currency={user?.currency ?? "TRY"} />
                         </>
@@ -50,15 +56,18 @@ export default function Cards() {
 
 function CardSheet({ card, plans }: { card: CardOverview; plans: InstallmentPlan[] }) {
     const t = useTranslations("cards.card");
+    const tAccounts = useTranslations("accounts.balances");
+    const colors = useColors();
     const { money, date } = useFormat();
     const [showFinished, setShowFinished] = useState(false);
     const amount = (minor: number) => money(fromMinor(minor), card.currency);
     const active = plans.filter((p) => p.status === "active");
     const finished = plans.filter((p) => p.status !== "active");
+    const edit = () => router.push({ pathname: "/hesap-duzenle", params: { id: card.account_id } });
     const { last_statement: last, current_period: current } = card;
 
     return (
-        <Sheet title={card.name}>
+        <Sheet title={card.name} aside={<IconButton label={tAccounts("editItem", { name: card.name })} onPress={edit}><Pencil size={20} color={colors.ink2} /></IconButton>}>
             <Line label={t("debt")}><Text font="strong" tone={card.debt_minor > 0 ? "danger" : "ink"}>{amount(card.debt_minor)}</Text></Line>
             <Limit card={card} />
             {last && current ? (
@@ -81,7 +90,10 @@ function CardSheet({ card, plans }: { card: CardOverview; plans: InstallmentPlan
                     />
                 </>
             ) : (
-                <Text tone="ink2" style={{ padding: 16 }}>{t("noCycle")}</Text>
+                <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+                    <Text tone="ink2">{t("noCycle")}</Text>
+                    <LinkButton label={t("setCycle")} onPress={edit} />
+                </View>
             )}
             <Text size="small" font="strong" tone="ink2" accessibilityRole="header" style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: plans.length === 0 ? 12 : 0 }}>{t("installments", { count: active.length })}</Text>
             {active.map((plan) => <Plan key={plan.id} plan={plan} />)}

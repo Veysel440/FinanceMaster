@@ -44,8 +44,8 @@ export default function ImportScreen() {
             return { accounts, categories };
         },
     });
-    // Liste yenilenirken seçimler kaybolmasın: ekran ilk yanıttan sonra yerinde kalır.
-    if (lists.data) return <Importer {...lists.data} />;
+    // Liste yenilenirken seçimler kaybolmasın: ekran ilk yanıttan sonra yerinde kalır; yalnızca ilk hesap açılınca baştan kurulur.
+    if (lists.data) return <Importer key={String(lists.data.accounts.length > 0)} {...lists.data} />;
     return <Frame><Loaded query={lists}>{() => null}</Loaded></Frame>;
 }
 
@@ -58,6 +58,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 function Importer({ accounts, categories }: { accounts: Account[]; categories: Category[] }) {
     const t = useTranslations("import");
     const tMobile = useTranslations("mobile.import");
+    const tAccounts = useTranslations("accounts.accountForm");
     const tImport = useTranslations("web.import");
     const tSms = useTranslations("sms.summary");
     const insets = useSafeAreaInsets();
@@ -192,7 +193,10 @@ function Importer({ accounts, categories }: { accounts: Account[]; categories: C
                     <PageTitle back title={t("title")} />
                     <Text tone="ink2">{t("note")}</Text>
                     {accounts.length === 0 ? (
-                        <Notice tone="accent">{tMobile("needAccount")}</Notice>
+                        <>
+                            <Notice tone="accent">{tMobile("needAccount")}</Notice>
+                            <Button label={tAccounts("createTitle")} onPress={() => router.push("/hesap-duzenle")} />
+                        </>
                     ) : (
                         <>
                             <Select label={t("upload.account")} options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.currency }))} value={accountId} onChange={chooseAccount} />

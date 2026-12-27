@@ -7,11 +7,11 @@ import { useTranslations } from "use-intl";
 import { budgetPeriod, budgetUsage, periodProgress } from "@shared/utils/budget.ts";
 import { fromMinor, minorOf } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
-import type { Budget, CategoryBreakdown, DemoStatus, PageMeta, Summary, Transaction } from "@/api/types";
+import type { Account, Budget, CategoryBreakdown, DemoStatus, PageMeta, Summary, Transaction } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
-import { Amount, Empty, IconButton, LinkButton, Loaded, Meter, Notice, Sheet, Text } from "@/ui";
+import { Amount, Button, Empty, IconButton, LinkButton, Loaded, Meter, Notice, Sheet, Text } from "@/ui";
 import { CategoryBars } from "@/ui/CategoryBars";
 import { DeletionBanner } from "@/ui/DeletionBanner";
 import { EntryRow } from "@/ui/EntryRow";
@@ -37,11 +37,12 @@ export default function Overview() {
     const overview = useQuery({
         queryKey: ["ledger", "overview", today],
         queryFn: async ({ signal }) => {
-            const [summary, breakdown, budgets, recent] = await Promise.all([
+            const [summary, breakdown, budgets, recent, accounts] = await Promise.all([
                 getData<Summary>("/reports/summary", range, signal),
                 getData<CategoryBreakdown>("/reports/category-breakdown", range, signal),
                 getData<Budget[]>("/budgets", undefined, signal),
                 request<{ data: Transaction[]; meta: PageMeta }>("GET", "/transactions", { signal }),
+                getData<Account[]>("/accounts", undefined, signal),
             ]);
             return {
                 summary,
@@ -49,6 +50,7 @@ export default function Overview() {
                 // Yanıtta geçmiş ve gelecek ayların bütçeleri de vardır.
                 budgets: budgets.filter((b) => periodProgress(budgetPeriod(b), today) !== undefined),
                 recent: recent.data.slice(0, 6),
+                hasAccount: accounts.length > 0,
             };
         },
     });
@@ -72,6 +74,7 @@ export default function Overview() {
             <Loaded query={overview}>
                 {(data) => (
                     <>
+                        {!data.hasAccount && <FirstAccount />}
                         <Story summary={data.summary} breakdown={data.breakdown} budgets={data.budgets} range={`${day(range.start_date)} – ${day(range.end_date)}`} name={user?.name.split(" ")[0] ?? ""} />
                         <Budgets budgets={data.budgets} today={today} />
                         <Sheet title={t("whereItWent.title")}><CategoryBars breakdown={data.breakdown} limit={TOP_CATEGORIES} /></Sheet>
@@ -82,6 +85,17 @@ export default function Overview() {
                 )}
             </Loaded>
         </Page>
+    );
+}
+
+/** Hesabı olmayan kullanıcı ilk hesabını buradan açar. */
+function FirstAccount() {
+    const t = useTranslations("accounts");
+    return (
+        <Sheet>
+            <Empty title={t("balances.emptyTitle")} hint={t("balances.emptyHint")} />
+            <Button label={t("accountForm.createTitle")} onPress={() => router.push("/hesap-duzenle")} style={{ marginHorizontal: 16, marginBottom: 16 }} />
+        </Sheet>
     );
 }
 

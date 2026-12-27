@@ -29,6 +29,7 @@ export default function InstallmentScreen() {
 
 function InstallmentForm({ cards, categories }: { cards: CardOverview[]; categories: Category[] }) {
     const t = useTranslations("cards.form");
+    const tCards = useTranslations("cards.empty");
     const tMobile = useTranslations("mobile");
     const { money } = useFormat();
     const { busy, error, setError, save } = useWrite();
@@ -43,7 +44,7 @@ function InstallmentForm({ cards, categories }: { cards: CardOverview[]; categor
     const [charged, setCharged] = useState<string | null>(null);
 
     const card = cards.find((c) => c.account_id === cardId);
-    if (!card) return <Text tone="ink2">{tMobile("cards.addOnWeb")}</Text>;
+    if (!card) return <Text tone="ink2">{tCards("hint")}</Text>;
     const total = parseMinor(normalizeAmountInput(amount));
     const parts = total !== null && total >= count ? splitInstallments(total, count) : null;
     const unit = (minor: number) => money(fromMinor(minor), card.currency);
