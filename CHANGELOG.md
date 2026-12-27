@@ -20,6 +20,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   etme; yüz, parmak izi ya da ekran şifresiyle uygulama kilidi; anlık bildirim. Bildirimde tutar ve ad yazmaz, 22.00–08.00 arası
   gönderilmez. Anlık bildirim kapalı gelir: `PUSH_ENABLED`
   ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
+- Yeni: mağaza hazırlığı. Uygulama kimliği, derleme ve imza ayarları (EAS), iki dilde mağaza metinleri, beyan tablosu ve
+  [mağazaya çıkış rehberi](docs/magazaya-cikis.md). İlk sürüm yalnızca telefon içindir, sürüm numarası 1.0.0.
+- Yeni: herkese açık hesap silme sayfası (`/hesap-silme`); mağazalar bu adresi ister. Gizlilik ve silme sayfaları `?dil=en` ile
+  İngilizce açılır, telefon uygulaması gizlilik bildirimini kendi dilinde açar.
+- Güvenlik: Android uygulaması artık kullanmadığı "diğer uygulamaların üzerinde göster" ve depolama izinlerini istemez.
+- CI: "Mobil cihaz" iş akışı Android ve iPhone uygulamasını derler, benzeticide gezer ve mağaza ekran görüntülerini çeker.
 - API: `GET/PUT/DELETE /profile/push-device`. Giriş, iki adımlı doğrulama, kayıt ve şifre isteme uçları isteğe bağlı `locale` alır
   (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.
 - Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
