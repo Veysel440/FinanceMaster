@@ -477,6 +477,113 @@
             "advice": "Prices are for information; there is no advice to buy or sell here."
         }
     },
+    "projects": {
+        "title": "My projects",
+        "note": "A holiday, a wedding, a car, a home… See the total cost of spending spread across categories.",
+        "back": "Back to projects",
+        "limit": "You can have at most {max} projects.",
+        "kinds": {
+            "limited": "Fixed-term",
+            "ongoing": "Ongoing"
+        },
+        "kindHints": {
+            "limited": "has a start and an end: holiday, wedding, renovation",
+            "ongoing": "keeps going: car, home, pet"
+        },
+        "finished": "Finished",
+        "dates": {
+            "both": "{start} – {end}",
+            "from": "since {start}",
+            "until": "until {end}"
+        },
+        "list": {
+            "label": "Projects",
+            "emptyTitle": "No projects yet",
+            "emptyHint": "Add a project, then choose it when you write or edit a transaction.",
+            "none": "No linked transactions",
+            "count": "{count, plural, =1 {{count} transaction} other {{count} transactions}}",
+            "edit": "Edit",
+            "editSr": "Edit the project {name}",
+            "delete": "Delete",
+            "deleteSr": "Delete the project {name}",
+            "confirmDelete": "Delete this project? Your transactions stay; only their link to the project is removed."
+        },
+        "form": {
+            "titleNew": "New project",
+            "titleEdit": "Edit project",
+            "name": "Name",
+            "namePlaceholder": "e.g. Trip to Cappadocia",
+            "kind": "Type",
+            "starts": "Start (optional)",
+            "ends": "End (optional)",
+            "endsHint": "The project counts as finished after its end date; you can still link late expenses.",
+            "budget": "Budget (optional)",
+            "currency": "Currency",
+            "budgetHint": "A total for fixed-term projects, a monthly amount for ongoing ones. Your category budgets do not change.",
+            "create": "Add project",
+            "update": "Save",
+            "cancel": "Cancel"
+        },
+        "show": {
+            "addTransaction": "Add transaction",
+            "empty": "No transactions are linked to this project. Add a transaction or link past ones.",
+            "net": "Total cost",
+            "refunds": "{spent} spent, {refunded} refunded",
+            "daily": "Daily average",
+            "days": "{count, plural, =1 {over {count} day} other {over {count} days}}",
+            "monthly": "Monthly average",
+            "averaged": "{count, plural, =1 {last full month} other {last {count} full months}}",
+            "noFullMonth": "Calculated once the first month ends",
+            "lastYear": "Last 12 months",
+            "monthCount": "{count, plural, =1 {this month} other {{count} months, including this one}}",
+            "monthCountFinished": "{count, plural, =1 {{count} month} other {{count} months}}",
+            "categories": "Categories",
+            "months": "Months",
+            "month": "Month",
+            "amount": "Amount",
+            "recent": "Latest transactions",
+            "all": "All transactions",
+            "scope": "Cost is linked spending minus refunds. Transfers between accounts and loan principal do not count. Your budgets and reports do not change."
+        },
+        "budget": {
+            "title": "Budget",
+            "total": "whole project",
+            "thisMonth": "this month",
+            "progress": "Budget used for {name}",
+            "left": "{amount} left",
+            "over": "Over budget by {amount}",
+            "upcoming": "{amount} will go to upcoming recurring payments.",
+            "daily": "{count, plural, =1 {Spend at most {amount} today to stay within budget.} other {{count} days to go. Spend at most {amount} a day to stay within budget.}}",
+            "nothingLeft": "There is no room left in the budget for new spending.",
+            "otherCurrencies": "Only {currency} transactions are counted; other currencies are not converted."
+        },
+        "transaction": {
+            "label": "Project (optional)",
+            "none": "No project",
+            "filtered": "Project:"
+        },
+        "link": {
+            "title": "Link past transactions",
+            "back": "Back to {name}",
+            "note": "Tick the transactions that belong to {name}. Only those without a project are listed.",
+            "more": "Showing the first {count} transactions. Narrow the search or dates to see the rest.",
+            "empty": "No transactions without a project match this filter. Try wider dates.",
+            "all": "Select / clear all",
+            "submit": "Link selected",
+            "nothing": "Select at least one transaction.",
+            "done": "{count, plural, =0 {Nothing was linked; your selection may have been linked to another project meanwhile.} =1 {1 transaction linked to the project.} other {{count} transactions linked to the project.}}"
+        },
+        "auto": {
+            "ruleHint": "A matching transaction is linked if it has no project and its date falls within the project.",
+            "recurringHint": "New transactions are linked if their date falls within the project. Earlier ones do not change.",
+            "applyNote": "Transactions without a project whose date falls within it are linked to “{name}”."
+        },
+        "toast": {
+            "created": "Project added.",
+            "updated": "Project updated.",
+            "deleted": "Project deleted. Your transactions are still there."
+        }
+    },
     "rates": {
         "title": "Rates",
         "note": "The latest gold, silver and currency prices in Turkish lira. The page refreshes itself while open.",
@@ -521,6 +628,384 @@
             "down": "down {value} today",
             "flat": "unchanged today",
             "unknown": "daily change unknown"
+        }
+    },
+    "scenarios": {
+        "title": "Scenarios",
+        "note": "Try \"what if\" questions without touching your real records: buying a car, leaving your job, getting a raise…",
+        "plan": "Current plan",
+        "copyName": "{name} (copy)",
+        "back": "All scenarios",
+        "range": {
+            "label": "Period",
+            "months": "{count} months"
+        },
+        "template": {
+            "blank": {
+                "name": "New scenario",
+                "label": "Start blank"
+            },
+            "purchase": {
+                "name": "A big purchase",
+                "label": "If I have a large or unexpected expense"
+            },
+            "loan": {
+                "name": "A new monthly payment",
+                "label": "If I take a loan or a new monthly payment"
+            },
+            "job_loss": {
+                "name": "If I leave my job",
+                "label": "If I leave my job or my income stops"
+            },
+            "raise": {
+                "name": "If my salary goes up",
+                "label": "If my salary goes up"
+            },
+            "salary_cut": {
+                "name": "If my salary goes down",
+                "label": "If my salary goes down"
+            },
+            "rent_increase": {
+                "name": "If my rent goes up",
+                "label": "If my rent or another fixed cost goes up"
+            },
+            "new_subscription": {
+                "name": "New subscription",
+                "label": "If I take a new subscription"
+            },
+            "cancel_subscription": {
+                "name": "If I close a subscription",
+                "label": "If I close a subscription"
+            },
+            "cut_spending": {
+                "name": "If I cut my monthly expenses",
+                "label": "If I cut my everyday spending"
+            },
+            "save_more": {
+                "name": "If I save more",
+                "label": "If I save more every month"
+            },
+            "emergency_fund": {
+                "name": "Emergency fund",
+                "label": "If I start building an emergency fund"
+            }
+        },
+        "list": {
+            "title": "{currency} scenarios",
+            "horizon": "Next {months} months",
+            "emptyTitle": "No scenarios yet",
+            "emptyHint": "Pick a question and see the outcome next to your current plan.",
+            "changes": "{count, plural, =0 {No changes} =1 {{count} change} other {{count} changes}}",
+            "noForecast": "There is no open account in this currency, so it can't be calculated.",
+            "copy": "Copy",
+            "copySr": "Copy the scenario {name}",
+            "delete": "Delete",
+            "deleteSr": "Delete the scenario {name}",
+            "confirmDelete": "Delete the scenario {name}? Your real records are not affected."
+        },
+        "form": {
+            "title": "New scenario",
+            "template": "What if?",
+            "templateHint": "Income options use your largest recurring income; you can change it afterwards.",
+            "percentHint": "If empty: 20% for salary, 25% for rent, 10% for spending.",
+            "monthsHint": "If empty: income stops for 3 months; a monthly payment lasts for the whole period.",
+            "optionalHint": "Leave it empty to add it later.",
+            "name": "Name (optional)",
+            "currency": "Currency",
+            "submit": "Create scenario",
+            "needAccount": "You need an open account first.",
+            "rename": "Rename",
+            "renameField": "Name",
+            "save": "Save"
+        },
+        "result": {
+            "plan": "In the plan",
+            "end": "Balance at the end",
+            "diff": "Difference from plan",
+            "lowest": "Lowest balance",
+            "endOn": "on {date}"
+        },
+        "impact": {
+            "title": "Effect on goals and the emergency fund",
+            "monthly": "Average monthly difference",
+            "left": "Left each month",
+            "before": "In the plan {value}",
+            "saved": "Saving set aside in the scenario: {amount}",
+            "goals": {
+                "both": "{count} active goals need {amount} a month; what is left each month covers it.",
+                "lost": "{count} active goals need {amount} a month; the plan covered it, this scenario does not.",
+                "gained": "{count} active goals need {amount} a month; the plan did not cover it, this scenario does.",
+                "none": "{count} active goals need {amount} a month; what is left each month does not cover it."
+            },
+            "fund": "Emergency fund: {before} → {after}",
+            "covers": "Essential expenses covered for: {before} months → {after} months.",
+            "assumptions": "Assumption: the amount goals need is based on what is still missing today and the end date. If the balance falls below the fund, the gap is paid from the fund. Investment values stay the same."
+        },
+        "verdict": {
+            "ok": {
+                "tag": "Affordable",
+                "body": "Your balance stays above zero for the whole period, even if you spend on the high side."
+            },
+            "tight": {
+                "tag": "Tight",
+                "body": "It works at your expected spending, but your balance could go negative if you spend on the high side."
+            },
+            "short": {
+                "tag": "Not enough",
+                "body": "Your balance goes negative on {date}."
+            },
+            "planShort": "Your current plan also goes negative on {date}, so this scenario isn't the only cause."
+        },
+        "chart": {
+            "title": "Balance comparison",
+            "scenario": "Scenario",
+            "zero": "Zero",
+            "today": "Today",
+            "table": "Monthly table",
+            "caption": "Plan and scenario balances, month by month",
+            "date": "Date",
+            "diff": "Difference"
+        },
+        "change": {
+            "listTitle": "Changes",
+            "empty": "No changes yet, so the scenario matches your current plan. Add the first change with the form.",
+            "createTitle": "Add a change",
+            "editTitle": "Edit change",
+            "kind": "What changes?",
+            "kinds": {
+                "once_out": "One-off expense",
+                "once_in": "One-off income",
+                "monthly_out": "New monthly expense",
+                "monthly_in": "New monthly income",
+                "monthly_save": "Monthly saving",
+                "rule_amount": "A recurring item gets a new amount",
+                "rule_percent": "A recurring item changes by a percentage",
+                "rule_stop": "A recurring item stops",
+                "spending": "Daily spending changes"
+            },
+            "rule": "Recurring item",
+            "rulePlaceholder": "Choose",
+            "ruleNone": "You have no active recurring items in this currency.",
+            "label": "Description",
+            "labelOptional": "Description (optional)",
+            "labelPlaceholder": "e.g. Car down payment",
+            "amountHint": "Currency: {currency}. For a recurring item, enter the new amount.",
+            "direction": "Direction",
+            "up": "Goes up",
+            "down": "Goes down",
+            "percent": "Percentage",
+            "startsOn": "Starts on",
+            "months": "Duration (months)",
+            "monthsHint": "Leave empty to keep it for the whole period.",
+            "submit": "Add",
+            "save": "Save",
+            "cancel": "Cancel",
+            "edit": "Edit",
+            "editSr": "Edit the change {name}",
+            "delete": "Delete",
+            "deleteSr": "Delete the change {name}",
+            "confirmDelete": "Remove the change {name} from this scenario?",
+            "from": "from {date}",
+            "on": "{date}",
+            "forMonths": "{count} months",
+            "increase": "up {percent}%",
+            "decrease": "down {percent}%",
+            "ruleDeleted": "The linked recurring item was deleted, so this has no effect.",
+            "noEffect": "No effect in this period.",
+            "effect": "Effect at the end of the period"
+        },
+        "limits": {
+            "maxOnce": "The most you can spend that day without going negative is {amount}.",
+            "maxMonthly": "The most you can pay each month without going negative is {amount}.",
+            "maxZero": "Even without this expense your balance reaches zero or goes negative, so there is nothing to spare.",
+            "earliest": "The earliest day you can afford this amount: {date}.",
+            "never": "This amount can't be covered on any day of the selected period without going negative."
+        },
+        "method": {
+            "title": "How is this calculated?",
+            "body": "It starts from the cash flow forecast: your total balance today, recurring items, remaining instalments and your average daily spending over the last three months. The changes in the scenario are added on top.",
+            "limits": "Inflation, interest and exchange rates are not included; add a future raise or price increase as a change. The result is an estimate, not investment or credit advice.",
+            "safe": "Scenarios never change your real records, budgets or balances."
+        },
+        "limit": {
+            "scenarios": "You can have up to {max} scenarios. Delete one to add another.",
+            "changes": "A scenario can have up to {max} changes."
+        },
+        "toast": {
+            "created": "Scenario created.",
+            "copied": "Scenario copied.",
+            "renamed": "Scenario renamed.",
+            "deleted": "Scenario deleted.",
+            "changeAdded": "Change added.",
+            "changeUpdated": "Change updated.",
+            "changeDeleted": "Change removed."
+        }
+    },
+    "sms": {
+        "title": "Record from SMS",
+        "note": "Paste your bank's transaction SMS, or send it with “Share → Finance Master” on Android. Check what was read, then save.",
+        "input": {
+            "title": "Messages",
+            "label": "Bank SMS messages",
+            "placeholder": "Paste the SMS here. Separate several messages with a blank line.",
+            "hint": "Up to {max} messages. The SMS text is not stored; only an irreversible fingerprint is kept so the same SMS is not recorded twice.",
+            "share": "On Android, add the app to your home screen; Finance Master then appears in the SMS app's “Share” menu. On iPhone, copy the SMS and paste it here.",
+            "shared": "Shared SMS loaded.",
+            "tooMany": "There are {count} messages; only the first {max} are read.",
+            "preview": "Read",
+            "reading": "Reading…",
+            "clear": "Clear",
+            "failed": "The messages could not be read."
+        },
+        "items": {
+            "title": "Results",
+            "include": "Save",
+            "status": {
+                "ready": "Ready",
+                "needs_input": "Incomplete",
+                "duplicate": "Already saved",
+                "ignored": "Not a transaction",
+                "rejected": "Not read"
+            },
+            "class": {
+                "purchase": "Purchase",
+                "refund": "Refund",
+                "incoming": "Money in",
+                "outgoing": "Money out",
+                "reversal": "Reversal",
+                "declined": "Declined",
+                "otp": "Verification code",
+                "info": "Information",
+                "card_payment": "Card payment",
+                "cash_withdrawal": "Cash withdrawal",
+                "unknown": "Not recognised"
+            },
+            "reason": {
+                "otp": "Messages with a verification code are not read and are never stored.",
+                "invalid_text": "The message contains unreadable characters.",
+                "too_long": "The message is too long (1000 characters at most).",
+                "empty": "Empty message.",
+                "declined": "The transaction did not go through; nothing to record.",
+                "info": "An information or campaign message, not a transaction.",
+                "card_payment": "A card payment moves money between your accounts; it is not recorded as a transaction.",
+                "cash_withdrawal": "A cash withdrawal moves money between your accounts; it is not recorded as a transaction.",
+                "reversal_unmatched": "No matching purchase in the last 7 days.",
+                "reversal_installment": "The cancelled purchase was paid in instalments; instalments are not deleted one by one, cancel the plan instead.",
+                "recorded": "This SMS has already been saved.",
+                "batch": "This SMS appears twice in the list."
+            },
+            "openPlans": "Go to instalment plans",
+            "type": "Type",
+            "expense": "Expense",
+            "income": "Income",
+            "chooseType": "Choose a type",
+            "amount": "Amount",
+            "amountManual": "Enter the amount",
+            "excluded": "balance/limit",
+            "currencyMismatch": "The SMS amount is in {currency}. Enter the amount in the account's currency ({account}).",
+            "account": "Account",
+            "chooseAccount": "Choose an account",
+            "accountMatch": {
+                "card": "Matched card ****{last4}",
+                "single": "Your only account",
+                "last_used": "Your last used account; please check",
+                "ambiguous": "****{last4} is on several accounts; choose one"
+            },
+            "category": "Category",
+            "chooseCategory": "Choose a category",
+            "categorySource": {
+                "rule": "rule",
+                "history": "from your history",
+                "fallback": "default"
+            },
+            "date": "Date",
+            "dateGuessed": "No date in the SMS; today was assumed.",
+            "description": "Description",
+            "merchant": "Merchant in the SMS",
+            "installments": "{count} instalments: an instalment plan is opened on the card.",
+            "possibleDuplicate": "This account has a record with the same amount on a nearby day. Don't save it if it is the same purchase.",
+            "recurring": {
+                "found": "Matches a recurring record: “{description}”, {date}, {recorded}. The amount in the SMS is {bank}.",
+                "correct": "Correct the record's amount",
+                "record": "Save as a separate transaction",
+                "skip": "Don't save"
+            },
+            "reversal": "Reversal: the record “{description}” of {date} ({amount}) stays; a reversal with a negative amount is written on the day of the reversal.",
+            "lowConfidence": "Not sure; please check.",
+            "fromPattern": "Recognised this bank's SMS format.",
+            "missing": "Missing: {fields}",
+            "fields": {
+                "account": "account",
+                "category": "category",
+                "type": "type",
+                "amount": "amount",
+                "currency": "amount in the account's currency"
+            }
+        },
+        "summary": {
+            "selected": "{count, plural, =0 {No message selected} =1 {{count} message will be saved} other {{count} messages will be saved}}",
+            "save": "Save",
+            "saving": "Saving…",
+            "done": "{recorded} transactions, {installments} instalment plans and {reversed} cancellation entries saved.",
+            "corrected": "{count, plural, =0 {} =1 {The amount of {count} recurring record was corrected.} other {The amounts of {count} recurring records were corrected.}}",
+            "failed": "Could not save.",
+            "seeTransactions": "Go to transactions"
+        },
+        "patterns": {
+            "title": "Recognised SMS formats",
+            "note": "When you save an SMS, the bank's message format is learned and later messages are read without guessing. Only a fingerprint of the format is stored, never the text.",
+            "empty": "No formats learned yet.",
+            "uses": "{count, plural, =1 {used {count} time} other {used {count} times}}",
+            "delete": "Delete format",
+            "confirmDelete": "Forget this SMS format? The bank's next messages will be guessed again.",
+            "deleted": "Format deleted.",
+            "failed": "Could not delete."
+        }
+    },
+    "web": {
+        "import": {
+            "busy": "The server is reading other files right now. Try again in a few seconds.",
+            "expired": "The preview expired or changed in another tab. Upload the file again.",
+            "groupsTitle": "Categories",
+            "groupsNote": "Rows from the same place are shown together; changing the choice applies it to all of them.",
+            "groupRows": "{count, plural, =1 {{count} row} other {{count} rows}}",
+            "skip": "Skip",
+            "includeAnyway": "Import anyway",
+            "recurring": {
+                "found": "Matches a recurring record: “{description}”, {date}, {amount}",
+                "choose": "What should happen?",
+                "correct": "Correct the record's amount",
+                "add": "Add as a separate transaction",
+                "skip": "Skip"
+            },
+            "recurringRows": "{count, plural, =1 {{count} row matches a recurring record but the amount differs; choose what to do.} other {{count} rows match recurring records but the amounts differ; choose what to do.}}",
+            "recurringUnanswered": "{count, plural, =1 {Choose what to do with the {count} row that matches a recurring record.} other {Choose what to do with the {count} rows that match recurring records.}}",
+            "remap": "Read again with this mapping",
+            "remapHint": "For safety the file is not kept on the server; choose the file again to change the mapping.",
+            "noPdf": "This server cannot read PDFs; upload CSV or Excel.",
+            "discard": "Discard",
+            "previewFor": "{account} · {count} rows",
+            "errorRows": "{count, plural, =1 {{count} row could not be read; it is not imported.} other {{count} rows could not be read; they are not imported.}}",
+            "uncertainRows": "{count, plural, =1 {It is unclear whether {count} row is already recorded; look at the row marked “Please check”.} other {It is unclear whether {count} rows are already recorded; look at the rows marked “Please check”.}}",
+            "duplicateRows": "{count, plural, =1 {{count} row looks like it already exists; skipped by default.} other {{count} rows look like they already exist; skipped by default.}}",
+            "categoryNone": "— choose a category —"
+        },
+        "recurring": {
+            "settles": "This is the “{name}” payment ({date}); don't record it again",
+            "waiting": "{count, plural, =1 {{count} bill is waiting for its amount} other {{count} bills are waiting for their amounts}}",
+            "thisMonth": "Left this month",
+            "nextMonth": "Next month",
+            "outlookIn": "In",
+            "outlookOut": "Out",
+            "outlookCount": "{count, plural, =0 {no occurrences} =1 {1 occurrence} other {{count} occurrences}}",
+            "outlookTitle": "Coming up",
+            "monthlyIncome": "Monthly recurring income ≈ {amount}",
+            "suggestionGone": "That suggestion is no longer valid; the list has been refreshed.",
+            "accountCurrency": "Amount is in the account currency",
+            "needAccount": "Add an account first to set up recurring entries.",
+            "schedule": "Schedule",
+            "started": "First date {date}",
+            "until": "until {date}"
         }
     }
 }

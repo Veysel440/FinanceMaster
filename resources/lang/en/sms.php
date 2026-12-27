@@ -107,7 +107,7 @@ return [
         'selected' => '{0} No message selected|{1} :count message will be saved|[0,*] :count messages will be saved',
         'save' => 'Save',
         'saving' => 'Saving…',
-        'done' => ':recorded transactions and :installments instalment plans saved; :reversed records deleted.',
+        'done' => ':recorded transactions, :installments instalment plans and :reversed cancellation entries saved.',
         'corrected' => '{0} |{1} The amount of :count recurring record was corrected.|[0,*] The amounts of :count recurring records were corrected.',
         'failed' => 'Could not save.',
         'seeTransactions' => 'Go to transactions',
