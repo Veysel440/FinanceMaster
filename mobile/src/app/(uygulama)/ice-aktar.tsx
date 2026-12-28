@@ -172,7 +172,8 @@ function Importer({ accounts, categories }: { accounts: Account[]; categories: C
             data={read?.preview.rows ?? []}
             keyExtractor={(row) => String(row.line)}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + 32, paddingHorizontal: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}
+            style={{ marginTop: insets.top, backgroundColor: colors.paper }}
+            contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 32, paddingHorizontal: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}
             renderItem={({ item }) =>
                 read && (
                     <Row
@@ -247,7 +248,6 @@ function Importer({ accounts, categories }: { accounts: Account[]; categories: C
                     <Templates />
                 </View>
             }
-            style={{ backgroundColor: colors.paper }}
         />
     );
 }

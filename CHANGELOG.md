@@ -31,6 +31,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - CI: "Mobil cihaz" iş akışı Android ve iPhone uygulamasını derler, benzeticide gezer ve mağaza ekran görüntülerini çeker.
 - API: `GET/PUT/DELETE /profile/push-device`. Giriş, iki adımlı doğrulama, kayıt ve şifre isteme uçları isteğe bağlı `locale` alır
   (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.
+- Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih
+  diğer alanlardan içeride duruyordu.
 - Düzeltildi: kart alanlarının ve transferde geçen tutarın Türkçe doğrulama iletileri alanın İngilizce adını yazıyordu.
 - Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
 - Düzeltildi: SMS'ten kayıt sonrasındaki ileti iptalleri "silindi" diye anlatıyordu. İptal kaydı silmez, ters kayıt yazar.

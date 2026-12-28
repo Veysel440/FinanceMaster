@@ -34,9 +34,10 @@ export function DateField({ label, value, onChange, onClear, min, max }: DateFie
     }
     // iOS seçicisi değersiz duramaz: boş alan önce düğmedir, dokununca bugünün tarihiyle açılır.
     if (value === null) return <FieldButton label={label} onPress={() => onChange(isoDate(picker.value))} />;
+    // iOS seçicisi kutusunun sağına yaslanır, soldaki boşluğu dile göre değişir: sağ kenara konur, ad solda durur.
     return (
-        <View style={{ gap: 6, alignItems: "flex-start" }}>
-            <Text size="small" tone="ink2" font="strong">{label}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <Text size="small" tone="ink2" font="strong" style={{ flexShrink: 1 }}>{label}</Text>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <DateTimePicker
                     {...picker}
