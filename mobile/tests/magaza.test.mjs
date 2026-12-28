@@ -27,15 +27,17 @@ test("depodaki inceleme notunda gerçek hesap ya da adres yoktur", () => {
 
 test("ekran görüntüsü turunun dokunduğu adlar uygulamadakilerle aynıdır", () => {
     const flow = readFileSync(new URL("../cihaz/ekranlar.yaml", import.meta.url), "utf8");
-    const KEYS = { OZET: "common.nav.overviewShort", ISLEMLER: "common.nav.transactions", MENU: "common.nav.menu", BUTCELER: "common.nav.budgets", HEDEFLER: "common.nav.goals", TAKVIM: "common.nav.calendar", KARTLAR: "common.nav.cards", NET_VARLIK: "networth.title", RAPORLAR: "common.nav.reports", YUKLENIYOR: "common.state.loading", GERI: "mobile.nav.back" };
+    const KEYS = { OZET: "common.nav.overviewShort", ISLEMLER: "common.nav.transactions", MENU: "common.nav.menu", BUTCELER: "common.nav.budgets", HEDEFLER: "common.nav.goals", TAKVIM: "common.nav.calendar", KARTLAR: "common.nav.cards", NET_VARLIK: "networth.title", RAPORLAR: "common.nav.reports", YUKLENIYOR: "common.state.loading", GERI: "mobile.nav.back", HESAPLAR: "mobile.tabs.accounts", HESAP_AC: "accounts.accountForm.createTitle", HESAP_ADI: "accounts.accountForm.name", HESABI_KAYDET: "accounts.accountForm.create", TRANSFER: "accounts.transferForm.title", NEREDEN: "accounts.transferForm.from", NEREYE: "accounts.transferForm.to", TUTAR: "accounts.transferForm.amount", TRANSFERI_SIL: "accounts.transfers.deleteItem", SIL: "accounts.transfers.delete" };
     const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-    const messages = (locale) => ({ ...json(`../src/messages/server.${locale}.json`), mobile: json(`../src/messages/${locale}.json`), ...Object.fromEntries(["common", "auth"].map((name) => [name, json(`../../finance-master-frontend/src/messages/${locale}/${name}.json`)])) });
+    const messages = (locale) => ({ ...json(`../src/messages/server.${locale}.json`), mobile: json(`../src/messages/${locale}.json`), ...Object.fromEntries(["common", "auth", "accounts"].map((name) => [name, json(`../../finance-master-frontend/src/messages/${locale}/${name}.json`)])) });
     const label = (locale, key) => key.split(".").reduce((group, part) => group[part], messages(locale));
     for (const locale of ["tr", "en"]) {
-        const line = flow.split("\n").find((l) => l.includes(`DIL: ${locale},`));
-        for (const [name, key] of Object.entries(KEYS)) assert.ok(line.includes(`${name}: "${label(locale, key)}"`), `${locale} ${name}`);
+        const lines = flow.split("\n").filter((l) => l.includes(`DIL: ${locale},`)).join();
+        for (const [name, key] of Object.entries(KEYS)) assert.ok(lines.includes(` ${name}: "${label(locale, key)}"`), `${locale} ${name}`);
+        // Gönder düğmesi formun başlığıyla aynı adı taşır; hesap.yaml ikisine tek adla dokunur.
+        assert.equal(label(locale, "accounts.transferForm.submit"), label(locale, KEYS.TRANSFER));
     }
-    for (const [locale, key] of [["en", "auth.fields.email"], ["en", "auth.fields.password"], ["tr", "common.nav.settings"], ["en", "mobile.tabs.more"], ["en", "common.language.en"], ["en", "mobile.nav.back"]]) {
+    for (const [locale, key] of [["en", "auth.fields.email"], ["en", "auth.fields.password"], ["tr", "common.nav.settings"], ["en", "mobile.tabs.more"], ["en", "common.language.en"], ["en", "mobile.nav.back"], ["tr", "mobile.nav.back"]]) {
         assert.ok(flow.includes(`: "${label(locale, key)}"`), `${locale} ${key}`);
     }
 });
