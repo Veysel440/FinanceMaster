@@ -17,8 +17,10 @@ export function AuthPage({ title, error, children }: { title: string; error: str
     const insets = useSafeAreaInsets();
     return (
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: colors.paper }}>
+            {/* Kapağın rengi durum çubuğunun altında sabit kalır: sayfa kayınca açık renkli saat okunur. */}
+            <View style={{ height: insets.top, backgroundColor: colors.cloth }} />
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-                <View style={{ backgroundColor: colors.cloth, paddingTop: insets.top + 36, paddingBottom: 32, paddingHorizontal: 24, gap: 6 }}>
+                <View style={{ backgroundColor: colors.cloth, paddingTop: 36, paddingBottom: 32, paddingHorizontal: 24, gap: 6 }}>
                     <Text size="page" font="serif" accessibilityRole="header" style={{ color: colors.clothInk }}>{tCommon("brand")}</Text>
                     <Text style={{ color: colors.clothMuted }}>{t("coverSubtitle")}</Text>
                 </View>

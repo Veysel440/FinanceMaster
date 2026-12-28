@@ -35,14 +35,15 @@ type PageProps = {
     children: React.ReactNode;
 };
 
-/** Çekince yenilenen, kenar boşluklu sayfa. */
+/** Çekince yenilenen, kenar boşluklu sayfa. Kaydırılan alan durum çubuğunun altında başlar: yazılar saatin altına girmez. */
 export function Page({ title, back = false, action, onRefresh, children }: PageProps) {
     const insets = useSafeAreaInsets();
     const refresh = useRefresh(onRefresh);
     return (
         <ScrollView
             refreshControl={refresh}
-            contentContainerStyle={{ paddingTop: insets.top + (back ? 4 : 16), paddingBottom: back ? insets.bottom + 32 : PAGE_BOTTOM, paddingHorizontal: 20, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}
+            style={{ marginTop: insets.top }}
+            contentContainerStyle={{ paddingTop: back ? 4 : 16, paddingBottom: back ? insets.bottom + 32 : PAGE_BOTTOM, paddingHorizontal: 20, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}
         >
             <PageTitle title={title} back={back} action={action} />
             {children}
