@@ -16,13 +16,15 @@ Kişisel finans defteri: işlem kaydı, kategori, aylık kategori bütçesi (%80
 
 ## Operating Context
 
+- Bu belge isteğe bağlı Next.js istemcisini anlatır; varsayılan arayüz kök projedeki Blade'dir ve yeni sayfalar yalnızca oraya eklenir.
 - Laravel 13 API + Next.js 16 (App Router) arayüz; oturum Sanctum SPA çereziyle, veri TanStack Query önbelleğinde.
 - Para tutarları API'den ondalık metin ("450.00") olarak gelir; biçim kullanıcının para birimi (TRY/USD/EUR) ve diline (tr/en) göre yapılır.
 - Masaüstü ve mobil tarayıcı; açık/koyu/sistem teması.
 
 ## Capabilities and Constraints
 
-- İşlemler (gelir/gider), kategoriler (varsayılan + kullanıcıya ait), bütçeler (kategori + ay başına bir), hedefler, bildirimler, raporlar (özet, kategori dağılımı, 12 aylık trend, günlük gider), profil ve şifre, ayarlar.
+- İşlemler (gelir/gider), kategoriler (varsayılan + kullanıcıya ait), bütçeler (kategori + ay başına bir), hedefler, bildirimler, raporlar (özet, kategori dağılımı, 12 aylık trend, günlük gider), hesaplar ve transferler, kartlar ve taksitler, düzenli işlemler, takvim, nakit akışı, kategori kuralları, ekstre içe aktarma, SMS ile kayıt, kişisel enflasyon, profil ve şifre, ayarlar.
+- Bu istemcide olmayanlar (Blade'de vardır): krediler, portföy, net varlık, senaryolar, projeler, harcama planı, acil durum fonu, finansal sağlık, içgörüler, hisseler.
 - Arayüz dili Türkçe (kaynak) ve İngilizce; next-intl ile, URL'de dil öneki yok.
 - Tutarlar yalnızca formatMoney ile biçimlenir (gizlilik modu orada uygulanır).
 

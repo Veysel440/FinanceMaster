@@ -5,7 +5,7 @@
 
 ## Bağlam
 
-Tahmin (ADR 0024) son üç ayın harcamasına bakar. Kayıt olmayan ay sıfır harcama
+Tahmin son üç ayın harcamasına bakar. Kayıt olmayan ay sıfır harcama
 sayılıyordu; yeni kullanıcının beklenen gideri üçte bire düşüyor, bakiye olduğundan
 iyi görünüyordu. Ayrıca yalnızca hesabı olan para birimleri gösteriliyordu:
 dolar hesabı olmayan birinin dolar borcu ve arşivlenmiş hesaba bağlı kredinin

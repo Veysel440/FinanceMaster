@@ -97,7 +97,7 @@
         "selected": "{count, plural, =0 {Seçili SMS yok} one {# SMS kaydedilecek} other {# SMS kaydedilecek}}",
         "save": "Kaydet",
         "saving": "Kaydediliyor…",
-        "done": "{recorded} işlem, {installments} taksit planı yazıldı; {reversed} kayıt silindi.",
+        "done": "{recorded} işlem, {installments} taksit planı ve {reversed} iptal kaydı yazıldı.",
         "failed": "Kaydedilemedi.",
         "seeTransactions": "İşlemlere git"
     },

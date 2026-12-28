@@ -1,9 +1,11 @@
 import { getLocales } from "expo-localization";
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { IntlProvider } from "use-intl";
+import { minorOf } from "@shared/utils/money.ts";
 import { useAuth } from "@/auth/AuthContext";
 import { read, write } from "@/auth/vault";
-import { formatDate, formatDay, formatMoney, formatMonth } from "@/utils/format";
+import { decimalText, formatPrice } from "@/utils/assets";
+import { formatDate, formatDay, formatMoney, formatMonth, formatShortDay, formatShortMonth, formatTime, formatWeekday, formatWhole, percentText, shareText } from "@/utils/format";
 import { MESSAGES, type Locale } from "./messages";
 
 type Preferences = {
@@ -60,9 +62,26 @@ export function useFormat() {
     return useMemo(
         () => ({
             money: (amount: string | number, currency: string) => formatMoney(amount, currency, locale, hidden),
+            /** Eksi işaretiyle; `plus` verilirse artı da yazılır (fark ve değişim). */
+            signed: (amount: string | number, currency: string, plus = false) => {
+                const minor = minorOf(amount);
+                return `${minor < 0 ? "−" : plus && minor > 0 ? "+" : ""}${formatMoney(amount, currency, locale, hidden)}`;
+            },
             date: (day: string) => formatDate(day, locale),
             day: (day: string) => formatDay(day, locale),
-            month: (day: string) => formatMonth(day, locale),
+            shortDay: (day: string) => formatShortDay(day, locale),
+            weekday: (day: string) => formatWeekday(day, locale),
+            month: (month: string) => formatMonth(month, locale),
+            shortMonth: (month: string) => formatShortMonth(month, locale),
+            time: (iso: string) => formatTime(iso, locale),
+            /** Kuruşsuz eksen değeri. Gizliyken grafik hiç çizilmediği için gizlemez. */
+            whole: (minor: number, currency: string) => formatWhole(minor, currency, locale),
+            percent: (percent: string) => percentText(percent, locale),
+            /** Altın, gümüş ve döviz miktarı. Fiyatı belli varlığın miktarı tutarını ele verir: gizlenir. */
+            quantity: (quantity: string) => (hidden ? "•••" : decimalText(quantity, locale)),
+            /** Birim fiyat piyasa bilgisidir, gizlenmez. */
+            price: (price: string) => formatPrice(price, locale),
+            share: (minor: number, totalMinor: number) => shareText(minor, totalMinor, locale),
         }),
         [locale, hidden],
     );

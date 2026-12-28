@@ -107,7 +107,7 @@ return [
         'selected' => '{0} Seçili SMS yok|{1} :count SMS kaydedilecek|[0,*] :count SMS kaydedilecek',
         'save' => 'Kaydet',
         'saving' => 'Kaydediliyor…',
-        'done' => ':recorded işlem, :installments taksit planı yazıldı; :reversed kayıt silindi.',
+        'done' => ':recorded işlem, :installments taksit planı ve :reversed iptal kaydı yazıldı.',
         'corrected' => '{0} |{1} :count düzenli kaydın tutarı düzeltildi.|[0,*] :count düzenli kaydın tutarı düzeltildi.',
         'failed' => 'Kaydedilemedi.',
         'seeTransactions' => 'İşlemlere git',

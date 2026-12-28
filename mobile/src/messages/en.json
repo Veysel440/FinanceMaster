@@ -3,14 +3,23 @@
         "accounts": "Accounts",
         "more": "Settings"
     },
+    "nav": {
+        "back": "Back",
+        "older": "Older records"
+    },
     "error": {
+        "failed": "This could not be completed. Please try again shortly.",
         "network": "Couldn't reach the server. Check your connection and try again.",
         "tooMany": "Too many attempts. Wait a little and try again.",
         "previousSaved": "Your previous attempt reached the server and was saved. Send again if you want this as a separate entry."
     },
     "form": {
         "amountRequired": "Enter the amount.",
-        "categoryRequired": "Choose a category."
+        "categoryRequired": "Choose a category.",
+        "contributionHint": "A contribution does not change account balances; if you really move the money to a savings account, also add a transfer under Accounts.",
+        "titleRequired": "Enter a name.",
+        "accountsRequired": "Choose the source and savings accounts.",
+        "clear": "{field}: clear"
     },
     "more": {
         "privacyHint": "Amounts on screen are written as •••.",
@@ -18,5 +27,63 @@
         "logoutConfirm": "Are you sure you want to sign out?",
         "logoutDemo": "Signing out deletes the demo account and its data. Sign out?",
         "version": "Version {version}"
+    },
+    "budgets": {
+        "legend": "The orange line is how much of the period has passed; if the bar is past it, spending is running fast."
+    },
+    "bills": {
+        "title": "Waiting payments",
+        "hint": "Bills that are due but have no amount yet. Tap one to enter what you paid, or skip this period if there was no payment.",
+        "estimate": "estimate {amount}",
+        "form": "Bill payment",
+        "amount": "Amount paid ({currency})",
+        "date": "Payment date",
+        "pay": "Save",
+        "skip": "Skip this period",
+        "skipConfirm": "Mark {name} as not paid this period? No transaction is written.",
+        "paid": "Payment recorded.",
+        "skipped": "Skipped for this period.",
+        "failed": "Couldn't record the payment.",
+        "settled": "This bill is no longer waiting.",
+        "varies": "The amount changes every period (bill)",
+        "variesHint": "Nothing is recorded automatically; you enter the actual amount when it is due. The amount above is the first estimate."
+    },
+    "chart": {
+        "pickDay": "Tap the chart for a day's estimate."
+    },
+    "sms": {
+        "note": "Copy your bank's spending SMS and paste it here, then check what was read and save it. The app does not read your messages by itself."
+    },
+    "import": {
+        "pick": "Choose a file",
+        "another": "Choose another file",
+        "tooBig": "The file can be at most 4 MB.",
+        "unreadable": "The phone could not open this file. Download it to the phone and try again.",
+        "needAccount": "To import, first open an account."
+    },
+    "lock": {
+        "label": "App lock",
+        "hint": "Asks for your face, fingerprint or screen passcode when the app opens and after it has been in the background for over a minute.",
+        "locked": "Your ledger is locked.",
+        "unlock": "Unlock",
+        "prompt": "Verify to see your ledger",
+        "promptOn": "Verify to turn on the app lock",
+        "promptOff": "Verify to turn off the app lock",
+        "noScreenLock": "First set up a screen passcode, fingerprint or face recognition in your phone's settings.",
+        "stuck": "Your phone no longer has a screen lock, so we can't verify you. Set one up in your phone's settings, or log out and sign in with your password."
+    },
+    "push": {
+        "label": "Push notifications",
+        "hint": "Budget, due date and unusual spending alerts come to this phone. They never show amounts and aren't sent between 22:00 and 08:00.",
+        "denied": "Notifications are turned off for this app. Turn them on in your phone's settings and try again.",
+        "openSettings": "Open phone settings",
+        "failed": "Couldn't change the push notification setting."
+    },
+    "data": {
+        "detail": "Download your data or delete your account",
+        "pickFolder": "The file is ready. Choose a folder to save it in.",
+        "save": "Choose folder and save",
+        "saved": "The file was saved to the folder you chose. It contains all of your financial records; keep it somewhere safe.",
+        "saveFailed": "Couldn't write the file to this folder. Choose another one."
     }
 }

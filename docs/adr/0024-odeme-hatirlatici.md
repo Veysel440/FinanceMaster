@@ -2,6 +2,8 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):** Kredi taksiti, kişi borcu, alacak ve abonelik iptal günü de hatırlatılır ([ADR 0043](0043-borc-ve-krediler.md), [ADR 0057](0057-iptal-gunu.md)).
+
 ## Bağlam
 
 Uygulama kart son ödeme günlerini ve tekrarlayan giderleri biliyor (takvim,

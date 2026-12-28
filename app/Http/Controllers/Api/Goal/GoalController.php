@@ -33,6 +33,7 @@ class GoalController extends Controller
         ]);
     }
 
+    /** Hedef açar; `current_amount` başlangıç birikimi olarak yazılır. `Idempotency-Key` desteklenir. */
     public function store(StoreGoalRequest $request): JsonResponse
     {
         $goal = $this->goalService->createGoal($request->validated());

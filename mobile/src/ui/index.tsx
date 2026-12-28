@@ -4,6 +4,7 @@ import {
     FlatList,
     Modal,
     Pressable,
+    Switch,
     Text as NativeText,
     TextInput,
     View,
@@ -18,12 +19,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
 import { minorOf } from "@shared/utils/money.ts";
 import { errorMessage } from "@/api/client";
-import { useFormat } from "@/i18n/Preferences";
+import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { FONTS, useColors } from "@/theme";
 
-type Tone = "ink" | "ink2" | "ink3" | "danger" | "income" | "accent";
+type Tone = "ink" | "ink2" | "ink3" | "danger" | "income" | "accent" | "warn";
 
-const SIZES = { small: 13, body: 16, title: 19, page: 32, hero: 44 } as const;
+const SIZES = { small: 13, body: 16, title: 19, heading: 25, page: 32, hero: 44 } as const;
 
 export function Text({
     size = "body",
@@ -83,9 +84,9 @@ export function Button({
 }
 
 /** Alt çizgisiz metin düğmesi yerine geçen bağlantı; dokunma alanı 44 puandır. */
-export function LinkButton({ label, onPress, tone = "ink2" }: { label: string; onPress: () => void; tone?: Tone }) {
+export function LinkButton({ label, spoken, onPress, tone = "ink2", expanded }: { label: string; /** Ekran okuyucunun söylediği; listede hangi satır olduğu anlaşılsın. */ spoken?: string; onPress: () => void; tone?: Tone; /** Altındaki bölümü açıp kapatan düğmede. */ expanded?: boolean }) {
     return (
-        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={spoken} accessibilityState={{ expanded }} onPress={onPress} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
             <Text size="body" tone={tone} style={{ textDecorationLine: "underline" }}>{label}</Text>
         </Pressable>
     );
@@ -107,41 +108,52 @@ const useFieldStyle = (): TextStyle => {
     };
 };
 
-export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, hint, style, ...props }: TextInputProps & { label: string; hint?: string }) {
     const colors = useColors();
     const field = useFieldStyle();
     return (
         <View style={{ gap: 6 }}>
             <Text size="small" tone="ink2" font="strong">{label}</Text>
-            <TextInput accessibilityLabel={label} placeholderTextColor={colors.ink3} selectionColor={colors.accent} {...props} style={[field, style]} />
+            <TextInput accessibilityLabel={label} accessibilityHint={hint} placeholderTextColor={colors.ink3} selectionColor={colors.accent} {...props} style={[field, style]} />
+            {hint && <Text size="small" tone="ink3">{hint}</Text>}
         </View>
     );
 }
 
 /** Görünüşü alan, davranışı düğme olan satır (seçim ve tarih alanları). */
-export function FieldButton({ label, value, placeholder, onPress }: { label: string; value?: string; placeholder?: string; onPress: () => void }) {
+export function FieldButton({ label, value, placeholder, onPress, aside }: { label: string; value?: string; placeholder?: string; onPress: () => void; aside?: React.ReactNode }) {
     const colors = useColors();
     const field = useFieldStyle();
     return (
         <View style={{ gap: 6 }}>
             <Text size="small" tone="ink2" font="strong">{label}</Text>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                accessibilityValue={{ text: value ?? placeholder }}
-                onPress={onPress}
-                style={[field, { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }]}
-            >
-                <Text tone={value ? "ink" : "ink3"} numberOfLines={1} style={{ flexShrink: 1 }}>{value ?? placeholder}</Text>
-                <ChevronDown size={18} color={colors.ink3} />
-            </Pressable>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityValue={{ text: value ?? placeholder }}
+                    onPress={onPress}
+                    style={[field, { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }]}
+                >
+                    <Text tone={value ? "ink" : "ink3"} numberOfLines={1} style={{ flexShrink: 1 }}>{value ?? placeholder ?? "—"}</Text>
+                    <ChevronDown size={18} color={colors.ink3} />
+                </Pressable>
+                {aside}
+            </View>
         </View>
     );
 }
 
-export type Option = { value: number; label: string; detail?: string };
+/** İsteğe bağlı alanı boşaltır. */
+export function ClearButton({ label, onPress }: { label: string; onPress: () => void }) {
+    const colors = useColors();
+    const t = useTranslations("mobile.form");
+    return <IconButton label={t("clear", { field: label })} onPress={onPress}><X size={18} color={colors.ink3} /></IconButton>;
+}
 
-export function Select({
+export type Option<T extends string | number = number> = { value: T; label: string; detail?: string };
+
+export function Select<T extends string | number>({
     label,
     placeholder,
     options,
@@ -150,9 +162,9 @@ export function Select({
 }: {
     label: string;
     placeholder?: string;
-    options: Option[];
-    value: number | null;
-    onChange: (value: number) => void;
+    options: Option<T>[];
+    value: T | null;
+    onChange: (value: T) => void;
 }) {
     const [open, setOpen] = useState(false);
     const colors = useColors();
@@ -211,7 +223,7 @@ export function IconButton({ label, onPress, children }: { label: string; onPres
     );
 }
 
-/** İki ya da üç seçenekli anahtar (gider/gelir, dil). */
+/** İki ile dört seçenekli anahtar (gider/gelir, dil, dönem). */
 export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
     const colors = useColors();
     return (
@@ -224,9 +236,10 @@ export function Segments<T extends string>({ label, options, value, onChange }: 
                         accessibilityRole="radio"
                         accessibilityState={{ checked: active }}
                         onPress={() => onChange(o.value)}
-                        style={{ flex: 1, minHeight: 44, borderRadius: 3, alignItems: "center", justifyContent: "center", backgroundColor: active ? colors.ink : "transparent" }}
+                        // Dört seçenek eşit genişlikte sığmaz: her biri metni kadar yer alır.
+                        style={{ flexGrow: 1, flexBasis: options.length > 3 ? "auto" : 0, paddingHorizontal: 4, minHeight: 44, borderRadius: 3, alignItems: "center", justifyContent: "center", backgroundColor: active ? colors.ink : "transparent" }}
                     >
-                        <NativeText style={{ color: active ? colors.paper : colors.ink2, fontFamily: active ? FONTS.strong : FONTS.text, fontSize: 16 }}>{o.label}</NativeText>
+                        <NativeText numberOfLines={1} style={{ color: active ? colors.paper : colors.ink2, fontFamily: active ? FONTS.strong : FONTS.text, fontSize: options.length > 3 ? 14 : 16 }}>{o.label}</NativeText>
                     </Pressable>
                 );
             })}
@@ -240,12 +253,98 @@ export function Sheet({ title, aside, children }: { title?: string; aside?: Reac
     return (
         <View style={{ borderWidth: 1, borderColor: colors.rule, borderRadius: 4, backgroundColor: colors.sheet }}>
             {title && (
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, minHeight: 48, borderBottomWidth: 1, borderColor: colors.rule }}>
-                    <Text size="title" font="serif" accessibilityRole="header">{title}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, paddingVertical: 8, minHeight: 48, borderBottomWidth: 1, borderColor: colors.rule }}>
+                    <Text size="title" font="serif" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Text>
                     {aside}
                 </View>
             )}
             {children}
+        </View>
+    );
+}
+
+/** Etiket ve değer satırı. */
+export function Line({ label, hint, last = false, children }: { label: string; hint?: string; last?: boolean; children: React.ReactNode }) {
+    const colors = useColors();
+    return (
+        <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 2, borderBottomWidth: last ? 0 : 1, borderColor: colors.rule }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+                <Text tone="ink2" style={{ flexShrink: 1 }}>{label}</Text>
+                {children}
+            </View>
+            {hint && <Text size="small" tone="ink3">{hint}</Text>}
+        </View>
+    );
+}
+
+/** Dokununca sayfası açılan satır: solda ad ve ayrıntı, sağda tutar. */
+export function LinkRow({ label, detail, below, onPress, children }: { label: string; detail?: string; /** Etiket ya da çubuk. */ below?: React.ReactNode; onPress: () => void; children?: React.ReactNode }) {
+    const colors = useColors();
+    return (
+        <Pressable
+            accessibilityRole="button"
+            onPress={onPress}
+            style={({ pressed }) => ({ minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, gap: 4, justifyContent: "center", borderBottomWidth: 1, borderColor: colors.rule, backgroundColor: pressed ? colors.paper2 : "transparent" })}
+        >
+            <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+                <Text numberOfLines={2} style={{ flex: 1 }}>{label}</Text>
+                <View style={{ alignItems: "flex-end", flexShrink: 1 }}>{children}</View>
+            </View>
+            {detail && <Text size="small" tone="ink3">{detail}</Text>}
+            {below}
+        </Pressable>
+    );
+}
+
+/** Kısa durum etiketi ("Aşıldı", "Durduruldu"). */
+/** Onay kutusunun görüntüsü; dokunulan satır kendi `accessibilityState` değerini verir. */
+export function CheckMark({ checked }: { checked: boolean }) {
+    const colors = useColors();
+    return (
+        <View style={{ width: 24, height: 24, borderRadius: 3, borderWidth: 1, borderColor: checked ? colors.accent : colors.ruleStrong, backgroundColor: checked ? colors.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
+            {checked && <Check size={16} color={colors.accentInk} />}
+        </View>
+    );
+}
+
+export function Tag({ children, tone = "ink2" }: { children: string; tone?: Tone }) {
+    const colors = useColors();
+    return (
+        <View style={{ alignSelf: "flex-start", borderWidth: 1, borderColor: tone === "ink2" ? colors.ruleStrong : colors[tone], borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 }}>
+            <Text size="small" tone={tone} font="strong">{children}</Text>
+        </View>
+    );
+}
+
+/** Doluluk çubuğu. Gizlilik modunda çizilmez: oran da tutarı ele verir. */
+export function Meter({ percent, label, text, color, elapsed }: { percent: number; label: string; text: string; color: string; /** Dönemin geçen kısmı (0–1), kesik çizgiyle. */ elapsed?: number }) {
+    const colors = useColors();
+    const { hidden } = usePreferences();
+    if (hidden) return null;
+    return (
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ text }} style={{ paddingVertical: 4 }}>
+            <View style={{ height: 8, borderRadius: 2, backgroundColor: colors.paper2, overflow: "hidden" }}>
+                <View style={{ height: 8, width: `${Math.min(Math.max(percent, 0), 100)}%`, backgroundColor: color }} />
+            </View>
+            {elapsed !== undefined && (
+                <View style={{ position: "absolute", top: 0, bottom: 0, left: `${elapsed * 100}%`, justifyContent: "space-between" }}>
+                    {[0, 1, 2].map((i) => <View key={i} style={{ width: 2, height: 4, backgroundColor: colors.accent }} />)}
+                </View>
+            )}
+        </View>
+    );
+}
+
+/** Aç/kapa satırı. */
+export function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (value: boolean) => void }) {
+    const colors = useColors();
+    return (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text>{label}</Text>
+                {hint && <Text size="small" tone="ink3">{hint}</Text>}
+            </View>
+            <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.ruleStrong }} thumbColor={colors.sheet} />
         </View>
     );
 }
@@ -304,6 +403,19 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
             <Notice>{t("loadFailed")}</Notice>
             <Button variant="quiet" label={t("retry")} onPress={onRetry} />
         </View>
+    );
+}
+
+type Query<T> = { data: T | undefined; isPending: boolean; isError: boolean; refetch: () => unknown };
+
+/** Yükleniyor, alınamadı ya da veri. Yenileme başarısızsa eldeki veri kalır ama hata da söylenir: eski tutar güncel sanılmasın. */
+export function Loaded<T>({ query, children }: { query: Query<T>; children: (data: T) => React.ReactNode }) {
+    return (
+        <>
+            {query.isPending && <Loading />}
+            {query.isError && <LoadFailed onRetry={() => void query.refetch()} />}
+            {query.data !== undefined && children(query.data)}
+        </>
     );
 }
 

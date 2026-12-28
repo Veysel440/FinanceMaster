@@ -2,6 +2,11 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):**
+
+- Ayrıştırma ayrı bir süreçte yapılır; ham dosya bunun için kısa süreliğine diske yazılır ve silinir ([ADR 0031](0031-ayristirma-yalitimi.md)).
+- Excel (`.xlsx`) ekstre de okunur ([ADR 0030](0030-excel-ekstre-ice-aktarma.md)).
+
 ## Bağlam
 
 İçe aktarma (ADR 0009) yalnızca CSV okuyordu ve sütunları her dosyada

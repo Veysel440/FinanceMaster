@@ -2,6 +2,8 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):** Başlığı kabul eden uçlar arttı: hedef, iade, düzenli ödeme, öneri kabulü, otomatik birikim geri alma, taksit planı, kredi, kişi borcu, proje, portföy, net varlık, senaryo ve mutabakat. `POST /sms/commit`te başlık zorunludur. Güncel liste: [README §7](../../README.md#7-api-yüzeyi).
+
 ## Bağlam
 
 Mobil ağda istek sunucuya ulaşıp yanıtı kaybolabilir; kullanıcı düğmeye iki

@@ -11,36 +11,11 @@ import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Amount, Button, PageHeader, Sheet, Tag } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { useApi } from "@/hooks/useApi";
+import { byDate as groupByDate, monthGrid, monthTotals, PLANNED_KINDS, shiftMonth } from "@/utils/calendar";
 import { formatMoney, formatMonth, isoDate } from "@/utils/format";
-import { fromMinor, sumMinor } from "@/utils/money";
+import { fromMinor } from "@/utils/money";
 
 const intlLocale = (locale: string) => (locale === "en" ? "en-US" : "tr-TR");
-
-/** "2026-03" ± n ay */
-function shiftMonth(month: string, n: number): string {
-    const [y, m] = month.split("-").map(Number);
-    const d = new Date(y, m - 1 + n, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-/** Pazartesiyle başlayan haftalara bölünmüş ay: ay dışındaki hücreler null. */
-function monthGrid(month: string): (string | null)[][] {
-    const [y, m] = month.split("-").map(Number);
-    const first = new Date(y, m - 1, 1);
-    const lead = (first.getDay() + 6) % 7;
-    const count = new Date(y, m, 0).getDate();
-    const cells: (string | null)[] = Array(lead).fill(null);
-    for (let d = 1; d <= count; d++) cells.push(`${month}-${String(d).padStart(2, "0")}`);
-    while (cells.length % 7 !== 0) cells.push(null);
-    const weeks: (string | null)[][] = [];
-    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-    return weeks;
-}
-
-/** Bakiyeyi değiştirecek plan türleri. Kart ödemesi ve beklenen alacak toplama girmez: harcamalar zaten sayılıyor, alacak kesin değil. */
-const PLANNED_KINDS: CalendarEvent["kind"][] = ["recurring", "installment", "loan", "debt"];
-
-const sum = (values: (string | null)[]) => fromMinor(sumMinor(values));
 
 export default function CalendarPage() {
     const t = useTranslations("calendar");
@@ -58,13 +33,7 @@ export default function CalendarPage() {
         { keepPrevious: true },
     );
 
-    const byDate = useMemo(() => {
-        const days = new Map<string, CalendarDay[]>();
-        const events = new Map<string, CalendarEvent[]>();
-        for (const d of calendar.data?.days ?? []) days.set(d.date, [...(days.get(d.date) ?? []), d]);
-        for (const e of calendar.data?.events ?? []) events.set(e.date, [...(events.get(e.date) ?? []), e]);
-        return { days, events };
-    }, [calendar.data]);
+    const byDate = useMemo(() => groupByDate(calendar.data), [calendar.data]);
 
     const goTo = (next: string) => {
         setMonth(next);
@@ -80,14 +49,7 @@ export default function CalendarPage() {
         new Intl.DateTimeFormat(intlLocale(locale), { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${date}T00:00:00`));
 
     const data = calendar.data;
-    const mainDays = (data?.days ?? []).filter((d) => d.currency === currency);
-    const mainEvents = (data?.events ?? []).filter((e) => PLANNED_KINDS.includes(e.kind) && e.currency === currency && e.date >= today);
-    const totals = {
-        income: sum(mainDays.map((d) => d.income)),
-        expense: sum(mainDays.map((d) => d.expense)),
-        plannedIncome: sum(mainEvents.filter((e) => e.type === "income").map((e) => e.amount)),
-        plannedExpense: sum(mainEvents.filter((e) => e.type === "expense").map((e) => e.amount)),
-    };
+    const totals = monthTotals(data ?? { days: [], events: [] }, currency, today);
 
     const monthNav = (
         <div className="flex items-center gap-1">
@@ -125,7 +87,7 @@ export default function CalendarPage() {
                         ] as const).map(([key, value, color]) => (
                             <div key={key} className="bg-sheet px-4 py-3">
                                 <dt className="text-xs text-ink-3">{t(`summary.${key}`)}</dt>
-                                <dd className={`figures mt-0.5 text-lg font-semibold ${color}`}>{formatMoney(value, currency, locale)}</dd>
+                                <dd className={`figures mt-0.5 text-lg font-semibold ${color}`}>{formatMoney(fromMinor(value), currency, locale)}</dd>
                             </div>
                         ))}
                     </dl>

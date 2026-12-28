@@ -39,6 +39,7 @@ return [
         'uncompromised' => 'Bu şifre bilinen bir veri sızıntısında görülmüş; başka bir şifre seç.',
     ],
     'prohibited' => ':attribute gönderilmemeli.',
+    'regex' => ':attribute geçerli biçimde değil.',
     'required' => ':attribute zorunlu.',
     'string' => ':attribute metin olmalı.',
     'unique' => 'Bu :attribute zaten kullanılıyor.',
@@ -68,5 +69,10 @@ return [
         'from_account_id' => 'Gönderen hesap',
         'to_account_id' => 'Alıcı hesap',
         'opening_balance' => 'Açılış bakiyesi',
+        'to_amount' => 'Hesaba giren tutar',
+        'statement_day' => 'Hesap kesim günü',
+        'payment_due_days' => 'Son ödeme (gün)',
+        'credit_limit' => 'Kart limiti',
+        'card_last_four' => 'Kartın son 4 hanesi',
     ],
 ];

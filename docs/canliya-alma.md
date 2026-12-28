@@ -105,14 +105,23 @@ MYSQL_PASSWORD=               # aşağıdaki komutla üret
 APP_URL=https://financemaster-demo.duckdns.org
 FRONTEND_URL=https://financemaster-demo.duckdns.org
 SESSION_SECURE_COOKIE=true
-SANCTUM_STATEFUL_DOMAINS=financemaster-demo.duckdns.org
+SANCTUM_STATEFUL_DOMAINS=financemaster-demo.duckdns.org   # yalnızca Next.js arayüzü kullanır
 CORS_ALLOWED_ORIGINS=https://financemaster-demo.duckdns.org
 TRUSTED_PROXIES=172.30.0.10   # yalnızca ön kapı (compose.public.yaml)
 
 # Tanıtım sunucusu: yalnızca demo
 REGISTRATION_ENABLED=false
 DEMO_MODE=true
+
+# §8'deki anahtarı üretmeyecekseniz: anahtarsız yedek her gece hata verir
+BACKUP_ENABLED=false
 ```
+
+İsteğe bağlı satırlar: `STOCKS_ENABLED=true` (BIST hisse araması; fiyat içermez), `EVDS_API_KEY`
+(resmî TÜFE'yi kendiliğinden alır), `MARKET_RATES_ENABLED=false` (altın ve dövizi kapatır), `PUSH_ENABLED=true`
+(mobil uygulamaya anlık bildirim; önce [ADR 0083](adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)'teki hesaplar açılır).
+Hisse aramasını herkese açmadan önce [tehdit modelindeki](tehdit-modeli.md#6-canlıya-alma-denetim-listesi)
+OpenFIGI maddesine bakın.
 
 Gizli değerleri üret ve dosyaya yaz (ekrana basmadan):
 
@@ -162,7 +171,8 @@ Tarayıcıda alan adını aç, **Kayıt olmadan demoyu dene** ile gir.
 `https://…/up`, 5 dakika aralık. Sunucu düşerse e-posta gelir.
 
 **E-posta (Brevo)** — Demo kipinde e-posta gerekmez (demo hesaplarına
-e-posta gitmez). Yedek uyarıları için istersen: Brevo'da hesap aç,
+e-posta gitmez). `MAIL_MAILER=log` kaldığı sürece `finance:ops:check` "E-posta gönderilmiyor" der ve
+1 ile çıkar. Yedek ve görev uyarıları için: Brevo'da hesap aç,
 gönderici adresini doğrula, **SMTP & API** sayfasındaki bilgileri
 `.env.docker`'a yaz:
 
@@ -185,12 +195,14 @@ Ardından `docker compose up -d`.
 Demo verisi 24 saatte silindiği için yedek bu sunucuda kritik değildir;
 yine de kurulumu denemek için README §5.8'deki anahtar üretme ve
 geri yükleme provası adımları burada da aynen çalışır. Gerçek kullanıcı
-kabul etmeden önce yedeklerin sunucu dışına kopyalanması şarttır.
+kabul etmeden önce yedeklerin sunucu dışına kopyalanması şarttır. Şifresiz
+yedek seçeneği yoktur: `BACKUP_PUBLIC_KEY` boşsa komut hata verir. Anahtarı
+ürettikten sonra `BACKUP_ENABLED=true` yapın.
 
 ## 9. Güncelleme
 
 Göçler `app` kapsayıcısı açılırken kendiliğinden çalışır. Sıra bir provada denendi
-(24.12.2026: önceki sürüm ve örnek veri, 8 göç). Komutlar tek tek çalıştırılır; biri
+(24.12.2026: önceki sürüm ve örnek veri, 8 göç; sonra eklenen hisse göçleri bu provada yoktu). Komutlar tek tek çalıştırılır; biri
 hata verirse sonrakine geçilmez.
 
 ```bash
@@ -215,15 +227,16 @@ docker compose up -d --wait                                      # göçler bura
 docker compose exec -T app php artisan migrate:status --pending  # bekleyen olmamalı
 docker compose exec -T app php artisan finance:ledger:check
 docker compose exec -T app php artisan up
-docker compose exec -T scheduler php artisan finance:ops:check
+docker compose exec -T scheduler php artisan finance:ops:check   # e-posta kurulu değilse yalnızca onu söyler
 ```
 
-Yedekte uygulama içi şifreleme kullanılmıyorsa (`BACKUP_PUBLIC_KEY` boş) önce §8'i yapın.
+`BACKUP_PUBLIC_KEY` boşsa yedek alınamaz: önce §8'i yapın.
 Site açılmadan önce yedeğin gerçekten açıldığını görmek için README §5.8'deki
 `--verify-only` adımını kullanın; gizli anahtarı iş bitince sunucudan silin.
 
 **Ön denetim sorun bulursa** devam etmeyin: göç o kayıtta durur, `app` açılmaz. Komut
-yalnızca kural adını ve kayıt kimliklerini yazar; kaydı eski sürümün arayüzünden düzeltin.
+kuralı, bozuk kayıt sayısını ve en çok 10 örnek kimliği yazar; kaydı eski sürümün arayüzünden düzeltip
+denetimi yeniden çalıştırın.
 "Tablosu henüz olmayan … kural atlandı" sorun değildir: o tablolar göçle gelir, göçten sonraki
 denetimde bu satır çıkmamalı.
 
@@ -290,11 +303,14 @@ docker image rm financemaster-web:latest   # artık kullanılmayan imaj
 
 `.env.docker`'da `OPS_ALERT_EMAIL` verilirse görev ve kuyruk hataları
 e-postayla gelir. Zamanlayıcının kendisi durursa uyarıyı gönderecek kimse
-kalmaz; bu yüzden sunucunun kendi cron'una saatlik bir denetim eklenir
-(çıkış kodu sıfırdan farklıysa cron e-postası gelir):
+kalmaz; bu yüzden sunucunun kendi cron'una saatlik bir denetim eklenir.
+Cron yalnızca çıktı varsa e-posta gönderir; satır, sorun yoksa hiçbir şey yazmaz.
+Bunun için sunucuda e-posta gönderebilen bir program (ör. `msmtp-mta`) ve
+crontab'da `MAILTO` gerekir:
 
 ```cron
-0 * * * * cd /srv/financemaster && docker compose exec -T scheduler php artisan finance:ops:check > /dev/null
+MAILTO=<e-posta adresin>
+0 * * * * cd ~/FinanceMaster && out=$(docker compose exec -T scheduler php artisan finance:ops:check 2>&1) || echo "$out"
 ```
 
 ## 10. Gerçek kullanıcı kabul etmeden önce
@@ -303,6 +319,12 @@ Bu rehber yalnızca demo içindir. `REGISTRATION_ENABLED=true` yapmadan önce
 [tehdit modelindeki canlıya alma denetim listesi](tehdit-modeli.md#6-canlıya-alma-denetim-listesi)
 eksiksiz uygulanmalıdır: sunucu dışı yedek ve prova, izleme, e-posta,
 gizlilik bildiriminin bu kurulumla uyumu.
+
+Demo hiç açılmadıysa hazır kategoriler (Maaş, Market, Fatura…) yoktur; bir kez ekleyin:
+
+```bash
+docker compose exec -T app php artisan db:seed --class=CategorySeeder --force
+```
 
 ## Küçük sunucu (1 GB RAM)
 
@@ -343,7 +365,7 @@ docker compose exec scheduler php artisan finance:demo-pool
 | Belirti | Olası neden |
 |---------|-------------|
 | Sertifika alınamıyor | DNS kaydı sunucuyu göstermiyor; Security list ya da `iptables`'ta 80/443 kapalı |
-| Giriş yapınca hemen çıkış | `APP_URL`, `SANCTUM_STATEFUL_DOMAINS` ya da `SESSION_SECURE_COOKIE` alan adıyla uyumsuz |
+| Giriş yapınca hemen çıkış | `APP_URL` ya da `SESSION_SECURE_COOKIE` alan adıyla uyumsuz; Next.js arayüzünde ayrıca `SANCTUM_STATEFUL_DOMAINS` |
 | Hız sınırları herkese aynı anda takılıyor | `TRUSTED_PROXIES` boş ya da yanlış; Laravel herkesi ön kapının IP'si sanıyor |
 | Arayüz biçimsiz görünüyor | İmaj eski ya da yarım derlenmiş; `docker compose up -d --build` |
 | `!reset` hatası | `docker compose` 2.24'ten eski; Docker'ı güncelle |

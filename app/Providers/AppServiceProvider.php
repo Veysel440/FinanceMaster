@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Jobs\SendPushNotification;
+use App\Models\User;
 use App\Services\Backup\Contracts\DatabaseBackupDriver;
 use App\Services\Backup\Contracts\FileArchiver;
 use App\Services\Backup\MysqlBackupDriver;
@@ -25,6 +27,8 @@ use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -105,6 +109,17 @@ class AppServiceProvider extends ServiceProvider
         $this->configureSlowQueryLogging();
         $this->configurePasswordPolicy();
         $this->configureOperationsMonitoring();
+        $this->configurePushNotifications();
+    }
+
+    /** Uygulama içi her yeni bildirim, isteyen telefonlara da haber verilir (ADR 0083). */
+    protected function configurePushNotifications(): void
+    {
+        Event::listen(NotificationSent::class, function (NotificationSent $e) {
+            if ($e->notifiable instanceof User && $e->response instanceof DatabaseNotification) {
+                SendPushNotification::announce($e->notifiable, $e->response);
+            }
+        });
     }
 
     /**

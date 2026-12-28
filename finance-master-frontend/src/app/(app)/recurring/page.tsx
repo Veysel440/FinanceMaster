@@ -13,7 +13,7 @@ import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, isoDate } from "@/utils/format";
 import { fromMinor, minorOf } from "@/utils/money";
 import { isMoneyHidden } from "@/utils/privacy";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
 
 const FREQUENCIES: RecurringFrequency[] = ["monthly", "weekly", "yearly"];
 
@@ -358,7 +358,7 @@ export default function RecurringPage() {
                             </label>
                         )}
                         <label className={labelClass}>{t("form.amount", { currency: formCurrency })}
-                            <input ref={amountRef} name="amount" value={form.amount} onChange={change} type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" autoComplete="off" required placeholder="0.00" className={`${fieldClass} figures font-serif text-xl font-semibold`} />
+                            <input ref={amountRef} name="amount" value={form.amount} onChange={change} type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} autoComplete="off" required placeholder="0.00" className={`${fieldClass} figures font-serif text-xl font-semibold`} />
                         </label>
                         <label className={labelClass}>{t("form.category")}
                             <select name="category_id" value={form.category_id} onChange={change} required className={fieldClass}>

@@ -1,0 +1,37 @@
+# Sekmeleri ve menüdeki altı sayfayı açıp çeker. iOS'ta sekmenin adının ardına "tab, 2 of 4" eklenir.
+appId: io.github.veysel440.financemaster
+---
+- extendedWaitUntil:
+    visible: "${OZET}(, .*)?"
+    timeout: 60000
+- tapOn: "${OZET}(, .*)?"
+- runFlow: { file: cek.yaml, env: { AD: "1-ozet" } }
+- tapOn: "${ISLEMLER}(, .*)?"
+- runFlow: { file: cek.yaml, env: { AD: "2-islemler" } }
+- tapOn: "${MENU}(, .*)?"
+# İkinci dilde menü, önceki turdan aşağı kaydırılmış kalır.
+- scrollUntilVisible:
+    element: "${BUTCELER}"
+    direction: UP
+- tapOn: "${BUTCELER}"
+- runFlow: { file: cek.yaml, env: { AD: "3-butceler" } }
+- tapOn: "${GERI}"
+- tapOn: "${HEDEFLER}"
+- runFlow: { file: cek.yaml, env: { AD: "4-hedefler" } }
+- tapOn: "${GERI}"
+- tapOn: "${TAKVIM}"
+- runFlow: { file: cek.yaml, env: { AD: "5-takvim" } }
+- tapOn: "${GERI}"
+- tapOn: "${KARTLAR}"
+- runFlow: { file: cek.yaml, env: { AD: "6-kartlar" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${NET_VARLIK}"
+- tapOn: "${NET_VARLIK}"
+- runFlow: { file: cek.yaml, env: { AD: "7-net-varlik" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${RAPORLAR}"
+- tapOn: "${RAPORLAR}"
+- runFlow: { file: cek.yaml, env: { AD: "8-raporlar" } }
+- tapOn: "${GERI}"

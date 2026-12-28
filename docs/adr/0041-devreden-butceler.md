@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-17
 
+**Sonradan değişenler (2026-12-27):** Devir API ile de değiştirilir: `PUT` ve `DELETE /api/v1/budgets/{budget}/rollover` ([ADR 0051](0051-modullerin-apisi.md)).
+
 ## Bağlam
 
 Her dönem bütçe sıfırdan başlıyordu: artan tutar kayboluyor, aşımın sonraki

@@ -22,10 +22,11 @@ lisans değişmedi. Hukuki görüş içermez.
 
 ## Yeni modüller ve gelecekteki haklar
 
-Harcama planı, acil durum fonu, finansal sağlık, içgörüler ve abonelik merkezi ücretsizdir;
+Harcama planı, acil durum fonu, finansal sağlık, içgörüler, abonelik merkezi, projeler, hisse listesi ve
+mobil uygulama ücretsizdir;
 hiçbirine kilit konmadı. Her modülün hesabı tek servistedir ve web ile API aynı servisi çağırır.
 İleride bir hak denetimi gerekirse yeri bu servislerin çağrıldığı iki denetleyicidir; hesaplar
-plan kavramını bilmez. Yeni modüller dış servise veri göndermez, Redis ya da sürekli çalışan
+plan kavramını bilmez. Yeni modüller dış servise kullanıcı verisi göndermez, Redis ya da sürekli çalışan
 işçi istemez.
 
 ## Verilen karar
@@ -43,7 +44,7 @@ Hesap modeli bireysel kalır: bir hesap bir kişidir, abonelik kişiye bağlanı
 
 | Sıra | İş | Neden | Bağımlılık |
 |------|----|-------|------------|
-| 1 | Sürekli çalışan kuyruk işçisi, merkezî hata ve ölçüm izleme | Kullanıcı bildirmeden arızayı görmek | Barındırma seçimi |
+| 1 | Merkezî hata ve ölçüm izleme; paylaşımlı sunucudan Docker'a geçiş (sürekli çalışan `worker` orada hazır) | Kullanıcı bildirmeden arızayı görmek | Barındırma seçimi |
 | 2 | Fotoğraf ve yedeği nesne deposuna alma | Birden çok sunucu, sunucu kaybı | Barındırma seçimi |
 | 3 | Yönetici rolü: en az yetki, iki adımlı doğrulama zorunlu, her eylem denetim kaydında, tutarlar varsayılan gizli | Destek verebilmek | – |
 | 4 | Plan ve hak katmanı: tek `Entitlements` noktası, bugünkü özelliklerin tamamı ücretsiz planda | Sınırların koda dağılmaması | – |

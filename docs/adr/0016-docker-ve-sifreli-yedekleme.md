@@ -2,6 +2,11 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):**
+
+- Varsayılan arayüz Blade'dir ve `app` içindedir; `compose.yaml` dört hizmet kurar: `app`, `worker`, `scheduler`, `mysql` ([ADR 0044](0044-docker-blade-arayuzu.md)).
+- Aşağıda `web` hizmetiyle ilgili yazılanlar yalnızca `compose.next.yaml` eklenince geçerlidir.
+
 ## Bağlam
 
 Uygulama iki parçadan oluşur: Laravel API ve Next.js ön yüzü. Kimlik

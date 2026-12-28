@@ -97,7 +97,7 @@
         "selected": "{count, plural, =0 {No message selected} one {# message will be saved} other {# messages will be saved}}",
         "save": "Save",
         "saving": "Saving…",
-        "done": "{recorded} transactions and {installments} instalment plans saved; {reversed} records deleted.",
+        "done": "{recorded} transactions, {installments} instalment plans and {reversed} cancellation entries saved.",
         "failed": "Could not save.",
         "seeTransactions": "Go to transactions"
     },
