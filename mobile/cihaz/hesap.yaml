@@ -32,8 +32,8 @@ appId: io.github.veysel440.financemaster
 - tapOn: "${YENI}.*"
 - tapOn: { text: "${TUTAR}.*", index: 1 }
 - inputText: "250"
-# Sayı klavyesinde kapatma tuşu yoktur; boş yere (alanın adına) dokununca kapanır.
-- tapOn: { text: "${NEREDEN}", index: 0 }
+# Sayı klavyesi boş yere dokununca kapanır. Klavye açılınca form kayar; alanın kendi adı görünür kalır.
+- tapOn: { text: "${TUTAR}.*", index: 0 }
 - runFlow: { file: cek.yaml, env: { AD: "10-transfer" } }
 - scrollUntilVisible:
     element: { text: "${TRANSFER}", index: -1 }
