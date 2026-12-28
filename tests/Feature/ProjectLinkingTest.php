@@ -112,6 +112,18 @@ class ProjectLinkingTest extends TestCase
         $this->get("/projects/{$this->trip->id}")->assertOk()->assertSee("/projects/{$this->trip->id}/islemler", false);
     }
 
+    public function test_api_lists_only_transactions_that_can_be_linked(): void
+    {
+        $free = $this->spend('2026-03-12', 'Serbest');
+        $this->spend('2026-03-12', 'Bağlı', ['project_id' => $this->trip->id]);
+        $this->spend('2026-03-13', 'İade', ['amount' => '-100', 'reverses_transaction_id' => $free->id]); // Ters kayıt asıl işlemi izler, tek başına bağlanmaz.
+        Transaction::factory()->create(['date' => '2026-03-12', 'description' => 'Yabancı']);
+
+        $this->getJson('/api/v1/transactions?without_project=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $free->id);
+        $this->getJson('/api/v1/transactions?without_project=0')->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson('/api/v1/transactions?without_project=belki')->assertUnprocessable()->assertJsonValidationErrors('without_project');
+    }
+
     public function test_linking_skips_foreign_and_already_linked_transactions(): void
     {
         $home = $this->project('Ev');

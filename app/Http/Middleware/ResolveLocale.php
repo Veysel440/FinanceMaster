@@ -8,8 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Web sayfalarının dili: oturum açmış kullanıcının ayarı, yoksa ziyaretçinin
- * seçtiği "locale" çerezi, o da yoksa Türkçe. Yalnızca desteklenen değerler
- * kabul edilir; çerezdeki başka bir değer yok sayılır.
+ * seçtiği "locale" çerezi, yoksa adresteki "dil" (mağaza kaydı ve telefon uygulaması
+ * açık sayfaları böyle açar), o da yoksa Türkçe. Desteklenmeyen değer yok sayılır.
  */
 class ResolveLocale
 {
@@ -19,7 +19,7 @@ class ResolveLocale
 
     public function handle(Request $request, Closure $next): Response
     {
-        $candidates = [$request->user()?->locale, $request->cookie(self::COOKIE), 'tr'];
+        $candidates = [$request->user()?->locale, $request->cookie(self::COOKIE), $request->query('dil'), 'tr'];
 
         foreach ($candidates as $locale) {
             if (in_array($locale, self::SUPPORTED, true)) {

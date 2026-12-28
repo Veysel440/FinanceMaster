@@ -57,6 +57,13 @@ incelemesinde bulundu ve düzeltildi.
 
 ## Arayüz ve API kapsamı
 
+Tablo 2026-12-22 denetimindendir. Sonradan eklenenler: harcama planı, acil durum fonu, finansal sağlık,
+içgörüler, abonelik analizi, yıl özeti, gider sınıfları ve projeler Blade ile API'dedir, Next.js'te yoktur.
+Hisse listesi yalnızca Blade'dedir. Mobil uygulama genel bakış, işlemler, hesaplar (salt görüntüleme),
+bütçe, hedef, düzenli ödeme, takvim, nakit akışı, kart, rapor, kredi, kişi borcu, portföy, net varlık, proje, senaryo,
+enflasyon, bildirim, SMS yapıştırma, ekstre aktarma, kayıt, veri indirme ve hesap silmeyi kapsar
+([ADR 0082](adr/0082-mobil-uygulama.md), [0083](adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
+
 | Modül | Blade | Next.js | API |
 |-------|-------|---------|-----|
 | Kayıt, giriş, iki adımlı doğrulama, demo | Var | Var | Var |
@@ -79,3 +86,4 @@ incelemesinde bulundu ve düzeltildi.
 Blade ana arayüzdür. Next.js'i kaldırmak ayrı bir karardır: bu denetimde yalnızca
 veri hataları düzeltildi, kaynak kodu ve Docker katmanı duruyor. Kaldırılırsa
 kaybedilecek tek şey ayrı kökende çalışan bir istemcidir; bütün sayfaları Blade'de vardır.
+Mobil uygulama ortak dosyaları (`@shared/*`) bu klasörden alır: kaldırmadan önce onlar taşınmalıdır.

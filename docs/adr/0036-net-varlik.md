@@ -3,6 +3,11 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-16
 
+**Sonradan değişenler (2026-12-27):**
+
+- Neden tablosuna altın ve döviz fiyatı değişimi eklendi; portföy net varlığa kendiliğinden girer ([ADR 0040](0040-altin-doviz-portfoyu.md)).
+- Kredi ve kişi borcu modülleri yapıldı. Anapara gider değildir, transferdir; gider yalnızca faizdir ([ADR 0043](0043-borc-ve-krediler.md)).
+
 ## Bağlam
 
 Kullanıcı "toplam ne kadar param var, ne kadar borcum var ve bu zamanla nasıl

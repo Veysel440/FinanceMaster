@@ -1,8 +1,12 @@
 # Hisse portföyü planı
 
 - Durum: Vazgeçildi (2026-12-26); hisse bölümü yalnızca izleme içindir ([ADR 0081](adr/0081-hisse-yalnizca-izleme.md)).
-  Yalnızca 1. aşama (liste ve arama) kullanımda; aşağısı geçmiş kayıttır
 - Tarih: 2026-12-25
+
+> **Bu plan uygulanmıyor; aşağısı geçmiş kayıttır.** Alış, satış, temettü, elle fiyat ve seviye kayıtları
+> yapıldıktan sonra kaldırıldı, tabloları silindi. Bugün kullanımda olan: hisse listesi ve arama, listede
+> olmayan kodu ekleme, TradingView'a giden "Grafiği aç" bağlantısı ve borsa kavramları sayfası
+> (`/stocks/kavramlar`). Uygulama içinde fiyat ya da grafik ancak Borsa İstanbul'un yazılı izniyle eklenir.
 
 ## 1. Amaç
 

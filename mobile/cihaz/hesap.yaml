@@ -1,0 +1,50 @@
+# Hesap açar, ona transfer yapar, transferi siler. Turun sonundadır: açtığı hesap mağaza ekranlarına girmesin.
+# Alttan açılan formda düğme en alttadır (-1): başlık ve arkadaki düğme aynı adı taşıyabilir.
+appId: io.github.veysel440.financemaster
+---
+- tapOn: "${HESAPLAR}(, .*)?"
+# İkinci dilde sayfa, önceki turdan aşağı kaydırılmış kalır.
+- scrollUntilVisible:
+    element: "${HESAP_AC}"
+    direction: UP
+- tapOn: "${HESAP_AC}"
+- extendedWaitUntil:
+    visible: "${HESAP_ADI}"
+    timeout: 30000
+- tapOn: { text: "${HESAP_ADI}", index: 1 }
+- inputText: "${YENI}"
+- pressKey: Enter
+- runFlow: { file: cek.yaml, env: { AD: "9-hesap-ac" } }
+- scrollUntilVisible:
+    element: { text: "${HESABI_KAYDET}", index: -1 }
+- tapOn: { text: "${HESABI_KAYDET}", index: -1 }
+- extendedWaitUntil:
+    visible: "${YENI}.*"
+    timeout: 30000
+- tapOn: "${TRANSFER}"
+- extendedWaitUntil:
+    visible: "${NEREDEN}"
+    timeout: 30000
+# Android seçim alanının adına değerini de ekler: "Nereden, Hesap seç".
+- tapOn: { text: "${NEREDEN}(, .*)?", index: 1 }
+- tapOn: "Maaş hesabı.*"
+- tapOn: { text: "${NEREYE}(, .*)?", index: 1 }
+- tapOn: "${YENI}.*"
+- tapOn: { text: "${TUTAR}.*", index: 1 }
+- inputText: "250"
+# Sayı klavyesi boş yere dokununca kapanır. Klavye açılınca form kayar; alanın kendi adı görünür kalır.
+- tapOn: { text: "${TUTAR}.*", index: 0 }
+- runFlow: { file: cek.yaml, env: { AD: "10-transfer" } }
+- scrollUntilVisible:
+    element: { text: "${TRANSFER}", index: -1 }
+- tapOn: { text: "${TRANSFER}", index: -1 }
+# Ortaya kaydırılır: alt köşede silme düğmesinin üstüne "+" düğmesi gelir.
+- scrollUntilVisible:
+    element: "Maaş hesabı → ${YENI}"
+    centerElement: true
+- runFlow: { file: cek.yaml, env: { AD: "11-transferler" } }
+- tapOn: "${TRANSFERI_SIL}: Maaş hesabı → ${YENI}"
+- tapOn: "${SIL}"
+- extendedWaitUntil:
+    notVisible: "Maaş hesabı → ${YENI}"
+    timeout: 30000

@@ -5,14 +5,17 @@ import React from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { budgetPeriod, budgetUsage, periodProgress } from "@shared/utils/budget.ts";
-import { minorOf } from "@shared/utils/money.ts";
+import { fromMinor, minorOf } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
-import type { Budget, CategoryBreakdown, DemoStatus, PageMeta, Summary, Transaction } from "@/api/types";
+import type { Account, Budget, CategoryBreakdown, DemoStatus, PageMeta, Summary, Transaction } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
-import { Amount, Empty, IconButton, LinkButton, Loading, LoadFailed, Notice, Sheet, Text } from "@/ui";
+import { Amount, Button, Empty, IconButton, LinkButton, Loaded, Meter, Notice, Sheet, Text } from "@/ui";
+import { CategoryBars } from "@/ui/CategoryBars";
+import { DeletionBanner } from "@/ui/DeletionBanner";
 import { EntryRow } from "@/ui/EntryRow";
+import { NotificationBell } from "@/ui/NotificationBell";
 import { Page } from "@/ui/Page";
 import { isoDate } from "@/utils/format";
 
@@ -31,14 +34,15 @@ export default function Overview() {
     // Ayın ileri tarihli kayıtları katılmaz.
     const range = { period: "custom", start_date: `${today.slice(0, 7)}-01`, end_date: today };
 
-    const { data, isPending, isError, refetch } = useQuery({
+    const overview = useQuery({
         queryKey: ["ledger", "overview", today],
         queryFn: async ({ signal }) => {
-            const [summary, breakdown, budgets, recent] = await Promise.all([
+            const [summary, breakdown, budgets, recent, accounts] = await Promise.all([
                 getData<Summary>("/reports/summary", range, signal),
                 getData<CategoryBreakdown>("/reports/category-breakdown", range, signal),
                 getData<Budget[]>("/budgets", undefined, signal),
                 request<{ data: Transaction[]; meta: PageMeta }>("GET", "/transactions", { signal }),
+                getData<Account[]>("/accounts", undefined, signal),
             ]);
             return {
                 summary,
@@ -46,6 +50,7 @@ export default function Overview() {
                 // Yanıtta geçmiş ve gelecek ayların bütçeleri de vardır.
                 budgets: budgets.filter((b) => periodProgress(budgetPeriod(b), today) !== undefined),
                 recent: recent.data.slice(0, 6),
+                hasAccount: accounts.length > 0,
             };
         },
     });
@@ -54,27 +59,43 @@ export default function Overview() {
     return (
         <Page
             title={month(today)}
-            onRefresh={refetch}
+            onRefresh={overview.refetch}
             action={
-                <IconButton label={hidden ? tCommon("privacy.show") : tCommon("privacy.hide")} onPress={() => setHidden(!hidden)}>
-                    {hidden ? <EyeOff size={22} color={colors.ink2} /> : <Eye size={22} color={colors.ink2} />}
-                </IconButton>
+                <View style={{ flexDirection: "row" }}>
+                    <NotificationBell />
+                    <IconButton label={hidden ? tCommon("privacy.show") : tCommon("privacy.hide")} onPress={() => setHidden(!hidden)}>
+                        {hidden ? <EyeOff size={22} color={colors.ink2} /> : <Eye size={22} color={colors.ink2} />}
+                    </IconButton>
+                </View>
             }
         >
             {user?.is_demo && <Notice tone="accent">{tDemo("title")} {demo.data && tDemo("body", { hours: demo.data.ttl_hours })}</Notice>}
-            {isPending && <Loading />}
-            {isError && !data && <LoadFailed onRetry={() => void refetch()} />}
-            {data && (
-                <>
-                    <Story summary={data.summary} breakdown={data.breakdown} budgets={data.budgets} range={`${day(range.start_date)} – ${day(range.end_date)}`} name={user?.name.split(" ")[0] ?? ""} />
-                    <Budgets budgets={data.budgets} />
-                    <Categories breakdown={data.breakdown} currency={data.summary.currency} />
-                    <Sheet title={t("recent.title")} aside={<LinkButton label={t("recent.ledger")} onPress={() => router.navigate("/islemler")} />}>
-                        {data.recent.length === 0 ? <Empty title={t("recent.empty")} /> : data.recent.map((entry) => <EntryRow key={entry.id} entry={entry} showDate />)}
-                    </Sheet>
-                </>
-            )}
+            <DeletionBanner />
+            <Loaded query={overview}>
+                {(data) => (
+                    <>
+                        {!data.hasAccount && <FirstAccount />}
+                        <Story summary={data.summary} breakdown={data.breakdown} budgets={data.budgets} range={`${day(range.start_date)} – ${day(range.end_date)}`} name={user?.name.split(" ")[0] ?? ""} />
+                        <Budgets budgets={data.budgets} today={today} />
+                        <Sheet title={t("whereItWent.title")}><CategoryBars breakdown={data.breakdown} limit={TOP_CATEGORIES} /></Sheet>
+                        <Sheet title={t("recent.title")} aside={<LinkButton label={t("recent.ledger")} onPress={() => router.navigate("/islemler")} />}>
+                            {data.recent.length === 0 ? <Empty title={t("recent.empty")} /> : data.recent.map((entry) => <EntryRow key={entry.id} entry={entry} showDate />)}
+                        </Sheet>
+                    </>
+                )}
+            </Loaded>
         </Page>
+    );
+}
+
+/** Hesabı olmayan kullanıcı ilk hesabını buradan açar. */
+function FirstAccount() {
+    const t = useTranslations("accounts");
+    return (
+        <Sheet>
+            <Empty title={t("balances.emptyTitle")} hint={t("balances.emptyHint")} />
+            <Button label={t("accountForm.createTitle")} onPress={() => router.push("/hesap-duzenle")} style={{ marginHorizontal: 16, marginBottom: 16 }} />
+        </Sheet>
     );
 }
 
@@ -116,70 +137,36 @@ function Story({ summary, breakdown, budgets, range, name }: { summary: Summary;
     );
 }
 
-function Budgets({ budgets }: { budgets: Budget[] }) {
+function Budgets({ budgets, today }: { budgets: Budget[]; today: string }) {
     const t = useTranslations("dashboard.budgets");
     const tList = useTranslations("budgets.list");
     const tCharts = useTranslations("common.charts");
     const colors = useColors();
     const { money } = useFormat();
-    const { hidden } = usePreferences();
     if (budgets.length === 0) return null;
 
     return (
-        <Sheet title={t("title")}>
+        <Sheet title={t("title")} aside={<LinkButton label={t("all")} onPress={() => router.push("/butceler")} />}>
             {budgets.map((budget) => {
                 const usage = budgetUsage(budget);
                 const name = budget.category ?? t("fallbackName");
-                const left = money(Math.abs(usage.remaining) / 100, budget.currency);
+                const left = money(fromMinor(Math.abs(usage.remaining)), budget.currency);
                 return (
-                    <View key={budget.id} style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8, borderBottomWidth: 1, borderColor: colors.rule }}>
+                    <View key={budget.id} style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 6, borderBottomWidth: 1, borderColor: colors.rule }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
                             <Text numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Text>
                             <Text size="small" font="strong" tone={usage.exceeded ? "danger" : "ink2"}>{usage.exceeded ? tList("exceededBy", { amount: left }) : tList("remaining", { amount: left })}</Text>
                         </View>
-                        {/* Gizlilik modunda doluluk oranı da tutarı ele verir. */}
-                        {!hidden && (
-                            <View
-                                accessible
-                                accessibilityRole="progressbar"
-                                accessibilityLabel={t("usageLabel", { category: name })}
-                                accessibilityValue={{ text: tCharts("budgetUsed", { percent: usage.percent }) }}
-                                style={{ height: 8, borderRadius: 2, backgroundColor: colors.paper2, overflow: "hidden" }}
-                            >
-                                <View style={{ height: 8, width: `${Math.min(usage.percent, 100)}%`, backgroundColor: usage.exceeded ? colors.danger : usage.near ? colors.warn : colors.ink }} />
-                            </View>
-                        )}
+                        <Meter
+                            percent={usage.percent}
+                            label={t("usageLabel", { category: name })}
+                            text={tCharts("budgetUsed", { percent: usage.percent })}
+                            color={usage.exceeded ? colors.danger : usage.near ? colors.warn : colors.ink}
+                            elapsed={periodProgress(budgetPeriod(budget), today)}
+                        />
                     </View>
                 );
             })}
-        </Sheet>
-    );
-}
-
-function Categories({ breakdown, currency }: { breakdown: CategoryBreakdown; currency: string }) {
-    const t = useTranslations("dashboard.whereItWent");
-    const tCharts = useTranslations("common.charts");
-    const colors = useColors();
-    const { money } = useFormat();
-    const { hidden } = usePreferences();
-    // İadesi giderini geçen kategori pay olarak gösterilemez (ADR 0071).
-    const rows = breakdown.labels.map((name, i) => ({ name, minor: minorOf(breakdown.data[i]) })).filter((r) => r.minor > 0);
-    const rest = rows.slice(TOP_CATEGORIES).reduce((sum, r) => sum + r.minor, 0);
-    const shown = [...rows.slice(0, TOP_CATEGORIES), ...(rest > 0 ? [{ name: tCharts("other"), minor: rest }] : [])];
-    const largest = Math.max(...shown.map((r) => r.minor), 1);
-
-    return (
-        <Sheet title={t("title")}>
-            {shown.length === 0 && <Empty title={tCharts("categoryEmptyTitle")} hint={tCharts("categoryEmptyHint")} />}
-            {shown.map((row) => (
-                <View key={row.name} style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 6, borderBottomWidth: 1, borderColor: colors.rule }}>
-                    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-                        <Text numberOfLines={1} style={{ flexShrink: 1 }}>{row.name}</Text>
-                        <Text style={{ fontVariant: ["tabular-nums"] }}>{money(row.minor / 100, currency)}</Text>
-                    </View>
-                    {!hidden && <View style={{ height: 6, width: `${(row.minor * 100) / largest}%`, minWidth: 2, borderRadius: 1, backgroundColor: colors.ink }} />}
-                </View>
-            ))}
         </Sheet>
     );
 }

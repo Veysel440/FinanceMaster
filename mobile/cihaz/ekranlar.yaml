@@ -1,0 +1,56 @@
+# Gerçek uygulamayı örnek hesapla (DemoSeeder) gezer: giriş yapar, iki dilde mağaza ekranlarını çeker.
+# Benzeticinin dili İngilizcedir, hesabınki Türkçe. Metinler dil dosyalarındakilerle aynı olmalıdır (tests/magaza.test.mjs).
+appId: io.github.veysel440.financemaster
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 120000
+# Adın kendisi 0, yazı alanı 1.
+- tapOn: { text: "Email", index: 1 }
+- inputText: "demo@financemaster.test"
+- tapOn: { text: "Password", index: 1 }
+- inputText: "demo-hesap-2026"
+- pressKey: Enter
+# iPhone'un "Şifreyi kaydet?" penceresi yavaş makinede geç açılır ve turun önünü kapatır.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - extendedWaitUntil:
+          visible: "Not Now"
+          timeout: 60000
+          optional: true
+      - tapOn:
+          text: "Not Now"
+          optional: true
+- runFlow:
+    file: gez.yaml
+    env: { DIL: tr, OZET: "Özet", ISLEMLER: "İşlemler", MENU: "Menü", BUTCELER: "Bütçeler", HEDEFLER: "Hedefler", TAKVIM: "Takvim", KARTLAR: "Kartlar", NET_VARLIK: "Net varlık", RAPORLAR: "Raporlar", YUKLENIYOR: "Yükleniyor…", GERI: "Geri" }
+- scrollUntilVisible:
+    element: "Ayarlar"
+- tapOn: "Ayarlar"
+- tapOn: "English"
+- extendedWaitUntil:
+    visible: "Settings"
+    timeout: 30000
+- tapOn: "Back"
+- runFlow:
+    file: gez.yaml
+    env: { DIL: en, OZET: "Overview", ISLEMLER: "Transactions", MENU: "Menu", BUTCELER: "Budgets", HEDEFLER: "Goals", TAKVIM: "Calendar", KARTLAR: "Cards", NET_VARLIK: "Net worth", RAPORLAR: "Reports", YUKLENIYOR: "Loading…", GERI: "Back" }
+- runFlow:
+    file: hesap.yaml
+    env: { DIL: en, HESAPLAR: "Accounts", HESAP_AC: "Open an account", HESAP_ADI: "Name", HESABI_KAYDET: "Open account", TRANSFER: "Make a transfer", NEREDEN: "From", NEREYE: "To", TUTAR: "Amount", TRANSFERI_SIL: "Delete transfer", SIL: "Delete", YUKLENIYOR: "Loading…", YENI: "Travel" }
+- tapOn: "Menu(, .*)?"
+- scrollUntilVisible:
+    element: "Settings"
+- tapOn: "Settings"
+- tapOn: "Türkçe"
+- extendedWaitUntil:
+    visible: "Ayarlar"
+    timeout: 30000
+- tapOn: "Geri"
+- runFlow:
+    file: hesap.yaml
+    env: { DIL: tr, HESAPLAR: "Hesaplar", HESAP_AC: "Hesap aç", HESAP_ADI: "Ad", HESABI_KAYDET: "Hesap aç", TRANSFER: "Transfer yap", NEREDEN: "Nereden", NEREYE: "Nereye", TUTAR: "Tutar", TRANSFERI_SIL: "Transferi sil", SIL: "Sil", YUKLENIYOR: "Yükleniyor…", YENI: "Plan" }

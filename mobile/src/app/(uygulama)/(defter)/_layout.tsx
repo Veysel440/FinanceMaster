@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { BookOpen, Landmark, Plus, ReceiptText, Settings } from "@/ui/icons";
+import { BookOpen, Landmark, Menu, Plus, ReceiptText } from "@/ui/icons";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
@@ -32,7 +32,7 @@ export default function LedgerTabs() {
                 <Tabs.Screen name="index" options={{ title: t("common.nav.overviewShort"), tabBarIcon: icon(BookOpen) }} />
                 <Tabs.Screen name="islemler" options={{ title: t("common.nav.transactions"), tabBarIcon: icon(ReceiptText) }} />
                 <Tabs.Screen name="hesaplar" options={{ title: t("mobile.tabs.accounts"), tabBarIcon: icon(Landmark) }} />
-                <Tabs.Screen name="ayarlar" options={{ title: t("mobile.tabs.more"), tabBarIcon: icon(Settings) }} />
+                <Tabs.Screen name="menu" options={{ title: t("common.nav.menu"), tabBarIcon: icon(Menu) }} />
             </Tabs>
             {/* Kayıt girmek her sekmeden tek dokunuş. */}
             <Pressable

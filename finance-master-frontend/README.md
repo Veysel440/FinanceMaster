@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FinanceMaster — Next.js istemcisi
 
-## Getting Started
+İsteğe bağlı, eski web arayüzü. Varsayılan arayüz kök projedeki Blade'dir; yeni sayfalar yalnızca
+oraya eklenir ([ADR 0044](../docs/adr/0044-docker-blade-arayuzu.md)).
 
-First, run the development server:
+> **Bu klasörü silmeyin ya da taşımayın:** mobil uygulama ([mobile/](../mobile/)) dil dosyalarını, kuruş
+> hesabını ve API tiplerini `src/messages`, `src/utils` ve `src/api/schema.d.ts` içinden alır (`@shared/*`,
+> [ADR 0082](../docs/adr/0082-mobil-uygulama.md)). Bu dosyaları değiştirince mobilin denetimlerini de çalıştırın.
+
+## Çalıştırma
+
+Node.js 22 ve çalışan bir Laravel API gerekir ([kurulum](../README.md#5-kurulum-ve-kullanım)). Kök projenin
+`.env` dosyasında `FRONTEND_URL=http://localhost:3000` yazın; e-postalardaki bağlantılar bu adrese gider.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+cp .env.example .env.local   # NEXT_PUBLIC_API_ORIGIN=http://localhost:8000
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Oturum Sanctum çereziyle açılır. İstemci ile API aynı ana makinede olmalıdır: ikisi de `localhost`, biri
+`127.0.0.1` değil.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Komutlar
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Komut | Ne yapar |
+|-------|----------|
+| `npm run check` | ESLint, TypeScript, çeviri anahtarları ve testler; CI ile aynı |
+| `npm run build` | Üretim derlemesi |
+| `npm run api:types` | `docs/openapi.json` değişince `src/api/schema.d.ts` dosyasını yeniden üretir |
 
-## Learn More
+## Yapı
 
-To learn more about Next.js, take a look at the following resources:
+| Klasör | İçerik |
+|--------|--------|
+| `src/app` | Sayfalar (App Router): `(auth)` girişsiz, `(app)` girişli |
+| `src/api` | İstekler ve üretilen API tipleri |
+| `src/messages` | Türkçe ve İngilizce metinler (next-intl) |
+| `src/utils` | Para, tarih ve form yardımcıları |
+| `src/security`, `src/proxy.ts` | Nonce'lu CSP ([ADR 0017](../docs/adr/0017-on-yuz-csp.md)) |
+| `src/pwa` | Service worker ve SMS paylaşımı |
+| `scripts` | Testler, çeviri ve CSP denetimi |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Docker
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Kök klasörde, `compose.next.yaml` ile Blade'in yerine sunulur:
 
-## Deploy on Vercel
+```bash
+docker compose -f compose.yaml -f compose.next.yaml up -d --build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Ürün ve tasarım ilkeleri: [PRODUCT.md](PRODUCT.md).

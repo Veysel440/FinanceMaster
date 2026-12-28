@@ -56,4 +56,21 @@ class ApiLocalizationTest extends TestCase
                 ->assertJsonPath('message', $missing)->assertJsonPath('code', 'not_found');
         }
     }
+
+    /** Oturumsuz uçlar telefonun dilini istekten alır; söylenmezse sunucunun dili kalır. */
+    public function test_guest_messages_follow_the_language_of_the_request(): void
+    {
+        $login = ['email' => 'yok@example.test', 'password' => 'yanlis'];
+        app()->setLocale('tr');
+        $this->postJson('/api/v1/login', $login)->assertJsonPath('errors.email.0', 'E-posta veya şifre hatalı.');
+        $this->postJson('/api/v1/login', [...$login, 'locale' => 'en'])->assertJsonPath('errors.email.0', 'Wrong email or password.');
+        app()->setLocale('tr');
+        $this->postJson('/api/v1/forgot-password', ['locale' => 'en'])->assertJsonPath('errors.email.0', 'The email field is required.');
+        app()->setLocale('tr');
+        $this->postJson('/api/v1/login', [...$login, 'locale' => ['en']])->assertUnprocessable()->assertJsonValidationErrors('locale');
+
+        $account = ['name' => 'Ada', 'password' => 'uzun-ve-guvenli-bir-parola', 'password_confirmation' => 'uzun-ve-guvenli-bir-parola'];
+        $this->postJson('/api/v1/register', [...$account, 'email' => 'en@example.test', 'locale' => 'en'])->assertCreated()->assertJsonPath('data.user.locale', 'en');
+        $this->postJson('/api/v1/register', [...$account, 'email' => 'tr@example.test'])->assertCreated()->assertJsonPath('data.user.locale', 'tr');
+    }
 }

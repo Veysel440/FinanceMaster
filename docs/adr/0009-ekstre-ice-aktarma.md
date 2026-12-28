@@ -2,6 +2,12 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):**
+
+- Tekrar nedenlerine düzenli kayıt, kredi ödemesi ve beklenen ödeme eklendi ([ADR 0046](0046-ekstre-eslesmesi.md), [ADR 0053](0053-duzenli-kayit-eslesmesi.md), [ADR 0054](0054-bekleyen-odemeler.md)).
+- Hesap özel kilitle (`lockForUpdate`) kilitlenir; satırlar 500'lük toplu ekleme ile yazılır ([ADR 0046](0046-ekstre-eslesmesi.md)).
+- İşlem listesi CSV ve Excel olarak indirilir ([ADR 0029](0029-islem-disa-aktarma.md)).
+
 ## Bağlam
 
 Kullanıcılar bankalarının CSV ekstresini yükler. Dosyalar bankadan bankaya

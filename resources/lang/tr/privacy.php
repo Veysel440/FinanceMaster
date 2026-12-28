@@ -5,7 +5,7 @@
 return [
     'metaTitle' => 'Gizlilik bildirimi',
     'title' => 'Gizlilik bildirimi',
-    'updated' => 'Son güncelleme: 22 Aralık 2026',
+    'updated' => 'Son güncelleme: 27 Aralık 2026',
     'intro' => 'FinanceMaster kişisel finans kayıtlarını tutman için bir uygulamadır. Bu bildirim, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında hangi verilerini neden işlediğimizi, ne kadar sakladığımızı ve haklarını nasıl kullanabileceğini anlatır.',
     'back' => 'Geri dön',
     'toc' => 'Bu sayfada',
@@ -19,6 +19,7 @@ return [
                 'İki adımlı doğrulamayı açtıysan: şifrelenmiş doğrulama anahtarı ve kurtarma kodlarının özetleri.',
                 'Güvenlik kayıtları: açık oturumların (IP adresi ve tarayıcı bilgisiyle) ve hesabında yapılan değişikliklerin geçmişi (ne, ne zaman, hangi IP adresinden).',
                 'Uygulama içi bildirimlerin (bütçe uyarıları, aylık özet).',
+                'Telefon uygulamasında anlık bildirimi açtıysan: telefonunun bildirim adresi ve türü (iPhone ya da Android). Çıkış yaptığında ya da seçeneği kapattığında silinir.',
             ],
         ],
         'purpose' => [
@@ -46,6 +47,7 @@ return [
             'items' => [
                 'E-posta gönderim hizmeti: yalnızca e-posta adresin ve sana gönderilen e-postanın içeriği (ör. şifre sıfırlama bağlantısı).',
                 'Parola sızıntı denetimi (Have I Been Pwned): kayıt olurken ya da parolanı değiştirirken parolanın SHA-1 özetinin yalnızca ilk 5 karakteri gönderilir. Parolan, özetin tamamı ya da kimliğin gönderilmez; istek seninle ilişkilendirilemez.',
+                'Anlık bildirimi açtıysan Expo ve telefonuna göre Apple ya da Google: telefonunun bildirim adresi, bildirimin türü (ör. bütçe aşıldı) ve saati. Tutar, hesap, kategori ve kişi adı gönderilmez.',
                 'Barındırma sağlayıcısı: uygulamanın çalıştığı sunucular.',
                 'Döviz, altın ve enflasyon verileri ile hisse listesi dış kaynaklardan bütün kullanıcılar için ortak alınır; bu isteklerde seninle ilgili hiçbir bilgi bulunmaz.',
                 'Kanunen zorunlu olduğunda yetkili kurum ve kuruluşlar.',
@@ -66,6 +68,7 @@ return [
             'title' => 'Verilerini nasıl koruyoruz?',
             'items' => [
                 'Bağlantılar HTTPS ile şifrelenir; parolalar özet olarak saklanır; isteğe bağlı iki adımlı doğrulama vardır.',
+                'Telefon uygulamasında oturumun telefonun güvenli deposunda durur, finansal kayıtların telefona yazılmaz. Uygulama kilidini açarsan yüzünü ya da parmak izini telefonun denetler; bu bilgi uygulamaya ve bize hiç gelmez.',
                 'Her kullanıcı yalnızca kendi kayıtlarına erişebilir; bu kural her istekte sunucuda denetlenir.',
                 'Yedekler sunucuda bulunmayan bir anahtarla şifrelenir; sunucu ya da yedek deposu ele geçirilse bile okunamaz.',
             ],

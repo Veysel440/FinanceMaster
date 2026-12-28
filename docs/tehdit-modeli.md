@@ -52,8 +52,12 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
  │                      │ ◄─────── │ → yetki (Policy)        │    │  denetim)     │
  └──────────────────────┘          │ → doğrulama → Action    │──► │ SMTP          │
         ▲                          └─────────────────────────┘ ④  └───────────────┘
-        │ ② e-postadaki bağlantı              ▲
-        └──── kullanıcının e-posta kutusu     │ ⑤ CSV/PDF ekstre (güvenilmeyen girdi)
+        │ ② e-postadaki bağlantı       ▲      ▲      │
+        └── kullanıcının e-posta       │ ⑥    │ ⑤    │ ⑦
+            kutusu            Mobil uygulama  │   HIBP, Trunçgil, TCMB,
+                              (Bearer         │   EVDS, OpenFIGI
+                              belirteç)       │   Expo (bildirim)
+                                     CSV/Excel/PDF ekstre
 ```
 
 1. Tarayıcı ↔ API: bütün girdiler güvenilmez.
@@ -61,6 +65,10 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 3. API ↔ veritabanı: tek uygulama kullanıcısı; yetki uygulamada uygulanır.
 4. API → e-posta: dışarıya ileti gönderen tek kanal.
 5. Yüklenen ekstre dosyası: içeriği tamamen kullanıcı kontrolünde.
+6. Mobil uygulama ↔ API: çerez yok, Bearer belirteç; girdiler tarayıcıdaki gibi güvenilmez.
+7. API → dış kaynaklar: yalnızca parola özetinin ilk 5 karakteri (HIBP) ve herkese açık veri istekleri
+   gider, finansal veri gitmez. Anlık bildirim açıksa Expo'ya telefonun adresi ve bildirimin türü gider.
+   Gelen yanıt güvenilmez.
 
 ## 4. STRIDE analizi
 
@@ -74,19 +82,22 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **I** Yanıt süresinden hesabın varlığını anlamak | Kayıtlı olmayan adres için de bir şifre özeti denetlenir (önbellekteki sahte özet, aynı sürücü ve maliyet) | `IdentityPrivacyTest::test_unknown_email_still_costs_a_password_hash_check` |
 | **S** Sızmış ya da oltalanmış parolayla giriş | İsteğe bağlı TOTP iki adımlı doğrulama; anahtar `APP_KEY` ile şifreli, kod tekrar kullanılamaz, doğrulama belirteci 5 dk ve 5 deneme | ADR 0014, `TwoFactorTest` (28 test), `TotpTest` |
 | **S** Parolayı bilen birinin yeni belirteçlerle 6 haneli kodu taraması | Hesap başına 15 dakikada 10 yanlış kod; sonra 429 ve sahibine e-posta (`TWO_FACTOR_LOCKED`); doğru kod sayacı sıfırlar | `IdentityPrivacyTest::test_two_factor_guessing_locks_the_account_temporarily` |
-| **S** İki adımlı doğrulama açılırken içeride kalan saldırgan | Açılınca isteği yapan cihaz dışındaki bütün API belirteçleri ve oturumlar kapanır | `IdentityPrivacyTest::test_enabling_two_factor_ends_other_sessions` |
+| **S** İki adımlı doğrulama açılır ya da kapatılırken içeride kalan saldırgan | İkisinde de isteği yapan cihaz dışındaki bütün API belirteçleri ve oturumlar kapanır | `IdentityPrivacyTest::test_enabling_two_factor_ends_other_sessions` |
 | **S** Ele geçirilmiş oturumla mevcut şifreyi tahmin etmek | "Mevcut şifre" isteyen bütün uçlar (`CurrentPassword` kuralı) ortak sayaç kullanır: 15 dakikada 5 yanlış şifrede bütün oturumlar kapanır, denetim kaydı yazılır, sahibine e-posta (`PASSWORD_GUESSING`) | `IdentityPrivacyTest::test_guessing_the_current_password_ends_every_session` |
 | **S** Kurtarma kodlarının çalınması | Yalnızca bir kez gösterilir; veritabanında SHA-256 özeti, şifreli; kullanılınca silinir ve kullanıcı e-postayla uyarılır | `TwoFactorTest::test_recovery_code_logs_in_once_and_warns_user` |
 | **S** Parola sıfırlama bağlantısının ele geçirilmesi | Belirteç bcrypt özeti, 60 dk, tek kullanımlık; sayfa belirteci adres çubuğundan siler, `no-referrer`; sıfırlama oturum açmaz ve 2FA'yı kapatmaz | ADR 0013, `PasswordResetTest` (20 test) |
 | **I** Parola sıfırlamayla hesap keşfi | Kayıtlı/kayıtsız adrese aynı yanıt; bağlantı kuyrukta hazırlanır (süre farkı yok); hatalı belirteç ile kayıtsız adres aynı hatayı alır | `PasswordResetTest::test_response_does_not_reveal_whether_account_exists` |
 | **R** "Şifremi ben değiştirmedim" | Parola değişikliği/sıfırlaması, 2FA açma/kapama, kurtarma kodu kullanımı denetim kaydına yazılır ve kullanıcıya e-posta gider | `AccountSecurityNotification` |
 | **S** Oturum çerezinin XSS ile çalınması | Çerez `HttpOnly`; ön yüz token saklamaz | ADR 0007 |
-| **S** Çalınan ya da yedeği açılan telefondan belirtecin alınması | iOS Anahtar Zinciri / Android Keystore; yedeğe ve başka cihaza taşınmaz; belirteç 30 günde biter, çıkışta silinir. Uygulama kilidi (biyometrik) henüz yok | [ADR 0082](adr/0082-mobil-uygulama.md) |
+| **S** Çalınan ya da yedeği açılan telefondan belirtecin alınması | iOS Anahtar Zinciri / Android Keystore; yedeğe ve başka cihaza taşınmaz; belirteç 30 günde biter, çıkışta silinir | [ADR 0082](adr/0082-mobil-uygulama.md) |
+| **I** Kilidi açık telefonu eline alanın kayıtları görmesi | İsteğe bağlı uygulama kilidi: açılışta ve bir dakikadan uzun arkada kalınca yüz, parmak izi ya da ekran şifresi; arkadayken ekran örtülür; kapatmak da doğrulama ister | ADR 0083, `mobile/tests/hesap.test.mjs` |
+| **I** Anlık bildirimden finansal bilgi sızması (kilit ekranı, Expo, Apple, Google) | İletide yalnızca bildirimin türü vardır; tutar, hesap, kategori ve kişi adı yoktur | ADR 0083, `PushNotificationTest` |
+| **I** Çıkış yapılmış ya da başkasına geçmiş telefona bildirim gitmesi | Adres oturum satırına bağlıdır, oturumla birlikte silinir; aynı telefonda yeni hesap adresi devralır; süresi dolmuş oturuma gönderilmez | `PushNotificationTest` |
 | **S** Oturum sabitleme | Girişte oturum kimliği yenilenir | `ApiAuthController::authenticatedResponse` |
 | **S** CSRF (başka siteden istek) | Sanctum stateful + `XSRF-TOKEN`; `SameSite=Lax`; CORS yalnızca `CORS_ALLOWED_ORIGINS` | `SecurityHeadersTest::test_cors_allows_only_configured_origins` |
 | **S** Çalınan oturumla hesabın kalıcı ele geçirilmesi | E-posta değişikliği parola + yeni adres doğrulaması ister, eski adres bilgilendirilir; onayda bütün oturum ve token'lar silinir | `EmailChangeTest` (16 test) |
 | **S** E-posta değişikliğiyle başkasına oltalama postası göndermek | Doğrulama postası kullanıcı metni (adı bile) içermez; bir adrese 24 saatte en çok 3 bağlantı gider | `IdentityPrivacyTest::test_email_change_mail_has_a_fixed_greeting`, `test_one_address_receives_a_limited_number_of_change_links` |
-| **S** Parola değiştikten sonra eski oturumların sürmesi | API token'ları silinir; tarayıcı oturumları Sanctum `AuthenticateSession` (parola özeti) ile sonraki istekte kapanır | `PasswordAndProfileTest` |
+| **S** Parola değiştikten sonra eski oturumların sürmesi | API token'ları silinir; öteki cihazların oturum satırları hemen silinir (`SESSION_DRIVER=database`; ADR 0049) | `PasswordAndProfileTest` |
 | **I** Parolanın ya da tek kullanımlık kodun sızması | Bcrypt (12 tur); giriş/kayıt/parola/iki adımlı doğrulama/e-posta onayı/SMS gövdeleri tamamen `[REDACTED]` | `ApiLoggingTest` |
 | **I** Günlükte kişisel veri (ad, e-posta, arama metni, kural deseni) | API günlüğü tam adresi ve gövdeyi yazmaz: alan adları kalır, değer yalnızca kişisel olmayan alanlarda (sayfa, tür, para birimi, kimlik numarası) ve kısa kod biçimindeyse yazılır. Yavaş sorgu günlüğü bağlı değerleri yazmaz | `IdentityPrivacyTest::test_api_log_keeps_field_names_but_not_personal_values`, `ApiLoggingTest::test_query_string_values_are_not_logged_but_page_size_is`, `test_free_text_in_an_allowed_field_is_still_redacted`, `IdentityPrivacyTest::test_slow_query_log_does_not_contain_bound_values` |
 | **I** Profil fotoğrafındaki konum ve cihaz bilgisi | Yüklemede EXIF/XMP/IPTC, yorum ve PNG metin parçaları atılır (yeniden kodlamadan, bölüm bölüm); yalnızca yön bilgisi korunur; bozuk dosya reddedilir | `ImageMetadataTest`, `IdentityPrivacyTest::test_uploaded_photo_loses_its_location_metadata`, `test_unreadable_photo_is_rejected_and_not_stored` |
@@ -148,10 +159,14 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **D** Bozuk/kötü niyetli CSV ile CPU/bellek tüketimi | 2 MB, ikili dosya reddi, kayıt başına 4096 bayt, 50 sütun, 2000 satır; doğrusal ayrıştırma | ADR 0009, `ImportTest` |
 | **D** PDF sıkıştırma bombası (küçük dosya, yüzlerce MB'a açılan akışlar) | Kütüphaneden önce bütün zlib akışlarının açılmış boyutu belleğe yazılmadan sayılır (toplam 48 MB, en çok 3000 akış); bütçenin ölçemediği LZW/RunLength ve ASCII85/Hex zincirleri reddedilir; akış başına 8 MB | ADR 0020, `PdfImportTest::test_compression_bomb_is_rejected_before_parsing`, `test_filters_the_bomb_budget_cannot_measure_are_rejected` |
 | **D** Kötü niyetli PDF yapısıyla CPU/bellek tüketimi | 4 MB, 50 sayfa, 100 000 metin parçası, iç içe derinlik 64, hücre başına 1024 bayt (karesel kopyalama yok), 50 sütun; şifreli PDF reddedilir; biçim uzantıdan değil içerikten anlaşılır | ADR 0020, `PdfImportTest` |
+| **D** Kötü niyetli PDF'in web sürecini tüketmesi ya da dosya okuması | Ayrı süreç: 128 MB bellek, 20 sn, yalnızca izinli klasörler (`open_basedir`); bütün kullanıcılar için aynı anda en çok 2 ayrıştırma | ADR 0031, `PdfImportTest` |
+| **D/I** Kötü niyetli Excel: sıkıştırma bombası, XXE, paket dışını gösteren bağlantı | Parça başına 16 MB, 500 parça, 200 000 ortak metin; DOCTYPE ve dış bağlantı reddedilir | ADR 0030, `XlsxImportTest::test_doctype_xxe_and_entity_expansion_are_rejected`, `test_relationships_cannot_point_outside_the_package`, `test_compression_bombs_and_oversized_packages_are_rejected` |
+| **T** İndirilen CSV'de açıklamanın Excel'de formül olarak çalışması | Formül başlatan karakterle başlayan metnin önüne kesme işareti konur; Excel dosyasında metin hücresidir | ADR 0029, `TransactionExportTest::test_formula_injection_is_neutralised_in_csv_and_inert_in_xlsx` |
+| **T** Hatalı kodun ya da elle SQL'in bozuk transfer, bölme ya da borç kaydı bırakması | Veritabanı kısıtları; satırlar arası kuralları `finance:ledger:check` salt okunur denetler | ADR 0070, ADR 0071, `CheckLedgerTest::test_each_broken_rule_is_reported_and_left_as_is` |
 | **I** Banka SMS'indeki kişisel verinin (kart parçası, ad, bakiye) saklanması ya da doğrulama kodunun bir yere yazılması | SMS metni saklanmaz: veritabanında yalnızca `APP_KEY`'den kullanıcıya özel türetilen anahtarla HMAC izi ve biçimin HMAC'i; `/sms*` istek gövdeleri günlükte `[REDACTED]`; OTP SMS'i önizlemede içeriksiz reddedilir, kayıtta 422 | ADR 0021, `SmsCaptureTest::test_sms_text_is_not_stored_in_receipts_or_patterns`, `test_otp_is_rejected_and_nothing_of_it_is_returned`, `ApiLoggingTest::test_sms_bodies_are_never_logged` |
 | **D** Düşmanca SMS metniyle CPU tüketimi | SMS en çok 1000 karakter, istekte en çok 50; tek geçişli sözcükleyici, düzenli ifade yalnızca kelime içinde; geçersiz UTF-8 ve kontrol karakteri reddedilir; önizleme 30/dk, kayıt 10/dk | ADR 0021, `SmsParserTest::test_random_and_hostile_input_never_throws_and_stays_fast`, `SmsCaptureTest::test_request_limits` |
-| **I** Ekstredeki kişisel bilgilerin (kart no, adres) saklanması | PDF diske yazılmaz; yanıtta yalnızca tarihli satırlar ve özet tutarlar döner; öğrenilen şablonda yalnızca sütun adları ve eşleme saklanır, başkası göremez; başlıksız dosyanın uydurma ya da veri gibi görünen başlıkları (ekstre satırı) şablon olmaz | ADR 0020, `StatementTemplateTest::test_templates_are_private_to_their_owner`, `AutoEntryTest::test_headerless_file_keeps_its_first_row_and_is_not_learned_as_a_template` |
-| **T** Yüklenen dosyayla kod çalıştırma | Ekstre diske yazılmaz; profil fotoğrafı `image|mimes:jpg,jpeg,png|max:2048`, rastgele adla saklanır | `UpdateProfilePhotoRequest` |
+| **I** Ekstredeki kişisel bilgilerin (kart no, adres) saklanması | Ekstre kalıcı saklanmaz: ayrıştırma süreci için yalnızca sahibinin okuyabildiği (0600) geçici dosya yazılır, iş bitince silinir, kalan olursa zamanlayıcı temizler (ADR 0031); yanıtta yalnızca tarihli satırlar ve özet tutarlar döner; öğrenilen şablonda yalnızca sütun adları ve eşleme saklanır, başkası göremez; başlıksız dosyanın uydurma ya da veri gibi görünen başlıkları (ekstre satırı) şablon olmaz | ADR 0020, `StatementTemplateTest::test_templates_are_private_to_their_owner`, `AutoEntryTest::test_headerless_file_keeps_its_first_row_and_is_not_learned_as_a_template` |
+| **T** Yüklenen dosyayla kod çalıştırma | Ekstre web'den erişilemeyen geçici klasörde durur ve silinir (`ImportTempFilesTest::test_directory_and_files_are_private_to_the_owner`); profil fotoğrafı `image|mimes:jpg,jpeg,png|max:2048`, rastgele adla saklanır | `UpdateProfilePhotoRequest` |
 | **D** API'ye istek yağdırma | Genel sınır: oturumlu 120/dk (kullanıcı), oturumsuz 30/dk (IP); uç nokta başına ek sınırlar | `AppServiceProvider` |
 | **D** Bir harcamaya binlerce iade bağlayıp her düzenlemeyi ağırlaştırmak | Harcama başına en çok 50 ters kayıt | ADR 0071, `RefundTest::test_one_purchase_takes_a_limited_number_of_refunds` |
 | **D** SMS kaydında `as_of` 0 göndererek bütün geçmişi okutmak | Yalnızca kalemlerin hesabı, günü ve tutarı okunur | `SmsCaptureTest::test_a_zero_as_of_reads_only_the_matching_records` |
@@ -173,7 +188,7 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 
 | Tehdit | Önlem | Kanıt |
 |--------|-------|-------|
-| **T** Tıklama kaçırma (çerçeve içine alma) | API ve ön yüzde `X-Frame-Options: DENY`; API'de `frame-ancestors 'none'` | `SecurityHeadersTest`, `next.config.ts` |
+| **T** Tıklama kaçırma (çerçeve içine alma) | API ve ön yüzde `X-Frame-Options: DENY`; API ve sayfalarda `frame-ancestors 'none'` | `SecurityHeadersTest`, `WebAuthTest`, `next.config.ts` |
 | **I** İçerik türü tahmini (MIME sniffing) | `X-Content-Type-Options: nosniff` | aynı |
 | **I** Finansal yanıtların ara önbellekte kalması | Oturumlu API yanıtları `Cache-Control: no-store, private` | `SecurityHeadersTest::test_authenticated_responses_are_never_cached` |
 | **I** Bağlantıdaki belirtecin Referer ile sızması | API `Referrer-Policy: no-referrer`; e-posta doğrulama ve şifre yenileme sayfaları `no-referrer` + belirteci adres çubuğundan siler | ADR 0011, ADR 0013 |
@@ -182,9 +197,9 @@ sertleştirmesi), kullanıcının kendi cihazının güvenliği.
 | **T** XSS | Blade `{{ }}` ve React metni kaçışlar; `dangerouslySetInnerHTML` kullanılmaz; API yalnızca JSON döner ve `default-src 'none'` CSP'si taşır | kod incelemesi |
 | **I** Tutar, açıklama ya da sorgu değerinin uygulama günlüğüne düşmesi | Finans günlüğü yalnızca kimlik ve alan adı yazar; veritabanı hatası değersiz SQL ve hata koduyla, adres sorgusuz yazılır | `LogPrivacyTest` |
 | **T** Onaysız kalıcı silme (JavaScript çalışmazsa) | Kredi, borç ve varlık silmede sunucu ayrı onay sayfası gösterir | `ConfirmDeletionTest` |
-| **I** Paylaş menüsünden gelen SMS'in adres çubuğuna, geçmişe ya da önbelleğe düşmesi | Service worker yalnızca aynı kökenden `POST /paylas`'ı karşılar, metni IndexedDB'ye yazıp 303 ile `/sms?shared=1`'e yönlendirir; kayıt bir kez okunup silinir, 10 dk'dan eskisi kullanılmaz; Cache Storage kullanılmaz | ADR 0021, `scripts/sms-share.test.mjs` (7 test) |
+| **I** Paylaş menüsünden gelen SMS'in adres çubuğuna, geçmişe ya da önbelleğe düşmesi | Service worker yalnızca aynı kökenden `POST /paylas`'ı karşılar, metni IndexedDB'ye yazıp 303 ile `/sms?paylasim=1`'e (Next.js istemcisinde `?shared=1`) yönlendirir; kayıt bir kez okunup silinir, 10 dk'dan eskisi kullanılmaz; Cache Storage kullanılmaz | ADR 0021, `finance-master-frontend/scripts/sms-share.test.mjs` (7 test) |
 | **T** Başka sitenin paylaşım adresine form göndermesi | En fazla önizleme kutusu dolar; kayıt oturum ve kullanıcının onayını ister | ADR 0021 |
-| **T** XSS sızsa bile betiğin çalışması | Ön yüzde istek başına nonce'lu CSP: `script-src 'nonce-…' 'strict-dynamic'`, üretimde `eval` yok, satır içi olay işleyicileri engelli; `object-src`/`base-uri`/`frame-ancestors` kapalı (ADR 0017) | `scripts/csp.test.mjs` (10 test), CI'da `scripts/check-csp.mjs` (next start + Docker) |
+| **T** XSS sızsa bile betiğin çalışması | İki web arayüzünde de istek başına nonce'lu CSP (Blade: `WebSecurityHeaders`): `script-src 'nonce-…' 'strict-dynamic'`, üretimde `eval` yok, satır içi olay işleyicileri engelli; `object-src`/`base-uri`/`frame-ancestors` kapalı (ADR 0017) | `WebAuthTest::test_pages_carry_a_nonce_based_policy_and_matching_inline_script`; Next.js: `finance-master-frontend/scripts/csp.test.mjs` (10 test), CI'da `check-csp.mjs` (next start + Docker) |
 
 ### 4.6 Demo modu
 
@@ -243,24 +258,25 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 | **D** Zamanlayıcının sessizce durması | Hata ve sıfırdan farklı çıkış kodu bildirilir; patlayan görev ötekileri durdurmaz | `HostingModeTest::test_inline_failure_is_reported_releases_lock_and_next_task_still_runs` |
 | **S** Başka sitenin paylaşım formuyla kullanıcıyı oturumdan düşürmesi | `POST /paylas` oturumsuz çalışır, çerez yazmaz, gövdeyi okumaz | `PwaTest::test_share_fallback_ignores_body_and_never_touches_session` |
 
-### 4.10 Altın ve döviz kurları, hisse listesi (ADR 0034, 0077)
+### 4.10 Altın ve döviz kurları, hisse listesi, TÜFE (ADR 0034, 0077, 0081, 0028)
 
 | Tehdit | Önlem | Kanıt |
 |--------|-------|-------|
 | **T** Kaynağın bozuk ya da saçma fiyat vermesi | Makas, tarih ve sıçrama denetimi; hatalı değer eskisinin üstüne yazılmaz | `FetchMarketRatesTest::test_absurd_jump_is_rejected_for_a_day_then_accepted` |
 | **S** Kaynağın başka adrese yönlendirmesi | Yalnızca https, yönlendirme izlenmez; kur kaynağının metni gösterilmez, hisse adı HTML kaçışıyla yazılır | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
-| **D** Dev yanıt ya da takılan kaynak | 256 KB ve 5 sn sınırı; sayfa açılışı kaynağı beklemez | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
+| **D** Dev yanıt ya da takılan kaynak | 256 KB sınırı; süre Trunçgil'de 5, TCMB kurunda 20, OpenFIGI ve EVDS'de 15 sn; sayfa açılışı kaynağı beklemez | `FetchMarketRatesTest::test_redirect_and_oversized_body_are_refused` |
 | **D** Yenileme yolunun kaynağa istek yağdırmak için kullanılması | Sabit adres; kilitle dakikada en çok bir istek, IP başına sınır | `RatesPageTest::test_many_visitors_cause_at_most_one_request_a_minute_even_in_an_outage` |
 | **T** Hisse listesinin eksik ya da bozuk gelmesi | Ya hep ya hiç yazılır; bir tür belirgin küçülürse reddedilir | `SyncStocksTest::test_incomplete_or_failed_fetch_changes_nothing`, `SyncStocksTest::test_shrunken_list_is_refused_unless_forced` |
 | **T** Kullanıcının ortak listeyi kirletmesi | Yalnızca kod alınır, ad alınmaz; satırı kodu tam yazan görür; günlük sınır, haftalık temizlik | `StockPageTest::test_missing_code_can_be_added_once`, `StockPageTest::test_daily_limit_is_per_user_and_existing_codes_do_not_count` |
 | **D** Elle eklenen kodun liste yenilemeyi durdurması | Yerinden olacak kodlar önce boşaltılır | `SyncStocksTest::test_code_added_by_hand_never_blocks_the_list` |
+| **I** Grafik bağlantısının kullanıcı bilgisini dış siteye taşıması | TradingView yalnızca bağlantıdır, sayfaya kod ya da çerçeve gömülmez; adreste yalnızca hisse kodu vardır, `rel="noopener noreferrer"` | `StockPageTest::test_page_lists_every_stock_with_a_chart_link_and_no_trading` |
 | **E** Açık sekmenin oturumu sonsuza dek uzatması | Yenileme parçası oturumsuz ve çerezsiz | `RatesPageTest::test_fragment_is_sessionless_and_localised` |
 
 ### 4.11 Tedarik zinciri ve süreç
 
 | Tehdit | Önlem |
 |--------|-------|
-| **E** Bilinen açığı olan bağımlılık | CI'da `composer audit` ve `npm audit --omit=dev --audit-level=high` |
+| **E** Bilinen açığı olan bağımlılık | CI'da `composer audit` ve `npm audit --audit-level=high` (Blade derlemesinde geliştirme paketleri dahil; Next.js ve mobilde `--omit=dev`) |
 | **T** İnceleme dışı değişiklik | Değişiklikler PR ile; CI'da test, statik analiz (Larastan), biçim, tip, OpenAPI uyumu |
 
 ## 5. Bilerek açık bırakılan riskler ve öneriler
@@ -279,10 +295,11 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
    - Durum: TOTP kodu gerçek zamanlı aktarılabilir; hem telefonunu hem
      kurtarma kodlarını kaybeden kullanıcı için self-servis yol yoktur.
      `APP_KEY` değişirse anahtarlar çözülemez (`APP_PREVIOUS_KEYS` gerekir).
-   - Öneri: WebAuthn/passkey; başarısız giriş ve yeni cihaz uyarısı.
-3. **Ön yüz CSP'sinde stiller için `'unsafe-inline'`.**
+   - Öneri: WebAuthn/passkey ve yeni cihaz uyarısı (10. başarısız girişte
+     hesap sahibine e-posta zaten gider).
+3. **İki web arayüzünün CSP'sinde stiller için `'unsafe-inline'`.**
    - Durum: betikler nonce ile sıkı biçimde kısıtlı (ADR 0017), ama
-     `style-src` satır içi stillere izin verir; React ve grafik kitaplığı
+     `style-src` satır içi stillere izin verir; sayfalar ve grafikler
      sunucuda `style="…"` yazar. Sızan HTML betik çalıştıramaz, yalnızca
      görünümü bozabilir ya da CSS seçicileriyle sınırlı veri sızdırmayı
      deneyebilir (dış kökene istek `img-src`/`connect-src` ile kapalıdır).
@@ -320,13 +337,22 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
      erişebilir; çerez yolu bunu önlemez.
    - Öneri: gerçek kullanıcı verisi için ayrı alan adı ya da alt alan; alt
      dizin yalnızca tanıtım için.
+9. **Uygulama kilidi kapalı gelir ve gerçek telefonda denenmedi.**
+   - Durum: kilidi açmamış kullanıcının açık telefonunu eline alan kayıtları görebilir.
+     Android'in "son uygulamalar" görüntüsü örtüden önce alınabilir
+     ([ADR 0083](adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
+   - Öneri: mağazaya çıkmadan Android ve iPhone'da denemek.
+10. **Hisse listesinin gösterim izni teyit edilmedi.**
+    - Durum: OpenFIGI kimlik numaralarını kamu malı sayar, kod ve ad
+      alanlarını açıkça anmaz. Özellik bu yüzden kapalı gelir.
+    - Öneri: herkese açmadan önce yazılı teyit almak (ADR 0077).
 
 ## 6. Canlıya alma denetim listesi
 
 - [ ] `APP_ENV=production`, `APP_DEBUG=false` (hata ayrıntısı dışarı sızmaz)
 - [ ] `APP_URL`, `FRONTEND_URL` HTTPS adresleri
 - [ ] `SESSION_SECURE_COOKIE=true`, `SESSION_DOMAIN` ve
-      `SANCTUM_STATEFUL_DOMAINS` gerçek alan adları
+      `SANCTUM_STATEFUL_DOMAINS` (Next.js kullanılıyorsa) gerçek alan adları
 - [ ] `CORS_ALLOWED_ORIGINS` yalnızca ön yüz adresi (joker yok)
 - [ ] Ters vekil sunucunun arkasındaysa `TRUSTED_PROXIES` yalnızca o
       vekilin adresi (IP tabanlı hız sınırları ve denetim kaydındaki IP
@@ -336,14 +362,17 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
 - [ ] Herkese açık sunucuda `compose.public.yaml`: 8080 dışarıya kapalı,
       `TRUSTED_PROXIES=172.30.0.10` (yalnızca ön kapı)
 - [ ] Zamanlayıcı (`schedule:run`) ve kuyruk işçisi çalışıyor: bütçe
-      uyarıları, tekrarlayan işlemler, demo temizliği, anahtar temizliği,
-      zamanı gelen hesapların silinmesi
-      (`finance:delete-scheduled-accounts`), şifre sıfırlama ve güvenlik
-      e-postaları
+      uyarıları, tekrarlayan işlemler, taksitler, kredi ve ödeme
+      hatırlatıcıları, kurlar, demo temizliği, anahtar temizliği, zamanı
+      gelen hesapların silinmesi (`finance:delete-scheduled-accounts`),
+      şifre sıfırlama ve güvenlik e-postaları
+- [ ] `php artisan finance:ledger:check` ve `finance:ops:check` 0 ile çıkıyor;
+      paylaşımlı sunucuda `finance:hosting:check` de. `OPS_ALERT_EMAIL` ayarlı
 - [ ] Gizlilik bildirimi (`/gizlilik`) bu kurulumun ayarlarıyla uyumlu:
       günlük saklama süreleri, hesap silme bekleme süresi
       (`ACCOUNT_DELETION_GRACE_DAYS`), yedek saklama süresi; veri sorumlusu
-      adresi `PRIVACY_CONTACT_EMAIL` ile verilmiş
+      adresi `PRIVACY_CONTACT` ile verilmiş (Next.js imajında derleme
+      değişkeni `PRIVACY_CONTACT_EMAIL`)
 - [ ] Sunucu `api.pwnedpasswords.com` adresine HTTPS ile bağlanabiliyor
       (sızmış parola denetimi; hata günlüğünde `cURL error` yok)
 - [ ] `APP_KEY` yedekli; döndürülürse eskisi `APP_PREVIOUS_KEYS` içinde
@@ -356,4 +385,5 @@ Ayrıntı: [ADR 0016](adr/0016-docker-ve-sifreli-yedekleme.md).
       kopyalanıyor
 - [ ] Geri yükleme provası (`finance:backup:restore --database=…_restore_check`)
       en az ayda bir yapılıyor
+- [ ] `STOCKS_ENABLED=true` ise OpenFIGI'nin yazılı teyidi alınmış
 - [ ] `composer audit` / `npm audit` temiz

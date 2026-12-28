@@ -2,6 +2,8 @@
 
 **Durum:** Kabul edildi
 
+**Sonradan değişenler (2026-12-27):** Rapor ve bütçede dönüşüm hâlâ yoktur. Net varlık, tutarları kurla kullanıcının birimine çevirir ([ADR 0036](0036-net-varlik.md)).
+
 ## Bağlam
 
 İlk sürümde tutarlar `decimal` sütunlarda tutuluyor, PHP tarafında `float`

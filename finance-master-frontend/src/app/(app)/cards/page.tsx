@@ -12,17 +12,10 @@ import { Button, PageHeader, Sheet, Tag, fieldClass, labelClass } from "@/compon
 import { useAuth } from "@/context/AuthContext";
 import { useApi, useInvalidate } from "@/hooks/useApi";
 import { formatDate, formatMoney, formatMonth, isoDate } from "@/utils/format";
-import { normalizeAmountInput } from "@/utils/amountInput";
+import { AMOUNT_PATTERN, normalizeAmountInput } from "@/utils/amountInput";
+import { INSTALLMENT_COUNTS, splitInstallments } from "@/utils/installments";
 import { fromMinor as unit, parseMinor } from "@/utils/money";
 import { isMoneyHidden } from "@/utils/privacy";
-
-/** Arka uçla aynı bölüşüm: bölünemeyen kuruşlar ilk taksite. */
-function split(totalMinor: number, count: number) {
-    const base = Math.floor(totalMinor / count);
-    return { first: base + (totalMinor - base * count), rest: base };
-}
-
-const COUNTS = [2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 24, 36];
 
 const emptyForm = () => ({
     account_id: "", category_id: "", amount: "", installment_count: "6",
@@ -399,7 +392,7 @@ function PurchaseForm({
     const card = cards.find((c) => String(c.account_id) === form.account_id);
     const count = Number(form.installment_count);
     const totalMinor = parseMinor(normalizeAmountInput(form.amount));
-    const preview = totalMinor !== null && totalMinor >= count ? split(totalMinor, count) : null;
+    const preview = totalMinor !== null && totalMinor >= count ? splitInstallments(totalMinor, count) : null;
     const cur = card?.currency ?? "TRY";
 
     const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -448,11 +441,11 @@ function PurchaseForm({
             </label>
             <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
                 <label className={labelClass}>{t("amount", { currency: cur })}
-                    <input name="amount" type="text" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={form.amount} onChange={change} required placeholder="0.00" className={`${fieldClass} figures`} />
+                    <input name="amount" type="text" inputMode="decimal" pattern={AMOUNT_PATTERN} value={form.amount} onChange={change} required placeholder="0.00" className={`${fieldClass} figures`} />
                 </label>
                 <label className={labelClass}>{t("count")}
                     <select name="installment_count" value={form.installment_count} onChange={change} className={`${fieldClass} figures`}>
-                        {COUNTS.map((n) => <option key={n} value={n}>{n}</option>)}
+                        {INSTALLMENT_COUNTS.map((n) => <option key={n} value={n}>{n}</option>)}
                     </select>
                 </label>
             </div>

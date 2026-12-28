@@ -12,6 +12,7 @@ import { AppState, Platform, View } from "react-native";
 import { ApiError } from "@/api/client";
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
 import { PreferencesProvider } from "@/i18n/Preferences";
+import { LockCover, LockProvider, useLock } from "@/lock/Lock";
 import { useColors } from "@/theme";
 import { LoadFailed } from "@/ui";
 
@@ -46,7 +47,9 @@ export default function RootLayout() {
         <QueryClientProvider client={client}>
             <AuthProvider>
                 <PreferencesProvider>
-                    <Screens />
+                    <LockProvider>
+                        <Screens />
+                    </LockProvider>
                 </PreferencesProvider>
             </AuthProvider>
         </QueryClientProvider>
@@ -54,7 +57,10 @@ export default function RootLayout() {
 }
 
 function Screens() {
-    const { user, loading, failed, retry } = useAuth();
+    const { user, loading: signingIn, failed, retry } = useAuth();
+    const lock = useLock();
+    // Kilit ayarı okunmadan hiçbir sayfa çizilmez: tutarlar bir an bile görünmesin.
+    const loading = signingIn || lock.enabled === undefined;
     const colors = useColors();
 
     useEffect(() => {
@@ -75,13 +81,15 @@ function Screens() {
             <StatusBar style={user ? "auto" : "light"} />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
                 <Stack.Protected guard={user !== null}>
-                    <Stack.Screen name="(defter)" />
-                    <Stack.Screen name="kayit" options={{ presentation: "modal" }} />
+                    <Stack.Screen name="(uygulama)" />
                 </Stack.Protected>
                 <Stack.Protected guard={user === null}>
                     <Stack.Screen name="giris" />
+                    <Stack.Screen name="uye-ol" />
+                    <Stack.Screen name="sifremi-unuttum" />
                 </Stack.Protected>
             </Stack>
+            {user !== null && <LockCover key={user.id} />}
         </>
     );
 }

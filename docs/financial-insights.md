@@ -33,7 +33,7 @@ Tasarruf örneği gerçekleşmiş tasarruf değildir ve böyle yazılır. Nakit 
 
 ## Eksik veri davranışı
 
-Yeterli ay yoksa kıyas yapılmaz. Sınıflandırılmamış gider yüzde 30'u aşarsa sınıfa dayanan içgörü üretilmez. Hiçbir şey bulunmazsa sayfa bunu söyler, içgörü uydurmaz.
+Yeterli ay yoksa kıyas yapılmaz. Sınıflandırılmamış gider yüzde 30'a ulaşırsa zorunlu giderin payı hesaplanmaz. Hiçbir şey bulunmazsa sayfa bunu söyler, içgörü uydurmaz.
 
 ## Yuvarlama yöntemi
 
@@ -45,11 +45,11 @@ Yalnızca ana para birimi. En az tutar farkı birime göre ayrı ayarlanır.
 
 ## Sınır durumları
 
-Aynı (tür, konu, dönem) bir kez yazılır; okundu, gizlendi ve ertelendi seçimi yeniden hesapta korunur. Gelir düşünce ayrıca birikim uyarısı verilmez. Dönemin ilk beşte birinde bütçe hızı değerlendirilmez.
+Aynı (tür, konu, dönem) bir kez yazılır; okundu, gizlendi ve ertelendi seçimi yeniden hesapta korunur. Gelir düşünce ayrıca birikim uyarısı verilmez. Dönemin ilk beşte birinde bütçe hızı değerlendirilmez; aşılmış bütçe yine bildirilir.
 
 ## Performans yaklaşımı
 
-Günde bir kez: saatlik `finance:refresh-insights` ya da sayfa ilk açıldığında. Genel bakış yalnızca kayıtlı içgörüyü okur. Ölçüm: [başarım](performance-report.md).
+Günde bir kez: saatlik `finance:refresh-insights` ya da sayfa ilk açıldığında. Kullanıcı elle de yenileyebilir (dakikada en çok 10). Genel bakış yalnızca kayıtlı içgörüyü okur. Ölçüm: [başarım](performance-report.md).
 
 ## Test kanıtları
 

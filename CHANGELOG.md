@@ -10,7 +10,47 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Yeni: Android ve iOS uygulamasının ilk aşaması (`mobile/`). Giriş, iki adımlı doğrulama, demo, aylık özet, işlem
   ekleme, düzeltme, silme ve arama, hesaplar, dil ve tutar gizleme. Henüz mağazada değildir
   ([ADR 0082](docs/adr/0082-mobil-uygulama.md)).
+- Yeni: uygulamanın ikinci aşaması. Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim,
+  nakit akışı, kartlar ve taksitler, raporlar.
+- Yeni: üçüncü aşamanın ilk yarısı. Krediler (ödeme planı, ara ödeme, erken kapama, geri alma), kişilerle borç ve geri
+  ödemeler, altın ve döviz portföyü, net varlık ve aylık geçmişi. Takvimdeki kredi ve borç günleri kendi sayfasını açar.
+- Yeni: üçüncü aşamanın ikinci yarısı. Projeler ve geçmiş işlemleri bağlama, senaryolar ve değişiklikleri, kişisel enflasyon,
+  bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre aktarma. Uygulama telefonun SMS'lerini okumaz, dosyayı saklamaz.
+- Yeni: dördüncü aşama. Kayıt olma, şifre sıfırlama bağlantısı isteme, bütün veriyi indirme, hesabı silme ve silmeyi iptal
+  etme; yüz, parmak izi ya da ekran şifresiyle uygulama kilidi; anlık bildirim. Bildirimde tutar ve ad yazmaz, 22.00–08.00 arası
+  gönderilmez. Anlık bildirim kapalı gelir: `PUSH_ENABLED`
+  ([ADR 0083](docs/adr/0083-anlik-bildirim-ve-uygulama-kilidi.md)).
+- Yeni: mağaza hazırlığı. Uygulama kimliği, derleme ve imza ayarları (EAS), iki dilde mağaza metinleri, beyan tablosu ve
+  [mağazaya çıkış rehberi](docs/magazaya-cikis.md). İlk sürüm yalnızca telefon içindir, sürüm numarası 1.0.0.
+- Yeni: mobil uygulamada hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma. Hesabı
+  olmayan kullanıcı ilk hesabını özet sayfasından açar.
+- Yeni: herkese açık hesap silme sayfası (`/hesap-silme`); mağazalar bu adresi ister. Gizlilik ve silme sayfaları `?dil=en` ile
+  İngilizce açılır, telefon uygulaması gizlilik bildirimini kendi dilinde açar.
+- Güvenlik: Android uygulaması artık kullanmadığı "diğer uygulamaların üzerinde göster" ve depolama izinlerini istemez.
+- Düzeltme: mobil uygulamanın dolaylı gelen üç paketi Expo'nun denediği sürüme sabitlendi; Android derlemesi bu yüzden duruyordu.
+- CI: "Mobil cihaz" iş akışı Android ve iPhone uygulamasını derler, benzeticide gezer ve mağaza ekran görüntülerini çeker.
+- API: `GET/PUT/DELETE /profile/push-device`. Giriş, iki adımlı doğrulama, kayıt ve şifre isteme uçları isteğe bağlı `locale` alır
+  (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.
+- Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih
+  diğer alanlardan içeride duruyordu.
+- Düzeltildi: kart alanlarının ve transferde geçen tutarın Türkçe doğrulama iletileri alanın İngilizce adını yazıyordu.
+- Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
+- Düzeltildi: SMS'ten kayıt sonrasındaki ileti iptalleri "silindi" diye anlatıyordu. İptal kaydı silmez, ters kayıt yazar.
+- Düzeltildi: mobil uygulamada tutarlar gizliyken takvim ve nakit akışı, borçlu kişinin adını gösteriyordu.
+- Düzeltildi: İngilizce yazılan tutar (`4,250.00`) mobil uygulamada reddediliyordu, web formları da binlik ayraçlı yazımı iki dilde
+  almıyordu. Artık `4,250.00` ve `4.250,00` aynı okunur. Grupları tutmayan yazım (`1.23,45`) düzeltilmez, reddedilir.
+- Geliştirici: `php artisan mobile:texts`, telefonun metinlerini `resources/lang` dosyalarından üretir.
+- API: `POST /goals` isteğe bağlı `Idempotency-Key` alır: yanıtı kaybolan istek yinelenince ikinci hedef açılmaz.
 - API: `GET /transactions` isteğe bağlı `per_page` alır (1–50, varsayılan 10).
+- API: `GET /transactions` isteğe bağlı `without_project` alır: yalnızca bir projeye bağlanabilecek işlemler döner.
+
+### Belgeler
+- README, kurulum rehberleri, tehdit modeli ve mimari kararlar koda göre güncellendi: bütün API uçları, komutlar,
+  zamanlanmış görevler ve ortam değişkenleri; yeni ekran görüntüleri.
+- Düzeltildi: README, SQLite ile kurulabileceğini söylüyordu. Göçler SQLite'ta çalışmaz; MySQL 8 ya da
+  MariaDB 10.6 gerekir.
+- Düzeltildi: canlıya alma rehberindeki saatlik denetim satırı yanlış klasörü kullanıyor ve bulduğu sorunu
+  yazmıyordu. Eski rehberle kurduysanız [cron satırını](docs/canliya-alma.md#9-güncelleme) değiştirin.
 
 ### Planlama ve finansal durum
 - Yeni sayfa: Projelerim. Tatil, araba, ev gibi bir amacın kategorilere dağılan giderleri tek

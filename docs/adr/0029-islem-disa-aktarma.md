@@ -7,7 +7,7 @@
 
 Kullanıcı verisini uygulamaya ekstre (CSV, PDF) ve SMS ile alabiliyor, ama
 işlemlerini tablo programına çıkaramıyordu. Tek çıkış, kişisel veri hakkı için
-bütün hesabın JSON kopyası (ADR 0008); o da şifre ister, saatte üç kez ve
+bütün hesabın JSON kopyası (ADR 0015); o da şifre ister, saatte üç kez ve
 günlük iş için uygun değil. Kullanıcı istedi: işlem listesini, ekranda
 süzdüğü hâliyle, Excel'de açılıp hesaplanabilir bir dosya olarak indirmek.
 

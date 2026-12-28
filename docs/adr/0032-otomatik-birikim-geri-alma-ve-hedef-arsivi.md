@@ -3,9 +3,11 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-12
 
+**Sonradan değişenler (2026-12-27):** Hedef toplamının katkılarla eşitliğini `finance:ledger:check` denetler ([ADR 0070](0070-muhasebe-degismezleri.md)).
+
 ## Bağlam
 
-Otomatik birikim (ADR 0024) her ay tek DB işleminde üç kayıt yazar: hesaplar
+Otomatik birikim (ADR 0025) her ay tek DB işleminde üç kayıt yazar: hesaplar
 arası transfer (hesaplar seçildiyse), hedef katkısı ve (hedef, ay) başına bir
 çalışma kaydı. Sistem denetimi üç bulgu bıraktı:
 

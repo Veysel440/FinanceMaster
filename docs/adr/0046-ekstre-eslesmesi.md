@@ -3,6 +3,8 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-22
 
+**Sonradan değişenler (2026-12-27):** Eşleştirmenin sonuna düzenli kayıt ve beklenen ödeme adımları eklendi ([ADR 0053](0053-duzenli-kayit-eslesmesi.md), [ADR 0054](0054-bekleyen-odemeler.md)).
+
 ## Bağlam
 
 Önizleme "aynı gün, tür ve tutarda kayıt var mı" diye soruyordu. Hesapta bir,

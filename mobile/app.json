@@ -2,15 +2,32 @@
   "expo": {
     "name": "Finance Master",
     "slug": "finance-master",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "scheme": "financemaster",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "io.github.veysel440.financemaster",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "locales": {
+      "tr": "./languages/tr.json",
+      "en": "./languages/en.json"
     },
     "android": {
+      "package": "io.github.veysel440.financemaster",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -35,7 +52,21 @@
           "imageWidth": 220
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Face ID is used so you can unlock the app with your face."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1e3a2f",
+          "defaultChannel": "default"
+        }
+      ]
     ]
   }
 }

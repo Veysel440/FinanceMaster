@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transaction\TransactionExportController;
 use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\AccountDataController;
+use App\Http\Controllers\Api\User\PushDeviceController;
 use App\Http\Controllers\Api\User\UserController;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\RequireIdempotencyKey;
@@ -46,22 +47,23 @@ use App\Http\Middleware\RestrictDemoAccount;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
+// Oturumsuz uçlarda hata iletilerinin dili isteğin `locale` alanıdır (tr/en); yoksa APP_LOCALE.
 Route::post('login', [ApiAuthController::class, 'login'])
-    ->middleware('throttle:login');
+    ->middleware([SetUserLocale::class, 'throttle:login']);
 
 // Girişin ikinci adımı (iki adımlı doğrulama açık hesaplar).
 Route::post('two-factor-challenge', [ApiAuthController::class, 'twoFactorChallenge'])
-    ->middleware('throttle:two-factor');
+    ->middleware([SetUserLocale::class, 'throttle:two-factor']);
 
 // Şifremi unuttum: yanıt adresin kayıtlı olup olmadığını söylemez.
 Route::post('forgot-password', [PasswordResetController::class, 'forgot'])
-    ->middleware('throttle:forgot-password');
+    ->middleware([SetUserLocale::class, 'throttle:forgot-password']);
 Route::post('reset-password', [PasswordResetController::class, 'reset'])
     ->middleware('throttle:reset-password');
 
 Route::get('registration', [ApiAuthController::class, 'registrationStatus'])->middleware('throttle:30,1,registration-status');
 Route::post('register', [ApiAuthController::class, 'register'])
-    ->middleware('throttle:10,1,register');
+    ->middleware([SetUserLocale::class, 'throttle:10,1,register']);
 
 // Demo modu (config/demo.php): her ziyaretçiye geçici, yalıtılmış bir hesap.
 Route::get('demo', [ApiAuthController::class, 'demoStatus'])->middleware('throttle:30,1,demo-status');
@@ -90,6 +92,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::post('recurring-rules/suggestions/{key}/accept', [RecurringRuleController::class, 'accept'])
             ->where('key', '[0-9a-f]{16}')->middleware('throttle:20,1,recurring-suggestion-accept')->name('api.recurring-rules.suggestions.accept');
         Route::post('imports', [ImportController::class, 'store'])->middleware('throttle:10,1,imports')->name('api.imports.store');
+        Route::post('goals', [GoalController::class, 'store'])->name('api.goals.store');
         Route::post('goals/{goal}/contributions', [GoalController::class, 'addContribution'])->name('api.goals.contributions.store');
         Route::post('goals/{goal}/autosave/runs/{run}/reverse', [GoalController::class, 'reverseAutosaveRun'])
             ->whereNumber(['goal', 'run'])->name('api.goals.autosave.runs.reverse');
@@ -148,7 +151,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('categories/suggest', [CategoryController::class, 'suggest']);
     Route::apiResource('categories', CategoryController::class)->names('api.categories');
     Route::apiResource('budgets', BudgetController::class)->names('api.budgets');
-    Route::apiResource('goals', GoalController::class)->names('api.goals');
+    Route::apiResource('goals', GoalController::class)->names('api.goals')->except('store');
     Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('api.goals.contributions.index');
     Route::delete('goals/{goal}/contributions/{contribution}', [GoalController::class, 'removeContribution'])->name('api.goals.contributions.destroy');
     Route::put('goals/{goal}/autosave', [GoalController::class, 'saveAutosave'])->name('api.goals.autosave.update');
@@ -275,6 +278,11 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead']);
     Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+
+    // Bu telefonun anlık bildirim ayarı (ADR 0083). Demo hesabına bildirim gönderilmez.
+    Route::get('profile/push-device', [PushDeviceController::class, 'show']);
+    Route::put('profile/push-device', [PushDeviceController::class, 'update'])->middleware(['throttle:20,1,push-device', RestrictDemoAccount::class]);
+    Route::delete('profile/push-device', [PushDeviceController::class, 'destroy'])->middleware('throttle:20,1,push-device-delete');
 
     Route::get('profile', [UserController::class, 'profile']);
     Route::put('profile', [UserController::class, 'updateProfile'])->middleware(['throttle:10,1,profile-update', RestrictDemoAccount::class]);

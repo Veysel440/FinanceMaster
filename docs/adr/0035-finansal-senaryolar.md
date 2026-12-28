@@ -3,6 +3,11 @@
 - Durum: Kabul edildi
 - Tarih: 2026-12-16
 
+**Sonradan değişenler (2026-12-27):**
+
+- Değişiklik türlerine aylık birikim (`monthly_save`) eklendi ([ADR 0064](0064-senaryo-sablonlari.md)).
+- Taksit ve kredi hesabı yapıldı ([ADR 0042](0042-taksit-denemesi.md), [ADR 0043](0043-borc-ve-krediler.md)).
+
 ## Bağlam
 
 Kullanıcı "araba alırsam", "işten ayrılırsam", "maaşım artarsa" gibi soruların
