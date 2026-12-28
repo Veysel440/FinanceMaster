@@ -53,6 +53,9 @@
     "typescript": "~6.0"
   },
   "overrides": {
-    "css-select": "^7.0.0"
+    "css-select": "^7.0.0",
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
