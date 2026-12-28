@@ -25,3 +25,12 @@ test("form olarak açılan her adın dosyası var", () => {
     const forms = read("(uygulama)/_layout.tsx").match(/FORMS = \[([^\]]+)\]/)[1].match(/[a-z-]+/g);
     for (const name of forms) assert.match(read(`(uygulama)/${name}.tsx`), /FormScreen/, name);
 });
+
+test("kaydırılan sayfa durum çubuğunun altında başlar", () => {
+    // Boşluk içeriğe verilirse sayfa kayınca yazılar saatin altına girer.
+    const src = new URL("../src/", import.meta.url);
+    const files = readdirSync(src, { recursive: true }).filter((f) => f.endsWith(".tsx")).map((f) => readFileSync(new URL(f.replaceAll("\\", "/"), src), "utf8"));
+    const contents = files.flatMap((code) => code.match(/contentContainerStyle=\{\{.*\}\}/g) ?? []);
+    assert.ok(contents.length >= 5);
+    for (const style of contents) assert.doesNotMatch(style, /insets\.top/);
+});

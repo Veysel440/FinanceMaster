@@ -54,7 +54,8 @@ export default function Ledger() {
                 if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
             }}
             onEndReachedThreshold={0.5}
-            contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: PAGE_BOTTOM, paddingHorizontal: 4, width: "100%", maxWidth: 720, alignSelf: "center" }}
+            style={{ marginTop: insets.top }}
+            contentContainerStyle={{ paddingTop: 16, paddingBottom: PAGE_BOTTOM, paddingHorizontal: 4, width: "100%", maxWidth: 720, alignSelf: "center" }}
             ListHeaderComponent={
                 <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 14 }}>
                     <PageTitle title={t("title")} />
