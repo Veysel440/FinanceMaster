@@ -14,7 +14,7 @@ göndermeden önce bağlantılardan yeniden bakılmalıdır. Bu belge hukuki gö
 | Derleme ayarları: `preview` (telefona doğrudan kurulan deneme), `production` (mağaza) | `mobile/eas.json` |
 | Ad, açıklama, anahtar kelime, inceleme notu; Türkçe ve İngilizce | `docs/magaza-metinleri.md` |
 | Play simgesi ve tanıtım görseli | `mobile/magaza/` |
-| Ekran görüntüleri: gerçek uygulama benzeticide gezilir, 8 ekran, iki dil | GitHub Actions → "Mobil cihaz" → `ekranlar-android`, `ekranlar-iphone` |
+| Ekran görüntüleri: gerçek uygulama benzeticide gezilir, 8 ekran, iki dil. Adı 9, 10 ve 11 ile başlayanlar denemedir, mağazaya konmaz | GitHub Actions → "Mobil cihaz" → `ekranlar-android`, `ekranlar-iphone` |
 | Herkese açık gizlilik ve hesap silme sayfaları | `/gizlilik`, `/hesap-silme` (İngilizcesi: sonuna `?dil=en`) |
 
 **Uygulama kimliği** mağazaya ilk yüklemeden sonra değişmez ve Play'de uygulamanın adresinde görünür. Başka bir kimlik
