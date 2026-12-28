@@ -25,9 +25,10 @@ appId: io.github.veysel440.financemaster
 - extendedWaitUntil:
     visible: "${NEREDEN}"
     timeout: 30000
-- tapOn: { text: "${NEREDEN}", index: 1 }
+# Android seçim alanının adına değerini de ekler: "Nereden, Hesap seç".
+- tapOn: { text: "${NEREDEN}(, .*)?", index: 1 }
 - tapOn: "Maaş hesabı.*"
-- tapOn: { text: "${NEREYE}", index: 1 }
+- tapOn: { text: "${NEREYE}(, .*)?", index: 1 }
 - tapOn: "${YENI}.*"
 - tapOn: { text: "${TUTAR}.*", index: 1 }
 - inputText: "250"
