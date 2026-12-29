@@ -52,6 +52,12 @@ return [
             'recoveryCodes' => 'Yeterli kurtarma kodu var',
             'email' => 'E-posta adresi onaylı',
         ],
+        'issues' => [
+            'deletion' => 'Hesap silinmeyi bekliyor',
+            'twoFactor' => 'İki adımlı doğrulama kapalı',
+            'recoveryCodes' => 'Kurtarma kodu azaldı',
+            'email' => 'E-posta değişikliği onay bekliyor',
+        ],
         'codesLeft' => ':count / :total kurtarma kodu kaldı',
         'setupKey' => 'Kurulum anahtarı',
         'setupLink' => 'Telefondaysan doğrulayıcı uygulamada aç',

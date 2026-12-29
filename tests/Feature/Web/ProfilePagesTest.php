@@ -66,6 +66,21 @@ class ProfilePagesTest extends TestCase
         $this->assertNull(AccountSecurity::summary($u)['next']);
     }
 
+    /** Kapalıyken uyarı simgesinin yanında "açık" yazıyordu. */
+    public function test_security_list_names_the_problem_instead_of_the_goal(): void
+    {
+        $this->actingAs($this->user)->get('/profile')->assertOk()
+            ->assertSee(__('web.profile.issues.twoFactor'))
+            ->assertDontSee(__('web.profile.checks.twoFactor'))
+            ->assertDontSee(__('web.profile.checks.recoveryCodes'));
+
+        $this->enable2fa();
+        $this->actingAs($this->user->fresh())->get('/profile')->assertOk()
+            ->assertSee(__('web.profile.checks.twoFactor'))
+            ->assertSee(__('web.profile.checks.recoveryCodes'))
+            ->assertDontSee(__('web.profile.issues.twoFactor'));
+    }
+
     // --- Hesap bilgileri ---
 
     public function test_name_changes_without_password_and_email_change_needs_it(): void

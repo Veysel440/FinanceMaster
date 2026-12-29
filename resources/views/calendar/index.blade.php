@@ -68,11 +68,11 @@
                                     <td @class(['h-20 border border-rule p-0 align-top sm:h-24', 'bg-accent/10' => $key === $selected, 'bg-sheet' => $key !== $selected])>
                                         <a href="{{ route('calendar.index', ['ay' => $month->format('Y-m'), 'gun' => $key]) }}#gun" aria-label="{{ $dayLabel }}"
                                             @if ($key === $selected) aria-current="date" @endif
-                                            class="flex h-full flex-col gap-0.5 p-1.5 hover:bg-paper-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+                                            class="flex h-full flex-col gap-0.5 p-1.5 sm:pr-0 hover:bg-paper-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
                                             <span @class(['figures text-xs', 'inline-flex size-5 items-center justify-center rounded-full bg-accent font-semibold text-accent-ink' => $cell['isToday'], 'text-ink-3' => $cell['isPast'] && ! $cell['isToday'], 'text-ink' => ! $cell['isPast'] && ! $cell['isToday']])>{{ $cell['date']->day }}</span>
                                             @if ($mine && ! $masked)
-                                                @if ($mine['income'] > 0)<span class="figures hidden truncate text-[0.7rem] text-income sm:block">+{{ $money($mine['income'], $mainCurrency) }}</span>@endif
-                                                @if ($mine['expense'] !== 0)<span class="figures hidden truncate text-[0.7rem] text-ink-2 sm:block">{{ $mine['expense'] > 0 ? '−' : '+' }}{{ $money(abs($mine['expense']), $mainCurrency) }}</span>@endif
+                                                @if ($mine['income'] > 0)<span class="figures hidden truncate text-[0.7rem] tracking-tight text-income sm:block">+{{ $money($mine['income'], $mainCurrency) }}</span>@endif
+                                                @if ($mine['expense'] !== 0)<span class="figures hidden truncate text-[0.7rem] tracking-tight text-ink-2 sm:block">{{ $mine['expense'] > 0 ? '−' : '+' }}{{ $money(abs($mine['expense']), $mainCurrency) }}</span>@endif
                                             @endif
                                             @if ($cell['events'] !== [])
                                                 <span class="mt-auto flex flex-wrap gap-0.5" aria-hidden="true">

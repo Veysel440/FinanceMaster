@@ -222,6 +222,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   harfli para birimini (`try`) kabul edip sonra okunamıyordu.
 
 ### Arayüz ve erişilebilirlik
+- Düzeltildi: demo hesabında kredi kartına harcanandan fazla ödeme yazılıyor, kart borcu ₺0,00 görünüyordu. Kart borcu artık
+  ekstre tutarı kadar ödenir.
+- Düzeltildi: profildeki güvenlik listesi, iki adımlı doğrulama kapalıyken uyarı simgesinin yanında "açık" yazıyordu.
+- Düzeltildi: takvimde beş haneli tutarlar 1280 piksel genişlikte kesiliyordu; hedefte uzun katkı notu kesiliyordu;
+  tamamlanmış hedefte boş "Otomatik birikim" başlığı, telefonda klavye kısayolu ipucu görünüyordu.
 - Bütün grafikler yenilendi: kılavuz çizgileri, eksende kısa tutarlar, fareyle, dokunarak ya da ok tuşlarıyla açılan
   değer kutusu. Nakit akışında o günün planlı kalemleri de görünür. Gelir ve gider her sayfada aynı renktedir
   ([ADR 0079](docs/adr/0079-grafik-ve-hareket.md)).

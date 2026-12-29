@@ -52,6 +52,12 @@ return [
             'recoveryCodes' => 'Enough recovery codes',
             'email' => 'Email address confirmed',
         ],
+        'issues' => [
+            'deletion' => 'Account waiting to be deleted',
+            'twoFactor' => 'Two-step verification off',
+            'recoveryCodes' => 'Few recovery codes left',
+            'email' => 'Email change waiting for confirmation',
+        ],
         'codesLeft' => ':count / :total recovery codes left',
         'setupKey' => 'Setup key',
         'setupLink' => 'On your phone? Open in your authenticator app',

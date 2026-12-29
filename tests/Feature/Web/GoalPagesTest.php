@@ -204,6 +204,16 @@ class GoalPagesTest extends TestCase
 
     // --- Otomatik birikim ---
 
+    /** Tamamlanmış hedefte bölümün yalnız başlığı kalıyordu. */
+    public function test_finished_goal_without_a_plan_has_no_autosave_section(): void
+    {
+        $goal = $this->goal('1000');
+        $this->actingAs($this->user)->get('/goals/'.$goal->id)->assertOk()->assertSee('otomatik-baslik', false);
+
+        $this->contribute($goal, '1000');
+        $this->actingAs($this->user)->get('/goals/'.$goal->id)->assertOk()->assertDontSee('otomatik-baslik', false);
+    }
+
     public function test_autosave_plan_is_saved_paused_resumed_and_removed(): void
     {
         $goal = $this->goal();

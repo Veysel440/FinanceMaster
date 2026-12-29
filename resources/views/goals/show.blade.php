@@ -77,7 +77,7 @@
                             @endphp
                             <li class="flex items-baseline gap-3 px-4 py-2.5">
                                 <time datetime="{{ $c->date->toDateString() }}" class="figures w-20 shrink-0 text-xs text-ink-3">{{ $c->date->locale($locale)->translatedFormat('j M Y') }}</time>
-                                <span class="min-w-0 flex-1 truncate text-sm text-ink">
+                                <span class="min-w-0 flex-1 text-sm break-words text-ink">
                                     {{ $c->is_opening ? __('goals.contribution.opening') : ($c->note ?: '—') }}
                                     @if ($runId)<x-ui.tag class="ml-1">{{ __('web.goals.fromAutosave') }}</x-ui.tag>@endif
                                 </span>
@@ -152,7 +152,8 @@
                     <x-ui.button class="w-full">{{ __('goals.contribution.submit') }}</x-ui.button>
                 </form>
 
-                {{-- Otomatik birikim --}}
+                {{-- Otomatik birikim: tamamlanmış ve planı olmayan hedefte gösterecek bir şey yoktur. --}}
+                @if ($plan || ! $done)
                 <section aria-labelledby="otomatik-baslik" class="space-y-4">
                     <h2 id="otomatik-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('goals.list.autosave') }}</h2>
                     @if ($plan)
@@ -201,66 +202,65 @@
                                 <x-ui.button variant="danger">{{ __('goals.autosave.remove') }}</x-ui.button>
                             </form>
                         </div>
-                    @elseif (! $done)
+                    @else
                         <p class="text-sm text-ink-3">{{ __('web.goals.autosaveNone') }}</p>
                     @endif
 
-                    @unless ($done && ! $plan)
-                        <form method="POST" action="{{ route('goals.autosave.update', $goal->id) }}" class="space-y-4" x-data="autosaveForm">
-                            @csrf
-                            @method('PUT')
-                            <input type="hidden" name="_form" value="otomatik">
-                            <fieldset>
-                                <legend class="text-sm font-medium text-ink-2">{{ __('goals.autosave.legend') }}</legend>
-                                <div class="mt-1 inline-flex rounded-[3px] border border-rule-strong p-0.5">
-                                    @foreach ([GoalAutosave::FIXED, GoalAutosave::PERCENT] as $option)
-                                        <label class="cursor-pointer rounded-[2px] px-3 py-1.5 text-sm text-ink-2 has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-accent">
-                                            <input type="radio" name="mode" value="{{ $option }}" class="sr-only" @checked($mode === $option) x-on:change="sync">
-                                            {{ __('goals.autosave.mode.'.$option) }}
-                                        </label>
-                                    @endforeach
-                                </div>
-                                @error('mode', 'autosave')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
-                            </fieldset>
-                            <div x-show="isFixed">
-                                <x-ui.field name="amount" id="otomatik-amount" bag="autosave" form="otomatik" :label="__('goals.autosave.amount', ['currency' => $cur])" :value="$plan?->amount_minor && ! $masked ? MoneyInput::value($plan->amount_minor) : null" inputmode="decimal" autocomplete="off" :hint="$plan?->amount_minor && $masked ? __('goals.autosave.keepHint') : __('goals.autosave.fixedHint')" />
+                    <form method="POST" action="{{ route('goals.autosave.update', $goal->id) }}" class="space-y-4" x-data="autosaveForm">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="_form" value="otomatik">
+                        <fieldset>
+                            <legend class="text-sm font-medium text-ink-2">{{ __('goals.autosave.legend') }}</legend>
+                            <div class="mt-1 inline-flex rounded-[3px] border border-rule-strong p-0.5">
+                                @foreach ([GoalAutosave::FIXED, GoalAutosave::PERCENT] as $option)
+                                    <label class="cursor-pointer rounded-[2px] px-3 py-1.5 text-sm text-ink-2 has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-accent">
+                                        <input type="radio" name="mode" value="{{ $option }}" class="sr-only" @checked($mode === $option) x-on:change="sync">
+                                        {{ __('goals.autosave.mode.'.$option) }}
+                                    </label>
+                                @endforeach
                             </div>
-                            <div x-show="isPercent">
-                                <x-ui.field name="percent" id="otomatik-percent" bag="autosave" form="otomatik" :label="__('goals.autosave.percent')" :value="$percentText($plan?->percent_bp)" inputmode="decimal" autocomplete="off" :hint="__('goals.autosave.percentHint')" />
-                            </div>
-                            <x-ui.select name="day" id="otomatik-day" bag="autosave" :label="__('goals.autosave.day')">
-                                @for ($d = 1; $d <= GoalAutosave::MAX_DAY; $d++)
-                                    <option value="{{ $d }}" @selected((int) ($autoOld ? old('day', $plan->day ?? 1) : ($plan->day ?? 1)) === $d)>{{ __('goals.autosave.dayOption', ['day' => $d]) }}</option>
-                                @endfor
+                            @error('mode', 'autosave')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
+                        </fieldset>
+                        <div x-show="isFixed">
+                            <x-ui.field name="amount" id="otomatik-amount" bag="autosave" form="otomatik" :label="__('goals.autosave.amount', ['currency' => $cur])" :value="$plan?->amount_minor && ! $masked ? MoneyInput::value($plan->amount_minor) : null" inputmode="decimal" autocomplete="off" :hint="$plan?->amount_minor && $masked ? __('goals.autosave.keepHint') : __('goals.autosave.fixedHint')" />
+                        </div>
+                        <div x-show="isPercent">
+                            <x-ui.field name="percent" id="otomatik-percent" bag="autosave" form="otomatik" :label="__('goals.autosave.percent')" :value="$percentText($plan?->percent_bp)" inputmode="decimal" autocomplete="off" :hint="__('goals.autosave.percentHint')" />
+                        </div>
+                        <x-ui.select name="day" id="otomatik-day" bag="autosave" :label="__('goals.autosave.day')">
+                            @for ($d = 1; $d <= GoalAutosave::MAX_DAY; $d++)
+                                <option value="{{ $d }}" @selected((int) ($autoOld ? old('day', $plan->day ?? 1) : ($plan->day ?? 1)) === $d)>{{ __('goals.autosave.dayOption', ['day' => $d]) }}</option>
+                            @endfor
+                        </x-ui.select>
+                        @if ($accounts->count() >= 2)
+                            <x-ui.select name="from_account_id" id="otomatik-from" bag="autosave" :label="__('goals.autosave.from').' '.__('goals.contribution.optional')">
+                                <option value="">{{ __('goals.autosave.choose') }}</option>
+                                @foreach ($accounts as $a)
+                                    <option value="{{ $a->id }}" @selected(($autoOld ? \App\View\OldInput::text('from_account_id') : (string) $plan?->from_account_id) === (string) $a->id)>{{ $a->name }}</option>
+                                @endforeach
                             </x-ui.select>
-                            @if ($accounts->count() >= 2)
-                                <x-ui.select name="from_account_id" id="otomatik-from" bag="autosave" :label="__('goals.autosave.from').' '.__('goals.contribution.optional')">
-                                    <option value="">{{ __('goals.autosave.choose') }}</option>
-                                    @foreach ($accounts as $a)
-                                        <option value="{{ $a->id }}" @selected(($autoOld ? \App\View\OldInput::text('from_account_id') : (string) $plan?->from_account_id) === (string) $a->id)>{{ $a->name }}</option>
-                                    @endforeach
-                                </x-ui.select>
-                                <x-ui.select name="to_account_id" id="otomatik-to" bag="autosave" :label="__('goals.autosave.to').' '.__('goals.contribution.optional')">
-                                    <option value="">{{ __('goals.autosave.choose') }}</option>
-                                    @foreach ($accounts as $a)
-                                        <option value="{{ $a->id }}" @selected(($autoOld ? \App\View\OldInput::text('to_account_id') : (string) $plan?->to_account_id) === (string) $a->id)>{{ $a->name }}</option>
-                                    @endforeach
-                                </x-ui.select>
-                                <p class="text-xs text-ink-3">{{ __('goals.autosave.moveHint') }}</p>
-                            @endif
-                            @if ($plan?->needsAccounts())
-                                @if ($accounts->count() < 2 && $errors->autosave->has('from_account_id'))<p class="text-sm text-danger">{{ $errors->autosave->first('from_account_id') }}</p>@endif
-                                <label class="flex items-start gap-2 text-sm text-ink-2">
-                                    <input type="checkbox" name="moves_money" value="0" class="mt-0.5 accent-accent" @checked($autoOld && old('moves_money') === '0')>
-                                    {{ __('goals.autosave.onlyContribute') }}
-                                </label>
-                            @elseif ($plan?->paused_at)
-                                <input type="hidden" name="paused" value="1">
-                            @endif
-                            <x-ui.button variant="quiet" class="w-full">{{ __('goals.autosave.submit') }}</x-ui.button>
-                        </form>
-                    @endunless
+                            <x-ui.select name="to_account_id" id="otomatik-to" bag="autosave" :label="__('goals.autosave.to').' '.__('goals.contribution.optional')">
+                                <option value="">{{ __('goals.autosave.choose') }}</option>
+                                @foreach ($accounts as $a)
+                                    <option value="{{ $a->id }}" @selected(($autoOld ? \App\View\OldInput::text('to_account_id') : (string) $plan?->to_account_id) === (string) $a->id)>{{ $a->name }}</option>
+                                @endforeach
+                            </x-ui.select>
+                            <p class="text-xs text-ink-3">{{ __('goals.autosave.moveHint') }}</p>
+                        @endif
+                        @if ($plan?->needsAccounts())
+                            @if ($accounts->count() < 2 && $errors->autosave->has('from_account_id'))<p class="text-sm text-danger">{{ $errors->autosave->first('from_account_id') }}</p>@endif
+                            <label class="flex items-start gap-2 text-sm text-ink-2">
+                                <input type="checkbox" name="moves_money" value="0" class="mt-0.5 accent-accent" @checked($autoOld && old('moves_money') === '0')>
+                                {{ __('goals.autosave.onlyContribute') }}
+                            </label>
+                        @elseif ($plan?->paused_at)
+                            <input type="hidden" name="paused" value="1">
+                        @endif
+                        <x-ui.button variant="quiet" class="w-full">{{ __('goals.autosave.submit') }}</x-ui.button>
+                    </form>
                 </section>
+                @endif
             @endunless
         </aside>
     </div>

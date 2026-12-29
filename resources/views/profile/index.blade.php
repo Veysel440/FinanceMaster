@@ -211,9 +211,11 @@
             </p>
             <ul class="mt-3 space-y-1.5">
                 @foreach ($sec['checks'] as $key => $ok)
+                    {{-- İki adımlı doğrulama kapalıyken kurtarma kodu yoktur; satırı da yazılmaz. --}}
+                    @continue($key === 'recoveryCodes' && $sec['codesLeft'] === null)
                     <li class="flex items-center gap-2 {{ $ok ? 'text-ink-2' : 'text-ink' }}">
                         <x-icon :name="$ok ? 'check' : 'alert-triangle'" :size="15" @class(['text-income' => $ok, 'text-danger' => ! $ok]) />
-                        {{ __('web.profile.checks.'.$key) }}
+                        {{ __('web.profile.'.($ok ? 'checks' : 'issues').'.'.$key) }}
                     </li>
                 @endforeach
             </ul>
