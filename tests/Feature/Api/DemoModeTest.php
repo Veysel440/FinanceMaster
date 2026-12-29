@@ -13,6 +13,9 @@ use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Notifications\EmailChangedNotification;
+use App\Services\Cards\CardOverview;
+use App\Services\Demo\DemoData;
+use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -21,6 +24,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -291,6 +295,38 @@ class DemoModeTest extends TestCase
         $this->assertGreaterThan(0, Transaction::where('user_id', $fresh->id)->count());
         $this->assertNotNull(User::find($oldRealUser->id), 'Gerçek hesaplar asla silinmez.');
         $this->assertNotNull($sharedCategory->fresh(), 'Ortak varsayılan kategoriler silinmez.');
+    }
+
+    /** Ödeme ekstreye bağlı değilken kart artıya geçiyor, "Borç ₺0,00" görünüyordu. */
+    #[DataProvider('demoDays')]
+    public function test_demo_cards_owe_what_was_spent_after_the_last_paid_statement(string $day, bool $paid): void
+    {
+        $this->travelTo($day.' 10:00:00');
+        CarbonImmutable::setTestNow($day.' 10:00:00');
+        $user = User::factory()->create(['currency' => 'TRY']);
+        app(DemoData::class)->populate($user);
+
+        $cards = array_column(app(CardOverview::class)->forUser($user->id)['cards'], null, 'name');
+
+        foreach ($cards as $name => $card) {
+            $unpaid = $card['last_statement']['remaining_minor'];
+            $this->assertSame(0, $card['credit_minor'], "{$name} artıda olmamalı.");
+            $this->assertSame(0, $card['overdue_minor'], "{$name} gecikmiş görünmemeli.");
+            $this->assertSame($card['current_period']['spent_minor'] + $unpaid, $card['debt_minor'], $name);
+        }
+        $main = $cards['Kredi kartı'];
+        $this->assertGreaterThan(0, $main['last_statement']['amount_minor']);
+        $this->assertGreaterThan(0, $main['debt_minor']);
+        $this->assertSame($paid, $main['last_statement']['remaining_minor'] === 0);
+    }
+
+    /** @return array<string, array{string, bool}> */
+    public static function demoDays(): array
+    {
+        return [
+            'ödeme sonrası' => ['2026-12-29', true], 'kesim ile ödeme arası' => ['2026-12-18', false],
+            'ödeme günü' => ['2026-12-22', true], 'ay başı ve kısa ay' => ['2027-03-01', true],
+        ];
     }
 
     public function test_demo_seeder_still_builds_the_fixed_demo_account(): void

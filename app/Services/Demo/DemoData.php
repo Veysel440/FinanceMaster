@@ -29,6 +29,7 @@ use App\Models\SubscriptionDetail;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Cards\CardLedger;
 use App\Services\Categorization\ExpenseClasses;
 use App\Services\CategoryService;
 use App\Services\Debts\Loans;
@@ -44,6 +45,7 @@ use App\Services\Users\AccountEraser;
 use App\Support\BusinessDate;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use LogicException;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
@@ -151,12 +153,6 @@ class DemoData
             // Transferler gelir/gider değildir: yalnızca hesap bakiyelerini değiştirir.
             $move('banka', 'birikim', 6000, 2, 'Aylık birikim');
             $move('banka', 'nakit', 2500, 4, 'ATM');
-            // Kart ekstresi 15'inde kesilir, son ödeme 25'i: borç 22'sinde kapatılır.
-            $move('banka', 'kart', 19000 + $rng->getInt(0, 3000), 22, 'Kart borcu ödemesi');
-            if ($i <= 1) {
-                // Alışveriş kartı (kesim 5'i): yalnızca buzdolabı taksiti var.
-                $move('banka', 'kart2', 3600, 12, 'Alışveriş kartı ödemesi');
-            }
         }
 
         $thisMonth = $today->copy()->startOfMonth()->toDateString();
@@ -274,6 +270,10 @@ class DemoData
         $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
         $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
 
+        // Kart borcu, bütün harcamalar yazıldıktan sonra ekstre tutarı kadar ödenir: kart artıya geçmez.
+        $this->payStatements($user, $a['banka'], $a['kart'], 22, 'Kart borcu ödemesi');
+        $this->payStatements($user, $a['banka'], $a['kart2'], 12, 'Alışveriş kartı ödemesi');
+
         // Gider sınıfları; "Ev" ve "Elektronik" bilerek seçilmemiş kalır.
         app(ExpenseClasses::class)->save($user->id, [
             $c['kira']->id => 'mandatory_fixed', $c['market']->id => 'mandatory_variable', $c['fatura']->id => 'mandatory_variable',
@@ -348,6 +348,27 @@ class DemoData
 
         // Örnek veri eşik uyarısı üretmemeli: bildirimler yukarıda hazır yazıldı.
         BudgetAlert::query()->whereIn('budget_id', Budget::where('user_id', $user->id)->pluck('id'))->delete();
+    }
+
+    /** Son altı ayın kesilmiş ekstrelerini, her ayın $day'inde ve ekstre tutarı kadar öder. */
+    private function payStatements(User $user, Account $from, Account $card, int $day, string $description): void
+    {
+        $today = BusinessDate::today();
+        $cycle = $card->statementCycle() ?? throw new LogicException('Demo kartının kesim günü olmalı.');
+        $ledger = CardLedger::load([$card->id], $today->subMonthsNoOverflow(7), $today);
+
+        for ($i = 5; $i >= 0; $i--) {
+            $paidOn = $today->startOfMonth()->subMonths($i)->day($day);
+            $closing = $cycle->lastClosing($paidOn);
+            $charged = $ledger->charged($card->id, $cycle->periodStart($closing), $closing);
+            if ($paidOn > $today || $charged === 0) {
+                continue;
+            }
+            Transfer::create([
+                'user_id' => $user->id, 'from_account_id' => $from->id, 'to_account_id' => $card->id,
+                'amount' => Money::ofMinor($charged, $card->opening_balance->currency), 'date' => $paidOn->toDateString(), 'description' => $description,
+            ]);
+        }
     }
 
     /**

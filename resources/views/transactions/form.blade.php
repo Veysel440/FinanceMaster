@@ -14,7 +14,7 @@
     $accountId = (int) old('account_id', $defaults['account_id']);
 @endphp
 <x-layouts.app :title="$tx ? __('transactions.form.editTitle') : __('transactions.form.title')">
-    <x-ui.page-header :title="$tx ? __('transactions.form.editTitle') : __('transactions.form.title')" :note="$tx ? __('transactions.form.number', ['id' => $tx->id]) : __('transactions.form.shortcutHint')" />
+    <x-ui.page-header :title="$tx ? __('transactions.form.editTitle') : __('transactions.form.title')" :note="$tx ? __('transactions.form.number', ['id' => $tx->id]) : __('transactions.form.shortcutHint')" :note-class="$tx ? '' : 'max-lg:hidden'" />
 
     @error('form')
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
