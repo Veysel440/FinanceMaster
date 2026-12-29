@@ -31,6 +31,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - CI: "Mobil cihaz" iş akışı Android ve iPhone uygulamasını derler, benzeticide gezer ve mağaza ekran görüntülerini çeker.
 - API: `GET/PUT/DELETE /profile/push-device`. Giriş, iki adımlı doğrulama, kayıt ve şifre isteme uçları isteğe bağlı `locale` alır
   (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.
+- Yeni: mobil uygulamada harcama planı, acil durum fonu, finansal sağlık ve içgörüler. Tercihler telefondan değişir, içgörü
+  okunur, ertelenir ya da gizlenir. Özet sayfasına dördünü gösteren "Bugün" bölümü eklendi.
 - Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih
   diğer alanlardan içeride duruyordu.
 - Düzeltildi: kart alanlarının ve transferde geçen tutarın Türkçe doğrulama iletileri alanın İngilizce adını yazıyordu.
@@ -40,6 +42,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Düzeltildi: İngilizce yazılan tutar (`4,250.00`) mobil uygulamada reddediliyordu, web formları da binlik ayraçlı yazımı iki dilde
   almıyordu. Artık `4,250.00` ve `4.250,00` aynı okunur. Grupları tutmayan yazım (`1.23,45`) düzeltilmez, reddedilir.
 - Geliştirici: `php artisan mobile:texts`, telefonun metinlerini `resources/lang` dosyalarından üretir.
+- API: `POST /emergency-fund/goal` fon için bağlı hedef açar, `POST /insights/refresh` içgörüleri yeniden hesaplar.
+  `GET /emergency-fund` zorunlu giderin aylık seyrini (`expense.history`, `expense.change`) ve katkının etkisini
+  (`figures.projection`) de döner.
 - API: `POST /goals` isteğe bağlı `Idempotency-Key` alır: yanıtı kaybolan istek yinelenince ikinci hedef açılmaz.
 - API: `GET /transactions` isteğe bağlı `per_page` alır (1–50, varsayılan 10).
 - API: `GET /transactions` isteğe bağlı `without_project` alır: yalnızca bir projeye bağlanabilecek işlemler döner.

@@ -16,7 +16,10 @@ use LogicException;
 class ExportMobileTexts extends Command
 {
     /** sms.php, Next.js dosyasının üstüne düzenli kayıt eşleşmelerinin metinlerini de içerir. */
-    public const FILES = ['debts', 'networth', 'portfolio', 'projects', 'rates', 'scenarios', 'sms'];
+    public const FILES = ['debts', 'fund', 'health', 'insights', 'networth', 'plan', 'portfolio', 'projects', 'rates', 'scenarios', 'sms'];
+
+    /** Bu bölümleri aktarılmaz: içgörünün kendi metnini sunucu yazar (App\View\InsightText). */
+    private const SKIP = ['insights' => ['type']];
 
     /** web.php'den yalnızca bu bölümler. */
     private const WEB = ['import', 'recurring'];
@@ -30,9 +33,10 @@ class ExportMobileTexts extends Command
         foreach (['tr', 'en'] as $locale) {
             $texts = [];
             foreach (self::FILES as $file) {
-                $texts[$file] = self::icu(require lang_path("$locale/$file.php"));
+                $texts[$file] = self::icu(Arr::except(require lang_path("$locale/$file.php"), self::SKIP[$file] ?? []));
             }
             $texts['web'] = self::icu(Arr::only(require lang_path("$locale/web.php"), self::WEB));
+            $texts['today'] = self::icu((require lang_path("$locale/dashboard.php"))['today']);
             $json = json_encode($texts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
             $path = base_path("mobile/src/messages/server.$locale.json");
 
@@ -63,8 +67,8 @@ class ExportMobileTexts extends Command
                 return self::icu($text);
             }
             // ICU'da ayraçtan önceki kesme işareti kaçış başlatır; iki tane yazılınca kendisidir.
-            $message = fn (string $part) => (string) preg_replace(["/'(?=:[a-zA-Z])/", '/:([a-zA-Z][a-zA-Z0-9]*)/'], ["''", '{$1}'], $part);
-            if (preg_match('/^\{\d+\}/', (string) $text) !== 1) {
+            $message = fn (string $part) => (string) preg_replace(["/'(?=:[a-zA-Z])/", '/:([a-zA-Z][a-zA-Z0-9_]*)/'], ["''", '{$1}'], $part);
+            if (preg_match('/^(?:\{\d+\}|\[\d+,\*\])/', (string) $text) !== 1) {
                 return $message((string) $text);
             }
 

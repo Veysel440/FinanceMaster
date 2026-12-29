@@ -7,9 +7,9 @@ import { minorOf } from "@shared/utils/money.ts";
 import { getData } from "@/api/client";
 import type { Forecast } from "@/api/types";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
-import { useColors } from "@/theme";
 import { Amount, Empty, Line, LinkButton, Loaded, Notice, Segments, Sheet, Text } from "@/ui";
 import { BalanceChart } from "@/ui/BalanceChart";
+import { DatedRow } from "@/ui/DatedRow";
 import { Page } from "@/ui/Page";
 import { usePerson } from "@/ui/usePerson";
 import { isoDate } from "@/utils/format";
@@ -98,19 +98,5 @@ function ForecastView({ forecast: f }: { forecast: Forecast }) {
                 </View>
             </Sheet>
         </>
-    );
-}
-
-function DatedRow({ date, title, notes, amount, currency, type }: { date: string; title: string; notes: string[]; amount: string; currency: string; type: "income" | "expense" }) {
-    const colors = useColors();
-    const { shortDay } = useFormat();
-    return (
-        <View style={{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderColor: colors.rule }}>
-            <View style={{ flex: 1, gap: 2 }}>
-                <Text numberOfLines={2}>{title}</Text>
-                <Text size="small" tone="ink3">{[shortDay(date), ...notes].join(" · ")}</Text>
-            </View>
-            <Amount value={amount} currency={currency} kind={type} />
-        </View>
     );
 }

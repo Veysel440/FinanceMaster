@@ -12,7 +12,7 @@ return [
     'freeNote' => ':date gününe kadar',
     'paydayIn' => '{1} Sonraki geliriniz yarın (:date).|[2,*] Sonraki gelirinize :count gün kaldı (:date).',
     'periodLeft' => '[1,*] Plan :count günlük süreye göre hesaplandı.',
-    'detected' => 'Bu gün, gelir geçmişinizden bulunan bir öneridir; yanlışsa aşağıdan değiştirin.',
+    'detected' => 'Bu gün, gelir geçmişinizden bulunan bir öneridir; yanlışsa plan tercihlerinden değiştirin.',
     'spentToday' => 'Bugün :amount harcadınız.',
     'under' => 'Günlük limitin :amount altındasınız.',
     'over' => 'Günlük limiti :amount aştınız.',
@@ -22,7 +22,7 @@ return [
     'estimated' => '{1} Bir faturanın tutarı henüz kesinleşmedi; tahmini tutarı kullanıldı.|[2,*] :count faturanın tutarı henüz kesinleşmedi; tahmini tutarları kullanıldı.',
     'critical' => 'Her zamanki harcamanız sürerse bakiyeniz :date güvenlik payının altına inebilir.',
     'lowest' => 'Beklenen en düşük bakiye :date: :amount.',
-    'needsPeriod' => 'Sonraki gelir gününüz bilinmiyor. Planın kaç gün için yapılacağını seçin ya da yandan gelir gününü girin.',
+    'needsPeriod' => 'Sonraki gelir gününüz bilinmiyor. Planın kaç gün için yapılacağını seçin ya da plan tercihlerinden gelir gününü girin.',
     'noSpendingAccount' => 'Bu birimde banka ya da nakit hesabınız yok. Harcamalarınızı hangi hesaptan yaptığınızı seçin.',
     'empty' => [
         'title' => 'Plan için hesap gerekiyor',

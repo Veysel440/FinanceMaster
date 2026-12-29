@@ -13,7 +13,7 @@ return [
     'missing' => 'Missing: :amount',
     'reached' => 'You have reached the target.',
     'progress' => 'Completed part of the target',
-    'needsExpense' => 'The period cannot be worked out because your essential monthly expense is not known. Classify your expense categories or enter the amount on the side.',
+    'needsExpense' => 'The period cannot be worked out because your essential monthly expense is not known. Classify your expense categories or enter the amount in the fund preferences.',
     'classify' => 'Classify expenses',
     'unclassified' => ':percent% of your spending in recent months is not classified; your essential expense may look lower than it is.',
     'unclassifiedMasked' => 'Part of your spending is not classified; your essential expense may look lower than it is.',
@@ -34,7 +34,7 @@ return [
         'reached' => 'At this pace you reach the target around :date.',
         'tooFar' => 'With this contribution the target is very far away.',
         'step' => 'After :months months the fund is :amount and lasts :covered.',
-        'none' => 'No regular contribution to the fund is planned. Enter a monthly contribution on the side to see the estimated date.',
+        'none' => 'No regular contribution to the fund is planned. Enter a monthly contribution in the fund preferences to see the estimated date.',
     ],
     'goal' => [
         'name' => 'Emergency fund',

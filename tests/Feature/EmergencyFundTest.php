@@ -118,6 +118,10 @@ class EmergencyFundTest extends TestCase
             $this->spend('7000', $day);
         }
         $this->assertSame(['recent' => 1200034, 'before' => 800000], $this->fund()['expense']['change']);
+        $this->actingAs($this->user)->getJson('/api/v1/emergency-fund')->assertOk()->assertJsonCount(7, 'data.expense.history')
+            ->assertJsonPath('data.expense.history.0', ['month' => '2025-11', 'amount' => '7000.00'])
+            ->assertJsonPath('data.expense.change', ['recent' => '12000.34', 'before' => '8000.00'])
+            ->assertJsonPath('data.figures.projection', []);
     }
 
     public function test_loan_instalment_is_added_once_and_shown_apart(): void
@@ -171,6 +175,8 @@ class EmergencyFundTest extends TestCase
         GoalAutosave::create(['user_id' => $this->user->id, 'goal_id' => $goal->id, 'mode' => 'fixed', 'amount_minor' => 500000, 'day' => 5, 'moves_money' => true, 'from_account_id' => $this->bank->id, 'to_account_id' => $this->savings->id, 'next_run_on' => '2026-07-05']);
         $f = $this->fund();
         $this->assertSame([500000, 'autosave', '2027-10-10'], [$f['monthly_minor'], $f['monthly_source'], $f['reached_on']->toDateString()]);
+        // 75.000 + 6 × 5.000 = 105.000; ayda 25.000 ile 4 ay 6 gün.
+        $this->actingAs($this->user)->getJson('/api/v1/emergency-fund')->assertJsonPath('data.figures.projection.0', ['months' => 6, 'fund' => '105000.00', 'covered_months' => 4, 'covered_days' => 6]);
         $this->settings(['monthly_minor' => 1]);
         $this->assertSame([1, 'manual', null], [$this->fund()['monthly_minor'], $this->fund()['monthly_source'], $this->fund()['reached_on']]);
     }
@@ -188,10 +194,14 @@ class EmergencyFundTest extends TestCase
         $this->assertSame([$goal->id, 7500000], [$this->fund()['goal']->id, $this->fund()['fund_minor']]);
         $this->assertDatabaseCount('transfers', 0);
         $this->post('/emergency-fund/hedef');
+        $this->postJson('/api/v1/emergency-fund/goal')->assertConflict()->assertJsonPath('code', 'emergency_goal_unavailable');
         $this->assertSame(1, Goal::count());
 
         $goal->delete();
         $this->assertNull($this->fund()['goal']);
+
+        $id = $this->postJson('/api/v1/emergency-fund/goal')->assertCreated()->assertJsonPath('data.target_amount', '150000.00')->json('data.id');
+        $this->getJson('/api/v1/emergency-fund')->assertJsonPath('data.settings.goal_id', $id)->assertJsonPath('data.fund', '75000.00');
     }
 
     public function test_page_privacy_languages_and_isolation(): void

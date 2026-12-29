@@ -13,7 +13,7 @@ return [
     'missing' => 'Eksik: :amount',
     'reached' => 'Hedefe ulaştınız.',
     'progress' => 'Hedefin tamamlanan bölümü',
-    'needsExpense' => 'Aylık zorunlu gideriniz bilinmediği için süre hesaplanamıyor. Gider kategorilerinizi sınıflandırın ya da tutarı yandan elle girin.',
+    'needsExpense' => 'Aylık zorunlu gideriniz bilinmediği için süre hesaplanamıyor. Gider kategorilerinizi sınıflandırın ya da tutarı fon tercihlerinden elle girin.',
     'classify' => 'Giderleri sınıflandır',
     'unclassified' => 'Son aylardaki giderlerinizin %:percent kadarı sınıflandırılmamış; zorunlu gideriniz olduğundan düşük görünüyor olabilir.',
     'unclassifiedMasked' => 'Giderlerinizin bir bölümü sınıflandırılmamış; zorunlu gideriniz olduğundan düşük görünüyor olabilir.',
@@ -34,7 +34,7 @@ return [
         'reached' => 'Böyle giderse hedefe :date döneminde ulaşırsınız.',
         'tooFar' => 'Bu katkıyla hedef çok uzak bir tarihe kalıyor.',
         'step' => ':months ay sonra fon :amount olur; :covered yeter.',
-        'none' => 'Fona düzenli bir katkı planlanmamış. Yandan aylık katkıyı girerseniz tahmini tarihi görürsünüz.',
+        'none' => 'Fona düzenli bir katkı planlanmamış. Fon tercihlerinden aylık katkıyı girerseniz tahmini tarihi görürsünüz.',
     ],
     'goal' => [
         'name' => 'Acil durum fonu',

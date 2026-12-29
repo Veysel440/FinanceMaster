@@ -27,7 +27,7 @@ appId: io.github.veysel440.financemaster
           optional: true
 - runFlow:
     file: gez.yaml
-    env: { DIL: tr, OZET: "Özet", ISLEMLER: "İşlemler", MENU: "Menü", BUTCELER: "Bütçeler", HEDEFLER: "Hedefler", TAKVIM: "Takvim", KARTLAR: "Kartlar", NET_VARLIK: "Net varlık", RAPORLAR: "Raporlar", YUKLENIYOR: "Yükleniyor…", GERI: "Geri" }
+    env: { DIL: tr, OZET: "Özet", ISLEMLER: "İşlemler", MENU: "Menü", BUTCELER: "Bütçeler", HEDEFLER: "Hedefler", TAKVIM: "Takvim", KARTLAR: "Kartlar", NET_VARLIK: "Net varlık", RAPORLAR: "Raporlar", PLAN: "Harcama planım", FON: "Acil durum fonum", SAGLIK: "Finansal sağlığım", ICGORULER: "İçgörüler", YUKLENIYOR: "Yükleniyor…", GERI: "Geri" }
 - scrollUntilVisible:
     element: "Ayarlar"
 - tapOn: "Ayarlar"
@@ -38,7 +38,7 @@ appId: io.github.veysel440.financemaster
 - tapOn: "Back"
 - runFlow:
     file: gez.yaml
-    env: { DIL: en, OZET: "Overview", ISLEMLER: "Transactions", MENU: "Menu", BUTCELER: "Budgets", HEDEFLER: "Goals", TAKVIM: "Calendar", KARTLAR: "Cards", NET_VARLIK: "Net worth", RAPORLAR: "Reports", YUKLENIYOR: "Loading…", GERI: "Back" }
+    env: { DIL: en, OZET: "Overview", ISLEMLER: "Transactions", MENU: "Menu", BUTCELER: "Budgets", HEDEFLER: "Goals", TAKVIM: "Calendar", KARTLAR: "Cards", NET_VARLIK: "Net worth", RAPORLAR: "Reports", PLAN: "Spending plan", FON: "Emergency fund", SAGLIK: "Financial health", ICGORULER: "Insights", YUKLENIYOR: "Loading…", GERI: "Back" }
 - runFlow:
     file: hesap.yaml
     env: { DIL: en, HESAPLAR: "Accounts", HESAP_AC: "Open an account", HESAP_ADI: "Name", HESABI_KAYDET: "Open account", TRANSFER: "Make a transfer", NEREDEN: "From", NEREYE: "To", TUTAR: "Amount", TRANSFERI_SIL: "Delete transfer", SIL: "Delete", YUKLENIYOR: "Loading…", YENI: "Travel" }

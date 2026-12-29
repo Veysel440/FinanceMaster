@@ -17,6 +17,7 @@ import { DeletionBanner } from "@/ui/DeletionBanner";
 import { EntryRow } from "@/ui/EntryRow";
 import { NotificationBell } from "@/ui/NotificationBell";
 import { Page } from "@/ui/Page";
+import { TodaySheet } from "@/ui/TodaySheet";
 import { isoDate } from "@/utils/format";
 
 const TOP_CATEGORIES = 6;
@@ -76,6 +77,7 @@ export default function Overview() {
                     <>
                         {!data.hasAccount && <FirstAccount />}
                         <Story summary={data.summary} breakdown={data.breakdown} budgets={data.budgets} range={`${day(range.start_date)} – ${day(range.end_date)}`} name={user?.name.split(" ")[0] ?? ""} />
+                        {data.hasAccount && <TodaySheet today={today} />}
                         <Budgets budgets={data.budgets} today={today} />
                         <Sheet title={t("whereItWent.title")}><CategoryBars breakdown={data.breakdown} limit={TOP_CATEGORIES} /></Sheet>
                         <Sheet title={t("recent.title")} aside={<LinkButton label={t("recent.ledger")} onPress={() => router.navigate("/islemler")} />}>

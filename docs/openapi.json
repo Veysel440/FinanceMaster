@@ -3060,6 +3060,52 @@
                 }
             }
         },
+        "/emergency-fund/goal": {
+            "post": {
+                "operationId": "emergencyFund.goal",
+                "summary": "Fonun hedef tutarı için bağlı bir birikim hedefi açar; para taşınmaz. Yalnızca\nana para biriminde. Fon tamamsa ya da bağlı hedef varsa 409 döner",
+                "tags": [
+                    "EmergencyFund"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/GoalResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/expense-classifications": {
             "get": {
                 "operationId": "expenseClassification.index",
@@ -4771,6 +4817,33 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/insights/refresh": {
+            "post": {
+                "operationId": "insight.refresh",
+                "summary": "İçgörüleri beklemeden yeniden hesaplar. Gizleme, erteleme ve okundu seçimleri korunur",
+                "tags": [
+                    "Insight"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -14744,6 +14817,33 @@
                             "null"
                         ],
                         "description": "Bu katkıyla hedefe varılacağı tahmini gün; katkı yoksa null."
+                    },
+                    "projection": {
+                        "type": "array",
+                        "description": "Katkı sürerse 6 ve 12 ay sonraki fon ve yettiği süre; katkı yoksa boş.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "months": {
+                                    "type": "integer"
+                                },
+                                "fund": {
+                                    "type": "string"
+                                },
+                                "covered_months": {
+                                    "type": "integer"
+                                },
+                                "covered_days": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "months",
+                                "fund",
+                                "covered_months",
+                                "covered_days"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -14755,7 +14855,8 @@
                     "covered_days",
                     "monthly_contribution",
                     "contribution_source",
-                    "reached_on"
+                    "reached_on",
+                    "projection"
                 ],
                 "title": "EmergencyFundFiguresResource"
             },
@@ -14864,13 +14965,53 @@
                             "unclassified_percent": {
                                 "type": "integer",
                                 "description": "Bu aylarda sınıfı seçilmemiş giderin payı; yüksekse zorunlu gider eksik olabilir."
+                            },
+                            "history": {
+                                "type": "array",
+                                "description": "Kayıtlı tam ayların zorunlu gideri, eskiden yeniye (en çok 12 ay).",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "month": {
+                                            "type": "string"
+                                        },
+                                        "amount": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "month",
+                                        "amount"
+                                    ]
+                                }
+                            },
+                            "change": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "Son üç kayıtlı ay ile ondan önceki üç ayın ortalaması; altı aydan az kayıtta null.",
+                                "properties": {
+                                    "recent": {
+                                        "type": "string"
+                                    },
+                                    "before": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "recent",
+                                    "before"
+                                ]
                             }
                         },
                         "required": [
                             "monthly",
                             "source",
                             "months",
-                            "unclassified_percent"
+                            "unclassified_percent",
+                            "history",
+                            "change"
                         ]
                     },
                     "loan_installments": {

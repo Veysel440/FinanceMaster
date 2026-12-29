@@ -17,6 +17,9 @@ Hiçbir aşamada yazılı olmayan hesap ve kart açma, düzeltme, kapatma ile he
 gerekmedi. Kapatma mı silme mi olacağına sunucu karar verir. Farklı para birimleri arasında geçen tutar kullanıcıdan istenir
 ([ADR 0076](0076-doviz-bozdurma.md)). Hedef, portföy, kredi ve borç kaydına bağlı transfer listeden
 silinmez, kendi kaydını açar.
+Web'de olup telefonda olmayan dört bölüm eklendi (2026-12-29): harcama planı, acil durum fonu, finansal sağlık, içgörüler.
+İçgörünün metnini sunucu yazar; tutar ve yüzdeyi gizlilik modunda telefon gizler. Telefonda henüz olmayan sayfaya (abonelikler,
+gider sınıfları) giden içgörüde bağlantı gösterilmez; `notificationScreen` listesine ekran eklenince görünür.
 
 ## Bağlam
 

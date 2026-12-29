@@ -12,7 +12,7 @@ return [
     'freeNote' => 'Until :date',
     'paydayIn' => '{1} Your next income is tomorrow (:date).|[2,*] :count days until your next income (:date).',
     'periodLeft' => '{1} The plan covers one day.|[2,*] The plan covers a period of :count days.',
-    'detected' => 'This day is a suggestion based on your income history; change it below if it is wrong.',
+    'detected' => 'This day is a suggestion based on your income history; change it in the plan preferences if it is wrong.',
     'spentToday' => 'You have spent :amount today.',
     'under' => 'You are :amount under the daily limit.',
     'over' => 'You are :amount over the daily limit.',
@@ -22,7 +22,7 @@ return [
     'estimated' => '{1} The amount of one bill is not final yet; its estimate is used.|[2,*] The amounts of :count bills are not final yet; their estimates are used.',
     'critical' => 'If your usual spending continues, your balance may fall below the safety reserve on :date.',
     'lowest' => 'Lowest expected balance on :date: :amount.',
-    'needsPeriod' => 'Your next income day is not known. Choose how many days the plan should cover, or enter the income day on the side.',
+    'needsPeriod' => 'Your next income day is not known. Choose how many days the plan should cover, or enter the income day in the plan preferences.',
     'noSpendingAccount' => 'You have no bank or cash account in this currency. Choose the accounts you spend from.',
     'empty' => [
         'title' => 'The plan needs an account',

@@ -365,7 +365,7 @@ export function Amount({ value, currency, kind, style, ...props }: { value: stri
             tone={kind === "income" ? "income" : "ink"}
             {...props}
             accessibilityLabel={`${sign === "−" && kind === undefined ? "−" : ""}${money(value, currency)}${spoken}`}
-            style={[{ fontVariant: ["tabular-nums", "lining-nums"] }, style]}
+            style={[{ fontVariant: ["tabular-nums", "lining-nums"], flexShrink: 0 }, style]}
         >
             {sign}{money(value, currency)}
         </Text>
