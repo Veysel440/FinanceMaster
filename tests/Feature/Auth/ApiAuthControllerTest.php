@@ -38,6 +38,21 @@ class ApiAuthControllerTest extends TestCase
             ->assertJsonValidationErrors(['email']);
     }
 
+    /** Adres SMTP komutuna yazılır: içindeki satır sonu yeni komut sayılabilir (GHSA-gqww-hx7q-rvqm). */
+    public function test_register_rejects_line_breaks_inside_email(): void
+    {
+        foreach (["\"a\r\nb\"@example.com", "\"a\r\n b\"@example.com", "a(x\r\ny)@example.com", "a@[127.0.0.1\r\nx]"] as $email) {
+            $this->postJson('/api/v1/register', [
+                'name' => 'Test',
+                'email' => $email,
+                'password' => 'Password123!',
+                'password_confirmation' => 'Password123!',
+            ])->assertStatus(422)->assertJsonValidationErrors(['email']);
+        }
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_login_returns_token_with_valid_credentials(): void
     {
         $user = User::factory()->create([
