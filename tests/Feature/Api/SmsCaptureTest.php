@@ -232,9 +232,18 @@ class SmsCaptureTest extends TestCase
     {
         $this->commit([$this->item()])->assertCreated();
 
-        $stored = json_encode([DB::table('sms_receipts')->get(), DB::table('sms_patterns')->get()]);
-        foreach (['AYSE', 'MIGROS', '1234', '1.234,56', '4.900'] as $piece) {
-            $this->assertStringNotContainsString($piece, (string) $stored);
+        // Rastgele parmak izinde ve kayıt numaralarında "1234" tesadüfen geçebilir: biçimleri doğrulanır, metin kalanda aranır.
+        $rows = [
+            ...DB::table('sms_receipts')->get()->map(fn ($row) => [(array) $row, 'digest']),
+            ...DB::table('sms_patterns')->get()->map(fn ($row) => [(array) $row, 'fingerprint']),
+        ];
+        $this->assertCount(2, $rows);
+        foreach ($rows as [$row, $hash]) {
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $row[$hash]);
+            unset($row[$hash], $row['id'], $row['user_id'], $row['transaction_id'], $row['installment_plan_id']);
+            foreach (['AYSE', 'MIGROS', '1234', '1.234,56', '4.900'] as $piece) {
+                $this->assertStringNotContainsString($piece, (string) json_encode($row));
+            }
         }
     }
 
