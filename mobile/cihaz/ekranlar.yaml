@@ -28,8 +28,10 @@ appId: io.github.veysel440.financemaster
 - runFlow:
     file: gez.yaml
     env: { DIL: tr, OZET: "Özet", ISLEMLER: "İşlemler", MENU: "Menü", BUTCELER: "Bütçeler", HEDEFLER: "Hedefler", TAKVIM: "Takvim", KARTLAR: "Kartlar", NET_VARLIK: "Net varlık", RAPORLAR: "Raporlar", PLAN: "Harcama planım", FON: "Acil durum fonum", SAGLIK: "Finansal sağlığım", ICGORULER: "İçgörüler", YUKLENIYOR: "Yükleniyor…", GERI: "Geri" }
+# Ortaya kaydırılır: iOS'ta sekme çubuğunun arkasında kalan satır da görünür sayılır, dokunuş sekmeye gider.
 - scrollUntilVisible:
     element: "Ayarlar"
+    centerElement: true
 - tapOn: "Ayarlar"
 - tapOn: "English"
 - extendedWaitUntil:
@@ -45,6 +47,7 @@ appId: io.github.veysel440.financemaster
 - tapOn: "Menu(, .*)?"
 - scrollUntilVisible:
     element: "Settings"
+    centerElement: true
 - tapOn: "Settings"
 - tapOn: "Türkçe"
 - extendedWaitUntil:

@@ -32,8 +32,10 @@ appId: io.github.veysel440.financemaster
 - tapOn: "${NET_VARLIK}"
 - runFlow: { file: cek.yaml, env: { AD: "7-net-varlik" } }
 - tapOn: "${GERI}"
+# Ortaya kaydırılır: iOS'ta sekme çubuğunun arkasında kalan satır da görünür sayılır, dokunuş sekmeye gider.
 - scrollUntilVisible:
     element: "${RAPORLAR}"
+    centerElement: true
 - tapOn: "${RAPORLAR}"
 - runFlow: { file: cek.yaml, env: { AD: "8-raporlar" } }
 - tapOn: "${GERI}"
@@ -50,11 +52,13 @@ appId: io.github.veysel440.financemaster
 - tapOn: "${GERI}"
 - scrollUntilVisible:
     element: "${SAGLIK}"
+    centerElement: true
 - tapOn: "${SAGLIK}"
 - runFlow: { file: cek.yaml, env: { AD: "14-saglik" } }
 - tapOn: "${GERI}"
 - scrollUntilVisible:
     element: "${ICGORULER}"
+    centerElement: true
 - tapOn: "${ICGORULER}"
 - runFlow: { file: cek.yaml, env: { AD: "15-icgoruler" } }
 - tapOn: "${GERI}"
