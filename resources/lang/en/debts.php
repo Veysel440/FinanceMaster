@@ -162,6 +162,7 @@ return [
         'monthly' => 'Extra every month',
         'once' => 'Once, today',
         'needAmount' => 'Enter at least one amount.',
+        'noLoans' => 'You have no open loans in this currency.',
         'submit' => 'Calculate',
         'start' => 'Enter an amount to see the result',
         'startText' => 'Even a small amount each month brings the end closer.',

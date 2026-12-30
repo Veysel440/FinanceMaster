@@ -360,4 +360,20 @@ class PortfolioApiTest extends TestCase
         $this->send('POST', '/installment-plans/trial', [...$body, 'account_id' => $eur->id, 'amount' => '1.000,00'])->assertUnprocessable()->assertJsonValidationErrors('amount');
         $this->send('POST', '/installment-plans/trial', [...$body, 'account_id' => $eur->id, 'purchase_date' => '2026-12-16'])->assertUnprocessable()->assertJsonValidationErrors('purchase_date');
     }
+
+    public function test_history_starts_at_the_first_trade_and_ends_today(): void
+    {
+        $this->live('gold', 60_000_000, 61_000_000);
+        $this->send('GET', '/portfolio')->assertJsonPath('data.history.points', [['date' => '2026-12-17', 'value' => '0.00', 'cost' => '0.00']]);
+        $this->trade(['traded_on' => '2026-10-10']);
+
+        // Ekim ve kasım sonunun kaydı yok: kullanıcının kendi alış fiyatı. Bugünün fiyatı yeterince yenidir.
+        $this->send('GET', '/portfolio')->assertOk()
+            ->assertJsonPath('data.exact', true)
+            ->assertJsonPath('data.history', ['exact' => false, 'points' => [
+                ['date' => '2026-10-31', 'value' => '50000.00', 'cost' => '50000.00'],
+                ['date' => '2026-11-30', 'value' => '50000.00', 'cost' => '50000.00'],
+                ['date' => '2026-12-17', 'value' => '60000.00', 'cost' => '50000.00'],
+            ]]);
+    }
 }

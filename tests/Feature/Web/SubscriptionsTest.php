@@ -134,7 +134,7 @@ class SubscriptionsTest extends TestCase
         $this->actingAs($this->user)->get('/subscriptions')->assertOk()->assertSee('id="iptaller"', false)->assertSee('30 Mart 2026');
         $this->actingAs($this->user)->get('/recurring?duzenle='.$rule->id)->assertOk()->assertSee('value="2026-03-30"', false);
         $this->actingAs($this->user)->getJson('/api/v1/calendar?month=2026-03')->assertOk()->assertJsonPath('data.events', [
-            ['date' => '2026-03-30', 'kind' => 'cancel_by', 'title' => 'Deneme dizi', 'type' => null, 'amount' => '199.00', 'currency' => 'TRY', 'ref_id' => $rule->id],
+            ['date' => '2026-03-30', 'kind' => 'cancel_by', 'title' => 'Deneme dizi', 'type' => null, 'amount' => '199.00', 'remaining' => null, 'currency' => 'TRY', 'ref_id' => $rule->id],
         ]);
         $this->actingAs($this->user)->get('/calendar?gun=2026-03-30')->assertOk()->assertSee(__('calendar.day.cancelBy'));
         $this->actingAs(User::factory()->create())->get('/subscriptions')->assertOk()->assertDontSee('Deneme dizi');

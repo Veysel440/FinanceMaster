@@ -3,7 +3,7 @@ import { router, type Href } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTranslations } from "use-intl";
-import { byDate, monthGrid, monthTotals, PLANNED_KINDS } from "@shared/utils/calendar.ts";
+import { busiestWeek, byDate, monthGrid, monthTotals, PLANNED_KINDS } from "@shared/utils/calendar.ts";
 import { fromMinor, minorOf } from "@shared/utils/money.ts";
 import { getData } from "@/api/client";
 import type { CalendarDay, CalendarEvent, CalendarMonth } from "@/api/types";
@@ -18,8 +18,9 @@ import { isoDate, weekdayNames } from "@/utils/format";
 
 export default function Calendar() {
     const t = useTranslations("calendar");
+    const tWeb = useTranslations("web.calendar");
     const { user } = useAuth();
-    const { month: monthName, weekday } = useFormat();
+    const { money, month: monthName, weekday } = useFormat();
     const today = isoDate(new Date());
     const thisMonth = today.slice(0, 7);
     const [month, setMonth] = useState(thisMonth);
@@ -27,6 +28,7 @@ export default function Calendar() {
     const calendar = useQuery({ queryKey: ["ledger", "calendar", month], queryFn: ({ signal }) => getData<CalendarMonth>("/calendar", { month }, signal) });
     const { days, events } = byDate(calendar.data);
     const currency = user?.currency ?? "TRY";
+    const busiest = busiestWeek(calendar.data?.events ?? [], month, currency, today);
 
     const goTo = (next: string) => {
         setMonth(next);
@@ -37,8 +39,9 @@ export default function Calendar() {
         <Page back title={t("title")} onRefresh={calendar.refetch} action={month === thisMonth ? undefined : <LinkButton label={t("nav.today")} onPress={() => goTo(thisMonth)} />}>
             <MonthNav month={month} onChange={goTo} />
             <View style={{ gap: 12 }}>
-                <Grid month={month} days={days} events={events} today={today} selected={selected} onSelect={setSelected} />
-                <Marks />
+                <Grid month={month} days={days} events={events} today={today} selected={selected} busiest={busiest?.week} onSelect={setSelected} />
+                <Marks busiest={busiest !== null} />
+                {busiest && <Text size="small" tone="ink2">{tWeb("busiestNote", { amount: money(fromMinor(busiest.amount), currency) })}</Text>}
             </View>
             <Loaded query={calendar}>
                 {(data) => {
@@ -62,7 +65,7 @@ export default function Calendar() {
 
 type ByDay<T> = Map<string, T[]>;
 
-function Grid({ month, days, events, today, selected, onSelect }: { month: string; days: ByDay<CalendarDay>; events: ByDay<CalendarEvent>; today: string; selected: string; onSelect: (day: string) => void }) {
+function Grid({ month, days, events, today, selected, busiest, onSelect }: { month: string; days: ByDay<CalendarDay>; events: ByDay<CalendarEvent>; today: string; selected: string; busiest?: number; onSelect: (day: string) => void }) {
     const colors = useColors();
     const { locale } = usePreferences();
     return (
@@ -71,7 +74,7 @@ function Grid({ month, days, events, today, selected, onSelect }: { month: strin
                 {weekdayNames(locale).map((name) => <Text key={name} size="small" tone="ink3" numberOfLines={1} style={{ flex: 1, textAlign: "center" }}>{name}</Text>)}
             </View>
             {monthGrid(month).map((week, i) => (
-                <View key={i} style={{ flexDirection: "row" }}>
+                <View key={i} style={{ flexDirection: "row", borderWidth: 2, borderColor: i === busiest ? `${colors.accent}99` : "transparent" }}>
                     {week.map((day, j) =>
                         day === null ? (
                             <View key={j} style={{ flex: 1, height: 52, backgroundColor: colors.paper2, opacity: 0.5 }} />
@@ -134,8 +137,10 @@ function Mark({ kind }: { kind: MarkKind }) {
     return <View style={[{ width: 7, height: 7 }, shape]} />;
 }
 
-function Marks() {
+function Marks({ busiest }: { busiest: boolean }) {
     const t = useTranslations("calendar.legend");
+    const tWeb = useTranslations("web.calendar");
+    const colors = useColors();
     return (
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 6 }}>
             {(["income", "expense", "planned", "goal", "cardDue"] as const).map((kind) => (
@@ -144,6 +149,12 @@ function Marks() {
                     <Text size="small" tone="ink2">{t(kind)}</Text>
                 </View>
             ))}
+            {busiest && (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View style={{ width: 16, height: 12, borderWidth: 2, borderColor: `${colors.accent}99` }} />
+                    <Text size="small" tone="ink2">{tWeb("busiest")}</Text>
+                </View>
+            )}
         </View>
     );
 }
@@ -161,6 +172,7 @@ function eventHref({ kind, ref_id: id }: CalendarEvent): Href {
 
 function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]; events: CalendarEvent[] }) {
     const t = useTranslations("calendar.day");
+    const tPaid = useTranslations();
     const colors = useColors();
     const { money } = useFormat();
     const person = usePerson();
@@ -183,8 +195,11 @@ function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]
                     </View>
                     {e.kind === "goal_deadline" ? (
                         <Text size="small" tone="ink2">{minorOf(e.amount) > 0 ? t("remaining", { amount: money(e.amount ?? 0, e.currency) }) : t("goalDone")}</Text>
+                    ) : e.remaining !== null && minorOf(e.remaining) === 0 && minorOf(e.amount) > 0 ? (
+                        <Text size="small" tone="ink2">{tPaid("cardPaid")}</Text>
                     ) : (
-                        <Amount value={e.amount ?? 0} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
+                        // Kesilmiş ekstrede ödenmemiş kalan yazılır.
+                        <Amount value={e.remaining ?? e.amount ?? 0} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
                     )}
                 </Pressable>
             ))}

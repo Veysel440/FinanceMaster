@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Planning;
 
+use App\View\ForecastChart;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -16,6 +17,7 @@ class ForecastResource extends JsonResource
         $r = $this->resource;
         $c = $r['currency'];
         $m = fn (int $minor): string => Money::decimal($minor, $c);
+        $chart = ForecastChart::build($r['points'], $r['card_debt_after_minor']);
 
         return [
             /** @var 'TRY'|'USD'|'EUR' */
@@ -56,6 +58,10 @@ class ForecastResource extends JsonResource
                 'date' => (string) $r['lowest']['date'],
                 'balance' => $m($r['lowest']['minor']),
             ],
+            /** Beklenen bakiyenin ilk kez eksiye indiği gün; hiç inmiyorsa null. */
+            'first_negative_on' => $chart['firstNegative'],
+            /** Bugün planın dışında harcanabilecek en büyük tutar: kötümser bakiye dönem boyunca eksiye inmez. Pay yoksa "0.00". */
+            'safe_to_spend' => $m($chart['safe']),
             /** Gün gün hesaplardaki para. Kart harcaması yapıldığı gün değil, ekstrenin son ödeme gününde düşer. */
             'points' => ForecastPointResource::collection(array_map(fn (array $p) => [...$p, 'currency' => $c], $r['points'])),
             /** Dönemdeki planlanan kalemler. */

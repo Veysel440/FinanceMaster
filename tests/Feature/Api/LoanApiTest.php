@@ -392,4 +392,53 @@ class LoanApiTest extends TestCase
         $this->send('POST', '/loans', $this->input(['category_id' => null, 'account_id' => $this->bank->id, 'replaces_id' => 999999]))->assertStatus(422);
         $this->assertDatabaseMissing('categories', ['system_key' => 'loan_interest']);
     }
+
+    /** Tek kredi: 12 × 1.200, kalan faiz 2.400. Sonuç web'deki hesabın aynısıdır, kayıt yazılmaz. */
+    public function test_payoff_trial_compares_plans_without_writing(): void
+    {
+        $try = fn (array $data) => $this->send('POST', '/loans/payoff', ['currency' => 'TRY', ...$data]);
+        $this->json('POST', '/api/v1/loans/payoff', ['currency' => 'TRY', 'monthly' => '100'])->assertUnauthorized();
+        $try(['monthly' => '100'])->assertUnprocessable()->assertJsonValidationErrors(['currency' => 'Bu para biriminde açık kredin yok.']);
+        $big = $this->loan();
+
+        $try([])->assertUnprocessable()->assertJsonValidationErrors('monthly');
+        $try(['monthly' => '0', 'once' => '0.00'])->assertUnprocessable()->assertJsonValidationErrors('monthly');
+        $try(['monthly' => '10.005'])->assertUnprocessable()->assertJsonValidationErrors('monthly');
+        $try(['monthly' => '-1', 'currency' => 'GBP'])->assertUnprocessable()->assertJsonValidationErrors(['monthly', 'currency']);
+
+        // Bütün borç bugün ödenirse faiz kalmaz.
+        $try(['once' => '12000'])->assertOk()
+            ->assertJsonPath('data.currency', 'TRY')
+            ->assertJsonPath('data.base', ['ends_on' => '2027-12-17', 'interest' => '2400.00'])
+            ->assertJsonPath('data.best', 'rate')->assertJsonCount(1, 'data.plans')
+            ->assertJsonPath('data.plans.0.order', 'rate')->assertJsonPath('data.plans.0.months_saved', 11)
+            ->assertJsonPath('data.plans.0.interest', '0.00')->assertJsonPath('data.plans.0.interest_saved', '2400.00');
+
+        $small = $this->loan(['name' => 'Küçük kredi', 'amount' => '2000', 'installment' => '400', 'installment_count' => 6]);
+        $dollars = Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'USD', 'opening_balance' => '0']);
+        $this->loan(['name' => 'Dolar kredisi', 'account_id' => $dollars->id]);
+        $before = $this->counts();
+        $plans = $try(['monthly' => '500'])->assertOk()->json('data.plans');
+        $this->assertSame(['rate', 'small'], array_column($plans, 'order'));
+        $this->assertEqualsCanonicalizing([$big, $small], array_column($plans[1]['loans'], 'id'), 'Başka birimdeki kredi girmez');
+        $this->assertSame($small, $plans[1]['loans'][0]['id']);
+        $this->assertGreaterThan(0, $plans[0]['months_saved']);
+        $this->assertSame($before, $this->counts());
+
+        // Başkasının kredisi görünmez.
+        $this->user = User::factory()->create(['locale' => 'tr']);
+        $try(['monthly' => '500'])->assertUnprocessable()->assertJsonValidationErrors('currency');
+    }
+
+    public function test_a_recurring_expense_equal_to_the_installment_is_reported(): void
+    {
+        $id = $this->loan();
+        $this->send('GET', "/loans/{$id}")->assertOk()->assertJsonPath('meta.duplicate_rule', null);
+
+        $rule = $this->send('POST', '/recurring-rules', ['account_id' => $this->bank->id, 'category_id' => $this->category->id, 'type' => 'expense', 'amount' => '1200.00', 'description' => 'Kredi taksiti', 'frequency' => 'monthly', 'start_date' => '2027-01-17'])->assertCreated()->json('data.id');
+        $this->send('GET', "/loans/{$id}")->assertJsonPath('meta.duplicate_rule', ['id' => $rule, 'name' => 'Kredi taksiti']);
+
+        $this->send('PUT', "/recurring-rules/{$rule}", ['paused' => true])->assertOk();
+        $this->send('GET', "/loans/{$id}")->assertJsonPath('meta.duplicate_rule', null);
+    }
 }

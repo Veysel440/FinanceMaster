@@ -8,7 +8,6 @@ use App\Http\Requests\Web\SaveLoanForm;
 use App\Models\Account;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
-use App\Models\RecurringRule;
 use App\Services\CategoryService;
 use App\Services\Debts\Loans;
 use App\Services\NetWorth\ItemKind;
@@ -53,10 +52,7 @@ class LoanController extends Controller
 
         return view('debts.loan', [
             'loan' => $model,
-            // Aynı taksit elle de düzenli gider olarak yazıldıysa iki kez sayılır.
-            'duplicate' => ! $model->isOpen() ? null : RecurringRule::where('user_id', $model->user_id)->where('type', 'expense')
-                ->whereNull('paused_at')->whereNotNull('next_run_on')
-                ->where('currency', $model->currency)->where('amount_minor', $model->installment_minor)->first(),
+            'duplicate' => Loans::duplicateRule($model),
             'today' => BusinessDate::today(),
             ...$this->form((int) $model->user_id, $model),
         ]);

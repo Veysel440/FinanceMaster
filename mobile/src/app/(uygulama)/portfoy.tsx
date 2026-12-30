@@ -9,6 +9,7 @@ import type { MarketSymbol, PageMeta, Portfolio, PortfolioTrade } from "@/api/ty
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
 import { Button, Empty, Line, LinkButton, LinkRow, Loaded, Meter, Notice, Select, Sheet, Text } from "@/ui";
+import { Columns, Legend } from "@/ui/Columns";
 import { Page } from "@/ui/Page";
 import { SYMBOLS, unitOf } from "@/utils/assets";
 import { isoDate } from "@/utils/format";
@@ -112,7 +113,39 @@ function Holdings({ portfolio: p }: { portfolio: Portfolio }) {
                 {p.assets.length === 0 && <Text tone="ink2" style={{ padding: 16 }}>{t("held.none")}</Text>}
                 {p.assets.map((asset) => <Asset key={asset.symbol} asset={asset} currency={p.currency} />)}
             </Sheet>
+            {p.history.points.length > 1 && <History portfolio={p} />}
         </>
+    );
+}
+
+/** Ay sonlarındaki ve bugünkü değer, maliyetiyle yan yana. */
+function History({ portfolio: { history, currency } }: { portfolio: Portfolio }) {
+    const t = useTranslations("portfolio.chart");
+    const tCharts = useTranslations("common.charts");
+    const colors = useColors();
+    const { date, money, shortMonth } = useFormat();
+    const { hidden } = usePreferences();
+    const [picked, setPicked] = useState<string | null>(null);
+    const current = history.points.find((p) => p.date === picked) ?? history.points[history.points.length - 1];
+    const amounts = (p: typeof current) => `${t("value")} ${money(p.value, currency)} · ${t("cost")} ${money(p.cost, currency)}`;
+
+    return (
+        <Sheet title={t("title")}>
+            {hidden ? (
+                <Text tone="ink2" style={{ padding: 16 }}>{tCharts("hidden")}</Text>
+            ) : (
+                <>
+                    <Line label={date(current.date)} hint={amounts(current)} last>{null}</Line>
+                    <Columns
+                        columns={history.points.map((p) => ({ key: p.date, label: shortMonth(p.date), spoken: `${date(p.date)}: ${amounts(p)}`, bars: [{ minor: minorOf(p.value), color: colors.accent }, { minor: minorOf(p.cost), color: colors.ink }] }))}
+                        selected={current.date}
+                        onSelect={setPicked}
+                    />
+                    <Legend items={[{ color: colors.accent, label: t("value") }, { color: colors.ink, label: t("cost") }]} />
+                </>
+            )}
+            {!history.exact && <Text size="small" tone="ink3" style={{ paddingHorizontal: 16, paddingBottom: 12 }}>{t("approx")}</Text>}
+        </Sheet>
     );
 }
 

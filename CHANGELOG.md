@@ -49,6 +49,21 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: `GET/POST /stocks` hisselerde arar ve listede olmayan kodu ekler. `/me` ve `/profile` sıradaki güvenlik adımını
   (`security`) ve hisse bölümünün açık olup olmadığını (`stocks_enabled`), `/year-review` gelir ile giderin önceki yıla göre
   değişimini de verir.
+- Yeni: mobil uygulama web'deki küçük farkları kapattı. Krediye "Fazladan ödersem?" ve aynı düzenli ödeme uyarısı; bütçede
+  önceki dönemi kopyalama, gidiş hızı, dönem toplamı ve devrin dökümü; portföyde değer ve maliyet grafiği; 24 aylık net varlık;
+  raporda özel aralık, önceki dönemle kıyas ve para birimi seçimi; nakit akışında güvenli harcama payı; hedefte bitiş tahmini ve
+  otomatik birikim geçmişi; kartta devreden borç, takvimde ödenen ekstre; gider sınıflarında önizleme; düzenli işlemde proje,
+  kayıt fişinde gider sınıfı ve "Yaz ve yenisini aç".
+- API: `POST /loans/payoff`, `POST /budgets/copy`, `POST /expense-classifications/preview` ve `GET /reports/period` eklendi.
+  `/loans/{id}` aynı düzenli gideri (`meta.duplicate_rule`), `/budgets` gidişi (`pace`) ve devrin adımlarını, `/budget-periods`
+  dönem toplamını, `/portfolio` geçmişi, `/cards` devreden borcu, `/calendar` ekstreden kalanı, `/cashflow/forecast` güvenli
+  payı ve eksiye inilen ilk günü, `/goals` bitiş tahminini de verir.
+- Yeni: mobil özet sayfasında bugünkü hesap bakiyesi, 30 gün sonraki tahmin ve günlük harcama haritası; işlem listesinde günün
+  neti; düzenli işlemlerde bu ay kalan, gelecek ay ve aylık yük; enflasyonda gelir eşiği ve kategori grubunu tahmine döndürme.
+- Yeni: mobil uygulamada bölünmüş işlemin payları satırda, takvimde en yoğun ödeme haftası, kategorilerde "Kullanımda; silinemez"
+  bilgisi; bütçe döneminde geçmiş ya da gelecek bir ayın başlangıcı da değiştirilebilir.
+- API: `GET /categories/usage` kayıtlarca kullanılan kategorileri verir.
+- API: `GET /recurring-rules` önümüzdeki günleri (`meta.outlook`), `GET /inflation` gelir eşiğini (`threshold`) de verir.
 - Düzeltildi: mobil uygulamada iadesi olan, taksitten ya da krediden gelen işlemin tutarı düzenlenebilir görünüyor, kaydedince
   hata veriyordu. Artık bu alanlar kilitli gösterilir ve nedeni yazar.
 - Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih

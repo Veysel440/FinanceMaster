@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Takvimdeki olay: tekrarlayan kuralın planlanan tekrarı, kredi kartı
  * ya da kredi taksiti, elden borç ya da alacağın günü, kart ekstresinin son ödeme günü, hedefin son tarihi ya da aboneliği iptal için son gün.
  *
- * @property array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool} $resource
+ * @property array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool, remaining_minor?: int} $resource
  */
 class CalendarEventResource extends JsonResource
 {
@@ -25,6 +25,12 @@ class CalendarEventResource extends JsonResource
             'type' => $r['type'],
             /** Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. */
             'amount' => $r['amount_minor'] === null ? null : Money::decimal($r['amount_minor'], $r['currency']),
+            /**
+             * Kesilmiş kart ekstresinden ödenmeyen kısım ("0.00": ödendi); öbür olaylarda ve tahminde null.
+             *
+             * @var string|null
+             */
+            'remaining' => ! isset($r['remaining_minor']) || $r['planned'] ? null : Money::decimal($r['remaining_minor'], $r['currency']),
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $r['currency'],
             /** Kural, taksit planı, kredi, kişi borcu, kart (hesap) ya da hedef kimliği. */

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
+import { minorOf } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
 import type { Inflation } from "@/api/types";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
@@ -19,6 +20,9 @@ const GROUPS: Group["group"][] = [
     "general", "food", "alcohol_tobacco", "clothing", "housing", "furnishing", "health",
     "transport", "communication", "recreation", "education", "restaurants", "insurance_finance", "personal_care",
 ];
+
+/** Elle seçilen grubu siler; kategori yeniden adından tahmin edilir. */
+const GUESS = "guess";
 
 /** 42.576 → "42,6" */
 function useRate() {
@@ -47,6 +51,7 @@ export default function InflationScreen() {
                                     <Monthly series={data.series} />
                                     <Basket groups={data.groups} currency={data.currency} />
                                     {data.purchasing && <Purchasing purchasing={data.purchasing} currency={data.currency} />}
+                                    {data.threshold && <Threshold threshold={data.threshold} currency={data.currency} />}
                                 </>
                             )}
                             {data.plans && (
@@ -128,8 +133,8 @@ function Basket({ groups, currency }: { groups: Group[]; currency: string }) {
     const { money } = useFormat();
     const rate = useRate();
     const { busy, act } = useWrite();
-    const change = (id: number, category: string, group: Group["group"]) =>
-        act({ name: `group-${id}`, send: () => request("PUT", `/inflation/categories/${id}`, { body: { cpi_group: group } }), done: t("basket.saved", { category, group: t(`groups.${group}`) }), failed: t("basket.saveFailed") });
+    const change = (id: number, category: string, group: Group["group"] | null) =>
+        act({ name: `group-${id}`, send: () => request("PUT", `/inflation/categories/${id}`, { body: { cpi_group: group } }), done: t("basket.saved", { category, group: group === null ? t("basket.guessed") : t(`groups.${group}`) }), failed: t("basket.saveFailed") });
 
     return (
         <Sheet title={t("basket.title")}>
@@ -151,7 +156,12 @@ function Basket({ groups, currency }: { groups: Group[]; currency: string }) {
                         if (id === null) return <Text key="none" size="small" tone="ink2">{name} · {detail}</Text>;
                         return (
                             <View key={id} style={{ opacity: busy === `group-${id}` ? 0.5 : 1 }}>
-                                <Select label={`${name} · ${detail}`} options={GROUPS.map((value) => ({ value, label: t(`groups.${value}`) }))} value={g.group} onChange={(value) => busy === null && value !== g.group && void change(id, name, value)} />
+                                <Select<Group["group"] | typeof GUESS>
+                                    label={`${name} · ${detail}`}
+                                    options={[...(c.chosen ? [{ value: GUESS as typeof GUESS, label: t("basket.guessed") }] : []), ...GROUPS.map((value) => ({ value, label: t(`groups.${value}`) }))]}
+                                    value={g.group}
+                                    onChange={(value) => busy === null && value !== g.group && void change(id, name, value === GUESS ? null : value)}
+                                />
                             </View>
                         );
                     })}
@@ -188,6 +198,22 @@ function Purchasing({ purchasing, currency }: { purchasing: NonNullable<Inflatio
                     <Text style={{ fontVariant: ["tabular-nums"] }}>{money(m.expense, currency)}</Text>
                 </Line>
             ))}
+        </Sheet>
+    );
+}
+
+/** Dönem başındaki gelirin bugünkü karşılığı ve son üç ayın ortalaması. */
+function Threshold({ threshold, currency }: { threshold: NonNullable<Inflation["threshold"]>; currency: string }) {
+    const t = useTranslations("web.inflation");
+    const { money } = useFormat();
+    const below = minorOf(threshold.gap) < 0;
+    const amount = (minor: string) => money(minor, currency);
+    return (
+        <Sheet title={t("threshold")}>
+            <View style={{ padding: 16, gap: 8 }}>
+                <Text tone="ink2">{t("thresholdNote", { base: amount(threshold.base), needed: amount(threshold.needed) })}</Text>
+                <Text font="strong" tone={below ? "danger" : "income"}>{t(below ? "thresholdBelow" : "thresholdAbove", { current: amount(threshold.current), gap: amount(threshold.gap.replace("-", "")) })}</Text>
+            </View>
         </Sheet>
     );
 }

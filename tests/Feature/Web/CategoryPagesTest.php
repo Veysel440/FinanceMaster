@@ -167,6 +167,10 @@ class CategoryPagesTest extends TestCase
 
         $this->assertSame([$a->id => true, $b->id => true], $this->sorted($inUse));
         $this->assertSame([], app(CategoryUsage::class)->inUse([]));
+
+        // API yalnızca oturumdaki kullanıcınınkileri verir.
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $this->actingAs($this->user)->getJson('/api/v1/categories/usage')->assertOk()->json('data'));
+        $this->actingAs(User::factory()->create())->getJson('/api/v1/categories/usage')->assertOk()->assertExactJson(['data' => []]);
     }
 
     public function test_page_query_count_does_not_grow_with_the_number_of_categories(): void

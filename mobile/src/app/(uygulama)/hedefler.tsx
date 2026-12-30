@@ -7,7 +7,7 @@ import type { Goal } from "@/api/types";
 import { useFormat } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
 import { Button, Empty, Loaded, Sheet, Text } from "@/ui";
-import { GoalProgress } from "@/ui/GoalProgress";
+import { GoalFinish, GoalProgress } from "@/ui/GoalProgress";
 import { Page } from "@/ui/Page";
 
 export default function Goals() {
@@ -61,6 +61,7 @@ function Row({ goal }: { goal: Goal }) {
                           })}
                 </Text>
             )}
+            {!goal.archived && <GoalFinish goal={goal} />}
         </Pressable>
     );
 }

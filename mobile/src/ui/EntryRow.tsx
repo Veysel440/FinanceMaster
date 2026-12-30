@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { useTranslations } from "use-intl";
-import { minorOf } from "@shared/utils/money.ts";
+import { fromMinor, minorOf, sumMinor } from "@shared/utils/money.ts";
 import type { Transaction } from "@/api/types";
 import { useFormat } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
@@ -23,6 +23,9 @@ export function EntryRow({ entry, showDate = false }: { entry: Transaction; show
             ? tWeb("partlyReversed", { amount: money(entry.refunded_amount, entry.currency) })
             : tWeb("reversed");
     const category = entry.splits.length > 0 ? tSplit("badge") : entry.description && entry.category;
+    // Ana kategorinin payı ve ayrılanlar; ters kayıtta da artı yazılır.
+    const rest = minorOf(entry.amount) - sumMinor(entry.splits.map((s) => s.amount));
+    const shares = entry.splits.length === 0 ? [] : [{ category: entry.category, minor: rest }, ...entry.splits.map((s) => ({ category: s.category, minor: minorOf(s.amount) }))];
     const plan = entry.installment_plan_id !== null ? tWeb("installment") : entry.loan_id !== null ? tWeb("loan") : null;
     const detail = [showDate && date(entry.date), category, entry.account, plan, state].filter(Boolean).join(" · ");
     return (
@@ -44,6 +47,7 @@ export function EntryRow({ entry, showDate = false }: { entry: Transaction; show
         >
             <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1}>{entry.description || entry.category}</Text>
+                {shares.length > 0 && <Text size="small" tone="ink2">{shares.map((s) => `${s.category ?? ""} ${money(fromMinor(Math.abs(s.minor)), entry.currency)}`).join(" · ")}</Text>}
                 <Text size="small" tone="ink3" numberOfLines={1}>{detail}</Text>
             </View>
             <Amount value={entry.amount} currency={entry.currency} kind={entry.type === "income" ? "income" : "expense"} font="strong" />

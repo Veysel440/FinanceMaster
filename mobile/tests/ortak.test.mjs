@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createTranslator } from "use-intl/core";
 import { COLORS } from "../src/theme/colors.ts";
-import { byDay } from "../src/utils/ledger.ts";
+import { byDay, dayNet } from "../src/utils/ledger.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const json = (path) => JSON.parse(read(path));
@@ -44,4 +44,9 @@ test("defter günlere bölünür, sayfalar arasında yinelenen kayıt bir kez g�
         byDay([entry(3, "2026-12-26"), entry(2, "2026-12-26T00:00:00Z"), entry(2, "2026-12-26"), entry(1, "2026-12-25")]).map((s) => [s.day, s.data.map((e) => e.id)]),
         [["2026-12-26", [3, 2]], ["2026-12-25", [1]]],
     );
+});
+
+test("günün neti para birimlerini toplamaz, ters kayıt geri ekler", () => {
+    const row = (type, amount, currency = "TRY") => ({ type, amount, currency });
+    assert.deepEqual(dayNet([row("expense", "100.10"), row("income", "0.20"), row("expense", "-40.00"), row("expense", "5.00", "USD")]), [["TRY", -5990], ["USD", -500]]);
 });

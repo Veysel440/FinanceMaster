@@ -235,4 +235,26 @@ class PlanningTest extends TestCase
         $this->actingAs($this->user)->getJson('/api/v1/cashflow/forecast?days=91')
             ->assertUnprocessable();
     }
+
+    /** Güvenli pay kötümser çizginin en düşük noktasıdır; beklenen bakiye eksiye inince ilk gün yazılır. */
+    public function test_forecast_tells_what_is_safe_to_spend_and_when_it_turns_negative(): void
+    {
+        $read = fn () => $this->actingAs($this->user)->getJson('/api/v1/cashflow/forecast?days=30')->assertOk()->json('data.0');
+        $this->rule();
+        $this->assertSame(['37500.00', null], [$read()['safe_to_spend'], $read()['first_negative_on']]);
+
+        $this->rule(['amount' => '40000', 'description' => 'Araba', 'start_date' => '2026-04-05']);
+        $this->assertSame(['0.00', '2026-04-05'], [$read()['safe_to_spend'], $read()['first_negative_on']]);
+    }
+
+    public function test_goal_tells_when_it_finishes(): void
+    {
+        $goal = Goal::factory()->create(['user_id' => $this->user->id, 'target_amount' => '1000', 'current_amount' => '0', 'end_date' => '2026-08-31']);
+        $read = fn () => $this->actingAs($this->user)->getJson("/api/v1/goals/{$goal->id}")->assertOk()->json('data.forecast');
+        $this->assertSame(['state' => 'none', 'month' => null, 'slack' => null], $read());
+
+        // Ayda ortalama 100; kalan 700 yedi ayda biter: ekim, son tarihten iki ay sonra.
+        $this->postJson("/api/v1/goals/{$goal->id}/contributions", ['amount' => '300', 'date' => '2026-03-10'])->assertCreated();
+        $this->assertSame(['state' => 'ok', 'month' => '2026-10', 'slack' => -2], $read());
+    }
 }

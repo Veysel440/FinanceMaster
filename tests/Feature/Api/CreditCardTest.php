@@ -517,4 +517,18 @@ class CreditCardTest extends TestCase
     {
         $this->buy(['description' => "Telefon\nİkinci satır"])->assertUnprocessable()->assertJsonValidationErrors('description');
     }
+
+    /** Nisan ekstresi ödenince takvim kalanı sıfır gösterir; ödenmeyen ekstre sonraki dönemde devreden borçtur. */
+    public function test_unpaid_and_carried_statement_amounts_are_returned(): void
+    {
+        $this->buy(['installment_count' => 2]);
+        $this->runSchedulerOn('2026-04-16');
+        $due = fn () => collect($this->actingAs($this->user)->getJson('/api/v1/calendar?month=2026-04')->assertOk()->json('data.events'))->firstWhere('kind', 'card_due');
+        $card = fn () => $this->actingAs($this->user)->getJson('/api/v1/cards')->assertOk()->json('data.cards.0');
+        $this->assertSame([$due()['amount'], '0.00', false], [$due()['remaining'], number_format($card()['carried_over_minor'] / 100, 2, '.', ''), $card()['past_due']]);
+
+        $this->runSchedulerOn('2026-05-16');
+        $this->assertGreaterThan(0, $card()['carried_over_minor']);
+        $this->assertTrue($card()['past_due']);
+    }
 }

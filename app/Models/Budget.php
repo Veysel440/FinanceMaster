@@ -41,6 +41,13 @@ class Budget extends Model
     /** Önceki dönemlerden devreden tutar (ADR 0041); `status` ile birlikte doldurulur, kural yoksa null. */
     public ?Carry $carry = null;
 
+    /**
+     * Süren dönemin gidişi (kuruş); `status` ile birlikte doldurulur, başka dönemde null.
+     *
+     * @var array{projected: int, daily_left: int, upcoming: int, fast: bool}|null
+     */
+    public ?array $pace = null;
+
     protected $fillable = [
         'user_id', 'category_id', 'amount', 'month',
     ];

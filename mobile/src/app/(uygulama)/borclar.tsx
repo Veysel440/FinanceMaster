@@ -35,6 +35,7 @@ export default function Debts() {
             <View style={{ gap: 10 }}>
                 <Button label={t("loans.add")} onPress={() => router.push("/kredi-duzenle")} />
                 <Button variant="quiet" label={t("person.add")} onPress={() => router.push("/kisi-borcu-duzenle")} />
+                {page.data?.loans.data.some((l) => l.status === "open") && <Button variant="quiet" label={t("payoff.title")} onPress={() => router.push("/fazladan")} />}
             </View>
             <Loaded query={page}>
                 {({ loans, people }) =>

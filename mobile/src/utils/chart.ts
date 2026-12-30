@@ -33,6 +33,9 @@ export function dayChart(series: number[][], width: number, height: number) {
     };
 }
 
+/** Isı haritasının tonu (0–4), sunucudaki MonthOverview::days ile aynı: tavan alınır, en küçük harcama da görünür. */
+export const heatLevel = (minor: number, max: number) => (minor > 0 && max > 0 ? Math.floor((minor * 4 + max - 1) / max) : 0);
+
 /** Bakiye tahmininin çizimi: beklenen çizgi, olası aralık ve eksen. */
 export function balanceChart(points: { expected: string; low: string; high: string }[], width: number, height: number) {
     const rows = points.map((p) => ({ expected: minorOf(p.expected), low: minorOf(p.low), high: minorOf(p.high) }));

@@ -222,6 +222,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/budgets/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Önceki dönemin bütçelerini `month` dönemine kopyalar. O dönemde bütçesi olan
+         *     kategori atlanır; bu yüzden tekrarı güvenlidir ve 0 döner
+         */
+        post: operations["budget.copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/budgets": {
         parameters: {
             query?: never;
@@ -458,6 +478,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kayıtlarca kullanılan, bu yüzden silinemeyen kendi kategorileri. Hazır kategoriler listelenmez */
+        get: operations["category.usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -567,6 +604,26 @@ export interface paths {
          */
         put: operations["expenseClassification.save"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expense-classifications/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seçimleri kaydetmeden son bir yılın işlemlerine uygular; yanıt `GET` ile
+         *     aynıdır. Gönderilmeyen kategori kayıtlı sınıfıyla kalır
+         */
+        post: operations["expenseClassification.preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1171,7 +1228,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kredi, yazılmış ödemeleri ve kalan ödeme planı */
+        /**
+         * Kredi, yazılmış ödemeleri ve kalan ödeme planı. `meta.duplicate_rule`: taksitle aynı tutarda
+         *     süren düzenli gider; bu kredinin taksitiyse iki kez sayılır
+         */
         get: operations["loan.show"];
         /** Ad, hesap ve kategori; sonraki taksitler için geçerlidir. Gönderilmeyen alan değişmez */
         put: operations["loan.update"];
@@ -1181,6 +1241,26 @@ export interface paths {
          *     geri döner. Hareketin hesabı arşivdeyse 422
          */
         delete: operations["loan.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/loans/payoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Fazladan ödersem?" Açık kredilere fazladan para ayrılırsa ne kadar erken
+         *     biter, ne kadar faizden kurtulunur? Hesaplar, hiçbir şey kaydetmez
+         */
+        post: operations["loan.payoff"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1722,7 +1802,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre */
+        /**
+         * Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre. `meta.outlook`: para birimi
+         *     başına bu ay kalan, gelecek ay yazılacak ve ortalama aylık tutar; duran ve biten kurallar sayılmaz
+         */
         get: operations["recurring-rules.index"];
         put?: never;
         /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır */
@@ -1855,6 +1938,26 @@ export interface paths {
         post?: never;
         /** Kural silinir; daha önce yazılmış işlemler yerinde kalır */
         delete: operations["recurring-rules.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dönem raporu: toplamlar, önceki eşit süreli dönemle kıyas, kategoriler ve son 12 ay.
+         *     Tek para birimindedir; birimler toplanmaz
+         */
+        get: operations["report.period"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2717,6 +2820,14 @@ export interface components {
                 from: string;
                 to: string;
             } | null;
+            /** @description Dönemin ana para birimindeki gelir ve gideri; transferler sayılmaz, `net` eksi olabilir. */
+            totals: {
+                /** @enum {string} */
+                currency: "TRY" | "USD" | "EUR";
+                income: string;
+                expense: string;
+                net: string;
+            };
         };
         /** BudgetResource */
         BudgetResource: {
@@ -2736,7 +2847,7 @@ export interface components {
             } | null;
             /**
              * @description Önceki dönemlerden devreden (ADR 0041); kategori devretmiyorsa null. `carried` eksi
-             *     olabilir. `provisional`: önceki dönem henüz kapanmadı, tutar değişebilir.
+             *     olabilir. `provisional`: önceki dönem henüz kapanmadı, tutar değişebilir. `steps`: devri oluşturan kesintisiz önceki dönemler, eskiden yeniye.
              */
             rollover: {
                 /** @enum {string} */
@@ -2744,6 +2855,13 @@ export interface components {
                 carried: string;
                 available: string;
                 provisional: boolean;
+                steps: {
+                    month: string;
+                    limit: string;
+                    carried: string;
+                    spent: string;
+                    next: string;
+                }[];
             } | null;
             /** @description Dönemin harcama durumu, devir dahil sınıra göre; tutarlar ondalık metin ("450.00"). */
             status: {
@@ -2753,6 +2871,17 @@ export interface components {
                 remaining: string;
                 percent: string;
                 message: string;
+            } | null;
+            /**
+             * @description Süren dönemin gidişi; başka dönemin bütçesinde null. `projected`: bu hızla dönem sonundaki harcama,
+             *     `daily_left`: bugün dahil kalan günlerin günlük payı, `upcoming`: harcananın ileri tarihli kısmı,
+             *     `fast`: sınır henüz aşılmadı ama bu hızla aşılır.
+             */
+            pace: {
+                projected: string;
+                daily_left: string;
+                upcoming: string;
+                fast: boolean;
             } | null;
         };
         /** BudgetRolloverResource */
@@ -2789,6 +2918,8 @@ export interface components {
             type: "income" | "expense" | null;
             /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. */
             amount: string | null;
+            /** @description Kesilmiş kart ekstresinden ödenmeyen kısım ("0.00": ödendi); öbür olaylarda ve tahminde null. */
+            remaining: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
             /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap) ya da hedef kimliği. */
@@ -2809,6 +2940,10 @@ export interface components {
             currency: "TRY" | "USD" | "EUR";
             /** @description Kartın toplam borcu (negatif bakiye); borç yoksa 0. */
             debt_minor: number;
+            /** @description Borcun, son ekstreden önceki dönemlerden ödenmeden kalan kısmı. */
+            carried_over_minor: number;
+            /** @description Son ekstreden eski ve vadesi geçmiş borç var mı? */
+            past_due: boolean;
             /** @description Henüz ekstreye düşmemiş taksitlerin toplamı. */
             pending_installments_minor: number;
             limit_minor: number | null;
@@ -2941,6 +3076,11 @@ export interface components {
         ConfirmEmailChangeRequest: {
             /** @description E-postadaki bağlantıda gelen belirteç. */
             token: string;
+        };
+        /** CopyBudgetsRequest */
+        CopyBudgetsRequest: {
+            /** @description Bütçelerin ekleneceği dönem ("2026-12"); kaynak ondan önceki dönemdir. */
+            month: string;
         };
         /**
          * Currency
@@ -3198,6 +3338,10 @@ export interface components {
                 date: string;
                 balance: string;
             };
+            /** @description Beklenen bakiyenin ilk kez eksiye indiği gün; hiç inmiyorsa null. */
+            first_negative_on: string | null;
+            /** @description Bugün planın dışında harcanabilecek en büyük tutar: kötümser bakiye dönem boyunca eksiye inmez. Pay yoksa "0.00". */
+            safe_to_spend: string;
             /** @description Gün gün hesaplardaki para. Kart harcaması yapıldığı gün değil, ekstrenin son ödeme gününde düşer. */
             points: components["schemas"]["ForecastPointResource"][];
             /** @description Dönemdeki planlanan kalemler. */
@@ -3292,6 +3436,16 @@ export interface components {
             recent_monthly: string;
             /** @description Bu hızla yetişir mi; tamamlanmış hedefte null. */
             on_track: boolean | null;
+            /**
+             * @description Son üç ayın hızıyla bitiş tahmini. `none`: katkı yok, `too_long`: 100 yıldan uzun; ikisinde ve
+             *     tamamlanmış hedefte (`done`) ay null'dur. `slack`: son tarihten kaç ay önce (eksi: sonra) biter.
+             */
+            forecast: {
+                /** @enum {string} */
+                state: "done" | "none" | "too_long" | "ok";
+                month: string | null;
+                slack: number | null;
+            };
             autosave: components["schemas"]["GoalAutosaveResource"] | null;
         };
         /** HealthSnapshotResource */
@@ -3539,6 +3693,16 @@ export interface components {
                 /** @description Pencere başındaki 1.000 birimin bugünkü alım gücü. */
                 value_of_1000: number;
             } | null;
+            /**
+             * @description Gelir eşiği: ilk 3 ayın ortalama geliri (`base`) kişisel enflasyonla bugün ne kadar etmeli (`needed`),
+             *     son 3 ayın ortalaması (`current`) ve farkı (`gap`, eksiyse eşiğin altında). En az 6 ay ve iki uçta gelir gerekir.
+             */
+            threshold: {
+                base: string;
+                needed: string;
+                current: string;
+                gap: string;
+            } | null;
             /** @description Enflasyonlu plan: hedeflerin vadedeki karşılığı ve gelecek ayın bütçe önerileri. */
             plans: {
                 /** @description Hesapta kullanılan yıllık enflasyon beklentisi, yüzde. */
@@ -3730,6 +3894,35 @@ export interface components {
             /** @description Kredi eklenmeden önce ödenmiş taksitte null: hesaba dokunulmamıştır. */
             transfer_id: number | null;
             transaction_id: number | null;
+        };
+        /** LoanPayoffResource */
+        LoanPayoffResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Fazladan ödeme olmadan: son taksit günü ve kalan faiz. */
+            base: {
+                ends_on: string;
+                interest: string;
+            };
+            /**
+             * @description En az faiz ödeten yol: önce en yüksek faizli (rate) ya da önce en küçük borç (small).
+             * @enum {string}
+             */
+            best: "rate" | "small";
+            /** @description Tek kredide yalnızca `rate`. `loans`: krediler bitiş sırasıyla. */
+            plans: {
+                /** @enum {string} */
+                order: "rate" | "small";
+                ends_on: string;
+                months_saved: number;
+                interest: string;
+                interest_saved: string;
+                loans: {
+                    id: number;
+                    name: string;
+                    ends_on: string;
+                }[];
+            }[];
         };
         /** LoanResource */
         LoanResource: {
@@ -3965,6 +4158,66 @@ export interface components {
              */
             date?: string | null;
         };
+        /**
+         * PayoffRequest
+         * @description "Fazladan ödersem?" denemesi (ADR 0043): en az bir tutar gerekir.
+         */
+        PayoffRequest: {
+            /** @description Yalnızca bu para birimindeki açık krediler hesaba girer. */
+            currency: components["schemas"]["Currency"];
+            /** @description Taksitlere ek olarak her ay ayrılan tutar. */
+            monthly?: number | null;
+            /** @description Bugün bir kez ödenen tutar. */
+            once?: number | null;
+        };
+        /** PeriodReportResource */
+        PeriodReportResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Y-m-d. */
+            from: string;
+            to: string;
+            /** @description Kıyaslanan, aynı sayıda günlük önceki dönem. */
+            compared_from: string;
+            compared_to: string;
+            income: string;
+            expense: string;
+            net: string;
+            previous_income: string;
+            previous_expense: string;
+            previous_net: string;
+            /** @description Önceki döneme göre yüzde; o dönem sıfırsa null. */
+            income_change: number | null;
+            expense_change: number | null;
+            /** @description Yüzde; gelir yoksa null. */
+            saving_rate: number | null;
+            /** @description Büyükten küçüğe; `share` ve `change` yüzde. */
+            categories: {
+                category_id: number | null;
+                name: string;
+                amount: string;
+                share: number;
+                change: number | null;
+            }[];
+            /** @description Gideri en çok artan kategori ve artış. */
+            rising: {
+                name: string;
+                amount: string;
+            } | null;
+            /** @description Gideri en çok azalan kategori ve azalış. */
+            falling: {
+                name: string;
+                amount: string;
+            } | null;
+            /** @description Dönemin son ayında biten 12 ay. */
+            trend: {
+                month: string;
+                income: string;
+                expense: string;
+            }[];
+            /** @description Dönemde başka para birimindeki kayıt sayısı; bu rapora girmez. */
+            other_currency_count: number;
+        };
         /** PersonalDebtPaymentResource */
         PersonalDebtPaymentResource: {
             id: number;
@@ -4055,6 +4308,18 @@ export interface components {
             exact: boolean;
             /** @description Elde bulunan varlıklar, değeri büyükten küçüğe. */
             assets: components["schemas"]["PortfolioAssetResource"][];
+            /**
+             * @description İlk kayıttan sonraki ay sonları (en çok 12) ve bugün. `exact` false ise bazı günlerin kayıtlı
+             *     fiyatı yoktur; o günlerde kullanıcının kendi işlem fiyatı kullanılmıştır.
+             */
+            history: {
+                exact: boolean;
+                points: {
+                    date: string;
+                    value: string;
+                    cost: string;
+                }[];
+            };
         };
         /** PortfolioTradeResource */
         PortfolioTradeResource: {
@@ -4216,6 +4481,28 @@ export interface components {
             }[];
             /** @description Son mutabakatta "bankada yok" diye bekletilen hareketler. */
             waiting: components["schemas"]["MovementResource"][];
+        };
+        /** RecurringOutlookResource */
+        RecurringOutlookResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Bu ay henüz yazılmamış tekrarların toplamı ve sayısı. */
+            this_month: {
+                income: string;
+                expense: string;
+                count: number;
+            };
+            /** @description Gelecek ayın tekrarları. */
+            next_month: {
+                income: string;
+                expense: string;
+                count: number;
+            };
+            /** @description Ortalama aylık yük; aşağı yuvarlanır. */
+            monthly: {
+                income: string;
+                expense: string;
+            };
         };
         /** RecurringPendingResource */
         RecurringPendingResource: {
@@ -6528,6 +6815,47 @@ export interface operations {
             };
         };
     };
+    "budget.copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyBudgetsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            /** @description Eklenen bütçe sayısı. */
+                            copied: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "budgets.index": {
         parameters: {
             query?: never;
@@ -7333,6 +7661,37 @@ export interface operations {
             };
         };
     };
+    "category.usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: number[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "categories.index": {
         parameters: {
             query?: never;
@@ -7705,6 +8064,43 @@ export interface operations {
                 content: {
                     "application/json": {
                         message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "expenseClassification.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveClassificationsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ExpenseClassificationResource"];
                     };
                 };
             };
@@ -9238,6 +9634,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["LoanResource"];
+                        meta: {
+                            duplicate_rule: {
+                                id: number;
+                                name: string;
+                            } | null;
+                        };
                     };
                 };
             };
@@ -9344,6 +9746,43 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "loan.payoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoffRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LoanPayoffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -11174,6 +11613,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["RecurringRuleResource"][];
+                        meta: {
+                            outlook: components["schemas"]["RecurringOutlookResource"][];
+                        };
                     };
                 };
             };
@@ -11591,6 +12033,47 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "report.period": {
+        parameters: {
+            query?: {
+                /** @description Bugüne kadarki hafta, ay (varsayılan) ya da yıl; `custom` için `from` ve `to` gerekir. */
+                period?: "week" | "month" | "year" | "custom" | null;
+                from?: string;
+                /** @description Aralık en çok 366 gün olabilir. */
+                to?: string;
+                /** @description Yalnızca bu para birimindeki kayıtlar; verilmezse ana para birimi. */
+                currency?: components["schemas"]["Currency"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PeriodReportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

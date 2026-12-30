@@ -7,6 +7,7 @@ import { useFormat } from "@/i18n/Preferences";
 import { Button, LinkButton, Loaded, Notice, Select, Text } from "@/ui";
 import { DateField } from "@/ui/DateField";
 import { FormScreen } from "@/ui/FormScreen";
+import { MonthNav } from "@/ui/MonthNav";
 import { useFormData } from "@/ui/useFormData";
 import { useWrite } from "@/ui/useWrite";
 import { PERIOD_SHIFTS } from "@/utils/budgetPeriod";
@@ -61,7 +62,22 @@ function PeriodForm({ settings, current, suggestion }: Start) {
             </View>
             {error !== null && <Notice>{error}</Notice>}
             <Button label={t("save")} busy={busy === "save"} disabled={busy !== null} onPress={() => void send("save", { budget_start_day: day, budget_start_shift: shift })} />
-            {current.move_range !== null && <Move period={current} range={current.move_range} />}
+            {current.move_range !== null && <MoveMonth current={current} />}
+        </>
+    );
+}
+
+/** Taşınacak dönem; içinde bulunulan dönemle açılır, başka aya geçilebilir. */
+function MoveMonth({ current }: { current: BudgetPeriod }) {
+    const t = useTranslations("budgetRules.period");
+    const { month: monthName } = useFormat();
+    const [month, setMonth] = useState(current.month);
+    const period = useFormData<BudgetPeriod>(["budget-period", month], (signal) => getData<BudgetPeriod>(`/budget-periods/${month}`, undefined, signal));
+    return (
+        <>
+            <Text size="title" font="serif" accessibilityRole="header" style={{ marginTop: 12 }}>{t("moveTitle", { month: monthName(month) })}</Text>
+            <MonthNav month={month} onChange={setMonth} />
+            <Loaded query={period}>{(data) => data.move_range && <Move key={data.month} period={data} range={data.move_range} />}</Loaded>
         </>
     );
 }
@@ -70,13 +86,12 @@ function PeriodForm({ settings, current, suggestion }: Start) {
 function Move({ period, range }: { period: BudgetPeriod; range: NonNullable<BudgetPeriod["move_range"]> }) {
     const t = useTranslations("budgetRules.period");
     const tError = useTranslations("mobile.error");
-    const { month, date } = useFormat();
+    const { date } = useFormat();
     const { busy, error, save } = useWrite();
     const [start, setStart] = useState(period.start);
     const send = (name: string, starts_on: string | null) => save({ name, send: () => request("PUT", `/budget-periods/${period.month}`, { body: { starts_on } }), done: t("moved"), failed: tError("failed") });
     return (
         <>
-            <Text size="title" font="serif" accessibilityRole="header" style={{ marginTop: 12 }}>{t("moveTitle", { month: month(period.month) })}</Text>
             <View style={{ gap: 6 }}>
                 <DateField label={t("startsOn")} value={start} onChange={setStart} min={range.from} max={range.to} />
                 <Text size="small" tone="ink3">{t("moveHint")}</Text>

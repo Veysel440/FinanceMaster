@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { getData, request } from "@/api/client";
-import type { Account, Category, RecurringRule, RecurringSuggestion } from "@/api/types";
+import type { Account, Category, Project, RecurringRule, RecurringSuggestion } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { usePreferences } from "@/i18n/Preferences";
 import { Button, Field, Loaded, Notice, Segments, Select, Text, Toggle } from "@/ui";
@@ -15,20 +15,24 @@ import { useFormData } from "@/ui/useFormData";
 import { useWrite } from "@/ui/useWrite";
 import { amountText, isoDate } from "@/utils/format";
 
-type Start = { accounts: Account[]; categories: Category[]; rule: RecurringRule | null; suggestion: RecurringSuggestion | null };
+/** Listede "proje yok" seçeneğinin değeri. */
+const NONE = 0;
+
+type Start = { accounts: Account[]; categories: Category[]; projects: Project[]; rule: RecurringRule | null; suggestion: RecurringSuggestion | null };
 
 /** Yeni düzenli işlem; `id` ile var olan kural, `suggestion` ile öneriden doldurulmuş form. */
 export default function RuleScreen() {
     const { id, suggestion: key } = useLocalSearchParams<{ id?: string; suggestion?: string }>();
     const t = useTranslations("recurring.form");
     const form = useFormData<Start>(["rule", id ?? key ?? "new"], async (signal) => {
-        const [accounts, categories, rule, suggestions] = await Promise.all([
+        const [accounts, categories, projects, rule, suggestions] = await Promise.all([
             getData<Account[]>("/accounts", undefined, signal),
             getData<Category[]>("/categories", undefined, signal),
+            getData<Project[]>("/projects", undefined, signal),
             id ? getData<RecurringRule>(`/recurring-rules/${encodeURIComponent(id)}`, undefined, signal) : null,
             key ? getData<RecurringSuggestion[]>("/recurring-rules/suggestions", undefined, signal) : [],
         ]);
-        return { accounts, categories, rule, suggestion: suggestions.find((s) => s.key === key) ?? null };
+        return { accounts, categories, projects, rule, suggestion: suggestions.find((s) => s.key === key) ?? null };
     });
     return (
         <FormScreen title={id ? t("editTitle") : t("createTitle")}>
@@ -37,11 +41,12 @@ export default function RuleScreen() {
     );
 }
 
-function RuleForm({ accounts, categories, rule, suggestion }: Start) {
+function RuleForm({ accounts, categories, projects, rule, suggestion }: Start) {
     const t = useTranslations("recurring");
     const tForm = useTranslations("mobile.form");
     const tBills = useTranslations("mobile.bills");
     const tCancel = useTranslations("cancelBy");
+    const tProjects = useTranslations("projects");
     const { user } = useAuth();
     const { locale, hidden } = usePreferences();
     const { busy, error, setError, save } = useWrite();
@@ -54,6 +59,7 @@ function RuleForm({ accounts, categories, rule, suggestion }: Start) {
     const [categoryId, setCategoryId] = useState<number | null>(from?.category_id ?? null);
     const [description, setDescription] = useState(from?.description ?? "");
     const [accountId, setAccountId] = useState<number | null>(from?.account_id ?? accounts[0]?.id ?? null);
+    const [projectId, setProjectId] = useState(rule?.project_id ?? NONE);
     const [frequency, setFrequency] = useState(from?.frequency ?? "monthly");
     const [interval, setInterval] = useState("1");
     const [start, setStart] = useState(suggestion?.next_date ?? isoDate(new Date()));
@@ -66,7 +72,7 @@ function RuleForm({ accounts, categories, rule, suggestion }: Start) {
     const submit = () => {
         if (amount.trim() === "") return setError(tForm("amountRequired"));
         if (categoryId === null) return setError(tForm("categoryRequired"));
-        const common = { type, category_id: categoryId, amount: normalizeAmountInput(amount), amount_varies: varies, description: description.trim() || null, end_date: end, cancel_by: type === "expense" ? cancelBy : null };
+        const common = { type, category_id: categoryId, amount: normalizeAmountInput(amount), amount_varies: varies, description: description.trim() || null, project_id: projectId || null, end_date: end, cancel_by: type === "expense" ? cancelBy : null };
         if (rule) {
             // Değişmeyen hesap gönderilmez: arşivlenmiş olabilir.
             const body = { ...common, account_id: accountId === rule.account_id ? undefined : accountId };
@@ -108,6 +114,17 @@ function RuleForm({ accounts, categories, rule, suggestion }: Start) {
                 <DateField label={`${t("form.end")} ${t("form.optional")}`} value={end} onChange={setEnd} onClear={() => setEnd(null)} min={rule?.start_date ?? start} />
                 <Text size="small" tone="ink3">{t("form.endHint")}</Text>
             </View>
+            {projects.length > 0 && (
+                <View style={{ gap: 6 }}>
+                    <Select
+                        label={tProjects("transaction.label")}
+                        options={[{ value: NONE, label: tProjects("transaction.none") }, ...projects.map((p) => ({ value: p.id, label: p.name, detail: p.status === "finished" ? tProjects("finished") : undefined }))]}
+                        value={projectId}
+                        onChange={setProjectId}
+                    />
+                    <Text size="small" tone="ink3">{tProjects("auto.recurringHint")}</Text>
+                </View>
+            )}
             {type === "expense" && (
                 <View style={{ gap: 6 }}>
                     <DateField label={`${tCancel("label")} ${t("form.optional")}`} value={cancelBy} onChange={setCancelBy} onClear={() => setCancelBy(null)} min={today} />

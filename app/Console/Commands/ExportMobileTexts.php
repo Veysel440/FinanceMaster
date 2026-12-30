@@ -22,7 +22,7 @@ class ExportMobileTexts extends Command
     private const SKIP = ['insights' => ['type'], 'stocks' => ['list.count']];
 
     /** web.php'den yalnızca bu bölümler. */
-    private const WEB = ['categories', 'import', 'profile', 'recurring', 'refund', 'reports', 'rules', 'settings', 'transactions'];
+    private const WEB = ['budgets', 'cashflow', 'categories', 'goals', 'import', 'profile', 'recurring', 'refund', 'reports', 'rules', 'settings', 'transactions'];
 
     protected $signature = 'mobile:texts {--check : Dosyaları yazmadan güncel olup olmadıklarını denetle}';
 
@@ -35,12 +35,22 @@ class ExportMobileTexts extends Command
             foreach (self::FILES as $file) {
                 $texts[$file] = self::icu(Arr::except(require lang_path("$locale/$file.php"), self::SKIP[$file] ?? []));
             }
-            $texts['web'] = self::icu(Arr::only(require lang_path("$locale/web.php"), self::WEB));
+            $web = require lang_path("$locale/web.php");
+            $texts['web'] = self::icu([
+                ...Arr::only($web, self::WEB),
+                'dashboard' => [...Arr::only($web['dashboard'], ['balance', 'expected', 'balanceNote', 'noSpend', 'less', 'more']), 'cashflow' => (require lang_path("$locale/common.php"))['nav']['cashflow']],
+                'calendar' => Arr::only($web['calendar'], ['busiest', 'busiestNote']),
+                'inflation' => Arr::only($web['inflation'], ['threshold', 'thresholdNote', 'thresholdAbove', 'thresholdBelow']),
+            ]);
             $texts['today'] = self::icu((require lang_path("$locale/dashboard.php"))['today']);
             // Next.js dosyasında olmayan bölümler; oradaki adlarla karışmasın diye ayrı durur.
             $texts['budgetRules'] = self::icu(Arr::except(Arr::only(require lang_path("$locale/budgets.php"), ['period', 'rollover']), ['rollover.plus', 'rollover.minus']));
+            $texts['budgetRules']['upcoming'] = self::icu(['text' => (require lang_path("$locale/budgets.php"))['list']['upcoming']])['text'];
+            $texts['cardPaid'] = (require lang_path("$locale/calendar.php"))['day']['cardPaid'];
             $texts['yearReview'] = (require lang_path("$locale/common.php"))['nav']['yearReview'];
-            $texts['trial'] = self::icu((require lang_path("$locale/cards.php"))['trial']);
+            $cards = require lang_path("$locale/cards.php");
+            $texts['trial'] = self::icu($cards['trial']);
+            $texts['carriedOver'] = self::icu(['text' => $cards['card']['carriedOver']])['text'];
             $texts['split'] = self::icu((require lang_path("$locale/transactions.php"))['split']);
             $recurring = require lang_path("$locale/recurring.php");
             $texts['cancelBy'] = self::icu(['label' => $recurring['form']['cancelBy'], 'hint' => $recurring['form']['cancelByHint'], 'line' => $recurring['list']['cancelBy']]);

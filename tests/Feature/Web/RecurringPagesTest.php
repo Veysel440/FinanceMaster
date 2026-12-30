@@ -84,6 +84,31 @@ class RecurringPagesTest extends TestCase
         $this->assertSame(['income' => 5000000, 'expense' => 21666], $o['monthly']);
     }
 
+    public function test_api_returns_the_same_outlook_per_currency(): void
+    {
+        $this->create();
+        $usd = Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'USD', 'opening_balance' => '0']);
+        $this->create(['account_id' => $usd->id, 'amount' => '20', 'description' => 'Alan adı', 'frequency' => 'yearly', 'start_date' => '2027-01-05']);
+        $this->create(['amount' => '999', 'description' => 'Duran', 'start_date' => '2026-12-20']);
+        RecurringRule::where('description', 'Duran')->update(['paused_at' => now()]);
+
+        $this->actingAs($this->user)->getJson('/api/v1/recurring-rules')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('meta.outlook', [
+            [
+                'currency' => 'TRY',
+                'this_month' => ['income' => '0.00', 'expense' => '12500.00', 'count' => 1],
+                'next_month' => ['income' => '0.00', 'expense' => '12500.00', 'count' => 1],
+                'monthly' => ['income' => '0.00', 'expense' => '12500.00'],
+            ],
+            [
+                'currency' => 'USD',
+                'this_month' => ['income' => '0.00', 'expense' => '0.00', 'count' => 0],
+                'next_month' => ['income' => '0.00', 'expense' => '20.00', 'count' => 1],
+                'monthly' => ['income' => '0.00', 'expense' => '1.66'],
+            ],
+        ]);
+        $this->actingAs(User::factory()->create())->getJson('/api/v1/recurring-rules')->assertOk()->assertJsonPath('meta.outlook', []);
+    }
+
     public function test_page_shows_rules_and_outlook(): void
     {
         $this->create();

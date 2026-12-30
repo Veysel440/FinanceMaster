@@ -17,6 +17,17 @@ final class IncomeThreshold
     public const EDGE_MONTHS = 3;
 
     /**
+     * @param  array<string, mixed>  $profile  InflationCalculator::profile sonucu.
+     * @return array{base: int, needed: int, current: int, gap: int}|null
+     */
+    public static function of(array $profile): ?array
+    {
+        return $profile['status'] === 'ok' && isset($profile['purchasing']['months'])
+            ? self::compute($profile['purchasing']['months'], (float) $profile['personal']['change'])
+            : null;
+    }
+
+    /**
      * @param  list<array{income_minor: int}>  $months  Eskiden yeniye aylık gelir.
      * @param  float  $changePercent  Dönem boyunca kişisel fiyat artışı (yüzde).
      * @return array{base: int, needed: int, current: int, gap: int}|null gap > 0: eşiğin üstünde.
