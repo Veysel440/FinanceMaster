@@ -1,0 +1,55 @@
+// Süzgeç, bölme, iade, mutabakat ve taksit denemesi: sunucudaki kurallarla aynı kalmalı.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { lockOf, MAX_SPLITS, refundable, shareBody, shareLeft } from "../src/utils/entry.ts";
+import { activeFilters, EXPORT_FORMATS, FILTER_KEYS, withFilter } from "../src/utils/entryFilters.ts";
+import { markedMinor, signedBalance } from "../src/utils/reconcile.ts";
+import { lastTrialDay } from "../src/utils/trial.ts";
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+
+test("süzgeç: sunucunun kabul ettiği adlar, ters tarih aralığı gönderilmez", () => {
+    const query = JSON.parse(read("docs/openapi.json")).paths;
+    const names = (path) => query[path].get.parameters.filter((p) => p.in === "query").map((p) => p.name);
+    for (const path of ["/transactions", "/transactions/export"]) for (const key of FILTER_KEYS) assert.ok(names(path).includes(key), `${path} ${key}`);
+    assert.deepEqual(EXPORT_FORMATS, ["xlsx", "csv"]);
+    assert.equal(activeFilters({ q: "çay", type: "income", account_id: 3, from: "2026-12-01", to: undefined }), 2);
+    assert.deepEqual(withFilter({ to: "2026-12-10" }, { from: "2026-12-11" }), { from: "2026-12-11", to: undefined });
+    assert.deepEqual(withFilter({ to: "2026-12-10" }, { from: "2026-12-10" }), { from: "2026-12-10", to: "2026-12-10" });
+});
+
+test("bölme: kalan kuruşu kuruşuna, boş satır gönderilmez", () => {
+    assert.equal(MAX_SPLITS, Number(read("app/Actions/Transactions/SyncTransactionSplits.php").match(/const MAX = (\d+);/)[1]));
+    const shares = [{ category_id: 2, amount: "0,10" }, { category_id: 3, amount: "0,20" }, { category_id: null, amount: " " }];
+    assert.equal(shareLeft("0,30", shares), 0);
+    assert.equal(shareLeft("1.250,00", shares), 124970);
+    assert.equal(shareLeft("", shares), null);
+    assert.deepEqual(shareBody(shares), [{ category_id: 2, amount: "0.10" }, { category_id: 3, amount: "0.20" }]);
+    // Yarım satır atılmaz: eksiğini sunucu söyler.
+    assert.deepEqual(shareBody([{ category_id: null, amount: "5" }]), [{ category_id: null, amount: "5" }]);
+});
+
+test("iade: kalan tutar, iade edilemeyen kayıtlar ve kilitler", () => {
+    const entry = { type: "expense", amount: "500.00", refunded_amount: "0.00", is_reversal: false, installment_plan_id: null, loan_id: null };
+    assert.deepEqual([refundable(entry), lockOf(entry)], [50000, null]);
+    const partly = { ...entry, refunded_amount: "100.50" };
+    assert.deepEqual([refundable(partly), lockOf(partly)], [39950, "reversedLocked"]);
+    assert.equal(refundable({ ...entry, refunded_amount: "500.00" }), 0);
+    for (const change of [{ type: "income" }, { is_reversal: true }, { loan_id: 1 }, { installment_plan_id: 1 }]) assert.equal(refundable({ ...entry, ...change }), 0);
+    assert.deepEqual([lockOf({ ...entry, loan_id: 1 }), lockOf({ ...entry, installment_plan_id: 1 })], ["loanLocked", "installmentLocked"]);
+});
+
+test("mutabakat: işaretli hareketler farktan düşer, borç eksi gider", () => {
+    const movements = [{ key: "t1", amount: "-120.10" }, { key: "t2", amount: "0.20" }, { key: "r1", amount: "50.00" }];
+    assert.equal(markedMinor(movements, new Set()), 0);
+    assert.equal(markedMinor(movements, new Set(["t1", "t2", "t9"])), -11990);
+    assert.deepEqual([signedBalance("1.250,50", false, false), signedBalance("1.250,50", false, true), signedBalance("1.250,50", true, false), signedBalance("1.250,50", true, true)], ["1250.50", "-1250.50", "-1250.50", "1250.50"]);
+    const php = read("app/Services/Reconciliation/Reconciliations.php");
+    assert.equal(read("mobile/src/app/(uygulama)/mutabakat.tsx").match(/MAX_MOVEMENTS = (\d+)/)[1], php.match(/MAX_MOVEMENTS = (\d+)/)[1]);
+});
+
+test("taksit denemesi en çok altı ay sonrası içindir", () => {
+    assert.match(read("app/Services/Cards/InstallmentTrial.php"), /MAX_MONTHS_AHEAD = 6;/);
+    assert.deepEqual(["2026-12-30", "2026-08-31", "2027-08-31", "2026-01-15"].map(lastTrialDay), ["2027-06-30", "2027-02-28", "2028-02-29", "2026-07-15"]);
+});

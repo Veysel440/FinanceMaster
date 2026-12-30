@@ -879,8 +879,9 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 
 - Giriş, iki adımlı doğrulama, demo, aylık özet, işlem ekleme, düzeltme, silme ve arama, dil ve tutar gizleme.
 - Hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma.
+- İade, işlemi kategorilere bölme, işlem filtreleri, Excel ve CSV olarak dışa aktarma, banka mutabakatı.
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
-  taksitler, raporlar.
+  taksitler, taksitli alışverişi "Almadan önce dene", raporlar.
 - Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
@@ -1293,6 +1294,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET` | `/transactions` | Liste: `type`, `category_id`, `account_id`, `project_id`, `without_project`, `q` metin araması, `from`/`to`; `per_page` en çok 50, varsayılan 10 |
 | `POST` | `/transactions` | Yeni işlem (`account_id` isteğe bağlı); gider ise bütçe eşikleri denetlenir. **T** |
 | `GET/PUT/DELETE` | `/transactions/{id}` | Tek işlem |
+| `GET` | `/transactions/{id}/refund-incomes` | Harcamanın iadesi olabilecek gelirler (en çok 20) |
 | `POST` | `/transactions/{id}/refunds` | Harcamanın tümünü ya da bir bölümünü iade eder (ters kayıt). **T** |
 | `GET` | `/transactions/export` | Listedeki filtrelerle CSV ya da Excel (`format`); satır sınırı aşılırsa 422 |
 | `GET/POST` | `/accounts` | Hesaplar ve hesaplanmış bakiyeler (`?archived=1` arşivdekiler); yeni hesap **T** |

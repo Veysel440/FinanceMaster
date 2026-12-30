@@ -86,5 +86,20 @@
         "save": "Klasör seç ve kaydet",
         "saved": "Dosya seçtiğin klasöre kaydedildi. Bütün finansal kayıtların içindedir; güvenli bir yerde sakla.",
         "saveFailed": "Dosya bu klasöre yazılamadı. Başka bir klasör seç."
+    },
+    "filters": {
+        "more": "Filtreler",
+        "active": "Filtreler ({count})",
+        "all": "Hepsi",
+        "saved": "Dosya seçtiğin klasöre kaydedildi."
+    },
+    "refund": {
+        "incomeChosen": "Yeni kayıt yazılmaz: seçtiğin gelir bu harcamanın iadesine çevrilir, tutarı ve tarihi korunur."
+    },
+    "reconcile": {
+        "masked": "Gizlilik modu açık. Tutarları karşılaştırmak için Ayarlar'dan kapat."
+    },
+    "trial": {
+        "again": "Başka tutar ya da taksit dene"
     }
 }

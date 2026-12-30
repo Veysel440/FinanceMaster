@@ -1,21 +1,33 @@
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { useTranslations } from "use-intl";
+import { minorOf } from "@shared/utils/money.ts";
 import type { Transaction } from "@/api/types";
 import { useFormat } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
 import { Amount, Text } from "./index";
 
-/** Defter satırı. Ters kayıt (iptal/iade) düzenlenemez, bu yüzden açılmaz (ADR 0071). */
+/** Defter satırı; bölünen, taksit, kredi faizi ya da iade olan kayıt ayrıntısında yazar. */
 export function EntryRow({ entry, showDate = false }: { entry: Transaction; showDate?: boolean }) {
     const t = useTranslations("transactions.ledger");
     const colors = useColors();
-    const { date } = useFormat();
-    const detail = [showDate && date(entry.date), entry.description && entry.category, entry.account, entry.is_reversal && t("reversal")].filter(Boolean).join(" · ");
+    const tWeb = useTranslations("web.transactions");
+    const tSplit = useTranslations("split");
+    const { date, money } = useFormat();
+    const refunded = minorOf(entry.refunded_amount);
+    const state = entry.is_reversal
+        ? t("reversal")
+        : refunded === 0
+          ? null
+          : refunded < minorOf(entry.amount)
+            ? tWeb("partlyReversed", { amount: money(entry.refunded_amount, entry.currency) })
+            : tWeb("reversed");
+    const category = entry.splits.length > 0 ? tSplit("badge") : entry.description && entry.category;
+    const plan = entry.installment_plan_id !== null ? tWeb("installment") : entry.loan_id !== null ? tWeb("loan") : null;
+    const detail = [showDate && date(entry.date), category, entry.account, plan, state].filter(Boolean).join(" · ");
     return (
         <Pressable
-            accessibilityRole={entry.is_reversal ? undefined : "button"}
-            disabled={entry.is_reversal}
+            accessibilityRole="button"
             onPress={() => router.push({ pathname: "/kayit", params: { id: entry.id } })}
             style={({ pressed }) => ({
                 minHeight: 60,

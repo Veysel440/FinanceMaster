@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
@@ -7,24 +7,29 @@ import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { getData, request } from "@/api/client";
 import type { Account, Category, CategorySuggestion, Project, Transaction } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
-import { usePreferences } from "@/i18n/Preferences";
+import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { FONTS } from "@/theme";
-import { Button, Field, Loaded, Notice, Segments, Select, Text } from "@/ui";
+import { Amount, Button, Field, Line, Loaded, Notice, Segments, Select, Sheet, Text } from "@/ui";
 import { confirm } from "@/ui/confirm";
 import { DateField } from "@/ui/DateField";
 import { FormScreen } from "@/ui/FormScreen";
+import { SplitFields } from "@/ui/SplitFields";
 import { useFormData } from "@/ui/useFormData";
 import { useWrite } from "@/ui/useWrite";
+import { lockOf, refundable, shareBody, type Share } from "@/utils/entry";
 import { amountText, isoDate } from "@/utils/format";
 import { useDebounced } from "@/utils/useDebounced";
 
 /** Listede "yok" seçeneğinin değeri. */
 const NONE = 0;
 
-/** Kayıt fişi: yeni gelir/gider ya da `id` verilirse var olan kaydın düzeltilmesi. `project`, seçili gelen projedir. */
+type Preset = { project?: string; account?: string; type?: string };
+
+/** Kayıt fişi: yeni gelir/gider ya da `id` verilirse var olan kaydın düzeltilmesi. `project`, `account` ve `type` seçili gelir. */
 export default function EntryScreen() {
-    const { id, project } = useLocalSearchParams<{ id?: string; project?: string }>();
+    const { id, ...preset } = useLocalSearchParams<Preset & { id?: string }>();
     const t = useTranslations("transactions");
+    const tRefund = useTranslations("web.refund");
     const form = useFormData(["entry", id ?? "new"], async (signal) => {
         const [accounts, categories, projects, entry] = await Promise.all([
             getData<Account[]>("/accounts", undefined, signal),
@@ -36,28 +41,62 @@ export default function EntryScreen() {
     });
 
     return (
-        <FormScreen title={id ? t("form.editTitle") : t("panel.title")}>
-            <Loaded query={form}>{(data) => <EntryForm key={data.entry?.id ?? "new"} {...data} startProject={Number(project) || NONE} />}</Loaded>
+        <FormScreen title={form.data?.entry?.is_reversal ? tRefund("title") : id ? t("form.editTitle") : t("panel.title")}>
+            <Loaded query={form}>{(data) => (data.entry?.is_reversal ? <Reversal entry={data.entry} /> : <EntryForm key={data.entry?.id ?? "new"} {...data} preset={preset} />)}</Loaded>
         </FormScreen>
     );
 }
 
-function EntryForm({ accounts, categories, projects, entry, startProject }: { accounts: Account[]; categories: Category[]; projects: Project[]; entry: Transaction | null; startProject: number }) {
+/** Silme düğmesinin işi; iki görünümde de aynıdır. */
+function useRemove(entry: Transaction | null, save: ReturnType<typeof useWrite>["save"]) {
+    const t = useTranslations("transactions");
+    return async () => {
+        if (entry === null || !(await confirm(t("toast.confirmDelete"), { yes: t("ledger.delete"), no: t("form.cancel") }))) return;
+        await save({ name: "delete", send: () => request("DELETE", `/transactions/${entry.id}`), done: t("toast.deleted"), failed: t("toast.deleteFailed") });
+    };
+}
+
+/** İade ya da iptal kaydı düzeltilmez: bağlı olduğu harcamayı izler. Yanlış yazıldıysa silinir (ADR 0071). */
+function Reversal({ entry }: { entry: Transaction }) {
+    const t = useTranslations("transactions");
+    const tWeb = useTranslations("web");
+    const { date } = useFormat();
+    const { busy, error, save } = useWrite();
+    const remove = useRemove(entry, save);
+    return (
+        <>
+            <Sheet title={entry.description || entry.category || undefined}>
+                <Line label={tWeb("refund.amount")}><Amount value={entry.amount} currency={entry.currency} kind="expense" font="strong" /></Line>
+                <Line label={t("form.date")}><Text>{date(entry.date)}</Text></Line>
+                <Line label={t("form.category")}><Text style={{ flexShrink: 1 }}>{entry.category}</Text></Line>
+                <Line label={t("form.account")} last><Text style={{ flexShrink: 1 }}>{entry.account}</Text></Line>
+            </Sheet>
+            {error !== null && <Notice>{error}</Notice>}
+            <Button variant="danger" label={t("ledger.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />
+        </>
+    );
+}
+
+function EntryForm({ accounts, categories, projects, entry, preset }: { accounts: Account[]; categories: Category[]; projects: Project[]; entry: Transaction | null; preset: Preset }) {
     const t = useTranslations("transactions");
     const tMobile = useTranslations("mobile");
     const tProjects = useTranslations("projects");
+    const tWeb = useTranslations("web");
+    const { date } = useFormat();
     const { user } = useAuth();
     const { locale } = usePreferences();
     const { busy, error, setError, save } = useWrite();
 
-    const [type, setType] = useState<"income" | "expense">(entry?.type === "income" ? "income" : "expense");
+    const [type, setType] = useState<"income" | "expense">((entry?.type ?? preset.type) === "income" ? "income" : "expense");
     const [amount, setAmount] = useState(amountText(entry?.amount, locale));
     const [description, setDescription] = useState(entry?.description ?? "");
     const [day, setDay] = useState(entry?.date.slice(0, 10) ?? isoDate(new Date()));
-    const [accountId, setAccountId] = useState<number | null>(entry?.account_id ?? accounts[0]?.id ?? null);
+    const [accountId, setAccountId] = useState<number | null>(entry?.account_id ?? accounts.find((a) => a.id === Number(preset.account))?.id ?? accounts[0]?.id ?? null);
     // Kullanıcının kendi seçtiği kategori; yoksa öneri kullanılır.
     const [chosen, setChosen] = useState<number | null>(entry?.category_id ?? null);
-    const [projectId, setProjectId] = useState(entry === null ? startProject : (entry.project_id ?? NONE));
+    const [projectId, setProjectId] = useState(entry === null ? Number(preset.project) || NONE : (entry.project_id ?? NONE));
+    const [shares, setShares] = useState<Share[]>(() => (entry?.splits ?? []).map((s) => ({ category_id: s.category_id, amount: amountText(s.amount, locale) })));
+    const lock = entry === null ? null : lockOf(entry);
 
     const typed = description.trim();
     const settled = useDebounced(typed);
@@ -74,7 +113,7 @@ function EntryForm({ accounts, categories, projects, entry, startProject }: { ac
         if (amount.trim() === "") return setError(tMobile("form.amountRequired"));
         if (categoryId === null) return setError(tMobile("form.categoryRequired"));
         // Tutar metin olarak gider; kayan noktaya çevrilmez. Değişmeyen hesap gönderilmez: arşivlenmiş olabilir.
-        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined), project_id: projectId || null };
+        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined), project_id: projectId || null, splits: shareBody(shares) };
         void save(
             entry
                 ? { name: "save", send: () => request("PUT", `/transactions/${entry.id}`, { body }), done: t("toast.updated"), failed: t("toast.updateFailed") }
@@ -82,22 +121,33 @@ function EntryForm({ accounts, categories, projects, entry, startProject }: { ac
         );
     };
 
-    const remove = async () => {
-        if (entry === null || !(await confirm(t("toast.confirmDelete"), { yes: t("ledger.delete"), no: t("form.cancel") }))) return;
-        await save({ name: "delete", send: () => request("DELETE", `/transactions/${entry.id}`), done: t("toast.deleted"), failed: t("toast.deleteFailed") });
-    };
+    const remove = useRemove(entry, save);
 
     return (
         <>
-            <Segments label={t("form.typeLegend")} value={type} onChange={setType} options={[{ value: "expense", label: t("form.expense") }, { value: "income", label: t("form.income") }]} />
-            <Field label={t("form.amount", { currency })} value={amount} onChangeText={setAmount} placeholder={t("form.amountPlaceholder")} keyboardType="decimal-pad" autoFocus={entry === null} style={{ fontFamily: FONTS.serif, fontSize: 28, minHeight: 60 }} />
+            {entry && lock !== null ? (
+                <>
+                    <Notice tone="accent">{tWeb(`transactions.${lock}`)}</Notice>
+                    <Sheet>
+                        <Line label={t(entry.type === "income" ? "form.income" : "form.expense")}><Amount value={entry.amount} currency={entry.currency} font="strong" /></Line>
+                        <Line label={t("form.date")}><Text>{date(entry.date)}</Text></Line>
+                        <Line label={t("form.account")} last><Text style={{ flexShrink: 1 }}>{entry.account}</Text></Line>
+                    </Sheet>
+                </>
+            ) : (
+                <>
+                    <Segments label={t("form.typeLegend")} value={type} onChange={setType} options={[{ value: "expense", label: t("form.expense") }, { value: "income", label: t("form.income") }]} />
+                    <Field label={t("form.amount", { currency })} value={amount} onChangeText={setAmount} placeholder={t("form.amountPlaceholder")} keyboardType="decimal-pad" autoFocus={entry === null} style={{ fontFamily: FONTS.serif, fontSize: 28, minHeight: 60 }} />
+                </>
+            )}
             <Field label={`${t("form.description")} ${t("form.optional")}`} value={description} onChangeText={setDescription} placeholder={t("form.descriptionPlaceholder")} maxLength={255} />
             <View style={{ gap: 6 }}>
                 <Select label={t("form.category")} placeholder={t("form.categoryPlaceholder")} options={categories.map((c) => ({ value: c.id, label: c.name }))} value={categoryId} onChange={setChosen} />
                 {suggested !== null && <Text size="small" tone="ink3" accessibilityLiveRegion="polite">{t("form.suggested")}</Text>}
             </View>
-            {accounts.length > 1 && <Select label={t("form.account")} options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.currency }))} value={accountId} onChange={setAccountId} />}
-            <DateField label={t("form.date")} value={day} onChange={setDay} />
+            <SplitFields shares={shares} onChange={setShares} amount={amount} currency={currency} categories={categories} main={categoryId} />
+            {lock === null && accounts.length > 1 && <Select label={t("form.account")} options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.currency }))} value={accountId} onChange={setAccountId} />}
+            {lock === null && <DateField label={t("form.date")} value={day} onChange={setDay} />}
             {projects.length > 0 && (
                 <Select
                     label={tProjects("transaction.label")}
@@ -108,7 +158,8 @@ function EntryForm({ accounts, categories, projects, entry, startProject }: { ac
             )}
             {error !== null && <Notice>{error}</Notice>}
             <Button label={busy === "save" ? t("form.saving") : entry ? t("form.update") : t("form.submit")} busy={busy === "save"} disabled={busy !== null} onPress={submit} />
-            {entry && <Button variant="danger" label={t("ledger.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />}
+            {entry && refundable(entry) > 0 && <Button variant="quiet" label={tWeb("refund.title")} disabled={busy !== null} onPress={() => router.replace({ pathname: "/iade", params: { id: entry.id } })} />}
+            {entry && lock === null && <Button variant="danger" label={t("ledger.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />}
         </>
     );
 }

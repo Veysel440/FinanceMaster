@@ -1018,6 +1018,128 @@
             "unknown": "daily change unknown"
         }
     },
+    "reconcile": {
+        "title": "Reconciliation",
+        "heading": "Reconcile {name}",
+        "note": "Enter the balance your bank shows. If it does not match your records, we help you find where the difference comes from.",
+        "noteCash": "Count the cash in your wallet. If it does not match your records, we help you find where the difference comes from.",
+        "back": "Accounts",
+        "form": {
+            "title": "Balance at the bank",
+            "amount": "Balance at the bank",
+            "amountCard": "Current debt at the bank",
+            "amountCash": "Cash you have",
+            "hint": "Leave out holds and pending transactions.",
+            "hintCard": "Leave out instalments due in later months.",
+            "hintCash": "Notes and coins in total.",
+            "opposite": "The account is overdrawn",
+            "oppositeCard": "No debt, the card has a credit balance",
+            "date": "At the end of",
+            "submit": "Compare",
+            "change": "Change the balance or the date",
+            "update": "Compare again"
+        },
+        "compare": {
+            "excluded": "Marked as not at the bank: {marked}. Without them your records show {book}.",
+            "title": "End of {date}",
+            "bank": "At the bank",
+            "bankCash": "In hand",
+            "book": "In your records",
+            "gap": "Difference",
+            "overCash": "You have less cash than your records show: an expense may be missing.",
+            "underCash": "You have more cash than your records show: some income or a withdrawal may be missing.",
+            "matched": "It matches. You can finish the reconciliation.",
+            "over": "Your records show more than the bank: some income may not have reached the bank yet, or an expense may be missing.",
+            "under": "Your records show less than the bank: some expense may not have reached the bank yet, or some income may be missing.",
+            "finish": "Finish reconciliation",
+            "cancel": "Cancel",
+            "masked": "Privacy mode is on. Turn it off with the eye icon at the top to compare amounts."
+        },
+        "suggest": {
+            "title": "What explains the difference exactly",
+            "none": "No record explains the difference on its own. A transaction is probably missing.",
+            "still_pending": "The items you left pending last time may still not have reached the bank.",
+            "later": "Items after {date} may not have reached the bank yet.",
+            "duplicate": "The same item may have been entered twice. If so, delete one of them.",
+            "pending": "{count, plural, =1 {This item may not have reached the bank yet.} other {These items may not have reached the bank yet.}}",
+            "signIncome": "This item may be an expense, not income.",
+            "signExpense": "This item may be income, not an expense.",
+            "signTransfer": "This transfer may be in the wrong direction.",
+            "digits": "The amount may be mistyped: {wrong} instead of {right}.",
+            "apply": "Mark as not at the bank",
+            "more": "{count, plural, =1 {and 1 more} other {and {count} more}}"
+        },
+        "missing": {
+            "expense": "Add the missing expense",
+            "income": "Add the missing income"
+        },
+        "adjust": {
+            "title": "Could not find the difference?",
+            "body": "You can close the remaining difference with an adjustment. Check the possibilities above first; an adjustment hides the real reason.",
+            "record": "Add an adjustment",
+            "recordHint": "Adds income or an expense for the difference; it shows in your reports.",
+            "opening": "Correct the opening balance",
+            "openingHint": "Choose this if the amount you entered when opening the account was wrong. Income and expenses do not change.",
+            "confirm": "Close the remaining difference with an adjustment?",
+            "category": "Balance adjustment",
+            "description": "Reconciliation adjustment"
+        },
+        "list": {
+            "title": "Items not confirmed yet",
+            "titleAll": "Recent items",
+            "note": "Tick the items you cannot see at the bank.",
+            "notAtBank": "Not at the bank",
+            "notAtBankSr": "{name}, {date}: not at the bank",
+            "empty": "Nothing new since the last reconciliation.",
+            "older": "{count, plural, =1 {1 older item} other {{count} older items}}",
+            "limited": "Only the latest {count} items are listed; older ones are assumed to be at the bank.",
+            "edit": "Edit"
+        },
+        "last": {
+            "ok": "Your records matched at the end of {date}.",
+            "never": "This account has not been reconciled yet.",
+            "waiting": "{count, plural, =1 {1 item was left pending.} other {{count} items were left pending.}}"
+        },
+        "drift": {
+            "title": "Records you confirmed have changed",
+            "body": "The balance that matched at the end of {date} now differs by {amount}.",
+            "changed": "Changed since then",
+            "hint": "If the change is right, compare again; if not, correct the record.",
+            "transaction_updated": "transaction edited",
+            "transaction_deleted": "transaction deleted",
+            "transfer_deleted": "transfer deleted",
+            "account_updated": "opening balance changed",
+            "unnamed": "Record"
+        },
+        "history": {
+            "title": "Past reconciliations",
+            "adjusted": "adjustment {amount}",
+            "undo": "Undo the last reconciliation",
+            "confirmUndo": "Undo the last reconciliation? Your records do not change; an adjustment stays in Transactions. An earlier reconciliation on the same day does not come back."
+        },
+        "badge": "Last reconciled: {date}",
+        "running": "Reconciliation in progress",
+        "open": "Reconcile",
+        "toast": {
+            "matched": "It matches. Reconciliation finished.",
+            "completed": "Reconciliation finished.",
+            "removed": "Reconciliation undone."
+        },
+        "error": {
+            "beforeLast": "You cannot pick a day before the last reconciliation.",
+            "notOpen": "There is no reconciliation in progress. Enter the bank balance first.",
+            "gap": "There is still a difference. Tick the items that are not at the bank, correct a record or add an adjustment.",
+            "changed": "Your records changed while you were looking. No adjustment was added; check the current difference.",
+            "tooBig": "The difference is too large for one record. Check the bank balance and your records first.",
+            "openingLocked": "The opening balance can only be corrected in the first reconciliation."
+        },
+        "method": {
+            "title": "How does it work?",
+            "book": "Your records up to the end of the chosen day are added up and compared with the bank balance.",
+            "suggest": "Suggestions are only possibilities that close the difference exactly. Nothing changes by itself; you decide.",
+            "watch": "If a confirmed record changes later, we warn you here."
+        }
+    },
     "rules": {
         "title": "Category rules",
         "note": "Rules that pick the category from the bank text before you do. They come before history when importing statements and entering records.",
@@ -1600,6 +1722,36 @@
             "schedule": "Schedule",
             "started": "First date {date}",
             "until": "until {date}"
+        },
+        "transactions": {
+            "filteredBy": "Showing only this account:",
+            "searchPlaceholder": "Description or category",
+            "apply": "Filter",
+            "dayNet": "Net for the day",
+            "installment": "instalment",
+            "loan": "loan",
+            "reversal": "refund/cancellation",
+            "reversed": "refunded/cancelled",
+            "partlyReversed": "{amount} refunded",
+            "loanLocked": "This entry is the interest on a loan: amount, date, type and account are managed by the loan. You can change the category and description.",
+            "reversedLocked": "This expense has a refund or cancellation: its amount, date, type and account cannot change. Changes to the category, project and description also apply to the refund.",
+            "installmentLocked": "This entry belongs to an instalment plan: amount, date, type and account are managed by the plan. You can change the category and description.",
+            "needAccount": "Open an account before recording entries.",
+            "amount": "Amount",
+            "currencyHint": "In the account currency: {currency}",
+            "saveAndNew": "Save and add another"
+        },
+        "refund": {
+            "title": "Refund",
+            "item": "Refund: {item}",
+            "note": "The expense stays; the refund lowers your spending and budget on its own date.",
+            "remaining": "Refundable",
+            "income": "Is the refund already recorded as income?",
+            "incomeHint": "If you choose one, nothing new is recorded: that income becomes the refund of this expense and keeps its amount and date. The fields below are not used.",
+            "incomeNone": "No, record a new refund",
+            "amount": "Refund amount",
+            "date": "Refund date",
+            "submit": "Record refund"
         }
     },
     "today": {
@@ -1701,6 +1853,119 @@
             "next": "Out",
             "older": "{count} older periods are not shown.",
             "spentUp": "Earlier overspending has used up this period’s limit."
+        }
+    },
+    "trial": {
+        "title": "Try before you buy",
+        "note": "What would an instalment purchase add to the coming months, and can your card and balance take it? No transaction is saved here.",
+        "back": "Cards",
+        "form": {
+            "title": "Purchase",
+            "amount": "Total price with instalments ({currency})",
+            "date": "When will you buy it?",
+            "cash": "Price if paid at once (optional)",
+            "cashHint": "Enter it to see the cost of paying in instalments.",
+            "submit": "Try it",
+            "tooSmall": "The amount is too small to split into this many instalments."
+        },
+        "start": {
+            "title": "Enter an amount to see the result",
+            "body": "Your monthly instalments, card limit and balance are worked out together. One payment, 3, 6, 9 and 12 instalments are shown side by side."
+        },
+        "verdict": {
+            "ok": {
+                "tag": "Affordable",
+                "body": "Even if you spend more than usual, your balance stays above zero for the next 12 months."
+            },
+            "tight": {
+                "tag": "Tight",
+                "body": "It works with your expected spending, but your balance could go below zero if you spend more."
+            },
+            "short": {
+                "tag": "Not enough",
+                "body": "Your balance goes below zero on {date}."
+            },
+            "limit": {
+                "tag": "Over the limit",
+                "body": "The card has {available} available; this purchase needs {missing} more."
+            },
+            "planShort": "Your balance goes below zero on {date} even without this purchase."
+        },
+        "result": {
+            "count": "{count} instalments",
+            "monthly": "Each month",
+            "uneven": "First instalment {first}",
+            "until": "Last instalment {date}",
+            "single": "One payment",
+            "peak": "Heaviest month",
+            "peakHint": "{month}; {before} without this purchase",
+            "lowest": "Lowest balance",
+            "lowestHint": "{date}; {before} without this purchase",
+            "limit": "Limit left after purchase",
+            "limitHint": "{available} now",
+            "noLimit": "No limit entered",
+            "max": "With {count} instalments you can spend up to {amount} without going below zero or over your limit.",
+            "maxNoLimit": "With {count} instalments you can spend up to {amount} without going below zero.",
+            "save": "Bought it, save",
+            "saveHint": "Opens the form filled in; you confirm it."
+        },
+        "load": {
+            "title": "Instalments by month",
+            "current": "Current instalments",
+            "added": "This purchase",
+            "total": "Total",
+            "month": "Month",
+            "table": "Monthly table",
+            "caption": "Instalments charged to your cards each month"
+        },
+        "options": {
+            "title": "How many instalments?",
+            "caption": "Comparison by number of instalments",
+            "count": "Instalments",
+            "monthly": "Monthly",
+            "peak": "Heaviest month",
+            "result": "Result",
+            "same": "The total is assumed to be the same for every option. If the shop charges a different price, try again with that amount.",
+            "cash": "One payment uses the price if paid at once. The others assume the same total; if the shop charges a different price, try again."
+        },
+        "price": {
+            "title": "Pay at once or in instalments?",
+            "extra": "Instalments cost {extra} ({percent}) more. That equals about {rate} interest a month.",
+            "extraHigh": "Instalments cost {extra} ({percent}) more. That is more than 100% interest a month.",
+            "same": "No extra cost: the price is the same either way.",
+            "cheaper": "Instalments are {extra} cheaper than paying at once. Check the amounts again."
+        },
+        "method": {
+            "title": "How is this worked out?",
+            "cash": "The balance is the total of your open accounts. Your salary, regular payments and the last three months of spending are included. Card debt and instalments are taken out on the payment due date.",
+            "horizon": "The balance looks 12 months ahead; later instalments only appear in the monthly view.",
+            "limit": "The whole purchase comes off the card limit right away.",
+            "rules": "The law limits the number of instalments for some products, and the limits change. Ask the seller how many you can have."
+        }
+    },
+    "split": {
+        "title": "Split across categories",
+        "hint": "If one receipt covers several things, enter the amounts that belong to other categories. The rest stays in the category above.",
+        "category": "Category of share {n}",
+        "amount": "Amount of share {n}",
+        "add": "Add share",
+        "remove": "Remove share",
+        "left": "Left for {category}: {amount}",
+        "over": "The shares take up the whole amount or more. The category above needs a share too.",
+        "shares": "Split:",
+        "badge": "split",
+        "more": "+{count} category|+{count} categories",
+        "field": {
+            "category": "share category",
+            "amount": "share amount"
+        },
+        "error": {
+            "duplicate": "This category appears twice. Combine the amounts in one row.",
+            "tooMany": "You can enter at most {max} shares.",
+            "mainTaken": "This category is also one of the shares. Remove that share or choose another main category.",
+            "positive": "Every share must be greater than zero.",
+            "overflow": "The shares must add up to less than the amount; the category above needs a share too.",
+            "category": "The category of one share was not found. Choose it again."
         }
     },
     "cancelBy": {

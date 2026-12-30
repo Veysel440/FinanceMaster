@@ -1,0 +1,31 @@
+import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
+import { minorOf, parseMinor } from "@shared/utils/money.ts";
+import type { Transaction } from "@/api/types";
+
+/** Ana kategori dışında en çok pay (SyncTransactionSplits::MAX). */
+export const MAX_SPLITS = 10;
+
+export type Share = { category_id: number | null; amount: string };
+
+/** Boş bırakılan satır pay sayılmaz; yarım satırın eksiğini sunucu söyler. */
+export const shareBody = (shares: Share[]) =>
+    shares.filter((s) => s.category_id !== null || s.amount.trim() !== "").map((s) => ({ category_id: s.category_id, amount: normalizeAmountInput(s.amount) }));
+
+/** Paylar ayrılınca ana kategoriye kalan, kuruş. Tutar henüz okunamıyorsa null. */
+export function shareLeft(amount: string, shares: Share[]): number | null {
+    const total = parseMinor(normalizeAmountInput(amount));
+    return total === null ? null : shares.reduce((left, s) => left - (parseMinor(normalizeAmountInput(s.amount)) ?? 0), total);
+}
+
+type Entry = Pick<Transaction, "type" | "amount" | "refunded_amount" | "is_reversal" | "installment_plan_id" | "loan_id">;
+
+/** Tutarı, tarihi, türü ve hesabı neden değişmiyor; serbestse null. Sunucunun kuralıyla aynıdır (UpdateTransaction). */
+export function lockOf(entry: Entry): "reversedLocked" | "loanLocked" | "installmentLocked" | null {
+    if (minorOf(entry.refunded_amount) > 0) return "reversedLocked";
+    if (entry.loan_id !== null) return "loanLocked";
+    return entry.installment_plan_id !== null ? "installmentLocked" : null;
+}
+
+/** İade edilebilecek kalan tutar, kuruş; iade edilemeyen kayıtta 0 (Transaction::isRefundable). */
+export const refundable = (entry: Entry) =>
+    entry.type === "expense" && !entry.is_reversal && entry.loan_id === null && entry.installment_plan_id === null ? Math.max(0, minorOf(entry.amount) - minorOf(entry.refunded_amount)) : 0;

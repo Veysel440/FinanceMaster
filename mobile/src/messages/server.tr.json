@@ -1018,6 +1018,128 @@
             "unknown": "günlük değişim bilinmiyor"
         }
     },
+    "reconcile": {
+        "title": "Mutabakat",
+        "heading": "{name} mutabakatı",
+        "note": "Bankada gördüğün bakiyeyi yaz. Kayıtlarınla tutmuyorsa farkın nereden geldiğini birlikte bulalım.",
+        "noteCash": "Cüzdanındaki parayı say ve yaz. Kayıtlarınla tutmuyorsa farkın nereden geldiğini birlikte bulalım.",
+        "back": "Hesaplar",
+        "form": {
+            "title": "Bankadaki bakiye",
+            "amount": "Bankadaki bakiye",
+            "amountCard": "Bankadaki güncel borç",
+            "amountCash": "Elindeki nakit",
+            "hint": "Bloke ve bekleyen işlemler hariç bakiyeyi yaz.",
+            "hintCard": "Gelecek aylara kalan taksitler hariç borcu yaz.",
+            "hintCash": "Banknot ve bozuk para toplamı.",
+            "opposite": "Hesap ekside",
+            "oppositeCard": "Borç yok, kartta fazla para var",
+            "date": "Hangi günün sonu",
+            "submit": "Karşılaştır",
+            "change": "Bakiyeyi ya da günü değiştir",
+            "update": "Yeniden karşılaştır"
+        },
+        "compare": {
+            "title": "{date} sonu",
+            "bank": "Bankada",
+            "bankCash": "Elinde",
+            "book": "Kayıtlarında",
+            "gap": "Fark",
+            "excluded": "Bankada yok dediklerin: {marked}. Onlar çıkınca kayıtların {book}.",
+            "overCash": "Elindeki para kayıtlarından az: yazmadığın bir harcama olabilir.",
+            "underCash": "Elindeki para kayıtlarından fazla: yazmadığın bir gelir ya da para çekme olabilir.",
+            "matched": "Tutuyor. Mutabakatı tamamlayabilirsin.",
+            "over": "Kayıtların bankadakinden fazla: ya bankaya yansımamış bir gelir ya da yazmadığın bir gider olabilir.",
+            "under": "Kayıtların bankadakinden az: ya bankaya yansımamış bir gider ya da yazmadığın bir gelir olabilir.",
+            "finish": "Mutabakatı tamamla",
+            "cancel": "Vazgeç",
+            "masked": "Gizlilik modu açık. Tutarları karşılaştırmak için üstteki göz simgesinden kapat."
+        },
+        "suggest": {
+            "title": "Farkı tam olarak açıklayanlar",
+            "none": "Kayıtlarında farkı tek başına açıklayan bir hareket yok. Büyük olasılıkla yazmadığın bir hareket var.",
+            "still_pending": "Geçen sefer beklemede bıraktıkların hâlâ bankaya yansımamış olabilir.",
+            "later": "{date} sonrasındaki hareketler bankaya henüz yansımamış olabilir.",
+            "duplicate": "Aynı hareket iki kez yazılmış olabilir. Öyleyse birini sil.",
+            "pending": "{count, plural, =1 {Bu hareket bankaya henüz yansımamış olabilir.} other {Bu hareketler bankaya henüz yansımamış olabilir.}}",
+            "signIncome": "Bu hareket gelir değil gider olabilir.",
+            "signExpense": "Bu hareket gider değil gelir olabilir.",
+            "signTransfer": "Bu transferin yönü ters olabilir.",
+            "digits": "Tutar yanlış yazılmış olabilir: {wrong} yerine {right}.",
+            "apply": "Bankada yok say",
+            "more": "{count, plural, =1 {ve 1 hareket daha} other {ve {count} hareket daha}}"
+        },
+        "missing": {
+            "expense": "Eksik gideri ekle",
+            "income": "Eksik geliri ekle"
+        },
+        "adjust": {
+            "title": "Farkı bulamadın mı?",
+            "body": "Kalan farkı bir düzeltmeyle kapatabilirsin. Önce yukarıdaki olasılıklara bak; düzeltme, gerçek nedeni gizler.",
+            "record": "Düzeltme kaydı ekle",
+            "recordHint": "Fark kadar gelir ya da gider yazılır ve raporlarda görünür.",
+            "opening": "Açılış bakiyesini düzelt",
+            "openingHint": "Hesabı açarken yazdığın tutar yanlışsa bunu seç. Gelir ve gider değişmez.",
+            "confirm": "Kalan fark düzeltmeyle kapatılsın mı?",
+            "category": "Bakiye düzeltmesi",
+            "description": "Mutabakat düzeltmesi"
+        },
+        "list": {
+            "title": "Onaylanmamış hareketler",
+            "titleAll": "Son hareketler",
+            "note": "Bankada göremediğin hareketi işaretle.",
+            "notAtBank": "Bankada yok",
+            "notAtBankSr": "{name}, {date}: bankada yok",
+            "empty": "Son mutabakattan beri yeni hareket yok.",
+            "older": "{count, plural, =1 {Daha eski 1 hareket} other {Daha eski {count} hareket}}",
+            "limited": "Yalnızca en yeni {count} hareket listeleniyor; eskileri bankada var sayılır.",
+            "edit": "Düzenle"
+        },
+        "last": {
+            "ok": "{date} sonunda kayıtların tutuyordu.",
+            "never": "Bu hesapta henüz mutabakat yapılmadı.",
+            "waiting": "{count, plural, =1 {1 hareket beklemede bırakılmıştı.} other {{count} hareket beklemede bırakılmıştı.}}"
+        },
+        "drift": {
+            "title": "Onayladığın kayıtlar sonradan değişmiş",
+            "body": "{date} sonunda tutan bakiye şimdi {amount} farklı.",
+            "changed": "O tarihten sonra değişenler",
+            "hint": "Değişiklik doğruysa yeniden karşılaştır; yanlışsa kaydı düzelt.",
+            "transaction_updated": "işlem değiştirildi",
+            "transaction_deleted": "işlem silindi",
+            "transfer_deleted": "transfer silindi",
+            "account_updated": "açılış bakiyesi değişti",
+            "unnamed": "Kayıt"
+        },
+        "history": {
+            "title": "Geçmiş mutabakatlar",
+            "adjusted": "düzeltme {amount}",
+            "undo": "Son mutabakatı geri al",
+            "confirmUndo": "Son mutabakat geri alınsın mı? Kayıtların değişmez; düzeltme kaydı varsa İşlemler'de kalır. Aynı gün daha önce yaptığın mutabakat geri gelmez."
+        },
+        "badge": "Son mutabakat: {date}",
+        "running": "Mutabakat sürüyor",
+        "open": "Mutabakat yap",
+        "toast": {
+            "matched": "Tutuyor. Mutabakat tamamlandı.",
+            "completed": "Mutabakat tamamlandı.",
+            "removed": "Mutabakat geri alındı."
+        },
+        "error": {
+            "beforeLast": "Son mutabakattan önceki bir gün seçilemez.",
+            "notOpen": "Süren bir mutabakat yok. Önce bankadaki bakiyeyi yaz.",
+            "gap": "Fark henüz kapanmadı. Bankada olmayan hareketleri işaretle, kaydı düzelt ya da düzeltme ekle.",
+            "changed": "Kayıtlar sen bakarken değişti. Düzeltme yazılmadı; güncel farka yeniden bak.",
+            "tooBig": "Fark bir kayda yazılamayacak kadar büyük. Önce bankadaki bakiyeyi ve kayıtları denetle.",
+            "openingLocked": "Açılış bakiyesi yalnızca ilk mutabakatta düzeltilebilir."
+        },
+        "method": {
+            "title": "Nasıl çalışıyor?",
+            "book": "Seçtiğin günün sonuna kadarki kayıtlar toplanır ve bankadaki bakiyeyle karşılaştırılır.",
+            "suggest": "Öneriler yalnızca farkı kuruşu kuruşuna kapatan olasılıklardır. Kayıtların kendiliğinden değişmez; kararı sen verirsin.",
+            "watch": "Tamamlanan mutabakattan sonra onaylı bir kayıt değişirse burada uyarırız."
+        }
+    },
     "rules": {
         "title": "Kategori kuralları",
         "note": "Banka metnine göre kategoriyi siz seçmeden önce seçen kurallar. Ekstre içe aktarırken ve kayıt girerken geçmişten önce gelir.",
@@ -1600,6 +1722,36 @@
             "schedule": "Takvim",
             "started": "İlk tarih {date}",
             "until": "son {date}"
+        },
+        "transactions": {
+            "filteredBy": "Yalnızca şu hesabın kayıtları:",
+            "searchPlaceholder": "Açıklama ya da kategori",
+            "apply": "Süz",
+            "dayNet": "Günün neti",
+            "installment": "taksit",
+            "loan": "kredi",
+            "reversal": "iade/iptal",
+            "reversed": "iade/iptal edildi",
+            "partlyReversed": "{amount} iade edildi",
+            "loanLocked": "Bu kayıt bir kredinin faizi: tutar, tarih, tür ve hesap krediden yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
+            "reversedLocked": "Bu harcamanın iadesi ya da iptali var: tutar, tarih, tür ve hesap değişmez. Değiştirdiğin kategori, proje ve açıklama iade kaydına da işlenir.",
+            "installmentLocked": "Bu kayıt bir taksit planına ait: tutar, tarih, tür ve hesap plandan yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
+            "needAccount": "Kayıt yazmak için önce bir hesap aç.",
+            "amount": "Tutar",
+            "currencyHint": "Hesabın para birimiyle: {currency}",
+            "saveAndNew": "Yaz ve yenisini aç"
+        },
+        "refund": {
+            "title": "İade",
+            "item": "İade: {item}",
+            "note": "Harcama değişmez; iade kendi gününde giderini ve bütçeni azaltır.",
+            "remaining": "İade edilebilir",
+            "income": "İade gelir olarak kayıtlı mı?",
+            "incomeHint": "Seçersen yeni kayıt yazılmaz: o gelir bu harcamanın iadesine çevrilir, tutarı ve tarihi korunur. Aşağıdaki alanlar kullanılmaz.",
+            "incomeNone": "Hayır, yeni iade yaz",
+            "amount": "İade tutarı",
+            "date": "İade tarihi",
+            "submit": "İadeyi kaydet"
         }
     },
     "today": {
@@ -1701,6 +1853,119 @@
             "next": "Sonrakine",
             "older": "Daha eski {count} dönem gösterilmiyor.",
             "spentUp": "Önceki aşım bu dönemin sınırını tüketti."
+        }
+    },
+    "trial": {
+        "title": "Almadan önce dene",
+        "note": "Taksitli bir alışveriş önümüzdeki aylara ne yükler, kartın ve bakiyen yeter mi? Burada hiçbir işlem kaydedilmez.",
+        "back": "Kartlar",
+        "form": {
+            "title": "Alışveriş",
+            "amount": "Taksitli toplam tutar ({currency})",
+            "date": "Ne zaman alacaksın?",
+            "cash": "Peşin fiyatı (isteğe bağlı)",
+            "cashHint": "Yazarsan vade farkını da gösterir.",
+            "submit": "Dene",
+            "tooSmall": "Tutar taksit sayısına bölünemeyecek kadar küçük."
+        },
+        "start": {
+            "title": "Tutarı yaz, sonucu gör",
+            "body": "Aylık taksit yükün, kart limitin ve bakiyen birlikte hesaplanır. Tek çekim, 3, 6, 9 ve 12 taksit yan yana gösterilir."
+        },
+        "verdict": {
+            "ok": {
+                "tag": "Karşılanıyor",
+                "body": "Harcamaların yüksek gitse bile bakiyen önümüzdeki 12 ayda eksiye düşmüyor."
+            },
+            "tight": {
+                "tag": "Sınırda",
+                "body": "Beklenen harcamayla yetiyor; ama harcamaların yüksek giderse bakiyen eksiye düşebilir."
+            },
+            "short": {
+                "tag": "Yetmiyor",
+                "body": "Bakiyen {date} tarihinde eksiye düşüyor."
+            },
+            "limit": {
+                "tag": "Limit yetmiyor",
+                "body": "Kartın kullanılabilir limiti {available}; bu alışveriş için {missing} eksik."
+            },
+            "planShort": "Bu alışveriş olmadan da bakiyen {date} tarihinde eksiye düşüyor."
+        },
+        "result": {
+            "count": "{count} taksit",
+            "monthly": "Aylık taksit",
+            "uneven": "1. taksit {first}",
+            "until": "Son taksit {date}",
+            "single": "Tek çekim",
+            "peak": "En yüklü ay",
+            "peakHint": "{month}; bu alışveriş olmadan {before}",
+            "lowest": "En düşük bakiye",
+            "lowestHint": "{date}; bu alışveriş olmadan {before}",
+            "limit": "Alışverişten sonra limit",
+            "limitHint": "Şu an {available}",
+            "noLimit": "Limit girilmemiş",
+            "max": "{count} taksitte bakiyeni eksiye düşürmeden ve limiti aşmadan en çok {amount} tutarında alışveriş yapabilirsin.",
+            "maxNoLimit": "{count} taksitte bakiyeni eksiye düşürmeden en çok {amount} tutarında alışveriş yapabilirsin.",
+            "save": "Aldım, kaydet",
+            "saveHint": "Formu dolu açar; kaydı sen onaylarsın."
+        },
+        "load": {
+            "title": "Aylara göre taksit yükü",
+            "current": "Süren taksitler",
+            "added": "Bu alışveriş",
+            "total": "Toplam",
+            "month": "Ay",
+            "table": "Aylık tablo",
+            "caption": "Her ay karta düşecek taksitler"
+        },
+        "options": {
+            "title": "Kaç taksit?",
+            "caption": "Taksit sayısına göre karşılaştırma",
+            "count": "Taksit",
+            "monthly": "Aylık",
+            "peak": "En yüklü ay",
+            "result": "Sonuç",
+            "same": "Her taksit sayısında toplam tutar aynı sayılır. Mağazanın fiyatı değişiyorsa yeni tutarla yeniden dene.",
+            "cash": "Tek çekimde peşin fiyat kullanılır. Diğerlerinde toplam tutar aynı sayılır; mağazanın fiyatı değişiyorsa yeniden dene."
+        },
+        "price": {
+            "title": "Peşin mi, taksit mi?",
+            "extra": "Taksitli fiyat {extra} ({percent}) daha pahalı. Bu, ayda yaklaşık {rate} faize denk.",
+            "extraHigh": "Taksitli fiyat {extra} ({percent}) daha pahalı. Bu, ayda %100 faizden de fazla.",
+            "same": "Vade farkı yok: taksitli fiyat peşin fiyatla aynı.",
+            "cheaper": "Taksitli fiyat peşinden {extra} daha ucuz. Tutarları bir daha kontrol et."
+        },
+        "method": {
+            "title": "Nasıl hesaplanır?",
+            "cash": "Bakiye, açık hesaplarının toplamıdır. Maaşın, düzenli ödemelerin ve son üç ayın harcaması hesaba katılır. Kartlarda biriken borç ve taksitler son ödeme gününde düşülür.",
+            "horizon": "Bakiye için önümüzdeki 12 aya bakılır; daha sonraki taksitler yalnızca aylık yükte görünür.",
+            "limit": "Alışverişin tamamı kart limitinden hemen düşer.",
+            "rules": "Bazı ürünlerde taksit sayısı yasayla sınırlıdır ve bu sınırlar değişir. Kaç taksit yapılabildiğini satıcıya sor."
+        }
+    },
+    "split": {
+        "title": "Kategorilere böl",
+        "hint": "Tek fişte birden çok şey aldıysan başka kategoriye ayrılan tutarları yaz. Kalanı yukarıdaki kategoride durur.",
+        "category": "{n}. payın kategorisi",
+        "amount": "{n}. payın tutarı",
+        "add": "Pay ekle",
+        "remove": "Payı kaldır",
+        "left": "{category} kategorisine kalan: {amount}",
+        "over": "Paylar tutarın tamamını alıyor ya da aşıyor. Yukarıdaki kategoriye de pay kalmalı.",
+        "shares": "Bölünmüş:",
+        "badge": "bölünmüş",
+        "more": "+{count} kategori",
+        "field": {
+            "category": "pay kategorisi",
+            "amount": "pay tutarı"
+        },
+        "error": {
+            "duplicate": "Bu kategori iki kez yazılmış. Tutarları tek satırda topla.",
+            "tooMany": "En çok {max} pay ayırabilirsin.",
+            "mainTaken": "Bu kategori paylar arasında da var. Payı kaldır ya da başka ana kategori seç.",
+            "positive": "Her pay sıfırdan büyük olmalı.",
+            "overflow": "Payların toplamı tutardan küçük olmalı; yukarıdaki kategoriye de pay kalmalı.",
+            "category": "Paylardan birinin kategorisi bulunamadı. Yeniden seç."
         }
     },
     "cancelBy": {

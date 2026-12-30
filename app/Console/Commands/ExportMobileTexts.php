@@ -16,13 +16,13 @@ use LogicException;
 class ExportMobileTexts extends Command
 {
     /** sms.php, Next.js dosyasının üstüne düzenli kayıt eşleşmelerinin metinlerini de içerir. */
-    public const FILES = ['categories', 'debts', 'expenses', 'fund', 'health', 'insights', 'networth', 'plan', 'portfolio', 'projects', 'rates', 'rules', 'scenarios', 'sms', 'subscriptions'];
+    public const FILES = ['categories', 'debts', 'expenses', 'fund', 'health', 'insights', 'networth', 'plan', 'portfolio', 'projects', 'rates', 'reconcile', 'rules', 'scenarios', 'sms', 'subscriptions'];
 
     /** Bu bölümleri aktarılmaz: içgörünün kendi metnini sunucu yazar (App\View\InsightText). */
     private const SKIP = ['insights' => ['type']];
 
     /** web.php'den yalnızca bu bölümler. */
-    private const WEB = ['categories', 'import', 'recurring', 'rules'];
+    private const WEB = ['categories', 'import', 'recurring', 'refund', 'rules', 'transactions'];
 
     protected $signature = 'mobile:texts {--check : Dosyaları yazmadan güncel olup olmadıklarını denetle}';
 
@@ -39,6 +39,8 @@ class ExportMobileTexts extends Command
             $texts['today'] = self::icu((require lang_path("$locale/dashboard.php"))['today']);
             // Next.js dosyasında olmayan bölümler; oradaki adlarla karışmasın diye ayrı durur.
             $texts['budgetRules'] = self::icu(Arr::except(Arr::only(require lang_path("$locale/budgets.php"), ['period', 'rollover']), ['rollover.plus', 'rollover.minus']));
+            $texts['trial'] = self::icu((require lang_path("$locale/cards.php"))['trial']);
+            $texts['split'] = self::icu((require lang_path("$locale/transactions.php"))['split']);
             $recurring = require lang_path("$locale/recurring.php");
             $texts['cancelBy'] = self::icu(['label' => $recurring['form']['cancelBy'], 'hint' => $recurring['form']['cancelByHint'], 'line' => $recurring['list']['cancelBy']]);
             $json = json_encode($texts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";

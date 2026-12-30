@@ -296,7 +296,6 @@ export function LinkRow({ label, detail, below, onPress, children }: { label: st
     );
 }
 
-/** Kısa durum etiketi ("Aşıldı", "Durduruldu"). */
 /** Onay kutusunun görüntüsü; dokunulan satır kendi `accessibilityState` değerini verir. */
 export function CheckMark({ checked }: { checked: boolean }) {
     const colors = useColors();
@@ -307,6 +306,7 @@ export function CheckMark({ checked }: { checked: boolean }) {
     );
 }
 
+/** Kısa durum etiketi ("Aşıldı", "Durduruldu"). */
 export function Tag({ children, tone = "ink2" }: { children: string; tone?: Tone }) {
     const colors = useColors();
     return (
