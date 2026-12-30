@@ -10,6 +10,7 @@ use App\Http\Requests\Rule\UpdateTransactionRuleRequest;
 use App\Http\Resources\Rule\RuleApplyResultResource;
 use App\Http\Resources\Rule\TransactionRuleResource;
 use App\Models\TransactionRule;
+use App\Services\Rules\RuleShadows;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -28,7 +29,15 @@ class TransactionRuleController extends Controller
             ->orderBy('priority')->orderBy('id')
             ->get();
 
-        return response()->json(['data' => TransactionRuleResource::collection($rules)]);
+        $shadows = RuleShadows::find($rules);
+
+        return response()->json([
+            'data' => TransactionRuleResource::collection($rules),
+            'meta' => [
+                /** @var list<array{rule_id: int, by: string}> Hiç çalışmayacak kurallar: önce denenen `by` adlı kural aynı kayıtları zaten yakalar. */
+                'shadowed' => array_map(fn (int $id, TransactionRule $by) => ['rule_id' => $id, 'by' => (string) $by->name], array_keys($shadows), $shadows),
+            ],
+        ]);
     }
 
     public function store(StoreTransactionRuleRequest $request, SaveTransactionRule $save): JsonResponse

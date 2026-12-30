@@ -2,14 +2,18 @@ const SCREENS = {
     "/budgets": "/butceler",
     "/calendar": "/takvim",
     "/cashflow": "/nakit-akisi",
+    "/categories": "/kategoriler",
     "/debts": "/borclar",
     "/emergency-fund": "/acil-fon",
+    "/expense-classes": "/gider-siniflari",
     "/goals": "/hedefler",
     "/inflation": "/enflasyon",
     "/recurring": "/duzenli",
     "/reports": "/raporlar",
+    "/rules": "/kurallar",
     "/scenarios": "/senaryolar",
     "/spending-plan": "/harcama-plani",
+    "/subscriptions": "/abonelikler",
     "/transactions": "/islemler",
 } as const;
 

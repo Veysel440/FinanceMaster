@@ -151,6 +151,32 @@ class ExpenseClassesTest extends TestCase
         $this->assertDatabaseCount('category_expense_classes', 0);
     }
 
+    public function test_api_saves_many_classes_at_once_or_none(): void
+    {
+        $url = '/api/v1/expense-classifications';
+        $row = fn (Category $category, ?string $class) => ['category_id' => $category->id, 'expense_class' => $class];
+        $this->putJson($url, ['classes' => [$row($this->rent, 'mandatory_fixed')]])->assertUnauthorized();
+        $this->actingAs($this->user)->putJson($url, ['classes' => [$row($this->rent, 'mandatory_fixed'), $row($this->fun, 'optional_variable')]])->assertOk();
+        $this->putJson($url, ['classes' => [$row($this->rent, null), $row($this->shared, 'mandatory_variable')]])->assertOk();
+        $expected = [$this->fun->id => 'optional_variable', $this->shared->id => 'mandatory_variable'];
+        $this->assertEquals($expected, app(ExpenseClasses::class)->chosen($this->user->id), 'Gönderilmeyen kategori değişmez');
+
+        $foreign = Category::factory()->create(['user_id' => User::factory()->create()->id]);
+        foreach ([[], [$row($this->rent, 'x')], [['category_id' => $this->rent->id]], [$row($this->rent, 'mandatory_fixed'), $row($foreign, 'mandatory_fixed')], [$row($this->rent, 'mandatory_fixed'), $row($this->rent, null)]] as $classes) {
+            $this->putJson($url, ['classes' => $classes])->assertUnprocessable();
+        }
+        $this->assertEquals($expected, app(ExpenseClasses::class)->chosen($this->user->id));
+    }
+
+    public function test_api_last_year_covers_twelve_months_like_the_page(): void
+    {
+        $this->spend($this->rent, '100', '2025-12-11');
+        $this->spend($this->rent, '40', '2025-12-10');
+        $this->actingAs($this->user)->getJson('/api/v1/expense-classifications?period=last_year')->assertOk()
+            ->assertJsonPath('data.period', ['from' => '2025-12-11', 'to' => '2026-12-10', 'previous_from' => '2024-12-11', 'previous_to' => '2025-12-10'])
+            ->assertJsonPath('data.groups.unclassified.amount', '100.00')->assertJsonPath('data.groups.unclassified.previous_amount', '40.00');
+    }
+
     public function test_transaction_class_is_set_kept_and_cleared(): void
     {
         $this->actingAs($this->user);

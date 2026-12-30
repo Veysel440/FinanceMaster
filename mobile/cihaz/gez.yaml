@@ -22,17 +22,19 @@ appId: io.github.veysel440.financemaster
 - tapOn: "${TAKVIM}"
 - runFlow: { file: cek.yaml, env: { AD: "5-takvim" } }
 - tapOn: "${GERI}"
+# Ortaya kaydırılır: iOS'ta sekme çubuğunun arkasında kalan satır da görünür sayılır, dokunuş sekmeye gider.
 - scrollUntilVisible:
     element: "${KARTLAR}"
+    centerElement: true
 - tapOn: "${KARTLAR}"
 - runFlow: { file: cek.yaml, env: { AD: "6-kartlar" } }
 - tapOn: "${GERI}"
 - scrollUntilVisible:
     element: "${NET_VARLIK}"
+    centerElement: true
 - tapOn: "${NET_VARLIK}"
 - runFlow: { file: cek.yaml, env: { AD: "7-net-varlik" } }
 - tapOn: "${GERI}"
-# Ortaya kaydırılır: iOS'ta sekme çubuğunun arkasında kalan satır da görünür sayılır, dokunuş sekmeye gider.
 - scrollUntilVisible:
     element: "${RAPORLAR}"
     centerElement: true
@@ -61,4 +63,17 @@ appId: io.github.veysel440.financemaster
     centerElement: true
 - tapOn: "${ICGORULER}"
 - runFlow: { file: cek.yaml, env: { AD: "15-icgoruler" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${KATEGORILER}"
+    centerElement: true
+- tapOn: "${KATEGORILER}"
+- runFlow: { file: cek.yaml, env: { AD: "16-kategoriler" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${ABONELIKLER}"
+    direction: UP
+    centerElement: true
+- tapOn: "${ABONELIKLER}"
+- runFlow: { file: cek.yaml, env: { AD: "17-abonelikler" } }
 - tapOn: "${GERI}"

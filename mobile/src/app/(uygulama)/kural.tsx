@@ -41,6 +41,7 @@ function RuleForm({ accounts, categories, rule, suggestion }: Start) {
     const t = useTranslations("recurring");
     const tForm = useTranslations("mobile.form");
     const tBills = useTranslations("mobile.bills");
+    const tCancel = useTranslations("cancelBy");
     const { user } = useAuth();
     const { locale, hidden } = usePreferences();
     const { busy, error, setError, save } = useWrite();
@@ -57,12 +58,15 @@ function RuleForm({ accounts, categories, rule, suggestion }: Start) {
     const [interval, setInterval] = useState("1");
     const [start, setStart] = useState(suggestion?.next_date ?? isoDate(new Date()));
     const [end, setEnd] = useState<string | null>(rule?.end_date ?? null);
+    const today = isoDate(new Date());
+    // Geçmiş iptal günü artık hatırlatılmaz; web'deki gibi boş gelir.
+    const [cancelBy, setCancelBy] = useState(rule?.cancel_by && rule.cancel_by >= today ? rule.cancel_by : null);
     const currency = accounts.find((a) => a.id === accountId)?.currency ?? rule?.currency ?? user?.currency ?? "TRY";
 
     const submit = () => {
         if (amount.trim() === "") return setError(tForm("amountRequired"));
         if (categoryId === null) return setError(tForm("categoryRequired"));
-        const common = { type, category_id: categoryId, amount: normalizeAmountInput(amount), amount_varies: varies, description: description.trim() || null, end_date: end };
+        const common = { type, category_id: categoryId, amount: normalizeAmountInput(amount), amount_varies: varies, description: description.trim() || null, end_date: end, cancel_by: type === "expense" ? cancelBy : null };
         if (rule) {
             // Değişmeyen hesap gönderilmez: arşivlenmiş olabilir.
             const body = { ...common, account_id: accountId === rule.account_id ? undefined : accountId };
@@ -104,6 +108,12 @@ function RuleForm({ accounts, categories, rule, suggestion }: Start) {
                 <DateField label={`${t("form.end")} ${t("form.optional")}`} value={end} onChange={setEnd} onClear={() => setEnd(null)} min={rule?.start_date ?? start} />
                 <Text size="small" tone="ink3">{t("form.endHint")}</Text>
             </View>
+            {type === "expense" && (
+                <View style={{ gap: 6 }}>
+                    <DateField label={`${tCancel("label")} ${t("form.optional")}`} value={cancelBy} onChange={setCancelBy} onClear={() => setCancelBy(null)} min={today} />
+                    <Text size="small" tone="ink3">{tCancel("hint")}</Text>
+                </View>
+            )}
             {rule && <Text size="small" tone="ink3">{t("form.scheduleLocked")}</Text>}
             {error !== null && <Notice>{error}</Notice>}
             <Button label={busy === "save" ? t("form.saving") : rule ? t("form.save") : t("form.submit")} busy={busy === "save"} disabled={busy !== null} onPress={submit} />

@@ -13,6 +13,7 @@ use App\Http\Resources\Budget\BudgetRolloverResource;
 use App\Models\Budget;
 use App\Models\BudgetRollover;
 use App\Services\Budget\BudgetCalendar;
+use App\Services\Budget\PaydayDetector;
 use App\Services\Budget\Rollovers;
 use App\Services\BudgetService;
 use App\Support\BusinessDate;
@@ -35,6 +36,21 @@ class BudgetRuleController extends Controller
     public function period(Request $request, string $month): JsonResponse
     {
         return response()->json(['data' => $this->periodResource((int) $request->user()->id, $month)]);
+    }
+
+    /**
+     * Gelir kayıtlarından bulunan maaş günü. Yalnızca öneridir; ayar `PUT /settings` ile
+     * değişir. Dönem zaten ayarlandıysa ya da düzenli bir gün bulunamazsa null.
+     */
+    public function suggestPeriod(Request $request, PaydayDetector $detector): JsonResponse
+    {
+        $user = $request->user();
+        $suggested = $this->calendar->for((int) $user->id)->isCalendar() ? $detector->suggest((int) $user->id, (string) $user->currency, BusinessDate::today()) : null;
+
+        return response()->json([
+            /** @var array{day: int, shift: 'none'|'before'|'after', payments: int}|null `payments`: kurala uyan gelir kaydı sayısı. */
+            'data' => $suggested,
+        ]);
     }
 
     /**

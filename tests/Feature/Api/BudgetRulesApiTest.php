@@ -61,7 +61,7 @@ class BudgetRulesApiTest extends TestCase
     {
         $budget = $this->budget();
         foreach ([
-            ['GET', 'budget-periods/current', []], ['PUT', 'budget-periods/2026-12', ['starts_on' => null]], ['GET', 'budget-rollovers', []],
+            ['GET', 'budget-periods/current', []], ['GET', 'budget-periods/suggestion', []], ['PUT', 'budget-periods/2026-12', ['starts_on' => null]], ['GET', 'budget-rollovers', []],
             ['PUT', "budgets/{$budget->id}/rollover", $this->rule()], ['DELETE', "budgets/{$budget->id}/rollover", []],
         ] as [$method, $url, $data]) {
             $this->json($method, '/api/v1/'.$url, $data)->assertUnauthorized()->assertJsonPath('code', 'unauthenticated');
@@ -74,6 +74,20 @@ class BudgetRulesApiTest extends TestCase
             'month' => '2026-12', 'start' => '2026-12-01', 'end' => '2026-12-31', 'is_current' => true, 'is_moved' => false, 'rule_start' => '2026-12-01', 'move_range' => null,
         ]]);
         $this->putJson('/api/v1/budget-periods/2026-12', ['starts_on' => '2026-12-02'])->assertUnprocessable()->assertJsonValidationErrors('starts_on');
+    }
+
+    public function test_payday_is_suggested_only_for_calendar_periods(): void
+    {
+        $url = '/api/v1/budget-periods/suggestion';
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs($this->user)->getJson($url)->assertOk()->assertExactJson(['data' => null]);
+
+        foreach (['2026-08-15', '2026-09-15', '2026-10-15', '2026-11-15'] as $date) {
+            Transaction::create(['user_id' => $this->user->id, 'account_id' => $this->account->id, 'category_id' => $this->clothes->id, 'type' => 'income', 'amount' => '50000', 'date' => $date]);
+        }
+        $this->getJson($url)->assertExactJson(['data' => ['day' => 15, 'shift' => 'none', 'payments' => 4]]);
+        $this->salaryDay();
+        $this->getJson($url)->assertExactJson(['data' => null]);
     }
 
     public function test_salary_period_is_shifted_and_moved(): void

@@ -33,6 +33,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   (`tr` ya da `en`): hata iletisi ve yeni hesap o dilde olur. Veri dosyasının sürümü 3: bildirim alan telefonlar eklendi.
 - Yeni: mobil uygulamada harcama planı, acil durum fonu, finansal sağlık ve içgörüler. Tercihler telefondan değişir, içgörü
   okunur, ertelenir ya da gizlenir. Özet sayfasına dördünü gösteren "Bugün" bölümü eklendi.
+- Yeni: mobil uygulamada abonelikler ve faturalar (iptal günü, zam, ücretsiz deneme, fiyat karşılaştırma), kategori kuralları
+  (deneme ve var olan kayıtlara uygulama), kategoriler, gider sınıfları, bütçe dönemi ve bütçe devri. Uygulama aboneliği
+  sağlayıcıda iptal etmez; yalnızca kaydı durdurur.
+- API: `PUT /expense-classifications` bütün sınıfları tek seferde kaydeder, `GET /budget-periods/suggestion` maaş gününe göre
+  dönem önerir. `GET /transaction-rules` hiç çalışmayacak kuralları `meta.shadowed` ile, `GET /expense-classifications` son on
+  iki ayı `period=last_year` ile verir.
 - Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih
   diğer alanlardan içeride duruyordu.
 - Düzeltildi: kart alanlarının ve transferde geçen tutarın Türkçe doğrulama iletileri alanın İngilizce adını yazıyordu.

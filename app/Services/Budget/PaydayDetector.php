@@ -29,6 +29,18 @@ final class PaydayDetector
     /** Bundan çok ana ödemesi olan kategori maaş değildir. */
     private const MAX_PAYMENTS = 12;
 
+    /**
+     * Bütçe dönemi önerisi: takvim ayıyla aynı kural önerilmez.
+     *
+     * @return array{day: int, shift: string, payments: int}|null
+     */
+    public function suggest(int $userId, string $currency, CarbonImmutable $today): ?array
+    {
+        $rule = $this->detect($userId, $currency, $today);
+
+        return $rule !== null && ($rule['day'] !== 1 || $rule['shift'] !== 'none') ? $rule : null;
+    }
+
     /** @return array{day: int, shift: string, payments: int}|null */
     public function detect(int $userId, string $currency, CarbonImmutable $today): ?array
     {

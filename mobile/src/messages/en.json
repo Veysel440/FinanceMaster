@@ -17,6 +17,7 @@
         "amountRequired": "Enter the amount.",
         "categoryRequired": "Choose a category.",
         "contributionHint": "A contribution does not change account balances; if you really move the money to a savings account, also add a transfer under Accounts.",
+        "patternRequired": "Enter the text to look for.",
         "titleRequired": "Enter a name.",
         "accountsRequired": "Choose the source and savings accounts.",
         "clear": "{field}: clear"

@@ -882,6 +882,7 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
   taksitler, raporlar.
 - Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
+- Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
 - Projeler, senaryolar, kişisel enflasyon, uygulama içi bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre
   aktarma. Uygulama telefonun SMS'lerini okumaz; seçilen dosyayı telefonda saklamaz.
@@ -1313,8 +1314,8 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET/PUT/DELETE` | `/categories/{id}` | Hazır ya da kullanılan kategori silinemez |
 | `GET` | `/categories/suggest` | `description` (isteğe bağlı `type`, `account_id`, `amount`) için öneri; kural uyarsa `match: "rule"`, `rule_id`, `rename_to` |
 | `PUT` | `/categories/{id}/classification` | Kategorinin gider sınıfı |
-| `GET` | `/expense-classifications` | Zorunlu/isteğe bağlı ve sabit/değişken toplamlar, kategorilerin sınıfı ve önerisi |
-| `GET/POST` | `/transaction-rules` | Kategori kuralları, denenme sırasıyla (en çok 200) |
+| `GET/PUT` | `/expense-classifications` | Zorunlu/isteğe bağlı ve sabit/değişken toplamlar, kategorilerin sınıfı ve önerisi; `PUT` sınıfları tek seferde kaydeder |
+| `GET/POST` | `/transaction-rules` | Kategori kuralları, denenme sırasıyla (en çok 200); `meta.shadowed` hiç çalışmayacak olanlar |
 | `GET/PUT/DELETE` | `/transaction-rules/{id}` | Tek kural; `is_active` ile aç/kapat |
 | `POST` | `/transaction-rules/{id}/apply` | Var olan kayıtlara uygular; `dry_run: true` önce sayar. Bir seferde en çok 500 kayıt (`truncated`) |
 | `GET/POST` | `/budgets` | Bütçeler ve anlık durumları; yeni bütçe |
@@ -1322,6 +1323,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `PUT/DELETE` | `/budgets/{id}/rollover` | Devir kuralını koyar ya da kaldırır |
 | `GET` | `/budget-rollovers` | Devreden kategoriler ve kuralları |
 | `DELETE` | `/budget-rollovers/{category}` | Bütçesi silinmiş olsa da kategorinin devir kuralını kaldırır |
+| `GET` | `/budget-periods/suggestion` | Gelirlerin gününe göre dönem önerisi; yoksa `null` |
 | `GET/PUT` | `/budget-periods/{month}` | Dönemin ilk ve son günü; tek dönemin başlangıcını seç |
 | `GET/POST` | `/projects` | Projeler; yeni proje **T** |
 | `GET/PUT/DELETE` | `/projects/{id}` | Maliyet, kategori dağılımı, bütçe. Silince işlemler kalır |

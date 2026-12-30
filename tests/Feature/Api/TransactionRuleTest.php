@@ -81,6 +81,16 @@ class TransactionRuleTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'transaction_rule.created')->where('subject_id', TransactionRule::where('name', 'Genel')->value('id'))->count());
     }
 
+    public function test_list_names_the_rule_that_hides_another(): void
+    {
+        $this->createRule(['name' => 'Genel', 'priority' => 10]);
+        $hidden = $this->createRule(['name' => 'Özel', 'pattern' => 'migros sanal', 'priority' => 20])->json('data.id');
+        $this->actingAs($this->user)->getJson('/api/v1/transaction-rules')->assertOk()->assertJsonPath('meta.shadowed', [['rule_id' => $hidden, 'by' => 'Genel']]);
+
+        $this->putJson("/api/v1/transaction-rules/{$hidden}", ['priority' => 5])->assertOk();
+        $this->getJson('/api/v1/transaction-rules')->assertJsonPath('meta.shadowed', []);
+    }
+
     public function test_amount_condition_takes_the_account_currency(): void
     {
         $usd = Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'USD']);

@@ -1678,6 +1678,73 @@
                 }
             }
         },
+        "/budget-periods/suggestion": {
+            "get": {
+                "operationId": "budget-periods.suggestion",
+                "summary": "Gelir kayıtlarından bulunan maaş günü. Yalnızca öneridir; ayar `PUT /settings` ile\ndeğişir. Dönem zaten ayarlandıysa ya da düzenli bir gün bulunamazsa null",
+                "tags": [
+                    "BudgetRule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "`payments`: kurala uyan gelir kaydı sayısı.",
+                                            "properties": {
+                                                "day": {
+                                                    "type": "integer"
+                                                },
+                                                "shift": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "none",
+                                                        "before",
+                                                        "after"
+                                                    ]
+                                                },
+                                                "payments": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "day",
+                                                "shift",
+                                                "payments"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/budget-periods/{month}": {
             "get": {
                 "operationId": "budget-periods.show",
@@ -3117,7 +3184,7 @@
                     {
                         "name": "period",
                         "in": "query",
-                        "description": "Dönem: bu hafta, bu ay (varsayılan) ya da bu yıl; bugüne kadar.",
+                        "description": "Dönem: bu hafta, bu ay (varsayılan), bu yıl ya da son bir yıl (last_year); bugüne kadar.",
                         "schema": {
                             "type": [
                                 "string",
@@ -3127,6 +3194,7 @@
                                 "week",
                                 "month",
                                 "year",
+                                "last_year",
                                 null
                             ]
                         }
@@ -3166,6 +3234,62 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "expenseClassification.save",
+                "summary": "Birden çok kategorinin sınıfını tek seferde yazar; gönderilmeyen kategori\ndeğişmez. Kullanıcının göremediği bir kategori varsa hiçbiri yazılmaz (422)",
+                "tags": [
+                    "ExpenseClassification"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveClassificationsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             }
@@ -12208,10 +12332,38 @@
                                             "items": {
                                                 "$ref": "#/components/schemas/TransactionRuleResource"
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "shadowed": {
+                                                    "type": "array",
+                                                    "description": "Hiç çalışmayacak kurallar: önce denenen `by` adlı kural aynı kayıtları zaten yakalar.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "rule_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "by": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "rule_id",
+                                                            "by"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "shadowed"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -19509,6 +19661,45 @@
                     "starts"
                 ],
                 "title": "SaveBudgetRolloverRequest"
+            },
+            "SaveClassificationsRequest": {
+                "type": "object",
+                "properties": {
+                    "classes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": "integer"
+                                },
+                                "expense_class": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "null seçimi siler (sınıflandırılmamış).",
+                                    "enum": [
+                                        "mandatory_fixed",
+                                        "mandatory_variable",
+                                        "optional_fixed",
+                                        "optional_variable",
+                                        null
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "expense_class"
+                            ]
+                        },
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "classes"
+                ],
+                "title": "SaveClassificationsRequest"
             },
             "SaveGoalAutosaveRequest": {
                 "type": "object",

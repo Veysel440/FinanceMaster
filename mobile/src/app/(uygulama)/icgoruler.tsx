@@ -84,7 +84,7 @@ function Card({ insight: i, open }: { insight: Insight; open: boolean }) {
                 <Text tone="ink2" style={{ lineHeight: 23 }}>{insightText(i.description, hidden)}</Text>
                 <Text size="small" tone="ink3">{i.basis} {when}{when && "."}</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18 }}>
-                    {/* Telefonda henüz olmayan sayfaya bağlantı verilmez. */}
+                    {/* Sunucu uygulamadan yeniyse bilinmeyen sayfaya bağlantı verilmez. */}
                     {screen && <LinkButton tone="accent" label={i.action.label} spoken={`${i.action.label}: ${title}`} onPress={() => router.push(screen)} />}
                     {open ? (
                         <>

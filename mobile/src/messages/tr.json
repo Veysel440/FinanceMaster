@@ -17,6 +17,7 @@
         "amountRequired": "Tutarı yaz.",
         "categoryRequired": "Bir kategori seç.",
         "contributionHint": "Katkı hesap bakiyesini değiştirmez; parayı gerçekten birikim hesabına taşıyorsan Hesaplar'dan transfer de gir.",
+        "patternRequired": "Aranan metni yaz.",
         "titleRequired": "Bir ad yaz.",
         "accountsRequired": "Kaynak ve birikim hesabını seç.",
         "clear": "{field}: temizle"
