@@ -6,6 +6,7 @@ use App\Models\SpendingPlanSetting;
 use App\Services\Cards\CardLedger;
 use App\Services\Cards\CashLine;
 use App\Services\Cards\CashTiming;
+use App\Services\Cards\TrackedPayoff;
 use App\Services\Goals\PlannedSavings;
 use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
@@ -35,6 +36,7 @@ final class SpendingPlan
         private NextIncome $nextIncome,
         private PlannedSavings $plannedSavings,
         private PlanningAccounts $accounts,
+        private TrackedPayoff $trackedPayoff,
     ) {}
 
     public static function settings(int $userId, string $currency): SpendingPlanSetting
@@ -98,7 +100,9 @@ final class SpendingPlan
                 $add($kind, $i['date'], $i['title'], $i['type'], $i['amount_minor'], $i['estimated'], $i['ref_id']);
             }
         }
-        foreach ($line['payments'] as $p) {
+        // İzlenen borçtan çıkış planı varsa o kartlara bütün ekstre değil, plandaki tutar ödenir (ADR 0084).
+        $tracked = $currency === 'TRY' ? $this->trackedPayoff->payments($userId, $line['payments'], $today, $end) : null;
+        foreach ($tracked['payments'] ?? $line['payments'] as $p) {
             if ($p['date'] <= $endDate) {
                 $add('card', $p['date'], $p['title'], 'expense', $p['amount_minor'], $p['estimated'], $p['account_id']);
             }
@@ -106,9 +110,15 @@ final class SpendingPlan
 
         // Birikim ve hesaplar arası ileri tarihli transferler: para yalnızca harcama hesaplarından çıkarsa.
         $extra = [];
-        $move = function (string $kind, string $date, string $title, string $type, int $minor, ?int $refId) use ($add, &$extra, $today) {
+        $dayOf = fn (string $date): int => max(0, (int) round($today->diffInDays(CarbonImmutable::parse($date, $today->getTimezone()), false)));
+        foreach ($tracked === null ? [] : [[1, $tracked['payments']], [-1, $line['payments']]] as [$sign, $payments]) {
+            foreach ($payments as $p) {
+                $extra[] = ['day' => $dayOf($p['date']), 'minor' => $sign * $p['amount_minor']];
+            }
+        }
+        $move = function (string $kind, string $date, string $title, string $type, int $minor, ?int $refId) use ($add, &$extra, $dayOf) {
             $add($kind, $date, $title, $type, $minor, false, $refId);
-            $extra[] = ['day' => max(0, (int) round($today->diffInDays(CarbonImmutable::parse($date, $today->getTimezone()), false))), 'minor' => $type === 'income' ? -$minor : $minor];
+            $extra[] = ['day' => $dayOf($date), 'minor' => $type === 'income' ? -$minor : $minor];
         };
         foreach ($this->plannedSavings->until($userId, $currency, $end, $today) as $s) {
             $leaves = $s['from_account_id'] === null || (in_array($s['from_account_id'], $spending, true) && ! in_array($s['to_account_id'], $spending, true));
@@ -130,6 +140,8 @@ final class SpendingPlan
         $spentToday = $this->spentToday($userId, [...$spending, ...$cardIds], $today);
         // Limit gün başına göre: bugün harcanan geri eklenir, sonra limitle kıyaslanır.
         $lowered = $this->lowered($userId, $spentToday, array_column($line['cards'], 'debt_minor', 'account_id'), $today);
+        // Plandaki kartın ödemesi sabittir: bugünkü kart harcaması onu artırmadığı için geri eklenmez.
+        $lowered = array_diff_key($lowered, array_flip($tracked['card_ids'] ?? []));
         $morning = CashTiming::pay($points, array_map(fn (int $account, int $minor) => ['day' => $line['timing']->dueDay($line['cycles'][$account] ?? null, $today), 'minor' => -$minor], array_keys($lowered), $lowered));
         $spentToday = array_sum($spentToday);
 
@@ -174,6 +186,7 @@ final class SpendingPlan
             'cash_minor' => $cash,
             'income_minor' => $sum('income'),
             'payments' => $payments,
+            'card_plan' => $tracked !== null,
             'savings_minor' => $sum('saving'),
             'reserve_minor' => $reserve,
             'free_minor' => $free,

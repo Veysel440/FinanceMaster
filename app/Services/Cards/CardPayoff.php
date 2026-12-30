@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * "Borçtan çıkış planı" (ADR 0084): TL kartlardaki borç yalnızca asgari ödenirse ve ayda belli
- * bir tutar ayrılırsa ne zaman biter, ne kadar faiz işler? Hiçbir şey kaydedilmez.
+ * bir tutar ayrılırsa ne zaman biter, ne kadar faiz işler? Planı TrackedPayoff kaydeder.
  *
  * @phpstan-import-type Card from CardPayoffPlan
  */
@@ -26,7 +26,7 @@ final class CardPayoff
     /**
      * Hesaba giren kartlar. Limiti bilinmeyenin asgarisi de bilinmez; ayrı döner.
      *
-     * @return array{cards: list<array{id: int, name: string, debt: int, pending: int, limit: int, accrued: int, statements: array<int, int>}>, without_limit: list<array{id: int, name: string}>, start: CarbonImmutable}
+     * @return array{cards: list<array{id: int, name: string, debt: int, pending: int, limit: int, accrued: int, paid: int, statements: array<int, int>}>, without_limit: list<array{id: int, name: string}>, start: CarbonImmutable}
      */
     public function cards(int $userId, CarbonImmutable $today): array
     {
@@ -37,6 +37,7 @@ final class CardPayoff
                 $dues[$due['account_id']][] = $due;
             }
 
+            $ledger = CardLedger::forUser($userId, $today->subMonths(3), $today);
             $cards = $withoutLimit = [];
             foreach ($this->overview->forUser($userId, $today)['cards'] as $c) {
                 if ($c['currency'] !== 'TRY' || $c['debt_minor'] + $c['pending_installments_minor'] === 0) {
@@ -47,12 +48,12 @@ final class CardPayoff
 
                     continue;
                 }
-                $cards[] = ['id' => $c['account_id'], 'name' => $c['name'], 'debt' => $c['debt_minor'], 'pending' => $c['pending_installments_minor'], 'limit' => $c['limit_minor'], ...$this->statements($c, $dues[$c['account_id']] ?? [], $today)];
+                $cards[] = ['id' => $c['account_id'], 'name' => $c['name'], 'debt' => $c['debt_minor'], 'pending' => $c['pending_installments_minor'], 'limit' => $c['limit_minor'], 'paid' => $this->paid($c, $ledger, $today), ...$this->statements($c, $dues[$c['account_id']] ?? [], $today)];
             }
 
             // İlk ödemesi en yakın olan kartın ayı 0. aydır.
             $start = $cards === [] ? 0 : min(array_map(fn (array $c) => min(array_keys($c['statements'])), $cards));
-            $cards = array_map(fn (array $c) => [...$c, 'statements' => array_combine(array_map(fn (int $m) => $m - $start, array_keys($c['statements'])), $c['statements'])], $cards);
+            $cards = array_map(fn (array $c) => [...$c, 'paid' => $c['paid'][$start] ?? 0, 'statements' => array_combine(array_map(fn (int $m) => $m - $start, array_keys($c['statements'])), $c['statements'])], $cards);
 
             return ['cards' => $cards, 'without_limit' => $withoutLimit, 'start' => $today->startOfMonth()->addMonths($start)];
         });
@@ -61,9 +62,9 @@ final class CardPayoff
     /**
      * `plans` boşsa tutar asgari ödemelere yetmiyordur; `least` en az gereken tutardır.
      *
-     * @param  list<array{id: int, name: string, debt: int, pending: int, limit: int, accrued: int, statements: array<int, int>}>  $cards
+     * @param  list<array{id: int, name: string, debt: int, pending: int, limit: int, accrued: int, paid: int, statements: array<int, int>}>  $cards
      * @param  array<int, int>  $rates  Kullanıcının yazdığı aylık oranlar (kart → on binde bir).
-     * @return array{least: int, minimum: array{months: int, interest: int}, plans: array<string, array{months: int, interest: int, first: array<int, int>, finished: array<int, int>}>, best: string}
+     * @return array{least: int, minimum: array{months: int, interest: int}, plans: array<string, array{months: int, interest: int, first: array<int, int>, finished: array<int, int>, payments: list<array<int, int>>, balances: list<int>}>, best: string}
      */
     public function run(array $cards, int $monthly, array $rates): array
     {
@@ -76,7 +77,7 @@ final class CardPayoff
             $accrued += $late;
             $first = min(array_keys($c['statements']));
             $c['statements'][$first] += $late;
-            $debts[] = ['id' => $c['id'], 'limit' => $c['limit'], 'rate' => $rate, 'statements' => $c['statements'],
+            $debts[] = ['id' => $c['id'], 'limit' => $c['limit'], 'rate' => $rate, 'statements' => $c['statements'], 'paid' => $c['paid'],
                 'key' => [$rate ?? CardRules::maxRate($c['debt'] + $c['pending']), $c['debt'] + $c['pending']]];
         }
         $orders = [
@@ -100,7 +101,7 @@ final class CardPayoff
         foreach ($monthly < $least ? [] : $sorted as $name => $order) {
             $run = CardPayoffPlan::run($order, $monthly);
             asort($run['finished']);
-            $plan = ['months' => $run['months'], 'interest' => $run['interest'] + $accrued, 'first' => $run['first'], 'finished' => $run['finished']];
+            $plan = ['months' => $run['months'], 'interest' => $run['interest'] + $accrued, 'first' => $run['first'], 'finished' => $run['finished'], 'payments' => $run['payments'], 'balances' => $run['balances']];
             // Para her sırada aynı yere gidiyorsa (hepsi ilk ay ödeniyorsa) tek plan gösterilir.
             if (! in_array($plan, $plans)) {
                 $plans[$name] = $plan;
@@ -144,6 +145,27 @@ final class CardPayoff
         }
 
         return array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name'], 'terms' => $this->restructured([$c], $today)], $cards);
+    }
+
+    /**
+     * Sıradaki son ödeme için şimdiden yapılan ödeme, vade ayına göre (0 = bu ay): kesimden beri gelenler,
+     * kesim günü girilmemişse bu ay gelenler. Vadesi geçen ekstrenin ödemesi sayılmaz.
+     *
+     * shortcut: borcu tamamen kapanan kart hesaba girmediği için o ayki son ödemesi diğer kartların payından
+     * düşülmez; ay dönünce düzelir. Çok kartlı kullanımda rahatsız ederse kapanan kartın ödemesi de taşınmalı.
+     *
+     * @param  array<string, mixed>  $card  CardOverview kartı.
+     * @return array<int, int>
+     */
+    private function paid(array $card, CardLedger $ledger, CarbonImmutable $today): array
+    {
+        $last = $card['last_statement'];
+        if ($last === null) {
+            return [0 => $ledger->paid($card['account_id'], $today->startOfMonth(), $today)];
+        }
+        $due = CarbonImmutable::parse($last['due_on']);
+
+        return $last['days_left'] < 0 ? [] : [($due->year - $today->year) * 12 + $due->month - $today->month => $ledger->paid($card['account_id'], CarbonImmutable::parse($last['closing_on'])->addDay(), $today)];
     }
 
     /**

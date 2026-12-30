@@ -18,6 +18,7 @@ return [
     'over' => 'You are :amount over the daily limit.',
     'extra' => 'If your usual spending (:usual a day) continues, you can spend a one-off :amount more today.',
     'extraNone' => 'If your usual spending (:usual a day) continues, there is no room for extra spending today.',
+    'cardPlan' => 'Card payments are counted at the amount in the debt-free plan you track.',
     'limitedBy' => 'The limit is set by the payments on :date; it eases a little afterwards.',
     'estimated' => '{1} The amount of one bill is not final yet; its estimate is used.|[2,*] The amounts of :count bills are not final yet; their estimates are used.',
     'critical' => 'If your usual spending continues, your balance may fall below the safety reserve on :date.',

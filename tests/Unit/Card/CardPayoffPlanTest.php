@@ -54,7 +54,7 @@ class CardPayoffPlanTest extends TestCase
     public function test_full_payment_costs_no_interest(): void
     {
         $this->assertSame(
-            ['months' => 1, 'interest' => 0, 'first' => [1 => 10_000_00], 'finished' => [1 => 1], 'short' => null],
+            ['months' => 1, 'interest' => 0, 'first' => [1 => 10_000_00], 'finished' => [1 => 1], 'payments' => [[1 => 10_000_00]], 'balances' => [0], 'short' => null],
             CardPayoffPlan::run([$this->card(10_000_00)], 10_000_00),
         );
     }
@@ -63,7 +63,7 @@ class CardPayoffPlanTest extends TestCase
     public function test_interest_and_tax_run_on_what_is_left(): void
     {
         $this->assertSame(
-            ['months' => 2, 'interest' => 160_16, 'first' => [1 => 6_000_00], 'finished' => [1 => 2], 'short' => null],
+            ['months' => 2, 'interest' => 160_16, 'first' => [1 => 6_000_00], 'finished' => [1 => 2], 'payments' => [[1 => 6_000_00], [1 => 4_160_16]], 'balances' => [4_000_00, 0], 'short' => null],
             CardPayoffPlan::run([$this->card(10_000_00)], 6_000_00),
         );
         // Kendi oranı: 4.000 × %2 × 1,30 = 104.
@@ -77,9 +77,24 @@ class CardPayoffPlanTest extends TestCase
         $run = CardPayoffPlan::run([$this->card([10_000_00, 1_000_00, 1_000_00, 1_000_00])], 6_000_00);
 
         $this->assertSame([4, 160_16], [$run['months'], $run['interest']]);
+        // Kalan borç, sonraki ayların taksitlerini de sayar.
+        $this->assertSame([7_000_00, 2_000_00, 1_000_00, 0], $run['balances']);
         // Hepsi ilk ay ödense de bekleyen taksitler kendi ayında ödenir.
         $run = CardPayoffPlan::run([$this->card([1_000_00, 1_000_00, 0, 1_000_00]), $this->card(500_00, id: 2)], 6_000_00);
         $this->assertSame([4, 0, [1 => 4, 2 => 1]], [$run['months'], $run['interest'], $run['finished']]);
+    }
+
+    /** Ay içinde yapılan ödeme ikinci kez istenmez; faiz yine kalan borca işler. */
+    public function test_a_payment_already_made_this_month_counts(): void
+    {
+        $before = CardPayoffPlan::run([$this->card([0 => 10_000_00])], 6_000_00);
+        $after = CardPayoffPlan::run([[...$this->card([0 => 4_000_00]), 'paid' => 6_000_00]], 6_000_00);
+        $this->assertSame([[1 => 0], $before['balances'], $before['interest']], [$after['first'], $after['balances'], $after['interest']]);
+        // Yarısı ödendi: kalanı istenir. Fazlası ödendi: eksiye düşmez.
+        $this->assertSame([1 => 3_000_00], CardPayoffPlan::run([[...$this->card([0 => 7_000_00]), 'paid' => 3_000_00]], 6_000_00)['first']);
+        $this->assertSame([1 => 0], CardPayoffPlan::run([[...$this->card([0 => 1_000_00]), 'paid' => 9_000_00]], 6_000_00)['first']);
+        // Yalnızca asgari: ekstrenin tamamına göre bulunur, ödenen düşülür.
+        $this->assertSame([1 => 1_000_00], CardPayoffPlan::run([[...$this->card([0 => 9_000_00]), 'paid' => 1_000_00]], null)['first']);
     }
 
     public function test_extra_money_follows_the_given_order(): void

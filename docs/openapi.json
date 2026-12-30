@@ -12176,6 +12176,143 @@
                 }
             }
         },
+        "/cards/payoff-plan": {
+            "get": {
+                "operationId": "trackedPayoff.show",
+                "summary": "İzlenen borçtan çıkış planı ve bugünkü durumu; plan yoksa `data` null",
+                "tags": [
+                    "TrackedPayoff"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TrackedPayoffResource"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "trackedPayoff.update",
+                "summary": "Planı izlemeye alır; varsa öncekinin yerine geçer. Ödeme yapmaz, işlem yazmaz",
+                "tags": [
+                    "TrackedPayoff"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TrackCardPayoffRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TrackedPayoffResource"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "trackedPayoff.destroy",
+                "summary": "İzlemeyi bırakır; kartlara ve işlemlere dokunmaz",
+                "tags": [
+                    "TrackedPayoff"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/transactions": {
             "post": {
                 "operationId": "transactions.store",
@@ -22343,6 +22480,10 @@
                             "other"
                         ]
                     },
+                    "card_plan": {
+                        "type": "boolean",
+                        "description": "Kart ödemeleri izlenen borçtan çıkış planındaki tutarla mı sayıldı?"
+                    },
                     "planned_savings": {
                         "type": "string"
                     },
@@ -22459,6 +22600,7 @@
                     "cash",
                     "expected_income",
                     "payments",
+                    "card_plan",
                     "planned_savings",
                     "reserve",
                     "free",
@@ -24184,6 +24326,156 @@
                     "bank_until"
                 ],
                 "title": "SuggestionResource"
+            },
+            "TrackCardPayoffRequest": {
+                "type": "object",
+                "description": "İzlenecek borçtan çıkış planı (ADR 0084): denemenin alanları ve ödeme sırası.",
+                "properties": {
+                    "monthly": {
+                        "type": "number",
+                        "description": "Bütün kartlara ayda ödenecek toplam tutar, TL.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "rates": {
+                        "type": "array",
+                        "description": "Kartın bilinen faizi; verilmeyen kartta izin verilen en yüksek oran kullanılır.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "account_id": {
+                                    "type": "integer"
+                                },
+                                "rate": {
+                                    "type": "number",
+                                    "description": "Aylık akdi faiz, yüzde: \"3.58\".",
+                                    "minimum": 0
+                                }
+                            },
+                            "required": [
+                                "account_id",
+                                "rate"
+                            ]
+                        },
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    },
+                    "order": {
+                        "type": "string",
+                        "description": "Artan para önce en yüksek faize (rate) ya da önce en küçük borca (small).",
+                        "enum": [
+                            "rate",
+                            "small"
+                        ]
+                    }
+                },
+                "required": [
+                    "monthly",
+                    "order"
+                ],
+                "title": "TrackCardPayoffRequest"
+            },
+            "TrackedPayoffResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "const": "TRY"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "started: ilk ay bitmedi; on_track: borç plandaki kadar ya da az; behind: plandan fazla; done: borç kalmadı.",
+                        "enum": [
+                            "started",
+                            "on_track",
+                            "behind",
+                            "done"
+                        ]
+                    },
+                    "monthly": {
+                        "type": "string"
+                    },
+                    "order": {
+                        "type": "string",
+                        "enum": [
+                            "rate",
+                            "small"
+                        ]
+                    },
+                    "owed": {
+                        "type": "string",
+                        "description": "Plandaki kartların bugünkü borcu, bekleyen taksitler dahil."
+                    },
+                    "expected": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Plana göre geçen ay sonunda kalması gereken borç; ilk ay bitmediyse null."
+                    },
+                    "behind_by": {
+                        "type": "string"
+                    },
+                    "planned_end": {
+                        "type": "string"
+                    },
+                    "current_end": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bugünkü borçla bittiği ay; tutar artık asgarilere yetmiyorsa ya da borç kalmadıysa null."
+                    },
+                    "least": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bugünkü borçla asgarilere yeten en küçük aylık tutar."
+                    },
+                    "next_month": {
+                        "type": "string",
+                        "description": "Sıradaki ödemenin ayı; bu ayki yapıldıysa sonraki ay."
+                    },
+                    "next_payments": {
+                        "type": "array",
+                        "description": "Sıradaki ayda karta göre ödeme.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "amount"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "currency",
+                    "status",
+                    "monthly",
+                    "order",
+                    "owed",
+                    "expected",
+                    "behind_by",
+                    "planned_end",
+                    "current_end",
+                    "least",
+                    "next_month",
+                    "next_payments"
+                ],
+                "title": "TrackedPayoffResource"
             },
             "TransactionResource": {
                 "type": "object",

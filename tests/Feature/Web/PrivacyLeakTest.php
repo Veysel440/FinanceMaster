@@ -16,6 +16,7 @@ use App\Models\Scenario;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\User;
+use App\Services\Cards\TrackedPayoff;
 use App\Services\Demo\DemoData;
 use App\View\MarketRateText;
 use App\View\PrivateText;
@@ -169,6 +170,8 @@ class PrivacyLeakTest extends TestCase
         (new GoalAutosave)->forceFill([
             'user_id' => $this->user->id, 'goal_id' => $goal->id, 'mode' => GoalAutosave::FIXED, 'amount_minor' => 765432, 'day' => 5, 'next_run_on' => '2027-01-05',
         ])->save();
+        // Kartlar'da izlenen borçtan çıkış planı.
+        $this->assertTrue(app(TrackedPayoff::class)->save($this->user->id, 98765400, [], 'rate', CarbonImmutable::today()));
         TransactionRule::where('user_id', $this->user->id)->update(['amount_min_minor' => 1234567]);
 
         // Eski ve yeni bütün cümle biçimleri.

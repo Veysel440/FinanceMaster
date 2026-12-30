@@ -547,7 +547,8 @@ son ödeme gününde düşülür; vade farkı aylık faiz oranına çevrilir
 
 **Borçtan çıkış planı.** Kart borcu yalnızca asgari ödenirse ve ayda belli bir tutar
 ödenirse ay ay yürütülür; bitiş ayı, faiz ve vergi karşılaştırılır. Yapılandırma
-vadeleri de gösterilir. Yasal oranlar `CardRules` ve `Restructuring` sınıflarındadır,
+vadeleri de gösterilir. Seçilen plan izlenir: her ay gerçek
+borçla karşılaştırılır ve Harcama Planım kart için o tutarı ayırır. Yasal oranlar `CardRules` ve `Restructuring` sınıflarındadır,
 değişince elle güncellenir
 ([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
 
@@ -1380,6 +1381,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `POST` | `/installment-plans/{id}/close`, `/cancel` | Kalan taksitleri bugün yazar; gelecek taksitleri durdurur |
 | `POST` | `/installment-plans/trial` | "Almadan önce dene"; kayıt oluşturmaz |
 | `POST` | `/cards/payoff` | "Borçtan çıkış planı": kart borcu ne zaman biter, ne kadar faiz işler; hiçbir şey kaydedilmez |
+| `GET` `PUT` `DELETE` | `/cards/payoff-plan` | İzlenen borçtan çıkış planı ve bugünkü durumu; yaz, değiştir, bırak |
 | `GET/POST` | `/loans` | Krediler, `meta.totals` para birimi başına; yeni kredi **T** |
 | `GET/PUT/DELETE` | `/loans/{id}` | Kredi, ödemeleri ve kalan planı; `meta.duplicate_rule` aynı tutardaki düzenli gider |
 | `POST` | `/loans/payoff` | "Fazladan ödersem?": bitiş ve faiz farkı; hiçbir şey kaydedilmez |

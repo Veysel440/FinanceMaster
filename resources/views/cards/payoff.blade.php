@@ -1,4 +1,4 @@
-{{-- "Borçtan çıkış planı" (ADR 0084). Veritabanına yazmaz. --}}
+{{-- "Borçtan çıkış planı" (ADR 0084). Yalnızca izlenen plan kaydedilir. --}}
 @use('App\Domain\Card\CardRules')
 @use('App\Domain\Card\Restructuring')
 @use('App\View\MarketRateText')
@@ -18,6 +18,13 @@
 <x-layouts.app :title="__('cards.payoff.title')">
     <p class="mb-2 text-sm"><a href="{{ route('cards.index') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('cards.trial.back') }}</a></p>
     <x-ui.page-header :title="__('cards.payoff.title')" :note="__('cards.payoff.note')" />
+
+    @error('form')
+        <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
+    @enderror
+    @if ($tracked !== null)
+        @include('cards.partials.tracked')
+    @endif
 
     @if ($without_limit !== [])
         <x-ui.alert tone="info" class="mb-6">
@@ -88,8 +95,16 @@
                                     </tbody>
                                 </table>
                             @endif
+                            <form method="POST" action="{{ route('cards.payoff.track') }}" class="mt-4">
+                                @csrf
+                                <input type="hidden" name="order" value="{{ $key }}">
+                                <x-ui.button variant="quiet">{{ __('cards.payoff.track') }}</x-ui.button>
+                            </form>
                         </section>
                     @endforeach
+                    @if ($result['plans'] !== [])
+                        <p class="text-sm text-ink-3">{{ __('cards.payoff.trackHint') }}</p>
+                    @endif
                     <p class="figures text-sm text-ink-2"><span class="font-medium text-ink">{{ __('cards.payoff.minimum') }}:</span>
                         {{ __('cards.payoff.minimumText', ['date' => $month($result['minimum']['months']), 'interest' => $money($result['minimum']['interest'])]) }}
                         @if ($result['plans'] !== []){{ __('cards.payoff.least', ['amount' => $money($result['least'])]) }}@endif

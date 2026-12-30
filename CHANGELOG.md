@@ -317,10 +317,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ### Kart borcundan çıkış planı
 - Yeni: Kartlar'daki "Borçtan çıkış planı" kart borcunun hangi ay biteceğini ve ne kadar faiz ve vergi tutacağını gösterir:
   yalnızca asgari ödenirse ve ayda belli bir tutar ödenirse. Birden çok kartta iki ödeme sırası karşılaştırılır, tutar
-  asgarilere yetmiyorsa en az gereken yazılır. Hiçbir şey kaydedilmez ([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
+  asgarilere yetmiyorsa en az gereken yazılır ([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
 - Yeni: aynı sayfada borcun 12, 24, 36 ve 48 aya yapılandırılmış hâli. Aylık taksit ve borcun üstüne ödenen tutar
   gösterilir; başvuru süresi 17 Mart 2027'de bitince bölüm kendiliğinden kalkar.
 - Yeni: telefon uygulamasında aynı ekran (Kartlar) ve `POST /cards/payoff` ucu.
+- Yeni: "Bu planı izle" seçilen planı kaydeder. Her ay gerçek borç planla karşılaştırılır (plandasın, geridesin, borç bitti),
+  sıradaki ödeme ve bugünkü borçla bitiş ayı yazılır. Harcama Planım kart için bütün ekstreyi değil, planın o ayki ödemesini
+  ayırır. Web, telefon ve `GET`, `PUT`, `DELETE /cards/payoff-plan`. Veri indirme dosyasının sürümü 4 oldu.
+- Düzeltme: kesimden sonra karta yapılan ödeme planda ikinci kez istenmez.
 
 ### Almadan önce dene
 - Eklendi: Taksitli alışveriş yapılmadan denenebilir. Aylara göre yük, kart limiti,

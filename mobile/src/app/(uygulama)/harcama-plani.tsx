@@ -101,6 +101,7 @@ function Limits({ figures: p, currency }: { figures: Figures; currency: string }
                     {limit > 0 && !hidden && ` ${t(left >= 0 ? "under" : "over", { amount: money(fromMinor(Math.abs(left)), currency) })}`}
                 </Text>
                 {p.extra_today !== null && <Text tone="ink2">{t(minorOf(p.extra_today) > 0 ? "extra" : "extraNone", { amount: money(p.extra_today, currency), usual: money(p.usual_daily ?? 0, currency) })}</Text>}
+                {p.card_plan && <LinkButton tone="accent" label={t("cardPlan")} onPress={() => router.push("/borctan-cikis")} />}
                 {p.limited_by !== null && <Text tone="ink2">{t("limitedBy", { date: day(p.limited_by) })}</Text>}
                 {p.estimated_bill_count > 0 && <LinkButton tone="accent" label={t("estimated", { count: p.estimated_bill_count })} onPress={() => router.push("/duzenli")} />}
                 {p.critical_on === null && <Text tone="ink2">{lowest}</Text>}

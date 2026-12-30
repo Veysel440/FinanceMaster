@@ -332,6 +332,8 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('cards/dene', [InstallmentTrialController::class, 'store'])->middleware('throttle:60,1,web-installment-trial-run')->name('cards.trial.run');
     Route::get('cards/borc-plani', [CardPayoffController::class, 'show'])->middleware('throttle:60,1,web-card-payoff')->name('cards.payoff');
     Route::post('cards/borc-plani', [CardPayoffController::class, 'store'])->middleware('throttle:60,1,web-card-payoff-run')->name('cards.payoff.run');
+    Route::post('cards/borc-plani/izle', [CardPayoffController::class, 'track'])->middleware('throttle:30,1,web-card-payoff-track')->name('cards.payoff.track');
+    Route::delete('cards/borc-plani/izle', [CardPayoffController::class, 'untrack'])->middleware('throttle:30,1,web-card-payoff-track')->name('cards.payoff.untrack');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
         Route::post('kapat', [CardController::class, 'close'])->name('cards.plans.close');

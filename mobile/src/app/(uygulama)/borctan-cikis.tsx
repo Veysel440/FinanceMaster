@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -6,19 +6,21 @@ import { useTranslations } from "use-intl";
 import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { fromMinor, minorOf } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
-import type { CardOverview, CardPayoff, CardsData } from "@/api/types";
+import type { CardOverview, CardPayoff, CardsData, TrackedPayoff } from "@/api/types";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { Button, Field, Line, LinkButton, Loaded, Notice, Sheet, Tag, Text, useErrorText } from "@/ui";
+import { confirm } from "@/ui/confirm";
 import { FormScreen } from "@/ui/FormScreen";
 import { Method } from "@/ui/Method";
 import { useFormData } from "@/ui/useFormData";
+import { useWrite } from "@/ui/useWrite";
 import { payoffCards, ratesBody } from "@/utils/cardPayoff";
 import { amountText } from "@/utils/format";
 
 type Input = { monthly: string; rates: Record<number, string> };
 type Terms = NonNullable<CardPayoff["restructuring"]>["terms"];
 
-/** "Borçtan çıkış planı" (ADR 0084): kart borcu ne zaman biter, ne kadar faiz işler? Hiçbir şey kaydedilmez. */
+/** "Borçtan çıkış planı" (ADR 0084): kart borcu ne zaman biter, ne kadar faiz işler? Yalnızca izlenen plan kaydedilir. */
 export default function CardPayoffScreen() {
     const t = useTranslations("cardPayoff");
     const tMobile = useTranslations("mobile");
@@ -26,8 +28,10 @@ export default function CardPayoffScreen() {
     const [input, setInput] = useState<Input>({ monthly: "", rates: {} });
     const [missing, setMissing] = useState(false);
     const cards = useFormData(["card-payoff"], async (signal) => payoffCards((await getData<CardsData>("/cards", undefined, signal)).cards));
+    const tracked = useQuery({ queryKey: ["ledger", "card-payoff-plan"], queryFn: ({ signal }) => getData<TrackedPayoff | null>("/cards/payoff-plan", undefined, signal) });
+    const body = { monthly: normalizeAmountInput(input.monthly), rates: ratesBody(input.rates) };
     const payoff = useMutation({
-        mutationFn: async () => (await request<{ data: CardPayoff }>("POST", "/cards/payoff", { body: { monthly: normalizeAmountInput(input.monthly), rates: ratesBody(input.rates) } })).data,
+        mutationFn: async () => (await request<{ data: CardPayoff }>("POST", "/cards/payoff", { body })).data,
     });
     const submit = () => {
         const empty = input.monthly.trim() === "";
@@ -40,10 +44,11 @@ export default function CardPayoffScreen() {
         // Anahtar değişince sonuç sayfanın başından açılır.
         <FormScreen key={payoff.data ? "result" : "form"} title={t("title")}>
             {payoff.data ? (
-                <Result payoff={payoff.data} onAgain={payoff.reset} />
+                <Result payoff={payoff.data} body={body} onAgain={payoff.reset} />
             ) : (
                 <>
                     <Text tone="ink2">{t("note")}</Text>
+                    <Loaded query={tracked}>{(plan) => plan && <Tracked plan={plan} />}</Loaded>
                     <Loaded query={cards}>
                         {({ ready, withoutLimit }) => (
                             <>
@@ -55,6 +60,37 @@ export default function CardPayoffScreen() {
                 </>
             )}
         </FormScreen>
+    );
+}
+
+const TONES = { started: "ink2", on_track: "income", behind: "danger", done: "income" } as const;
+
+/** İzlenen plan: gerçek borç, planın geçen ay sonunda bıraktığı borçla karşılaştırılır. */
+function Tracked({ plan }: { plan: TrackedPayoff }) {
+    const t = useTranslations("cardPayoff");
+    const tForm = useTranslations("accounts.accountForm");
+    const tError = useTranslations("mobile.error");
+    const { money, month, monthName } = useFormat();
+    const { busy, act } = useWrite();
+    const { currency } = plan;
+    const drop = async () => {
+        if (await confirm(t("confirmUntrack"), { yes: t("untrack"), no: tForm("cancel") })) {
+            await act({ name: "untrack", send: () => request("DELETE", "/cards/payoff-plan"), done: t("untrackedToast"), failed: tError("failed") });
+        }
+    };
+    return (
+        <Sheet title={t("tracked")} aside={<Tag tone={TONES[plan.status]}>{t(`status.${plan.status}`)}</Tag>}>
+            <View style={{ padding: 16, gap: 6 }}>
+                <Text>{t(`statusText.${plan.status}`, { owed: money(plan.owed, currency), expected: money(plan.expected ?? "0.00", currency), behind: money(plan.behind_by, currency) })}</Text>
+                <Text size="small" tone="ink2">
+                    {t("plannedEnd", { amount: money(plan.monthly, currency), date: month(plan.planned_end) })}
+                    {plan.current_end !== null && plan.current_end !== plan.planned_end && ` ${t("currentEnd", { date: month(plan.current_end) })}`}
+                    {plan.current_end === null && plan.least !== null && ` ${t("nowShort", { amount: money(plan.least, currency) })}`}
+                </Text>
+            </View>
+            {plan.next_payments.map((p) => <Line key={p.id} label={p.name} hint={t("firstPayment", { month: monthName(plan.next_month) })}><Text font="strong">{money(p.amount, currency)}</Text></Line>)}
+            <Button variant="quiet" label={t("untrack")} busy={busy !== null} onPress={() => void drop()} style={{ margin: 16 }} />
+        </Sheet>
     );
 }
 
@@ -94,13 +130,16 @@ function PlanForm({ cards, value, onChange, error, busy, onSubmit }: { cards: Ca
     );
 }
 
-function Result({ payoff, onAgain }: { payoff: CardPayoff; onAgain: () => void }) {
+function Result({ payoff, body, onAgain }: { payoff: CardPayoff; body: { monthly: string; rates: ReturnType<typeof ratesBody> }; onAgain: () => void }) {
     const t = useTranslations("cardPayoff");
     const tPayoff = useTranslations("debts.payoff");
     const tMobile = useTranslations("mobile.payoff");
     const tCharts = useTranslations("common.charts");
     const { money, month, monthName, percent } = useFormat();
+    const tError = useTranslations("mobile.error");
+    const { busy, error, save } = useWrite();
     const { plans, best, currency, minimum, rate_caps: caps } = payoff;
+    const track = (order: string) => void save({ name: order, send: () => request("PUT", "/cards/payoff-plan", { body: { ...body, order } }), done: t("trackedToast"), failed: tError("failed") }, onAgain);
     const single = plans.length === 1;
     const rate = (value: string) => tCharts("sharePercent", { value: percent(value) });
     return (
@@ -130,8 +169,11 @@ function Result({ payoff, onAgain }: { payoff: CardPayoff; onAgain: () => void }
                             </View>
                         </Line>
                     ))}
+                    <Button variant="quiet" label={t("track")} busy={busy === plan.order} disabled={busy !== null} onPress={() => track(plan.order)} style={{ margin: 16, marginTop: 0 }} />
                 </Sheet>
             ))}
+            {error !== null && <Notice>{error}</Notice>}
+            {plans.length > 0 && <Text size="small" tone="ink3">{t("trackHint")}</Text>}
             <Text tone="ink2">
                 <Text font="strong">{t("minimum")}:</Text> {t("minimumText", { date: month(minimum.ends_in), interest: money(minimum.interest, currency) })}
                 {plans.length > 0 && ` ${t("least", { amount: money(payoff.least, currency) })}`}
