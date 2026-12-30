@@ -12,7 +12,8 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
 ## Karar
 
 1. `/cards/borc-plani` iki yolu yan yana koyar: yalnızca asgariyi ödemek ve ayda belli bir tutar ödemek. Birden çok
-   kartta artan para önce en yüksek faize ya da önce en küçük borca gider; iki sıra aynıysa bir kez gösterilir.
+   kartta artan para önce en yüksek faize ya da önce en küçük borca gider; iki sıra aynı sonucu
+   veriyorsa bir kez gösterilir. Bitiş ayı son ödemenin ayıdır; bekleyen taksitler de sayılır.
 2. Aylık hesap kuruşla, tam sayıyladır (`CardPayoffPlan`):
 
    ```text

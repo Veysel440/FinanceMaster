@@ -192,7 +192,7 @@ return [
         'endsColumn' => 'Ends',
         'interest' => 'You pay :amount in interest and tax.',
         'noInterest' => 'You pay every statement in full, so no interest is charged.',
-        'saved' => '{1} That is :count month sooner than paying only the minimum, and :amount less.|[2,*] That is :count months sooner than paying only the minimum, and :amount less.',
+        'saved' => '{0} You pay :amount less than with minimum payments only.|{1} That is :count month sooner than paying only the minimum, and :amount less.|[2,*] That is :count months sooner than paying only the minimum, and :amount less.',
         'tableCaption' => 'First payment and end date by card',
         'firstPayment' => ':month payment',
         'minimum' => 'If you pay only the minimum',

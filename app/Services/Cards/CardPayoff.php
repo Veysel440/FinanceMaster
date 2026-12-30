@@ -100,7 +100,11 @@ final class CardPayoff
         foreach ($monthly < $least ? [] : $sorted as $name => $order) {
             $run = CardPayoffPlan::run($order, $monthly);
             asort($run['finished']);
-            $plans[$name] = ['months' => $run['months'], 'interest' => $run['interest'] + $accrued, 'first' => $run['first'], 'finished' => $run['finished']];
+            $plan = ['months' => $run['months'], 'interest' => $run['interest'] + $accrued, 'first' => $run['first'], 'finished' => $run['finished']];
+            // Para her sırada aynı yere gidiyorsa (hepsi ilk ay ödeniyorsa) tek plan gösterilir.
+            if (! in_array($plan, $plans)) {
+                $plans[$name] = $plan;
+            }
         }
 
         return [
