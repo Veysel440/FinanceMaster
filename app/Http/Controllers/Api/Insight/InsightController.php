@@ -11,6 +11,7 @@ use App\Services\Insights\FinancialInsights;
 use App\View\InsightText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 /** Finansal içgörüler (ADR 0062). */
@@ -47,6 +48,14 @@ class InsightController extends Controller
                 'muted' => $user->muted_insights ?? [],
             ],
         ]);
+    }
+
+    /** İçgörüleri beklemeden yeniden hesaplar. Gizleme, erteleme ve okundu seçimleri korunur. */
+    public function refresh(Request $request): Response
+    {
+        $this->insights->refresh($request->user());
+
+        return response()->noContent();
     }
 
     public function show(Request $request, int $insight): JsonResponse

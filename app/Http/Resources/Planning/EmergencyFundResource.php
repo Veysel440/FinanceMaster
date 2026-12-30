@@ -52,6 +52,10 @@ class EmergencyFundResource extends JsonResource
                 'months' => (int) $r['expense']['months'],
                 /** Bu aylarda sınıfı seçilmemiş giderin payı; yüksekse zorunlu gider eksik olabilir. */
                 'unclassified_percent' => (int) $r['expense']['unclassified_percent'],
+                /** @var list<array{month: string, amount: string}> Kayıtlı tam ayların zorunlu gideri, eskiden yeniye (en çok 12 ay). */
+                'history' => array_map(fn (string $month, int $minor) => ['month' => $month, 'amount' => Money::decimal($minor, $c)], array_keys($r['expense']['history']), $r['expense']['history']),
+                /** @var array{recent: string, before: string}|null Son üç kayıtlı ay ile ondan önceki üç ayın ortalaması; altı aydan az kayıtta null. */
+                'change' => $r['expense']['change'] === null ? null : ['recent' => Money::decimal($r['expense']['change']['recent'], $c), 'before' => Money::decimal($r['expense']['change']['before'], $c)],
             ],
             'loan_installments' => Money::decimal($r['loans_minor'], $c),
             'figures' => $r['status'] === 'ok' ? new EmergencyFundFiguresResource($r) : null,

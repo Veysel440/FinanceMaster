@@ -20,12 +20,12 @@ class MobileTextsTest extends TestCase
             [
                 'card' => 'Kart ****{last4} · %{percent}',
                 'quoted' => "''{name}'' can't",
-                'nested' => ['done' => '{count, plural, =0 {} =1 {bir işlem} other {{count} işlem, {amount}}}'],
+                'nested' => ['done' => '{count, plural, =0 {} =1 {bir işlem} other {{count} işlem, {amount}}}', 'open' => '{count, plural, other {Son {count} ay, {on_time} zamanında}}'],
             ],
             ExportMobileTexts::icu([
                 'card' => 'Kart ****:last4 · %:percent',
                 'quoted' => "':name'' can't",
-                'nested' => ['done' => '{0} |{1} bir işlem|[2,*] :count işlem, :amount'],
+                'nested' => ['done' => '{0} |{1} bir işlem|[2,*] :count işlem, :amount', 'open' => '[1,*] Son :count ay, :on_time zamanında'],
             ]),
         );
     }

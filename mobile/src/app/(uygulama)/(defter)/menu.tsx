@@ -4,21 +4,25 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { Bell, CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, MessageSquareText, PiggyBank, Repeat, Scale, Settings, Target } from "@/ui/icons";
+import { Bell, CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, Repeat, Scale, Settings, Target, Wallet } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
     { href: "/butceler", title: "common.nav.budgets", Icon: Target },
     { href: "/hedefler", title: "common.nav.goals", Icon: PiggyBank },
+    { href: "/harcama-plani", title: "plan.title", Icon: Wallet },
     { href: "/duzenli", title: "common.nav.recurring", Icon: Repeat },
     { href: "/takvim", title: "common.nav.calendar", Icon: CalendarDays },
     { href: "/nakit-akisi", title: "common.nav.cashflow", Icon: ChartLine },
+    { href: "/acil-fon", title: "fund.title", Icon: LifeBuoy },
     { href: "/kartlar", title: "common.nav.cards", Icon: CreditCard },
     { href: "/borclar", title: "debts.title", Icon: HandCoins },
     { href: "/net-varlik", title: "networth.title", Icon: Scale },
     { href: "/portfoy", title: "portfolio.title", Icon: Gem },
     { href: "/projeler", title: "projects.title", Icon: FolderOpen },
     { href: "/senaryolar", title: "scenarios.title", Icon: GitBranch },
+    { href: "/saglik", title: "health.title", Icon: HeartPulse },
+    { href: "/icgoruler", title: "insights.title", Icon: Lightbulb },
     { href: "/enflasyon", title: "common.nav.inflation", Icon: Flame },
     { href: "/raporlar", title: "common.nav.reports", Icon: ChartColumn },
 ] as const;

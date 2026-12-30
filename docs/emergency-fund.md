@@ -4,7 +4,7 @@ Tarih: 2026-12-23.
 
 ## Kullanıcı ihtiyacı
 
-Gelir kesilirse zorunlu giderlerin kaç ay karşılanacağını görmek. Karar: [ADR 0060](adr/0060-acil-durum-fonu.md). Sayfa: `/emergency-fund`.
+Gelir kesilirse zorunlu giderlerin kaç ay karşılanacağını görmek. Karar: [ADR 0060](adr/0060-acil-durum-fonu.md). Sayfa: `/emergency-fund`; mobil uygulamada "Acil durum fonum".
 
 ## Hesaplama yöntemi
 

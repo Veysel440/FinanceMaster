@@ -237,6 +237,8 @@ class FinancialInsightsTest extends TestCase
         $this->getJson('/api/v1/insights?status=yok')->assertUnprocessable();
         $this->postJson("/api/v1/insights/{$id}/restore")->assertJsonPath('data.status', 'new');
         $this->postJson("/api/v1/insights/{$id}/read")->assertJsonPath('data.status', 'read');
+        $this->postJson('/api/v1/insights/refresh')->assertNoContent();
+        $this->getJson("/api/v1/insights/{$id}")->assertJsonPath('data.status', 'read');
         $this->putJson('/api/v1/insights/preferences', ['muted' => ['spending']])->assertOk()->assertJsonPath('data.muted', ['spending']);
         $this->getJson('/api/v1/insights')->assertJsonPath('meta.muted', ['spending'])->assertJsonMissing(['type' => 'category_increase']);
         $this->putJson('/api/v1/insights/preferences', ['muted' => []])->assertOk()->assertJsonPath('data.muted', []);

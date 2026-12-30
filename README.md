@@ -882,6 +882,7 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
   taksitler, raporlar.
 - Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
+- Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
 - Projeler, senaryolar, kişisel enflasyon, uygulama içi bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre
   aktarma. Uygulama telefonun SMS'lerini okumaz; seçilen dosyayı telefonda saklamaz.
 - Kayıt olma, şifre sıfırlama bağlantısı isteme, bütün veriyi indirme, hesabı silme; yüz, parmak izi ya da ekran
@@ -1376,7 +1377,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET` | `/calendar` | `month=YYYY-AA`: günlük gerçekleşen toplamlar (`days`) ve planlananlar (`events`) |
 | `GET` | `/cashflow/forecast` | `days=7..90`: para birimi başına gün gün bakiye, aralık, en düşük nokta, kart ödemeleri |
 | `GET` | `/spending-plan` | Sonraki gelire kadar günlük limit; `PUT /spending-plan/settings` ayarlar |
-| `GET` | `/emergency-fund` | Fon, aylık ihtiyaç, süre, hedef; `PUT /emergency-fund/settings` ayarlar |
+| `GET` | `/emergency-fund` | Fon, aylık ihtiyaç, süre, hedef; `PUT /emergency-fund/settings` ayarlar, `POST /emergency-fund/goal` bağlı hedef açar |
 | `GET/POST` | `/scenarios` | Senaryolar (`months`); yeni senaryo **T** |
 | `GET/PUT/DELETE` | `/scenarios/{id}` | Mevcut planla karşılaştırma ve bakiye çizgileri |
 | `POST` | `/scenarios/{id}/copy`, `/changes` | Kopyala, değişiklik ekle. **T** |
@@ -1404,6 +1405,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET` | `/financial-health` | Puan, bileşenler, kapsam; `/financial-health/history` aylık özetler |
 | `GET` | `/insights` | Sayfalı içgörüler (`status`, `per_page`); `PUT /insights/preferences` tercihler |
 | `GET` | `/insights/{id}` | Tek içgörü |
+| `POST` | `/insights/refresh` | İçgörüleri yeniden hesaplar |
 | `POST` | `/insights/{id}/read`, `/dismiss`, `/snooze`, `/restore` | Okundu, gizle, ertele, geri al |
 | `GET` | `/reports/summary` | Toplam gelir, gider, bakiye |
 | `GET` | `/reports/category-breakdown` | Kategoriye göre gider |

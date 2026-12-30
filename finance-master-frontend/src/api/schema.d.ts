@@ -508,6 +508,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/emergency-fund/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fonun hedef tutarı için bağlı bir birikim hedefi açar; para taşınmaz. Yalnızca
+         *     ana para biriminde. Fon tamamsa ya da bağlı hedef varsa 409 döner
+         */
+        post: operations["emergencyFund.goal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/expense-classifications": {
         parameters: {
             query?: never;
@@ -912,6 +932,23 @@ export interface paths {
         get?: never;
         put: operations["insight.preferences"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** İçgörüleri beklemeden yeniden hesaplar. Gizleme, erteleme ve okundu seçimleri korunur */
+        post: operations["insight.refresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2874,6 +2911,13 @@ export interface components {
             contribution_source: "manual" | "autosave";
             /** @description Bu katkıyla hedefe varılacağı tahmini gün; katkı yoksa null. */
             reached_on: string | null;
+            /** @description Katkı sürerse 6 ve 12 ay sonraki fon ve yettiği süre; katkı yoksa boş. */
+            projection: {
+                months: number;
+                fund: string;
+                covered_months: number;
+                covered_days: number;
+            }[];
         };
         /** EmergencyFundResource */
         EmergencyFundResource: {
@@ -2904,6 +2948,16 @@ export interface components {
                 months: number;
                 /** @description Bu aylarda sınıfı seçilmemiş giderin payı; yüksekse zorunlu gider eksik olabilir. */
                 unclassified_percent: number;
+                /** @description Kayıtlı tam ayların zorunlu gideri, eskiden yeniye (en çok 12 ay). */
+                history: {
+                    month: string;
+                    amount: string;
+                }[];
+                /** @description Son üç kayıtlı ay ile ondan önceki üç ayın ortalaması; altı aydan az kayıtta null. */
+                change: {
+                    recent: string;
+                    before: string;
+                } | null;
             };
             loan_installments: string;
             figures: components["schemas"]["EmergencyFundFiguresResource"] | null;
@@ -7414,6 +7468,38 @@ export interface operations {
             };
         };
     };
+    "emergencyFund.goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["GoalResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "expenseClassification.index": {
         parameters: {
             query?: {
@@ -8440,6 +8526,34 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "insight.refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

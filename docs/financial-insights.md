@@ -49,7 +49,7 @@ Aynı (tür, konu, dönem) bir kez yazılır; okundu, gizlendi ve ertelendi seç
 
 ## Performans yaklaşımı
 
-Günde bir kez: saatlik `finance:refresh-insights` ya da sayfa ilk açıldığında. Kullanıcı elle de yenileyebilir (dakikada en çok 10). Genel bakış yalnızca kayıtlı içgörüyü okur. Ölçüm: [başarım](performance-report.md).
+Günde bir kez: saatlik `finance:refresh-insights` ya da sayfa ilk açıldığında. Kullanıcı elle de yenileyebilir (dakikada en çok 10). Web'in genel bakışı yalnızca kayıtlı içgörüyü okur; mobil özet günün ilk açılışında hesaplatır. Ölçüm: [başarım](performance-report.md).
 
 ## Test kanıtları
 

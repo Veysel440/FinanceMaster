@@ -30,6 +30,8 @@ class EmergencyFundFiguresResource extends JsonResource
             'contribution_source' => $r['monthly_source'],
             /** @var string|null Bu katkıyla hedefe varılacağı tahmini gün; katkı yoksa null. */
             'reached_on' => $r['reached_on']?->toDateString(),
+            /** @var list<array{months: int, fund: string, covered_months: int, covered_days: int}> Katkı sürerse 6 ve 12 ay sonraki fon ve yettiği süre; katkı yoksa boş. */
+            'projection' => array_map(fn (array $p) => ['months' => (int) $p['months'], 'fund' => $m($p['fund_minor']), 'covered_months' => (int) $p['covered']['months'], 'covered_days' => (int) $p['covered']['days']], $r['projection']),
         ];
     }
 }

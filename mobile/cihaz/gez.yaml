@@ -1,4 +1,4 @@
-# Sekmeleri ve menüdeki altı sayfayı açıp çeker. iOS'ta sekmenin adının ardına "tab, 2 of 4" eklenir.
+# Sekmeleri ve menüdeki sayfaları açıp çeker; 12 ve sonrası mağaza için değil, ekran açılıyor mu diyedir. iOS'ta sekmenin adının ardına "tab, 2 of 4" eklenir.
 appId: io.github.veysel440.financemaster
 ---
 - extendedWaitUntil:
@@ -22,6 +22,8 @@ appId: io.github.veysel440.financemaster
 - tapOn: "${TAKVIM}"
 - runFlow: { file: cek.yaml, env: { AD: "5-takvim" } }
 - tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${KARTLAR}"
 - tapOn: "${KARTLAR}"
 - runFlow: { file: cek.yaml, env: { AD: "6-kartlar" } }
 - tapOn: "${GERI}"
@@ -30,8 +32,33 @@ appId: io.github.veysel440.financemaster
 - tapOn: "${NET_VARLIK}"
 - runFlow: { file: cek.yaml, env: { AD: "7-net-varlik" } }
 - tapOn: "${GERI}"
+# Ortaya kaydırılır: iOS'ta sekme çubuğunun arkasında kalan satır da görünür sayılır, dokunuş sekmeye gider.
 - scrollUntilVisible:
     element: "${RAPORLAR}"
+    centerElement: true
 - tapOn: "${RAPORLAR}"
 - runFlow: { file: cek.yaml, env: { AD: "8-raporlar" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${PLAN}"
+    direction: UP
+- tapOn: "${PLAN}"
+- runFlow: { file: cek.yaml, env: { AD: "12-harcama-plani" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${FON}"
+- tapOn: "${FON}"
+- runFlow: { file: cek.yaml, env: { AD: "13-acil-fon" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${SAGLIK}"
+    centerElement: true
+- tapOn: "${SAGLIK}"
+- runFlow: { file: cek.yaml, env: { AD: "14-saglik" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
+    element: "${ICGORULER}"
+    centerElement: true
+- tapOn: "${ICGORULER}"
+- runFlow: { file: cek.yaml, env: { AD: "15-icgoruler" } }
 - tapOn: "${GERI}"

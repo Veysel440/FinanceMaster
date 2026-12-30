@@ -256,6 +256,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('cashflow/forecast', [PlanningController::class, 'forecast']);
     Route::get('insights', [InsightController::class, 'index'])->middleware('throttle:60,1,insights');
     Route::put('insights/preferences', [InsightController::class, 'preferences'])->middleware('throttle:30,1,insights-preferences');
+    Route::post('insights/refresh', [InsightController::class, 'refresh'])->middleware('throttle:10,1,insights-refresh');
     Route::get('insights/{insight}', [InsightController::class, 'show'])->whereNumber('insight')->middleware('throttle:60,1,insights-show');
     Route::post('insights/{insight}/read', [InsightController::class, 'read'])->whereNumber('insight')->middleware('throttle:60,1,insights-read');
     Route::post('insights/{insight}/dismiss', [InsightController::class, 'dismiss'])->whereNumber('insight')->middleware('throttle:60,1,insights-dismiss');
@@ -265,6 +266,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('financial-health/history', [FinancialHealthController::class, 'history'])->middleware('throttle:60,1,financial-health-history');
     Route::get('emergency-fund', [EmergencyFundController::class, 'show'])->middleware('throttle:60,1,emergency-fund');
     Route::put('emergency-fund/settings', [EmergencyFundController::class, 'update'])->middleware('throttle:30,1,emergency-fund-settings');
+    Route::post('emergency-fund/goal', [EmergencyFundController::class, 'goal'])->middleware('throttle:10,1,emergency-fund-goal');
     Route::get('spending-plan', [SpendingPlanController::class, 'show'])->middleware('throttle:60,1,spending-plan');
     Route::put('spending-plan/settings', [SpendingPlanController::class, 'update'])->middleware('throttle:30,1,spending-plan-settings');
 

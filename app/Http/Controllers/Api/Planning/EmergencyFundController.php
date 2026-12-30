@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\Planning;
 
+use App\Actions\Planning\CreateEmergencyFundGoal;
 use App\Actions\Planning\SaveEmergencyFundSettings;
 use App\Domain\Money\Currency;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Planning\UpdateEmergencyFundRequest;
+use App\Http\Resources\Goal\GoalResource;
 use App\Http\Resources\Planning\EmergencyFundResource;
 use App\Services\Planning\EmergencyFund;
 use App\Support\BusinessDate;
@@ -40,6 +42,15 @@ class EmergencyFundController extends Controller
         $save->handle((int) $request->user()->id, $request->validated());
 
         return $this->respond($request, (string) $request->validated('currency'));
+    }
+
+    /**
+     * Fonun hedef tutarı için bağlı bir birikim hedefi açar; para taşınmaz. Yalnızca
+     * ana para biriminde. Fon tamamsa ya da bağlı hedef varsa 409 döner.
+     */
+    public function goal(Request $request, CreateEmergencyFundGoal $create): JsonResponse
+    {
+        return response()->json(['message' => __('goals.toast.created'), 'data' => new GoalResource($create->handle($request->user()))], 201);
     }
 
     private function respond(Request $request, string $currency): JsonResponse

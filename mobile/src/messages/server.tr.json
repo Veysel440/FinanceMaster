@@ -225,6 +225,203 @@
             "undo": "Yalnızca son kayıt ara ödeme ya da erken kapamaysa geri alınabilir."
         }
     },
+    "fund": {
+        "title": "Acil durum fonum",
+        "note": "Geliriniz kesilirse zorunlu giderlerinizi ne kadar süre karşılayabileceğinizi gösterir. Rakamlar kayıtlarınıza dayanan tahminlerdir.",
+        "months": "{count} ay",
+        "days": "{count} gün",
+        "covers": "Fonunuz yeter",
+        "coversNote": "Gelir hiç gelmezse",
+        "fund": "Fondaki para",
+        "approximate": "Altın ve döviz bugünkü fiyatla; yaklaşık tutar.",
+        "target": "{months} aylık hedef",
+        "missing": "Eksik: {amount}",
+        "reached": "Hedefe ulaştınız.",
+        "progress": "Hedefin tamamlanan bölümü",
+        "needsExpense": "Aylık zorunlu gideriniz bilinmediği için süre hesaplanamıyor. Gider kategorilerinizi sınıflandırın ya da tutarı fon tercihlerinden elle girin.",
+        "classify": "Giderleri sınıflandır",
+        "unclassified": "Son aylardaki giderlerinizin %{percent} kadarı sınıflandırılmamış; zorunlu gideriniz olduğundan düşük görünüyor olabilir.",
+        "unclassifiedMasked": "Giderlerinizin bir bölümü sınıflandırılmamış; zorunlu gideriniz olduğundan düşük görünüyor olabilir.",
+        "need": {
+            "title": "Aylık ihtiyaç",
+            "living": "Zorunlu yaşam gideri",
+            "manual": "sizin girdiğiniz tutar",
+            "average": "{count, plural, other {kayıtlı son {count} tam ayın ortalaması}}",
+            "loans": "Kredi taksitleri",
+            "total": "Toplam zorunlu nakit çıkışı"
+        },
+        "plan": {
+            "title": "Hedefe ne zaman ulaşılır?",
+            "monthly": {
+                "manual": "Her ay {amount} ekleyeceğinizi belirttiniz.",
+                "autosave": "Otomatik birikim planlarınız fon hesaplarına ayda {amount} taşıyor."
+            },
+            "reached": "Böyle giderse hedefe {date} döneminde ulaşırsınız.",
+            "tooFar": "Bu katkıyla hedef çok uzak bir tarihe kalıyor.",
+            "step": "{months} ay sonra fon {amount} olur; {covered} yeter.",
+            "none": "Fona düzenli bir katkı planlanmamış. Fon tercihlerinden aylık katkıyı girerseniz tahmini tarihi görürsünüz."
+        },
+        "goal": {
+            "name": "Acil durum fonu",
+            "create": "Bu tutar için hedef aç",
+            "confirm": "Hedeflerinize acil durum fonu için yeni bir hedef eklenecek. Hesaplarınızdaki para taşınmaz. Onaylıyor musunuz?",
+            "linked": "Bağlı hedef:",
+            "unavailable": "Bu fon için şu an hedef açılamaz."
+        },
+        "history": {
+            "title": "Zorunlu giderin seyri",
+            "change": "Son üç ayın ortalaması {recent}, ondan önceki üç ayın ortalaması {before}."
+        },
+        "settings": {
+            "title": "Fon tercihleri",
+            "months": "Hedef (ay)",
+            "monthsHint": "Yaygın seçimler: 1, 3, 6, 9, 12.",
+            "expense": "Aylık zorunlu gider ({currency})",
+            "expenseHint": "Boş bırakırsanız kayıtlarınızdan hesaplanır. Kredi taksitlerini yazmayın.",
+            "monthly": "Aylık katkı ({currency})",
+            "monthlyHint": "Boş bırakırsanız otomatik birikim planlarınız kullanılır.",
+            "other": "Başka yerdeki birikim ({currency})",
+            "otherHint": "Uygulamada hesabı olmayan, hemen kullanabileceğiniz para.",
+            "accounts": "Fonun durduğu hesaplar",
+            "accountsHint": "Kart limiti, KMH, alacaklar, ev ve araç sayılmaz.",
+            "assets": "Fona sayılacak varlıklar",
+            "assetsHint": "Fiyatları değişir; tutarlar yaklaşıktır.",
+            "saved": "Fon tercihleri kaydedildi."
+        },
+        "method": [
+            "Aylık ihtiyaç, zorunlu saydığınız giderlerin son altı kayıtlı tam aydaki ortalaması ile açık kredilerinizin aylık taksidinin toplamıdır. Kredi faizi taksidin içindedir, ikinci kez eklenmez.",
+            "Fon, seçtiğiniz hesapların artı bakiyesidir. Eksideki hesap sıfır sayılır. Hedeflerinize yazdığınız katkılar ayrıca eklenmez, çünkü o para zaten hesaplarınızdadır.",
+            "Fonun yettiği süre, fonun aylık ihtiyaca bölümüdür; artan bölüm 30 günlük aya göre güne çevrilir. Para birimleri birbirine çevrilmez."
+        ]
+    },
+    "health": {
+        "title": "Finansal sağlığım",
+        "note": "Kayıtlarınıza dayanan uygulama içi bir özettir. Resmî kredi notu ya da finansal tavsiye değildir.",
+        "score": "Genel puan",
+        "noData": "veri yok",
+        "insufficient": "Veri yetersiz",
+        "insufficientHint": "Toplam puan için yeterli bilgi yok. Aşağıda hesaplanabilen bölümleri ve eksik olanlar için ne gerektiğini görebilirsiniz.",
+        "coverage": "Puanın %{percent} kadarı için veri var.",
+        "window": "{count, plural, =0 {Kayıtlı tam ay yok.} other {Kayıtlı son {count} tam ay değerlendirildi.}}",
+        "irregular": "Geliriniz aydan aya çok değiştiği için aylar tek tek değil, dönemin toplamı değerlendirildi.",
+        "changeUp": "{months} ay öncesine göre {points} puan arttı.",
+        "changeDown": "{months} ay öncesine göre {points} puan azaldı.",
+        "changeSame": "{months} ay öncesiyle aynı.",
+        "changeUnknown": "{months} ay öncesi için karşılaştırılacak kayıt yok.",
+        "changeMasked": "{months} ay önceki kayıtla karşılaştırma gizli.",
+        "components": "Bileşenler",
+        "weight": "Ağırlığı %{weight}.",
+        "strengths": "Güçlü yönler",
+        "risks": "Dikkat isteyenler",
+        "suggestions": "Öncelikli öneriler",
+        "reason": {
+            "no_records": "En az iki tam aylık kayıt gerekiyor.",
+            "no_income": "Bu dönemde gelir kaydı yok; oran hesaplanamaz.",
+            "no_expense_class": "Zorunlu gideriniz bilinmiyor. Giderlerinizi sınıflandırın ya da acil durum fonu sayfasında tutarı girin.",
+            "no_budget": "Kapanmış bir döneme ait bütçeniz yok.",
+            "few_payments": "Son altı ayda sizin yazdığınız en az üç ödeme gerekiyor. Uygulamanın kendiliğinden yazdığı kayıtlar ödeme kanıtı sayılmaz."
+        },
+        "component": {
+            "cash_flow": {
+                "name": "Nakit akışı",
+                "about": "Giren para, kredi ödemeleri dahil çıkan parayı karşıladı mı?",
+                "detail": "Aylık ortalama {income} girdi, {out} çıktı.",
+                "suggestion": "Ayın hangi günlerinde paranızın azaldığını görüp ödemeleri dengeleyin.",
+                "link": "Nakit akışı"
+            },
+            "debt_load": {
+                "name": "Borç yükü",
+                "about": "Kredi ve kart taksitleri gelirinizin ne kadarı?",
+                "detail": "Aylık borç ödemesi {payments}, gelirin %{percent} kadarı.",
+                "suggestion": "Ek ödeme yaparsanız borcun ne kadar erken biteceğini karşılaştırın.",
+                "link": "Borçlar"
+            },
+            "emergency_fund": {
+                "name": "Acil durum fonu",
+                "about": "Gelir kesilirse zorunlu giderleri kaç ay karşılar? Altı ay tam puandır.",
+                "detail": "Fondaki {fund}, {months} ay {days} gün yeter.",
+                "suggestion": "Her ay küçük bir tutar ayırmanın fonu ne kadar büyüteceğine bakın.",
+                "link": "Acil durum fonum"
+            },
+            "savings_rate": {
+                "name": "Birikim oranı",
+                "about": "Gelirden, gider düştükten sonra ne kaldı? %20 tam puandır; kredi anaparası gider sayılmaz.",
+                "detail": "Aylık ortalama {left} kaldı, gelirin %{percent} kadarı.",
+                "suggestion": "Sonraki gelirinize kadar bir günlük limit belirleyip birikimi baştan ayırın.",
+                "link": "Harcama planım"
+            },
+            "budget_discipline": {
+                "name": "Bütçe disiplini",
+                "about": "Kapanmış son üç dönemin bütçeleri tutuldu mu?",
+                "detail": "{total} bütçeden {kept} tanesi aşılmadı.",
+                "suggestion": "Aşılan bütçelerin tutarını son aylardaki gerçek harcamaya göre gözden geçirin.",
+                "link": "Bütçeler"
+            },
+            "payment_regularity": {
+                "name": "Ödeme düzeni",
+                "about": "Faturalar, kart ekstreleri ve kişilere borçlar zamanında ödendi mi?",
+                "detail": "Son altı aydaki {total} ödemeden {on_time} tanesi zamanında.",
+                "suggestion": "Yaklaşan ödemeleri takvimden izleyin ve ödediğiniz faturaları işaretleyin.",
+                "link": "Takvim"
+            }
+        },
+        "history": {
+            "title": "Kayıtlı geçmiş",
+            "empty": "Henüz kayıt yok. Puan her ay bir kez kaydedilir; geçmiş aylar sonradan uydurulmaz."
+        },
+        "method": [
+            "Altı bileşenin her biri 0 ile 100 arasında puan alır ve ağırlığıyla toplama girer. Verisi olmayan bileşen sıfır sayılmaz, toplamdan çıkar. Hesaplanabilen bölüm %60 altındaysa toplam puan gösterilmez.",
+            "Her bileşen ayrı bir soruyu ölçer: kredi anaparası nakit akışında ve borç yükünde sayılır, birikim oranında sayılmaz. Acil durum fonunda seçtiğiniz hedef ay sayısı puanı değiştirmez.",
+            "Yalnızca ana para biriminizdeki kayıtlar kullanılır. Süren ay hesaba katılmaz, çünkü henüz bitmemiştir."
+        ]
+    },
+    "insights": {
+        "title": "İçgörüler",
+        "note": "Kayıtlarınızdan, sabit kurallarla çıkarılan gözlemler. Verileriniz başka bir hizmete gönderilmez.",
+        "tabs": {
+            "label": "Durum",
+            "acik": "Açık",
+            "ertelenen": "Ertelenenler",
+            "gizlenen": "Gizlenenler"
+        },
+        "empty": {
+            "acik": "Şu an dikkat çekecek bir değişiklik yok. Aylık karşılaştırmalar için en az dört tam aylık kayıt gerekir.",
+            "ertelenen": "Ertelenen içgörü yok.",
+            "gizlenen": "Gizlenen içgörü yok."
+        },
+        "severity": {
+            "info": "Bilgi",
+            "low": "Düşük",
+            "medium": "Orta",
+            "high": "Öncelikli"
+        },
+        "isNew": "Yeni",
+        "created": "{date} tarihinde bulundu",
+        "until": "{date} tarihine kadar ertelendi",
+        "read": "Okundu",
+        "dismiss": "Gizle",
+        "snooze": "{days} gün ertele",
+        "restore": "Yeniden göster",
+        "refresh": "Yeniden hesapla",
+        "refreshed": "İçgörüler yeniden hesaplandı.",
+        "dismissed": "İçgörü gizlendi; bu dönem için yeniden çıkmaz.",
+        "snoozed": "İçgörü {days} gün ertelendi.",
+        "restored": "İçgörü yeniden gösteriliyor.",
+        "removed": "silinmiş kayıt",
+        "preferences": {
+            "title": "Hangi konular gösterilsin?",
+            "save": "Seçimi kaydet",
+            "saved": "İçgörü seçiminiz kaydedildi.",
+            "group": {
+                "spending": "Harcama değişimleri",
+                "income": "Gelir ve birikim oranı",
+                "payments": "Yaklaşan ödemeler ve borçlar",
+                "planning": "Bütçe, hedef ve acil durum fonu",
+                "subscriptions": "Abonelikler ve düzenli ödemeler",
+                "savings": "Tasarruf örnekleri"
+            }
+        }
+    },
     "networth": {
         "title": "Net varlık",
         "note": "Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından gelir.",
@@ -353,6 +550,113 @@
             "installments": "Taksitli alışverişin henüz düşmemiş taksitleri borç sayılır. Hedefler ayrıca eklenmez; o para zaten hesaplarındadır.",
             "loans": "Borçlar sayfasına eklediğin kredinin kalan borcu kendiliğinden güncellenir; net varlığı yalnızca faiz azaltır. Elle eklediğin borcu ise kendin güncellersin.",
             "rates": "Yabancı para, o günün alış kuruyla çevrilir."
+        }
+    },
+    "plan": {
+        "title": "Harcama planım",
+        "note": "Sonraki gelirinize kadar, ödemelerinizi ve güvenlik payınızı ayırdıktan sonra ne kadar harcayabileceğinizi gösterir. Rakamlar tahmindir; hiçbir işlem yapılmaz.",
+        "days": "{days} gün",
+        "daily": "Günlük limit",
+        "dailyNote": "Bugün dahil {days} gün boyunca",
+        "weekly": "Haftalık limit",
+        "weeklyShort": "Kalan {days} gün için",
+        "free": "Serbest tutar",
+        "freeNote": "{date} gününe kadar",
+        "paydayIn": "{count, plural, =1 {Sonraki geliriniz yarın ({date}).} other {Sonraki gelirinize {count} gün kaldı ({date}).}}",
+        "periodLeft": "{count, plural, other {Plan {count} günlük süreye göre hesaplandı.}}",
+        "detected": "Bu gün, gelir geçmişinizden bulunan bir öneridir; yanlışsa plan tercihlerinden değiştirin.",
+        "spentToday": "Bugün {amount} harcadınız.",
+        "under": "Günlük limitin {amount} altındasınız.",
+        "over": "Günlük limiti {amount} aştınız.",
+        "extra": "Her zamanki harcamanız (günde {usual}) sürerken bugün bir kereliğine {amount} daha harcayabilirsiniz.",
+        "extraNone": "Her zamanki harcamanız (günde {usual}) sürerse bugün ek harcama için yer yok.",
+        "limitedBy": "Limiti, {date} günündeki ödemeler belirliyor; sonrasında biraz rahatlıyor.",
+        "estimated": "{count, plural, =1 {Bir faturanın tutarı henüz kesinleşmedi; tahmini tutarı kullanıldı.} other {{count} faturanın tutarı henüz kesinleşmedi; tahmini tutarları kullanıldı.}}",
+        "critical": "Her zamanki harcamanız sürerse bakiyeniz {date} güvenlik payının altına inebilir.",
+        "lowest": "Beklenen en düşük bakiye {date}: {amount}.",
+        "needsPeriod": "Sonraki gelir gününüz bilinmiyor. Planın kaç gün için yapılacağını seçin ya da plan tercihlerinden gelir gününü girin.",
+        "noSpendingAccount": "Bu birimde banka ya da nakit hesabınız yok. Harcamalarınızı hangi hesaptan yaptığınızı seçin.",
+        "empty": {
+            "title": "Plan için hesap gerekiyor",
+            "hint": "Bir banka ya da nakit hesabı ekleyin; bakiyesi planın başlangıcı olur."
+        },
+        "sum": {
+            "title": "Serbest tutar nasıl çıktı?",
+            "cash": "Harcama hesaplarındaki para",
+            "income": "Dönemde beklenen gelir",
+            "bills": "Kesin ödemeler",
+            "estimatedBills": "Tutarı kesinleşmemiş faturalar",
+            "loans": "Kredi taksitleri",
+            "cards": "Kart ödemeleri",
+            "debts": "Kişilere borçlar",
+            "other": "Diğer planlı giderler",
+            "savings": "Planlanan birikim",
+            "reserve": "Güvenlik payı"
+        },
+        "items": {
+            "title": "Dönemdeki hareketler",
+            "empty": "Bu dönemde planlanan ödeme ya da gelir yok.",
+            "estimated": "tahmini tutar",
+            "kind": {
+                "income": "Gelir",
+                "bill": "Düzenli ödeme",
+                "estimated": "Değişken fatura",
+                "loan": "Kredi taksiti",
+                "card": "Kart ödemesi",
+                "debt": "Kişiye borç",
+                "saving": "Birikim",
+                "other": "Planlı gider"
+            }
+        },
+        "reliability": {
+            "title": "Tahminin güvenilirliği",
+            "level": {
+                "high": "yüksek",
+                "medium": "orta",
+                "low": "düşük"
+            },
+            "reason": {
+                "no_history": "Son üç tam ayda harcama kaydınız yok; her zamanki harcamanız bilinmiyor.",
+                "short_history": "{count, plural, other {Her zamanki harcamanız yalnızca {count} aylık kayda dayanıyor.}}",
+                "payday_guess": "Gelir günü sizin girdiğiniz bir tarih değil, geçmişten bulunan bir öneri.",
+                "estimated_bills": "Bazı faturaların tutarı henüz kesinleşmedi.",
+                "card_day": "Kesim günü girilmemiş kartın borcu bugün ödenecek sayıldı."
+            }
+        },
+        "settings": {
+            "title": "Plan tercihleri",
+            "source": "Sonraki gelir günü",
+            "sources": {
+                "auto": "Kendiliğinden bul",
+                "date": "Tarihi ben gireceğim",
+                "rule": "Düzenli gelirimden al",
+                "period": "Gelirim düzensiz, süre seçeceğim"
+            },
+            "payday": "Gelirin yatacağı gün",
+            "paydayRequired": "Gelirin yatacağı günü girin.",
+            "rule": "Düzenli gelir",
+            "ruleRequired": "Bir düzenli gelir seçin.",
+            "period": "Süre (gün)",
+            "periodHint": "Örneğin 7, 14 ya da 30.",
+            "periodRequired": "Planın kaç gün süreceğini girin.",
+            "reserve": "Güvenlik payı ({currency})",
+            "reserveHint": "Hesapta her zaman kalmasını istediğiniz tutar.",
+            "savings": "Bu dönemde ayrılacak birikim ({currency})",
+            "savingsHint": "Otomatik birikim planlarınız ayrıca sayılır; onları buraya yazmayın.",
+            "accounts": "Harcama yaptığınız hesaplar",
+            "accountsHint": "Kredi kartı borcu her durumda ödeme gününde düşülür. Kart limiti para sayılmaz.",
+            "maskedNote": "Gizlilik modunda tutar alanları gösterilmez; kayıtlı tutarlar değişmeden kalır.",
+            "save": "Kaydet",
+            "saved": "Plan tercihleri kaydedildi."
+        },
+        "method": {
+            "title": "Nasıl hesaplanır?",
+            "body": [
+                "Serbest tutar: harcama hesaplarınızdaki para ile dönemdeki gelirlerin toplamından ödemeler, planlanan birikim ve güvenlik payı düşülür. Sonraki gelir günü döneme girmez; gelecek maaş bugünün parası sayılmaz.",
+                "Günlük limit yalnızca serbest tutarın gün sayısına bölümü değildir. Ödemelerin günleri tek tek denenir: limit kadar harcadığınızda hiçbir gün bakiyeniz güvenlik payının altına inmez. Bu yüzden dönem ortasındaki büyük bir ödeme limiti düşürür.",
+                "Kart borcu bugünkü paradan düşülmez, son ödeme gününde düşülür; kartla yapılmış harcama ikinci kez sayılmaz. Kredi taksitinin tamamı nakit ihtiyacıdır. Size borcu olan kişilerden beklenen para gelir sayılmaz.",
+                "Birikim, yalnızca harcama hesaplarınızdan çıkıyorsa düşülür. Kendi hesaplarınız arasındaki transfer gider değildir. Para birimleri birbirine çevrilmez."
+            ]
         }
     },
     "portfolio": {
@@ -1007,5 +1311,29 @@
             "started": "İlk tarih {date}",
             "until": "son {date}"
         }
+    },
+    "today": {
+        "title": "Bugün",
+        "usable": "Kullanılabilir bakiye",
+        "days": "Gelire kalan gün",
+        "daysPeriod": "Planın kalan günü",
+        "daily": "Günlük harcama limiti",
+        "critical": "{date} günü para yetmeyebilir",
+        "next": "Sıradaki ödeme",
+        "noPayment": "Bu dönemde planlı ödeme yok",
+        "needs_period": "Sonraki geliriniz bilinmiyor; bir gün seçerseniz günlük limitiniz hesaplanır.",
+        "needs_period_action": "Harcama planını kur",
+        "no_account": "Harcama planı için ana para biriminizde bir banka ya da nakit hesabı gerekiyor.",
+        "no_account_action": "Hesap ekle",
+        "healthMissing": "Toplam puan için henüz yeterli kayıt yok.",
+        "healthAction": "Bileşenlere bak",
+        "fundCovers": "Zorunlu giderleri {months} ay {days} gün karşılar.",
+        "fundMasked": "Süre gizli.",
+        "fundMissing": "Fonun kaç ay yeteceği için aylık zorunlu gideriniz gerekiyor.",
+        "fundAction": "Fona bak",
+        "insight": "Öne çıkan içgörü",
+        "insightNone": "Şu an öne çıkan bir değişiklik yok.",
+        "insightStale": "Güncel içgörü yok; sayfayı açınca hesaplanır.",
+        "insightAction": "Tüm içgörüler"
     }
 }
