@@ -226,7 +226,10 @@ class InflationTest extends TestCase
             $this->spend($salary, $i < 6 ? 1000000 : 1100000, $m.'-15', 'income');
         }
 
-        $p = $this->show()['purchasing'];
+        $data = $this->show();
+        $p = $data['purchasing'];
+        // Sepet de %2 artar: 10.000 × 1,02^12 = 12.682,42 (oran baz puana yuvarlanır); son 3 ay 11.000.
+        $this->assertSame(['base' => '10000.00', 'needed' => '12682.00', 'current' => '11000.00', 'gap' => '-1682.00'], $data['threshold']);
 
         $this->assertCount(12, $p['months']);
         $this->assertSame('10000.00', $p['months'][0]['income']);

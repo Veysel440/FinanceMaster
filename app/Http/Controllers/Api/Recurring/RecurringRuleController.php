@@ -8,12 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Recurring\PayOccurrenceRequest;
 use App\Http\Requests\Recurring\StoreRecurringRuleRequest;
 use App\Http\Requests\Recurring\UpdateRecurringRuleRequest;
+use App\Http\Resources\Recurring\RecurringOutlookResource;
 use App\Http\Resources\Recurring\RecurringPendingResource;
 use App\Http\Resources\Recurring\RecurringRuleResource;
 use App\Http\Resources\Recurring\RecurringSuggestionResource;
 use App\Http\Resources\Transaction\TransactionResource;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
+use App\Services\Insights\RecurringOutlook;
 use App\Services\Planning\RecurringSuggestions;
 use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +28,10 @@ use Illuminate\Support\Facades\Gate;
  */
 class RecurringRuleController extends Controller
 {
-    /** Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre. */
+    /**
+     * Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre. `meta.outlook`: para birimi
+     * başına bu ay kalan, gelecek ay yazılacak ve ortalama aylık tutar; duran ve biten kurallar sayılmaz.
+     */
     public function index(Request $request): JsonResponse
     {
         $rules = RecurringRule::with('account', 'category')
@@ -36,7 +41,14 @@ class RecurringRuleController extends Controller
             ->orderBy('next_run_on')
             ->get();
 
-        return response()->json(['data' => RecurringRuleResource::collection($rules)]);
+        $outlook = RecurringOutlook::of($rules, BusinessDate::today());
+
+        return response()->json([
+            'data' => RecurringRuleResource::collection($rules),
+            'meta' => ['outlook' => RecurringOutlookResource::collection(
+                array_map(fn (string $currency, array $o) => ['currency' => $currency, ...$o], array_keys($outlook), $outlook),
+            )],
+        ]);
     }
 
     /**

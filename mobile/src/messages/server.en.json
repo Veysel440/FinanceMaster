@@ -2121,6 +2121,21 @@
             "amount": "Refund amount",
             "date": "Refund date",
             "submit": "Record refund"
+        },
+        "dashboard": {
+            "balance": "Account balance today",
+            "expected": "Forecast in {days} days",
+            "balanceNote": "The balance is the total of your open accounts, minus card debt. The forecast counts planned income and payments and your daily spending.",
+            "noSpend": "no spending",
+            "less": "Less",
+            "more": "More",
+            "cashflow": "Cash flow"
+        },
+        "inflation": {
+            "threshold": "Income threshold",
+            "thresholdNote": "Your monthly income at the start ({base}) should be {needed} today for your basket.",
+            "thresholdAbove": "Your last 3 months average {current}: {gap} above the threshold; purchasing power kept.",
+            "thresholdBelow": "Your last 3 months average {current}: {gap} below the threshold; purchasing power lost."
         }
     },
     "today": {

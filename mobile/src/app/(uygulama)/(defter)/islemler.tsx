@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SectionList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
+import { fromMinor } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
 import type { Account, Category, PageMeta, Project, Transaction } from "@/api/types";
 import { useFormat } from "@/i18n/Preferences";
@@ -13,7 +14,7 @@ import { DateField } from "@/ui/DateField";
 import { EntryRow } from "@/ui/EntryRow";
 import { PAGE_BOTTOM, PageTitle, useRefresh } from "@/ui/Page";
 import { activeFilters, withFilter, type EntryFilters } from "@/utils/entryFilters";
-import { byDay } from "@/utils/ledger";
+import { byDay, dayNet } from "@/utils/ledger";
 import { useDebounced } from "@/utils/useDebounced";
 
 type Kind = "all" | "income" | "expense";
@@ -23,7 +24,8 @@ export default function Ledger() {
     const colors = useColors();
     const insets = useSafeAreaInsets();
     const tMobile = useTranslations("mobile.filters");
-    const { date } = useFormat();
+    const tWeb = useTranslations("web.transactions");
+    const { date, signed } = useFormat();
     const [search, setSearch] = useState("");
     const [chosen, setChosen] = useState<EntryFilters>({});
     const [open, setOpen] = useState(false);
@@ -46,15 +48,23 @@ export default function Ledger() {
         setChosen({});
     };
     const total = list.data?.pages[0]?.meta.total;
+    const sections = byDay(list.data?.pages.flatMap((p) => p.data) ?? []);
+    // Son günün kalan kayıtları sonraki sayfada olabilir: neti ancak liste bitince yazılır.
+    const unfinished = list.hasNextPage ? sections.at(-1)?.day : undefined;
 
     return (
         <SectionList
-            sections={byDay(list.data?.pages.flatMap((p) => p.data) ?? [])}
+            sections={sections}
             keyExtractor={(entry) => String(entry.id)}
             renderItem={({ item }) => <EntryRow entry={item} />}
             renderSectionHeader={({ section }) => (
-                <View style={{ backgroundColor: colors.paper, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, borderBottomWidth: 1, borderColor: colors.ruleStrong }}>
+                <View style={{ backgroundColor: colors.paper, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, borderBottomWidth: 1, borderColor: colors.ruleStrong, flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
                     <Text size="small" font="strong" tone="ink2" accessibilityRole="header">{date(section.day)}</Text>
+                    {section.day !== unfinished && (
+                        <View accessible accessibilityLabel={`${tWeb("dayNet")}: ${dayNet(section.data).map(([code, minor]) => signed(fromMinor(minor), code, true)).join(", ")}`} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", flexShrink: 1, columnGap: 10 }}>
+                            {dayNet(section.data).map(([code, minor]) => <Text key={code} size="small" tone="ink3" style={{ fontVariant: ["tabular-nums"] }}>{signed(fromMinor(minor), code, true)}</Text>)}
+                        </View>
+                    )}
                 </View>
             )}
             stickySectionHeadersEnabled

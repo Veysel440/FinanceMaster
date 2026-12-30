@@ -7,12 +7,13 @@ import { useTranslations } from "use-intl";
 import { budgetPeriod, budgetUsage, periodProgress } from "@shared/utils/budget.ts";
 import { fromMinor, minorOf } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
-import type { Account, Budget, CategoryBreakdown, DemoStatus, PageMeta, Summary, Transaction } from "@/api/types";
+import type { Account, Budget, CategoryBreakdown, DemoStatus, Forecast, PageMeta, Summary, Transaction } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
-import { Amount, Button, Empty, IconButton, LinkButton, Loaded, Meter, Notice, Sheet, Text } from "@/ui";
+import { Amount, Button, Empty, IconButton, Line, LinkButton, Loaded, Meter, Notice, Sheet, Text } from "@/ui";
 import { CategoryBars } from "@/ui/CategoryBars";
+import { DailySpending } from "@/ui/DailySpending";
 import { DeletionBanner } from "@/ui/DeletionBanner";
 import { EntryRow } from "@/ui/EntryRow";
 import { NotificationBell } from "@/ui/NotificationBell";
@@ -21,6 +22,8 @@ import { TodaySheet } from "@/ui/TodaySheet";
 import { isoDate } from "@/utils/format";
 
 const TOP_CATEGORIES = 6;
+/** Nakit akışı sayfasının ilk görünümüyle aynı süre. */
+const DAYS = 30;
 
 export default function Overview() {
     const t = useTranslations("dashboard");
@@ -77,9 +80,11 @@ export default function Overview() {
                     <>
                         {!data.hasAccount && <FirstAccount />}
                         <Story summary={data.summary} breakdown={data.breakdown} budgets={data.budgets} range={`${day(range.start_date)} – ${day(range.end_date)}`} name={user?.name.split(" ")[0] ?? ""} />
+                        {data.hasAccount && <Cash />}
                         {data.hasAccount && <TodaySheet today={today} />}
                         <Budgets budgets={data.budgets} today={today} />
                         <Sheet title={t("whereItWent.title")}><CategoryBars breakdown={data.breakdown} limit={TOP_CATEGORIES} /></Sheet>
+                        {data.hasAccount && <DailySpending today={today} />}
                         <Sheet title={t("recent.title")} aside={<LinkButton label={t("recent.ledger")} onPress={() => router.navigate("/islemler")} />}>
                             {data.recent.length === 0 ? <Empty title={t("recent.empty")} /> : data.recent.map((entry) => <EntryRow key={entry.id} entry={entry} showDate />)}
                         </Sheet>
@@ -136,6 +141,29 @@ function Story({ summary, breakdown, budgets, range, name }: { summary: Summary;
                 ))}
             </View>
         </View>
+    );
+}
+
+/** Eldeki para ve bir ay sonraki tahmini; ayın farkından ayrı, para birimleri toplanmadan. */
+function Cash() {
+    const t = useTranslations("web.dashboard");
+    const forecast = useQuery({ queryKey: ["ledger", "cashflow", DAYS], queryFn: ({ signal }) => getData<Forecast[]>("/cashflow/forecast", { days: DAYS }, signal) });
+    const rows = forecast.data?.filter((f) => f.has_account) ?? [];
+    if (rows.length === 0) return null;
+    const tone = (value: string) => (minorOf(value) < 0 ? "danger" : "ink");
+    return (
+        <Sheet>
+            {rows.map((f) => (
+                <View key={f.currency}>
+                    <Line label={rows.length > 1 ? `${t("balance")} (${f.currency})` : t("balance")}><Amount value={f.start_balance} currency={f.currency} font="strong" tone={tone(f.start_balance)} /></Line>
+                    <Line label={t("expected", { days: DAYS })}><Amount value={f.end_balance.after_cards} currency={f.currency} tone={tone(f.end_balance.after_cards)} /></Line>
+                </View>
+            ))}
+            <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: 4 }}>
+                <Text size="small" tone="ink3">{t("balanceNote")}</Text>
+                <LinkButton label={t("cashflow")} onPress={() => router.push("/nakit-akisi")} />
+            </View>
+        </Sheet>
     );
 }
 

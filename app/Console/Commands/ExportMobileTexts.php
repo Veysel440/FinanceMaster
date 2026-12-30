@@ -35,7 +35,12 @@ class ExportMobileTexts extends Command
             foreach (self::FILES as $file) {
                 $texts[$file] = self::icu(Arr::except(require lang_path("$locale/$file.php"), self::SKIP[$file] ?? []));
             }
-            $texts['web'] = self::icu(Arr::only(require lang_path("$locale/web.php"), self::WEB));
+            $web = require lang_path("$locale/web.php");
+            $texts['web'] = self::icu([
+                ...Arr::only($web, self::WEB),
+                'dashboard' => [...Arr::only($web['dashboard'], ['balance', 'expected', 'balanceNote', 'noSpend', 'less', 'more']), 'cashflow' => (require lang_path("$locale/common.php"))['nav']['cashflow']],
+                'inflation' => Arr::only($web['inflation'], ['threshold', 'thresholdNote', 'thresholdAbove', 'thresholdBelow']),
+            ]);
             $texts['today'] = self::icu((require lang_path("$locale/dashboard.php"))['today']);
             // Next.js dosyasında olmayan bölümler; oradaki adlarla karışmasın diye ayrı durur.
             $texts['budgetRules'] = self::icu(Arr::except(Arr::only(require lang_path("$locale/budgets.php"), ['period', 'rollover']), ['rollover.plus', 'rollover.minus']));

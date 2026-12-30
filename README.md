@@ -877,7 +877,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 
 Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 
-- Giriş, iki adımlı doğrulama, demo, aylık özet, işlem ekleme, düzeltme, silme ve arama, dil ve tutar gizleme.
+- Giriş, iki adımlı doğrulama, demo, aylık özet, 30 günlük bakiye tahmini, günlük harcama haritası, işlem ekleme, düzeltme, silme ve arama, dil ve tutar gizleme.
 - Hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma.
 - İade, işlemi kategorilere bölme, işlem filtreleri, Excel ve CSV olarak dışa aktarma, banka mutabakatı.
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
@@ -1339,7 +1339,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 
 | Yöntem | Yol | Açıklama |
 |--------|-----|----------|
-| `GET/POST` | `/recurring-rules` | Kurallar ve sıradaki tarihler; yeni kural **T** (`frequency`: weekly/monthly/yearly, `interval`, `start_date`, `end_date`). Geçmiş tekrarlar hemen yazılır |
+| `GET/POST` | `/recurring-rules` | Kurallar ve sıradaki tarihler; yeni kural **T** (`frequency`: weekly/monthly/yearly, `interval`, `start_date`, `end_date`). Geçmiş tekrarlar hemen yazılır; `meta.outlook`: bu ay kalan, gelecek ay ve aylık yük |
 | `GET/PUT/DELETE` | `/recurring-rules/{id}` | Takvim değişmez; `paused` ile durdur/sürdür. Silince yazılmış işlemler kalır |
 | `GET` | `/recurring-rules/pending` | Günü gelmiş, gerçek tutarı beklenen faturalar |
 | `POST` | `/recurring-rules/{id}/occurrences/{date}/pay` | Bekleyeni ya da sıradaki tekrarı gerçek tutarla yazar. **T** |
@@ -1423,7 +1423,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET` | `/reports/trend` | Aylık gelir ve gider |
 | `GET` | `/reports/daily` | Bir ayın günlük giderleri (`month`) |
 | `GET` | `/year-review` | Yılın özeti, tek para biriminde (`year`, `currency`) |
-| `GET` | `/inflation` | Son 12 ayın kişisel enflasyonu; `PUT /inflation/categories/{id}` TÜFE grubunu seçer |
+| `GET` | `/inflation` | Son 12 ayın kişisel enflasyonu ve gelir eşiği (`threshold`); `PUT /inflation/categories/{id}` TÜFE grubunu seçer |
 
 Rapor uçları `?period=daily|weekly|monthly|yearly|custom` ve
 `?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` alır. Tutarlar metin olarak `amounts`,

@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Inflation;
 
+use App\Http\Resources\Planning\Money;
+use App\Services\Insights\IncomeThreshold;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -26,6 +28,7 @@ class InflationResource extends JsonResource
         $rate = fn (?array $pair) => $pair === null ? null : ['change' => round((float) $pair['change'], 2), 'annualized' => round((float) $pair['annualized'], 2)];
         $purchasing = $r['purchasing'] ?? null;
         $plans = $r['plans'] ?? null;
+        $threshold = IncomeThreshold::of($r);
 
         return [
             /**
@@ -64,6 +67,13 @@ class InflationResource extends JsonResource
                 /** Pencere başındaki 1.000 birimin bugünkü alım gücü. */
                 'value_of_1000' => round((float) $purchasing['value_of_1000'], 2),
             ],
+            /**
+             * Gelir eşiği: ilk 3 ayın ortalama geliri (`base`) kişisel enflasyonla bugün ne kadar etmeli (`needed`),
+             * son 3 ayın ortalaması (`current`) ve farkı (`gap`, eksiyse eşiğin altında). En az 6 ay ve iki uçta gelir gerekir.
+             *
+             * @var array{base: string, needed: string, current: string, gap: string}|null
+             */
+            'threshold' => $threshold === null ? null : array_map(fn (int $minor) => Money::decimal($minor, $c), $threshold),
             /** Enflasyonlu plan: hedeflerin vadedeki karşılığı ve gelecek ayın bütçe önerileri. */
             'plans' => $plans === null ? null : [
                 /** Hesapta kullanılan yıllık enflasyon beklentisi, yüzde. */

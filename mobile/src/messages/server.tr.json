@@ -2121,6 +2121,21 @@
             "amount": "İade tutarı",
             "date": "İade tarihi",
             "submit": "İadeyi kaydet"
+        },
+        "dashboard": {
+            "balance": "Bugünkü hesap bakiyesi",
+            "expected": "{days} gün sonraki tahmin",
+            "balanceNote": "Bakiye, açık hesapların toplamıdır; kart borcu düşülmüştür. Tahmin, planlı gelir ve ödemelerle günlük harcamanı sayar.",
+            "noSpend": "harcama yok",
+            "less": "Az",
+            "more": "Çok",
+            "cashflow": "Nakit akışı"
+        },
+        "inflation": {
+            "threshold": "Gelir eşiği",
+            "thresholdNote": "Dönem başındaki aylık gelirin ({base}) senin sepetinle bugün {needed} etmeli.",
+            "thresholdAbove": "Son 3 ayın ortalaması {current}: eşiğin {gap} üstünde, alım gücün korunmuş.",
+            "thresholdBelow": "Son 3 ayın ortalaması {current}: eşiğin {gap} altında, alım gücün azalmış."
         }
     },
     "today": {

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dayChart } from "../src/utils/chart.ts";
+import { dayChart, heatLevel } from "../src/utils/chart.ts";
 import { daysUntilNext, PERIOD_SHIFTS } from "../src/utils/budgetPeriod.ts";
 import { EXPENSE_CLASSES, EXPENSE_GROUPS } from "../src/utils/expenses.ts";
 import { notificationScreen } from "../src/utils/notificationScreen.ts";
@@ -124,4 +124,10 @@ test("raporun özel aralığı sunucunun sınırını aşmaz", () => {
     assert.equal((Date.parse(to) - Date.parse(from)) / 86_400_000 + 1, limit);
     assert.deepEqual(customRange("2026-12-20", "2026-12-10"), { from: "2026-12-20", to: "2026-12-20" });
     assert.deepEqual(customRange("2026-12-01", "2026-12-10"), { from: "2026-12-01", to: "2026-12-10" });
+});
+
+test("ısı haritasının tonu sunucudakiyle aynı: tavan alınır", () => {
+    // MonthOverview::days: intdiv(tutar * 4 + enYüksek - 1, enYüksek)
+    assert.deepEqual([0, 1, 250, 251, 500, 751, 1000, -50].map((minor) => heatLevel(minor, 1000)), [0, 1, 1, 2, 2, 4, 4, 0]);
+    assert.equal(heatLevel(0, 0), 0);
 });
