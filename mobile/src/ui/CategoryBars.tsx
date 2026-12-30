@@ -6,9 +6,9 @@ import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
 import { Empty, Text } from "./index";
 
-type Row = { name: string; minor: number; note?: string };
+type Row = { name: string; minor: number; note?: string; /** Çubuğun altındaki satır; not gibi gizlenir. */ hint?: string };
 
-/** Ad, tutar ve en büyüğe oranla çubuk. Çubuk ve not (pay) gizlilik modunda yazılmaz: tutarı ele verirler. */
+/** Ad, tutar ve en büyüğe oranla çubuk. Çubuk, not (pay) ve ipucu gizlilik modunda yazılmaz: tutarı ele verirler. */
 export function Bars({ rows, currency }: { rows: Row[]; currency: string }) {
     const colors = useColors();
     const { money } = useFormat();
@@ -24,6 +24,7 @@ export function Bars({ rows, currency }: { rows: Row[]; currency: string }) {
                 </Text>
             </View>
             {!hidden && row.minor > 0 && <View style={{ height: 6, width: `${(row.minor * 100) / largest}%`, minWidth: 2, borderRadius: 1, backgroundColor: colors.ink }} />}
+            {!hidden && row.hint && <Text size="small" tone="ink3">{row.hint}</Text>}
         </View>
     ));
 }

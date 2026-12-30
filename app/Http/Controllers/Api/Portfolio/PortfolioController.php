@@ -15,6 +15,7 @@ use App\Services\Portfolio\Portfolio;
 use App\Services\Portfolio\PortfolioTrades;
 use App\Support\BusinessDate;
 use App\View\PortfolioView;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -31,11 +32,11 @@ class PortfolioController extends Controller
      */
     public function overview(Request $request, MarketRates $rates): JsonResponse
     {
-        $today = BusinessDate::today();
-        $assets = $this->portfolio->for((int) $request->user()->id, [$today])['assets'];
+        $dates = PortfolioView::dates(BusinessDate::today());
+        $assets = $this->portfolio->for((int) $request->user()->id, $dates)['assets'];
 
         return response()->json(['data' => new PortfolioResource([
-            ...PortfolioView::build($assets, [$today->toDateString()]),
+            ...PortfolioView::build($assets, array_map(fn (CarbonImmutable $d) => $d->toDateString(), $dates)),
             'rates' => array_column($rates->latest(), null, 'symbol'),
         ])]);
     }

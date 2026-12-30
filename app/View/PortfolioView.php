@@ -4,10 +4,25 @@ namespace App\View;
 
 use App\Domain\Money\IntegerMath;
 use App\Services\Portfolio\Asset;
+use Carbon\CarbonImmutable;
 
 /** Portföy sayfasının toplamları, sıralı listesi ve grafiği. Tutarlar TL kuruşudur. */
 final class PortfolioView
 {
+    /** Grafiğin uzunluğu: 12 ay sonu ve bugün. */
+    private const MONTHS = 12;
+
+    /** @return non-empty-list<CarbonImmutable> Artan sırada; sonuncusu bugün. */
+    public static function dates(CarbonImmutable $today): array
+    {
+        $dates = [];
+        for ($i = self::MONTHS - 1; $i >= 0; $i--) {
+            $dates[] = $today->startOfMonth()->subMonthsNoOverflow($i)->subDay();
+        }
+
+        return [...$dates, $today];
+    }
+
     /**
      * @param  list<Asset>  $assets
      * @param  non-empty-list<string>  $days

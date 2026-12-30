@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Api\Report;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Report\PeriodReportRequest;
 use App\Http\Requests\Report\ReportFilterRequest;
+use App\Http\Resources\Report\PeriodReportResource;
 use App\Http\Resources\Report\ReportSummaryResource;
+use App\Services\Insights\PeriodReport;
 use App\Services\ReportService;
+use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
 
 class ReportController extends Controller
@@ -24,6 +28,23 @@ class ReportController extends Controller
 
         return response()->json([
             'data' => new ReportSummaryResource($data),
+        ]);
+    }
+
+    /**
+     * Dönem raporu: toplamlar, önceki eşit süreli dönemle kıyas, kategoriler ve son 12 ay.
+     * Tek para birimindedir; birimler toplanmaz.
+     */
+    public function period(PeriodReportRequest $request): JsonResponse
+    {
+        $currency = (string) ($request->validated('currency') ?? ($request->user()->currency ?: 'TRY'));
+        $period = (string) ($request->validated('period') ?? 'month');
+        $window = $period === 'custom'
+            ? PeriodReport::window('custom', BusinessDate::today(), $request->day('from'), $request->day('to'))
+            : PeriodReport::window($period, BusinessDate::today());
+
+        return response()->json([
+            'data' => new PeriodReportResource([...PeriodReport::build((int) $request->user()->id, $currency, $window), 'window' => $window], $currency),
         ]);
     }
 

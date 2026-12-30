@@ -13,6 +13,7 @@ use App\Models\Category;
 use App\Models\Loan;
 use App\Models\LoanPayment;
 use App\Models\NetWorthItem;
+use App\Models\RecurringRule;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -47,6 +48,14 @@ final class Loans
         private NetWorthItems $netWorth,
         private AuditLogger $audit,
     ) {}
+
+    /** Taksitle aynı tutarda süren düzenli gider: aynı taksit elle de yazıldıysa iki kez sayılır. Kapalı kredide null. */
+    public static function duplicateRule(Loan $loan): ?RecurringRule
+    {
+        return ! $loan->isOpen() ? null : RecurringRule::where('user_id', $loan->user_id)->where('type', 'expense')
+            ->whereNull('paused_at')->whereNotNull('next_run_on')
+            ->where('currency', $loan->currency)->where('amount_minor', $loan->installment_minor)->first();
+    }
 
     /**
      * Açık kredilerin kalan anaparası, aylık taksidi ve ödenecek faizi. Para

@@ -12,6 +12,7 @@ use App\Models\BudgetRollover;
 use App\Models\Transaction;
 use App\Services\Budget\BudgetCalendar;
 use App\Services\Budget\Rollovers;
+use App\Services\Insights\BudgetPace;
 use App\Support\BusinessDate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -124,7 +125,7 @@ class BudgetService
     }
 
     /**
-     * Bütçenin harcama durumu; `period` alanını da doldurur. Veri değiştirmez; GET istekleri bunu kullanır.
+     * Bütçenin harcama durumu; `period`, `carry` ve `pace` alanlarını da doldurur. Veri değiştirmez; GET istekleri bunu kullanır.
      * Yalnızca bütçenin para birimindeki giderler sayılır; sınıra önceki dönemlerden devreden eklenir (ADR 0041).
      *
      * @return array{status: 'ok'|'exceeded', spent: string, remaining: string, percent: string, message: string}
@@ -134,13 +135,14 @@ class BudgetService
         $periods = $this->calendar->for((int) $budget->user_id);
         [$spent, $limit] = $this->spentAndLimit($budget, $periods);
         $budget->period = $this->range($periods, $budget);
+        $budget->pace = $this->paces([$budget], $periods, [$budget->id => $spent->minor])[$budget->id] ?? null;
 
         return $this->status($spent, $limit);
     }
 
     /**
      * Liste için durumlar: bütçe sayısından bağımsız olarak tek toplam sorgusu.
-     * Her bütçenin `status`, `period` ve `carry` alanlarını doldurur.
+     * Her bütçenin `status`, `period`, `carry` ve `pace` alanlarını doldurur.
      *
      * @param  Collection<int, Budget>  $budgets
      * @return Collection<int, Budget>
@@ -156,12 +158,43 @@ class BudgetService
         $periods = $this->calendar->for((int) $budgets->first()->user_id);
         $carries = $this->rollovers->carries((int) $budgets->first()->user_id, $budgets, $periods, $spent);
 
-        return $budgets->each(function (Budget $budget) use ($spent, $periods, $carries) {
+        $budgets->each(function (Budget $budget) use ($spent, $periods, $carries) {
             $budget->carry = $carries[$budget->id] ?? null;
             $budget->period = $this->range($periods, $budget);
             $limit = self::available($budget);
             $budget->status = $this->status(Money::ofMinor($spent[$budget->id] ?? 0, $limit->currency), $limit);
         });
+        $paces = $this->paces($budgets->all(), $periods, $spent);
+
+        return $budgets->each(function (Budget $budget) use ($paces) {
+            $budget->pace = $paces[$budget->id] ?? null;
+        });
+    }
+
+    /**
+     * Süren dönemdeki bütçelerin gidişi; başka dönemin bütçesi sonuçta yer almaz.
+     *
+     * @param  array<Budget>  $budgets  `carry` alanı dolu.
+     * @param  array<int, int>  $spent
+     * @return array<int, array{projected: int, daily_left: int, upcoming: int, fast: bool}>
+     */
+    private function paces(array $budgets, BudgetPeriods $periods, array $spent): array
+    {
+        $today = BusinessDate::today();
+        $current = $periods->containing($today);
+        $running = array_filter($budgets, fn (Budget $b) => $b->month->format('Y-m') === $current->month);
+        if ($running === []) {
+            return [];
+        }
+        $upcoming = $this->budgetRepository->getSpentMinorForBudgets((int) reset($running)->user_id, $running, $today->toDateString());
+
+        $paces = [];
+        foreach ($running as $budget) {
+            $pace = BudgetPace::of($spent[$budget->id] ?? 0, self::available($budget)->minor, $current->start, $today, $current->end, $upcoming[$budget->id] ?? 0);
+            $paces[$budget->id] = ['projected' => (int) $pace['projected'], 'daily_left' => (int) $pace['dailyLeft'], 'upcoming' => $pace['upcoming'], 'fast' => $pace['state'] === 'pace'];
+        }
+
+        return $paces;
     }
 
     /** @return array{start: string, end: string} */

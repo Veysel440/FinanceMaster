@@ -1,20 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { autosavePayload, type Autosave } from "@shared/utils/autosave.ts";
-import { minorOf } from "@shared/utils/money.ts";
+import { fromMinor, minorOf } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
-import type { Goal, GoalContribution } from "@/api/types";
+import type { Goal, GoalAutosaveRun, GoalContribution } from "@/api/types";
 import { useFormat } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
-import { Button, Empty, IconButton, LinkButton, Loaded, Sheet, Tag, Text } from "@/ui";
+import { Button, Empty, IconButton, Line, LinkButton, Loaded, Sheet, Tag, Text } from "@/ui";
 import { confirm } from "@/ui/confirm";
-import { GoalProgress } from "@/ui/GoalProgress";
+import { GoalFinish, GoalProgress } from "@/ui/GoalProgress";
 import { Pencil, Trash2, Undo2 } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 import { useWrite } from "@/ui/useWrite";
+
+/** İlk açılışta gösterilen otomatik birikim ayı. */
+const SHOWN = 6;
 
 export default function GoalScreen() {
     const { id = "" } = useLocalSearchParams<{ id: string }>();
@@ -24,8 +27,8 @@ export default function GoalScreen() {
     const detail = useQuery({
         queryKey: ["ledger", "goals", id],
         queryFn: async ({ signal }) => {
-            const [goal, contributions] = await Promise.all([getData<Goal>(path, undefined, signal), getData<GoalContribution[]>(`${path}/contributions`, undefined, signal)]);
-            return { goal, contributions };
+            const [goal, contributions, runs] = await Promise.all([getData<Goal>(path, undefined, signal), getData<GoalContribution[]>(`${path}/contributions`, undefined, signal), getData<GoalAutosaveRun[]>(`${path}/autosave/runs`, undefined, signal)]);
+            return { goal, contributions, runs };
         },
     });
     const goal = detail.data?.goal;
@@ -49,6 +52,7 @@ export default function GoalScreen() {
                         <GoalProgress goal={data.goal} />
                         {data.goal.archived ? <Archived goal={data.goal} /> : <Active goal={data.goal} />}
                         <History goal={data.goal} contributions={data.contributions} />
+                        <Runs runs={data.runs} currency={data.goal.currency} />
                     </>
                 )}
             </Loaded>
@@ -93,6 +97,7 @@ function Active({ goal }: { goal: Goal }) {
                         {minorOf(goal.recent_monthly) <= 0 ? t("pace.none", pace) : t.rich(goal.on_track ? "pace.onTrack" : "pace.behind", { ...pace, b: strong })}
                     </Text>
                 )}
+                <GoalFinish goal={goal} />
             </View>
             {goal.autosave && <AutosaveSummary goal={goal} plan={goal.autosave} />}
             <View style={{ gap: 10 }}>
@@ -138,6 +143,26 @@ function AutosaveSummary({ goal, plan }: { goal: Goal; plan: Autosave }) {
             {!plan.needs_accounts && !plan.paused && plan.last_status === "insufficient" && <Text size="small" tone="danger">{t("status.insufficient")}</Text>}
             {!plan.needs_accounts && !finished && <LinkButton label={plan.paused ? t("resume") : t("pause")} onPress={() => busy === null && void toggle()} />}
         </View>
+    );
+}
+
+/** Otomatik birikimin ay ay sonucu: ayrıldı, bakiye yetmedi, geri alındı… */
+function Runs({ runs, currency }: { runs: GoalAutosaveRun[]; currency: string }) {
+    const t = useTranslations("web.goals");
+    const tNav = useTranslations("mobile.nav");
+    const { money, month } = useFormat();
+    const [all, setAll] = useState(false);
+    if (runs.length === 0) return null;
+    const shown = all ? runs : runs.slice(0, SHOWN);
+    return (
+        <Sheet title={t("runsTitle")}>
+            {shown.map((run, i) => (
+                <Line key={run.id} label={month(run.period)} hint={t(`runStatus.${run.reversed_at === null ? run.status : "reversed"}`)} last={i === runs.length - 1}>
+                    {run.amount_minor > 0 && <Text tone={run.reversed_at === null ? "ink" : "ink3"} style={run.reversed_at !== null && { textDecorationLine: "line-through" }}>{money(fromMinor(run.amount_minor), currency)}</Text>}
+                </Line>
+            ))}
+            {runs.length > shown.length && <View style={{ paddingHorizontal: 16 }}><LinkButton label={tNav("older")} onPress={() => setAll(true)} /></View>}
+        </Sheet>
     );
 }
 

@@ -197,6 +197,7 @@
             "monthly": "Her ay fazladan",
             "once": "Bugün bir kez",
             "needAmount": "En az bir tutar yaz.",
+            "noLoans": "Bu para biriminde açık kredin yok.",
             "submit": "Hesapla",
             "start": "Bir tutar yaz, sonucu gör",
             "startText": "Her ay küçük bir tutar bile bitişi öne çeker.",
@@ -2008,6 +2009,13 @@
             "trendCaption": "Son 12 ayın gelir ve gideri (tablo)",
             "month": "Ay"
         },
+        "cashflow": {
+            "safe": "Güvenli harcama payı",
+            "safeNote": "Bugün planın dışında en çok bu kadar harcarsan, kötümser senaryoda bile bakiye {days} gün boyunca eksiye düşmez.",
+            "safeZero": "Kötümser senaryoda bakiye bu dönemde eksiye iniyor; plan dışı harcama için pay yok.",
+            "firstNegative": "Beklenen çizgi {date} günü sıfırın altına iniyor.",
+            "weeklyCaption": "Haftalık bakiye tahmini (tablo)"
+        },
         "rules": {
             "shadowed": "Hiç çalışmaz: önce denenen “{name}” bu kurala uyan her kaydı zaten yakalıyor. Bu kuralın sırasını küçültün.",
             "probeSubmit": "Dene",
@@ -2040,6 +2048,49 @@
             "schedule": "Takvim",
             "started": "İlk tarih {date}",
             "until": "son {date}"
+        },
+        "goals": {
+            "open": "Aç",
+            "openSr": "{name} hedefini aç",
+            "saved": "Biriken",
+            "target": "Hedef",
+            "forecast": {
+                "ok": "Bu hızla {month} tamamlanır.",
+                "early": "{count, plural, =1 {Son tarihten 1 ay önce.} other {Son tarihten {count} ay önce.}}",
+                "late": "{count, plural, =1 {Son tarihten 1 ay sonra.} other {Son tarihten {count} ay sonra.}}",
+                "onTime": "Tam son tarih ayında.",
+                "none": "Son 3 ayda katkı yok; bitiş tahmini için katkı ekle.",
+                "tooLong": "Bu hızla 100 yıldan uzun sürer."
+            },
+            "back": "Hedefler",
+            "contributionsTitle": "Katkılar",
+            "runsTitle": "Otomatik birikim geçmişi",
+            "runStatus": {
+                "saved": "Ayrıldı",
+                "nothing": "Ayrılacak tutar yoktu",
+                "insufficient": "Bakiye yetmedi",
+                "account_unavailable": "Hesap kullanılamıyor",
+                "completed": "Hedefe ulaşıldı",
+                "reversed": "Geri alındı"
+            },
+            "autosaveNone": "Otomatik birikim kurulmadı.",
+            "archivedNote": "Bu hedef arşivde: katkı ve otomatik birikim kabul etmez.",
+            "fromAutosave": "otomatik birikim"
+        },
+        "budgets": {
+            "duplicate": "Bu kategori için bu ayda zaten bir bütçe var.",
+            "badMonth": "Ay anlaşılamadı; sayfayı yenileyip tekrar dene.",
+            "copied": "{count, plural, =0 {Kopyalanacak yeni bütçe yoktu.} =1 {Geçen aydan 1 bütçe kopyalandı.} other {Geçen aydan {count} bütçe kopyalandı.}}",
+            "copy": "Geçen ayın bütçelerini kopyala ({count})",
+            "previous": "Önceki ay",
+            "next": "Sonraki ay",
+            "thisMonth": "Bu aya dön",
+            "pace": "Bu hızla ay sonunda {amount}",
+            "paceTag": "Hızlı gidiyor",
+            "dailyLeft": "Günde {amount} harcayabilirsin",
+            "final": "Ay kapandı",
+            "planned": "Plan",
+            "allBudgeted": "Bu ay bütün kategorilerin bütçesi var."
         },
         "transactions": {
             "filteredBy": "Yalnızca şu hesabın kayıtları:",
@@ -2171,8 +2222,10 @@
             "next": "Sonrakine",
             "older": "Daha eski {count} dönem gösterilmiyor.",
             "spentUp": "Önceki aşım bu dönemin sınırını tüketti."
-        }
+        },
+        "upcoming": "Bunun {amount} tutarı ileri tarihli; tahmine bir kez eklendi."
     },
+    "cardPaid": "Ödendi",
     "yearReview": "Yıl özeti",
     "trial": {
         "title": "Almadan önce dene",
@@ -2262,6 +2315,7 @@
             "rules": "Bazı ürünlerde taksit sayısı yasayla sınırlıdır ve bu sınırlar değişir. Kaç taksit yapılabildiğini satıcıya sor."
         }
     },
+    "carriedOver": "Bunun {amount} kadarı son ekstreden önceki dönemlerden kaldı.",
     "split": {
         "title": "Kategorilere böl",
         "hint": "Tek fişte birden çok şey aldıysan başka kategoriye ayrılan tutarları yaz. Kalanı yukarıdaki kategoride durur.",

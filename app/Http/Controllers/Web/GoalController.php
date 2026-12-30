@@ -16,9 +16,7 @@ use App\Models\GoalContribution;
 use App\Services\AccountService;
 use App\Services\Goals\GoalAutosavePlans;
 use App\Services\GoalService;
-use App\Services\Insights\GoalForecast;
 use App\Support\BusinessDate;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -49,7 +47,7 @@ class GoalController extends Controller
         return view('goals.index', [
             'active' => $active->values(),
             'archived' => $archived->values(),
-            'forecasts' => $active->mapWithKeys(fn (Goal $g) => [$g->id => $this->forecast($g, $today)])->all(),
+            'forecasts' => $active->mapWithKeys(fn (Goal $g) => [$g->id => $g->forecast($today)])->all(),
             'editing' => $editing,
             'currency' => (string) $request->user()->currency,
             'today' => $today,
@@ -69,7 +67,7 @@ class GoalController extends Controller
 
         return view('goals.show', [
             'goal' => $model,
-            'forecast' => $this->forecast($model, $today),
+            'forecast' => $model->forecast($today),
             'contributions' => $contributions,
             'runByContribution' => $runByContribution,
             'runs' => $runs,
@@ -191,12 +189,6 @@ class GoalController extends Controller
         }
 
         return redirect()->route('goals.show', $model->id)->with('status', __('goals.contribution.reversed'));
-    }
-
-    /** @return array{state: string, months: int|null, finish: CarbonImmutable|null, slack: int|null} */
-    private function forecast(Goal $goal, CarbonImmutable $today): array
-    {
-        return GoalForecast::of($goal->remaining()->minor, $goal->recentMonthly()->minor, $today, $goal->end_date->toImmutable());
     }
 
     private function find(int $id): Goal

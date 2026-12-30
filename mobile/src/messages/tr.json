@@ -99,6 +99,9 @@
     "reconcile": {
         "masked": "Gizlilik modu açık. Tutarları karşılaştırmak için Ayarlar'dan kapat."
     },
+    "payoff": {
+        "again": "Başka tutar dene"
+    },
     "trial": {
         "again": "Başka tutar ya da taksit dene"
     },

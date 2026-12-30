@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Elde bulunan altın, gümüş ya da döviz.
  *
- * @property array{asset: Asset, share: int, gain: int, points: int|null, rate: StoredRate|null} $resource
+ * @property array{asset: Asset, share: int, gain: int, points: int|null, exact: bool, rate: StoredRate|null} $resource
  */
 class PortfolioAssetResource extends JsonResource
 {
@@ -53,7 +53,7 @@ class PortfolioAssetResource extends JsonResource
             /** Fiyat şu an yenilenemiyor: değer yaklaşıktır. */
             'stale' => self::isStale($r['rate']),
             /** Fiyat yakın bir günün mü; değilse değer yaklaşıktır. */
-            'exact' => (bool) $a->exact,
+            'exact' => (bool) $r['exact'],
             /** Son alınan piyasa fiyatı; hiç alınmadıysa ya da kaynak bu varlığı bıraktıysa null. */
             'rate' => $r['rate'] === null ? null : new MarketRateResource($r['rate']),
         ];

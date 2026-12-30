@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Domain\Money\Currency;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Report\PeriodReportRequest;
 use App\Services\Insights\PeriodReport;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
@@ -20,9 +21,6 @@ class ReportController extends Controller
 {
     public const PERIODS = ['hafta' => 'week', 'ay' => 'month', 'yil' => 'year', 'ozel' => 'custom'];
 
-    /** Özel aralık en çok bir yıl; daha uzunu yıllık görünümle bakılır. */
-    public const MAX_CUSTOM_DAYS = 366;
-
     public function __invoke(Request $request): View
     {
         $today = BusinessDate::today();
@@ -30,7 +28,7 @@ class ReportController extends Controller
         $from = self::date($request->query('bas'));
         $to = self::date($request->query('bit'));
 
-        if ($slug === 'ozel' && ($from === null || $to === null || $to->lessThan($from) || $from->diffInDays($to) >= self::MAX_CUSTOM_DAYS || $to->greaterThan($today->addYear()))) {
+        if ($slug === 'ozel' && ($from === null || $to === null || $to->lessThan($from) || $from->diffInDays($to) >= PeriodReportRequest::MAX_CUSTOM_DAYS || $to->greaterThan($today->addYear()))) {
             $slug = 'ay';
         }
 

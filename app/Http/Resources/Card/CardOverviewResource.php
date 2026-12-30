@@ -22,6 +22,10 @@ class CardOverviewResource extends JsonResource
             'currency' => (string) $r['currency'],
             /** Kartın toplam borcu (negatif bakiye); borç yoksa 0. */
             'debt_minor' => (int) $r['debt_minor'],
+            /** Borcun, son ekstreden önceki dönemlerden ödenmeden kalan kısmı. */
+            'carried_over_minor' => (int) $r['carried_over_minor'],
+            /** Son ekstreden eski ve vadesi geçmiş borç var mı? */
+            'past_due' => (bool) $r['past_due'],
             /** Henüz ekstreye düşmemiş taksitlerin toplamı. */
             'pending_installments_minor' => (int) $r['pending_installments_minor'],
             /** @var int|null */

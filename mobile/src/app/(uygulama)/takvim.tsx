@@ -161,6 +161,7 @@ function eventHref({ kind, ref_id: id }: CalendarEvent): Href {
 
 function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]; events: CalendarEvent[] }) {
     const t = useTranslations("calendar.day");
+    const tPaid = useTranslations();
     const colors = useColors();
     const { money } = useFormat();
     const person = usePerson();
@@ -183,8 +184,11 @@ function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]
                     </View>
                     {e.kind === "goal_deadline" ? (
                         <Text size="small" tone="ink2">{minorOf(e.amount) > 0 ? t("remaining", { amount: money(e.amount ?? 0, e.currency) }) : t("goalDone")}</Text>
+                    ) : e.remaining !== null && minorOf(e.remaining) === 0 && minorOf(e.amount) > 0 ? (
+                        <Text size="small" tone="ink2">{tPaid("cardPaid")}</Text>
                     ) : (
-                        <Amount value={e.amount ?? 0} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
+                        // Kesilmiş ekstrede ödenmemiş kalan yazılır.
+                        <Amount value={e.remaining ?? e.amount ?? 0} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
                     )}
                 </Pressable>
             ))}

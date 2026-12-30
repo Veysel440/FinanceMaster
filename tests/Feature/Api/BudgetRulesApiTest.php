@@ -72,6 +72,7 @@ class BudgetRulesApiTest extends TestCase
     {
         $this->actingAs($this->user)->getJson('/api/v1/budget-periods/current')->assertOk()->assertExactJson(['data' => [
             'month' => '2026-12', 'start' => '2026-12-01', 'end' => '2026-12-31', 'is_current' => true, 'is_moved' => false, 'rule_start' => '2026-12-01', 'move_range' => null,
+            'totals' => ['currency' => 'TRY', 'income' => '0.00', 'expense' => '0.00', 'net' => '0.00'],
         ]]);
         $this->putJson('/api/v1/budget-periods/2026-12', ['starts_on' => '2026-12-02'])->assertUnprocessable()->assertJsonValidationErrors('starts_on');
     }
@@ -97,6 +98,7 @@ class BudgetRulesApiTest extends TestCase
         $this->getJson('/api/v1/budget-periods/2026-11')->assertExactJson(['data' => [
             'month' => '2026-11', 'start' => '2026-10-23', 'end' => '2026-11-24', 'is_current' => false, 'is_moved' => false, 'rule_start' => '2026-10-23',
             'move_range' => ['from' => '2026-10-15', 'to' => '2026-11-04'],
+            'totals' => ['currency' => 'TRY', 'income' => '0.00', 'expense' => '0.00', 'net' => '0.00'],
         ]]);
 
         $this->putJson('/api/v1/budget-periods/2026-12', ['starts_on' => '2026-11-27'])->assertOk()
@@ -235,5 +237,60 @@ class BudgetRulesApiTest extends TestCase
         $this->actingAs($this->user)->deleteJson($url)->assertOk();
         $this->assertSame(0, BudgetRollover::count());
         $this->deleteJson($url)->assertNotFound();
+    }
+
+    public function test_previous_budgets_are_copied_once(): void
+    {
+        $url = '/api/v1/budgets/copy';
+        $this->postJson($url, ['month' => '2026-12'])->assertUnauthorized();
+        $this->budget('2026-11', '750.50');
+        $this->budget('2026-11', '999', User::factory()->create());
+
+        $this->actingAs($this->user);
+        foreach ([[], ['month' => '2026-13'], ['month' => '1999-12'], ['month' => ['2026-12']]] as $bad) {
+            $this->postJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors('month');
+        }
+        $this->postJson($url, ['month' => '2026-12'])->assertOk()->assertExactJson(['message' => 'Geçen aydan 1 bütçe kopyalandı.', 'data' => ['copied' => 1]]);
+        $this->postJson($url, ['month' => '2026-12'])->assertOk()->assertJsonPath('data.copied', 0);
+        $this->assertSame([['2026-12', '750.50']], Budget::where('user_id', $this->user->id)->whereDate('month', '2026-12-01')->get()->map(fn (Budget $b) => [$b->month->format('Y-m'), $b->amount->toDecimal()])->all());
+    }
+
+    public function test_period_totals_follow_the_period_and_the_main_currency(): void
+    {
+        $this->salaryDay(15, 'none');
+        $this->spend('100', '2026-11-14'); // Önceki dönem.
+        $this->spend('250.25', '2026-11-15');
+        Transaction::create(['user_id' => $this->user->id, 'account_id' => $this->account->id, 'category_id' => $this->clothes->id, 'type' => 'income', 'amount' => '200', 'date' => '2026-12-01']);
+        Transaction::create(['user_id' => $this->user->id, 'account_id' => Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'USD'])->id, 'category_id' => $this->clothes->id, 'type' => 'expense', 'amount' => '999', 'date' => '2026-12-01']);
+
+        $this->getJson('/api/v1/budget-periods/current')->assertOk()
+            ->assertJsonPath('data.start', '2026-11-15')
+            ->assertJsonPath('data.totals', ['currency' => 'TRY', 'income' => '200.00', 'expense' => '250.25', 'net' => '-50.25']);
+    }
+
+    /** Aralığın 10'u: 310 harcama, 100'ü ileri tarihli. Hız (210 × 31 / 10) + 100 = 751. */
+    public function test_pace_and_the_steps_behind_the_carry(): void
+    {
+        $this->budget('2026-10');
+        $this->budget('2026-11');
+        $budget = $this->budget('2026-12', '700');
+        $this->spend('400', '2026-10-05');
+        $this->spend('1200', '2026-11-05');
+        $this->actingAs($this->user)->putJson("/api/v1/budgets/{$budget->id}/rollover", $this->rule(['starts' => '2026-10']))->assertOk();
+        $this->spend('210', '2026-12-10');
+        $this->spend('100', '2026-12-20');
+
+        $list = collect($this->getJson('/api/v1/budgets')->assertOk()->json('data'));
+        $row = $list->firstWhere('id', $budget->id);
+        $this->assertSame([
+            ['month' => '2026-10', 'limit' => '1000.00', 'carried' => '0.00', 'spent' => '400.00', 'next' => '600.00'],
+            ['month' => '2026-11', 'limit' => '1000.00', 'carried' => '600.00', 'spent' => '1200.00', 'next' => '400.00'],
+        ], $row['rollover']['steps']);
+        // Sınır 700 + 400; kalan 790, bugün dahil 22 gün.
+        $this->assertSame(['projected' => '751.00', 'daily_left' => '35.90', 'upcoming' => '100.00', 'fast' => false], $row['pace']);
+        $this->assertSame([null, null], $list->where('month', '!=', '2026-12')->pluck('pace')->all(), 'Kapanan dönemde tahmin yok');
+
+        $this->deleteJson("/api/v1/budgets/{$budget->id}/rollover")->assertOk();
+        $this->assertTrue($this->getJson("/api/v1/budgets/{$budget->id}")->json('data.pace.fast'), '751 > 700');
     }
 }

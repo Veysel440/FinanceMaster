@@ -14,7 +14,7 @@ import { Columns, Legend } from "@/ui/Columns";
 import { Page } from "@/ui/Page";
 import { isoDate } from "@/utils/format";
 
-const RANGES = ["6", "12"] as const;
+const RANGES = ["6", "12", "24"] as const;
 const REASONS = ["savings", "installments", "valuation", "market", "fx", "scope"] as const;
 
 type Point = NetWorth["points"][number];

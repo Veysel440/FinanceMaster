@@ -19,6 +19,7 @@ use App\Notifications\BudgetLimitExceededNotification;
 use App\Services\BudgetService;
 use App\Services\Insights\MonthOverview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -112,7 +113,8 @@ class BudgetRolloverTest extends TestCase
         $this->page()->assertSee('sınır ₺1.300,00', false)->assertSeeInOrder(['₺1.000,00 + ', '₺300,00', 'devir', 'Eki 2026', '₺600,00', 'Kas 2026', '₺1.300,00', '₺300,00'], false);
 
         $api = $this->getJson("/api/v1/budgets/{$budget->id}")->assertOk()->json('data');
-        $this->assertSame(['mode' => 'both', 'carried' => '300.00', 'available' => '1300.00', 'provisional' => false], $api['rollover']);
+        $this->assertSame(['mode' => 'both', 'carried' => '300.00', 'available' => '1300.00', 'provisional' => false], Arr::except($api['rollover'], 'steps'));
+        $this->assertSame(['2026-10' => '600.00', '2026-11' => '300.00'], array_column($api['rollover']['steps'], 'next', 'month'));
         $this->assertSame(['1000.00', '1100.00'], [$api['amount'], $api['status']['remaining']]);
     }
 
