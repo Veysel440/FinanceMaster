@@ -1,0 +1,54 @@
+# 0084. Kart borcundan çıkış planı
+
+- Durum: Kabul edildi
+- Tarih: 2026-12-30
+
+## Bağlam
+
+"Fazladan ödersem?" ([ADR 0043](0043-borc-ve-krediler.md)) yalnızca kredileri hesaplıyordu. Kartın faizi ve asgari
+ödemesi kapsam dışıydı ([ADR 0018](0018-kredi-karti-ve-taksit.md)). Banka ekstresi de borcun asgari ödemeyle ne zaman
+biteceğini ve toplam ne kadar faiz tutacağını göstermez.
+
+## Karar
+
+1. `/cards/borc-plani` iki yolu yan yana koyar: yalnızca asgariyi ödemek ve ayda belli bir tutar ödemek. Birden çok
+   kartta artan para önce en yüksek faize ya da önce en küçük borca gider; iki sıra aynıysa bir kez gösterilir.
+2. Aylık hesap kuruşla, tam sayıyladır (`CardPayoffPlan`):
+
+   ```text
+   dönem borcu = geçen aydan kalan + kalanın faizi + o ayın yeni ekstresi
+   ```
+
+   Tamamı ödenen ekstreye faiz işlemez. Yeni ekstreler bugünkü borçtan ve bekleyen taksitlerden gelir
+   (`CardOverview::dueDates`); karta yeni harcama yapılmadığı varsayılır.
+3. Vadesi geçmiş borç sıradaki ödemeye eklenir ve o güne kadar bir aylık faiz işler. Hesabın açılış borcunun vadesi
+   bilinmez; gecikmiş sayılmaz ([ADR 0069](0069-kart-odeme-dagitimi.md)).
+4. Tutar asgarilere yetmiyorsa plan gösterilmez, en az gereken tutar yazılır. Gecikme faizi hesaplanmaz.
+5. Oranlar tek yerdedir (`CardRules`):
+
+   | Kural | Değer | Kaynak |
+   |---|---|---|
+   | Asgari ödeme | limit ≤ 100.000 TL: %20, ≤ 200.000 TL: %30, üstü: %40 | [BDDK 11605](https://www.bddk.org.tr/Mevzuat/DokumanGetir/1353), 19.11.2026 |
+   | Azami aylık akdi faiz | borç < 40.000 TL: %3,08, ≤ 200.000 TL: %3,58, üstü: %4,08 | [TCMB](https://tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Bankacilik+Verileri/Kredi_Karti_Islemlerinde_Uygulanacak_Azami_Faiz_Oranlari), 1.1.2027 |
+   | Vergi | faizin %30'u (KKDF %15, BSMV %15) | Aşağıdaki nota bakın |
+
+   Oranlar değişince elle güncellenir. Kullanıcı kartının kendi oranını yazabilir (en çok %10).
+6. Limiti girilmemiş kartın asgarisi bilinmez; hesaba girmez, limiti istenir. Yalnızca TL kartlar hesaplanır.
+7. Hiçbir şey veritabanına yazılmaz. Son deneme oturumda durur, tutar adreste görünmez.
+
+## Notlar
+
+- **Vergi oranı:** BSMV'yi %15'e çıkaran 7345 sayılı karar "tüketici kredisi" der, kredi kartını adıyla anmaz; bazı
+  siteler %10 yazar. Basındaki iki hesap örneği toplam %30 ile uyuşuyor. Gerçek bir ekstreyle
+  karşılaştırılmadı.
+- **Varsayım:** asgari ödeme 100 TL'nin altına inmez. Yoksa yalnızca asgari ödenen borç kuruşlara bölünüp bitmezdi.
+
+## Sonuçlar
+
+- Sonuç tahmindir: banka faizi gün gün işletir, nakit avansın faizi ayrıdır. Sayfa bunu yazar, öneride bulunmaz.
+- Kapsam dışı: borç yapılandırma karşılaştırması, API ve telefon ekranı, planı kaydedip izleme.
+
+## Kodda
+
+`app/Domain/Card/CardRules.php`, `CardPayoffPlan.php`; `app/Services/Cards/CardPayoff.php`; `CardPayoffController`;
+`tests/Unit/Card/CardPayoffPlanTest.php`, `tests/Feature/Web/CardPayoffTest.php`
