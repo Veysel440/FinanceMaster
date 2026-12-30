@@ -93,11 +93,11 @@ export default function Settings() {
                     )}
                 </View>
             </Sheet>
-            {!user.is_demo && (
-                <Sheet>
-                    <LinkRow label={tData("title")} detail={tMobile("data.detail")} onPress={() => router.push("/verilerim")}><ChevronRight size={18} color={colors.ink3} /></LinkRow>
-                </Sheet>
-            )}
+            <Sheet>
+                <LinkRow label={tMobile("account.title")} detail={tMobile("account.detail")} onPress={() => router.push("/profil")}><ChevronRight size={18} color={colors.ink3} /></LinkRow>
+                <LinkRow label={tMobile("account.preferences")} onPress={() => router.push("/tercihler")}><ChevronRight size={18} color={colors.ink3} /></LinkRow>
+                {!user.is_demo && <LinkRow label={tData("title")} detail={tMobile("data.detail")} onPress={() => router.push("/verilerim")}><ChevronRight size={18} color={colors.ink3} /></LinkRow>}
+            </Sheet>
             <Button variant="quiet" label={t("nav.logout")} busy={leaving} onPress={() => void leave()} />
             <LinkButton label={tPrivacy("title")} onPress={() => void Linking.openURL(`${SERVER_URL}/gizlilik?dil=${locale}`)} />
             <Text size="small" tone="ink3">{tMobile("more.version", { version: Constants.expoConfig?.version ?? "" })}</Text>

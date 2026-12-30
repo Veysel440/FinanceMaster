@@ -865,6 +865,99 @@
             "advice": "Prices are for information; there is no advice to buy or sell here."
         }
     },
+    "profile": {
+        "header": {
+            "title": "Profile"
+        },
+        "photo": {
+            "ariaLabel": "Profile photo",
+            "uploading": "Uploading…",
+            "upload": "Upload photo",
+            "remove": "Remove",
+            "hint": "JPG or PNG, up to 2 MB.",
+            "invalidType": "You can only upload a JPG or PNG.",
+            "tooLarge": "The photo can be at most 2 MB.",
+            "updated": "Profile photo updated.",
+            "uploadFailed": "Couldn't upload the photo.",
+            "removed": "Profile photo removed.",
+            "removeFailed": "Couldn't remove the photo."
+        },
+        "account": {
+            "title": "Account details",
+            "name": "Full name",
+            "email": "Email",
+            "currentPassword": "Current password",
+            "currentPasswordHint": "(required to change your email)",
+            "saving": "Saving…",
+            "save": "Save",
+            "updated": "Profile updated.",
+            "updateFailed": "Couldn't update your profile.",
+            "verificationSent": "We sent a verification link to the new address.",
+            "pendingTitle": "Email change pending",
+            "pending": "We sent a verification link to {email}. Your account keeps using the current address until the link is opened; it is valid for 60 minutes.",
+            "cancelPending": "Cancel the change",
+            "cancelled": "Email change cancelled.",
+            "cancelFailed": "Couldn't cancel the change."
+        },
+        "password": {
+            "title": "Change password",
+            "current": "Current password",
+            "new": "New password",
+            "newHint": "(at least 8 characters, not found in a known breach)",
+            "confirm": "New password (again)",
+            "note": "Changing your password signs you out on your other devices.",
+            "changing": "Changing…",
+            "submit": "Change password",
+            "mismatch": "The new passwords don't match.",
+            "changed": "Your password has been changed.",
+            "changeFailed": "Couldn't change the password."
+        },
+        "demo": {
+            "note": "Demo account",
+            "locked": "This is a demo account: email, name, password, photo and two-step verification can't be changed. Feel free to play with accounts, transactions, budgets and goals."
+        },
+        "twoFactor": {
+            "title": "Two-step verification",
+            "on": "On",
+            "off": "Off",
+            "offIntro": "When on, logging in also asks for a code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…). Even if your password leaks, nobody can get in without it.",
+            "onIntro": "Logging in asks for a code from your authenticator app as well as your password. If you can't reach your phone, use one of your recovery codes.",
+            "enable": "Turn on two-step verification",
+            "regenerate": "Regenerate recovery codes",
+            "disable": "Turn off",
+            "password": "Current password",
+            "passwordHint": "(to confirm)",
+            "continue": "Continue",
+            "cancel": "Cancel",
+            "working": "Working…",
+            "failed": "Couldn't complete the request.",
+            "enabled": "Two-step verification is on.",
+            "disabled": "Two-step verification is off.",
+            "regenerated": "New recovery codes created; the old ones no longer work.",
+            "disableIntro": "To turn it off, enter your password and the current app code (or a recovery code).",
+            "disableCode": "Verification or recovery code",
+            "disableConfirm": "Turn off two-step verification",
+            "scan": {
+                "step1": "Add a new account in your authenticator app and scan the QR code.",
+                "step2": "Type the 6-digit code the app shows below.",
+                "qrAlt": "QR code for the authenticator app",
+                "qrLoading": "Preparing QR code…",
+                "manual": "Can't scan it? Enter this key manually:",
+                "code": "Code from the app",
+                "confirm": "Verify and turn on"
+            },
+            "codes": {
+                "title": "Your recovery codes",
+                "intro": "If you lose your phone you can log in with these codes. Each works once. They won't be shown again: copy or download them now and keep them somewhere safe.",
+                "copy": "Copy",
+                "download": "Download (.txt)",
+                "done": "I've saved them",
+                "copied": "Codes copied to the clipboard.",
+                "copyFailed": "Couldn't copy; write the codes down instead.",
+                "fileHeader": "FinanceMaster recovery codes ({email}). Each code works once."
+            }
+        }
+    },
     "projects": {
         "title": "My projects",
         "note": "A holiday, a wedding, a car, a home… See the total cost of spending spread across categories.",
@@ -1438,6 +1531,60 @@
             "changeDeleted": "Change removed."
         }
     },
+    "settings": {
+        "header": {
+            "title": "Settings",
+            "note": "Choose how amounts and dates are written."
+        },
+        "currency": {
+            "label": "Currency",
+            "TRY": "Turkish lira (TRY)",
+            "USD": "US dollar (USD)",
+            "EUR": "Euro (EUR)"
+        },
+        "locale": {
+            "label": "Number and date format",
+            "tr": "Türkçe (1.299,99 ₺ · 3 Ara 2026)",
+            "en": "English (₺1,299.99 · Dec 3, 2026)"
+        },
+        "reminder": {
+            "label": "Payment reminder",
+            "off": "Off",
+            "days": "{count, plural, =1 {{count} day before} other {{count} days before}}",
+            "note": "Email and notification for card due dates and recurring expenses; once per payment."
+        },
+        "spending": {
+            "label": "Unusual spending alert",
+            "note": "Get notified when an expense is far above what you usually spend in that category. Recurring items and installments don't count."
+        },
+        "inflationNotifications": {
+            "label": "Monthly inflation notice",
+            "note": "Each month, when new CPI figures are published, you get your inflation based on your own spending compared with the official rate."
+        },
+        "recurringSuggestions": {
+            "label": "Recurring item suggestions",
+            "note": "When an entry repeats regularly, like a subscription, bill or salary, you get a notification offering to add it as a recurring item."
+        },
+        "theme": {
+            "legend": "Theme",
+            "light": {
+                "label": "Light",
+                "note": "Paper"
+            },
+            "dark": {
+                "label": "Dark",
+                "note": "Night ledger"
+            },
+            "system": {
+                "label": "System",
+                "note": "Match device"
+            }
+        },
+        "saving": "Saving…",
+        "save": "Save settings",
+        "saved": "Settings saved.",
+        "saveFailed": "Couldn't save settings."
+    },
     "sms": {
         "title": "Record from SMS",
         "note": "Paste your bank's transaction SMS, or send it with “Share → Finance Master” on Android. Check what was read, then save.",
@@ -1559,6 +1706,90 @@
             "failed": "Could not delete."
         }
     },
+    "stocks": {
+        "title": "Stocks",
+        "note": "Find Borsa İstanbul stocks by code or name and see on the chart where the price has been. You cannot buy or sell stocks here.",
+        "search": {
+            "label": "Search stocks",
+            "placeholder": "THYAO or turkcell",
+            "submit": "Search",
+            "clear": "Clear"
+        },
+        "list": {
+            "all": "All stocks",
+            "results": "Results",
+            "nameless": "Name not listed yet",
+            "chart": "Open chart",
+            "chartSr": "({code}, TradingView, new tab)"
+        },
+        "none": {
+            "title": "Nothing found for “{query}”",
+            "hint": "Names may be shortened. Try the stock code or the first word of the name."
+        },
+        "add": {
+            "text": "{code} is not listed. If it is a new public offering you can add its code; the name arrives with the next list update.",
+            "submit": "Add {code}",
+            "done": "{code} added.",
+            "exists": "{code} is already listed.",
+            "limit": "You have added as many codes as you can today. Try again tomorrow.",
+            "invalid": "A stock code starts with a letter and has 4-6 letters or digits."
+        },
+        "pending": "The stock list has not been fetched yet; it will be here within an hour.",
+        "synced": "List fetched from OpenFIGI on {date}.",
+        "chartNote": "The price chart is not ours: it opens on TradingView’s page, where the price may be delayed. Not investment advice.",
+        "terms": {
+            "title": "Stock market terms",
+            "note": "Short explanations with examples. Not investment advice.",
+            "example": "Example:",
+            "items": [
+                {
+                    "name": "Support",
+                    "text": "An area where buyers appeared and earlier falls stopped. It is not a firm floor and can break.",
+                    "example": "If a stock fell to ₺35 three times and rose again, ₺35 counts as support."
+                },
+                {
+                    "name": "Resistance",
+                    "text": "An area where sellers appeared and earlier rises stopped. Once passed, it sometimes becomes new support.",
+                    "example": "If a stock failed to pass ₺42 in three attempts, ₺42 is resistance."
+                },
+                {
+                    "name": "Stop-loss",
+                    "text": "A price you decide on in advance to sell at so the loss does not grow. You place the order with your broker; this app does not take or send orders.",
+                    "example": "You bought at ₺38 and will sell at ₺33: you accept a loss of ₺5 per share."
+                },
+                {
+                    "name": "Leverage",
+                    "text": "Trading a larger amount than your own money. It magnifies gains and losses equally.",
+                    "example": "₺10,000 of your own and ₺10,000 of credit: if the stock falls 20% you lose 40%."
+                },
+                {
+                    "name": "Margin call",
+                    "text": "When shares bought on credit fall and your own part drops below the limit, the broker asks you to add money. If you do not, it can sell the shares.",
+                    "example": "If ₺10,000 of a ₺20,000 holding is credit, your part falls from 50% to 33% when the value drops to ₺15,000."
+                },
+                {
+                    "name": "Short selling",
+                    "text": "Borrowing shares you do not own, selling them and buying them back later. It pays if the price falls; if it rises, there is no limit to the loss.",
+                    "example": "You sold short at ₺50 and bought back at ₺60: you lost ₺10 per share."
+                },
+                {
+                    "name": "Volume",
+                    "text": "The value or number of shares traded in a day. With low volume it is harder to trade at the price you want.",
+                    "example": "In a stock that trades ₺1 million a day, selling ₺200,000 can push the price down."
+                },
+                {
+                    "name": "P/E (price to earnings)",
+                    "text": "The share price divided by yearly net profit per share. It does not say cheap or expensive on its own; compare it within the same sector.",
+                    "example": "With a price of ₺40 and profit of ₺5 per share, P/E is 8."
+                },
+                {
+                    "name": "P/B (price to book)",
+                    "text": "The market value of the company divided by the equity on its balance sheet. Below 1 means the market values the company at less than its equity.",
+                    "example": "With a market value of ₺3 billion and equity of ₺2 billion, P/B is 1.5."
+                }
+            ]
+        }
+    },
     "subscriptions": {
         "title": "Subscriptions and bills",
         "note": "What your recurring expenses cost per year, and which ones went up.",
@@ -1658,6 +1889,24 @@
         "priceDown": "down {amount}",
         "noProvider": "FinanceMaster does not cancel anything with the provider; only your record changes here."
     },
+    "year": {
+        "title": "{year} in review",
+        "soFar": "The year is still running: {from} – {to}.",
+        "year": "Year",
+        "income": "Income",
+        "expense": "Expenses",
+        "net": "Left over",
+        "up": "{pct} more than the year before",
+        "down": "{pct} less than the year before",
+        "compared": "Compared with: {from} – {to}",
+        "costliest": "You spent the most in {month}: {amount}.",
+        "best": "You kept the most in {month}: {amount}.",
+        "recurring": "Recurring payments took {amount}.",
+        "months": "Months",
+        "categories": "Top spending categories",
+        "biggest": "Biggest expenses",
+        "empty": "There are no {currency} entries in {year}."
+    },
     "web": {
         "categories": {
             "inUse": "{name} is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.",
@@ -1689,6 +1938,75 @@
             "uncertainRows": "{count, plural, =1 {It is unclear whether {count} row is already recorded; look at the row marked “Please check”.} other {It is unclear whether {count} rows are already recorded; look at the rows marked “Please check”.}}",
             "duplicateRows": "{count, plural, =1 {{count} row looks like it already exists; skipped by default.} other {{count} rows look like they already exist; skipped by default.}}",
             "categoryNone": "— choose a category —"
+        },
+        "profile": {
+            "security": "Account security",
+            "next": {
+                "deletion": "Your account is about to be deleted: cancel it if you changed your mind.",
+                "twoFactor": "Next step: turn on two-step verification.",
+                "recoveryCodes": "Few recovery codes left ({count}): generate new ones.",
+                "email": "Your email change is waiting: open the link sent to the new address.",
+                "none": "Your account is well protected."
+            },
+            "checks": {
+                "deletion": "No deletion request",
+                "twoFactor": "Two-step verification on",
+                "recoveryCodes": "Enough recovery codes",
+                "email": "Email address confirmed"
+            },
+            "issues": {
+                "deletion": "Account waiting to be deleted",
+                "twoFactor": "Two-step verification off",
+                "recoveryCodes": "Few recovery codes left",
+                "email": "Email change waiting for confirmation"
+            },
+            "codesLeft": "{count} / {total} recovery codes left",
+            "setupKey": "Setup key",
+            "setupLink": "On your phone? Open in your authenticator app",
+            "setupManual": "Add a new account in your authenticator app and type this key using \"enter key manually\".",
+            "setupPending": "A setup was left unfinished. For safety the key is not shown again; restart the setup or cancel it.",
+            "codesOnce": "These codes are shown only now.",
+            "codesDownload": "Download codes (.txt)",
+            "confirmEmail": "Type your email address to confirm",
+            "deleted": "Your account and all your data were deleted.",
+            "noDeletion": "There is no pending deletion request.",
+            "codeInvalid": "The verification code is wrong.",
+            "photoAlt": "Your profile photo"
+        },
+        "settings": {
+            "unchanged": "Nothing changed; your settings are already like this.",
+            "notificationsLegend": "Notifications",
+            "formatLegend": "Format"
+        },
+        "reports": {
+            "custom": "Custom range",
+            "from": "From",
+            "to": "To",
+            "show": "Show",
+            "customHint": "One year at most.",
+            "range": "{from} – {to}",
+            "compare": "Compared with {from} – {to} (same number of days)",
+            "income": "Income",
+            "expense": "Expense",
+            "net": "Net",
+            "savingRate": "Saving rate",
+            "noIncome": "No income",
+            "up": "up {pct}% on the previous period",
+            "down": "down {pct}% on the previous period",
+            "prevNet": "previous period: {amount}",
+            "newThisPeriod": "none in the previous period",
+            "same": "same as previous period",
+            "category": "Category",
+            "amount": "Amount",
+            "share": "Share",
+            "change": "Change",
+            "new": "new",
+            "rising": "Rose most: {name} ({amount} more)",
+            "falling": "Fell most: {name} ({amount} less)",
+            "empty": "No {currency} records in this period.",
+            "otherCurrency": "{count} records are in another currency; pick a currency to see them.",
+            "trendCaption": "Income and expense, last 12 months (table)",
+            "month": "Month"
         },
         "rules": {
             "shadowed": "Never runs: “{name}” is tried first and already catches every entry this rule would. Give this rule a smaller order number.",
@@ -1855,6 +2173,7 @@
             "spentUp": "Earlier overspending has used up this period’s limit."
         }
     },
+    "yearReview": "Year in review",
     "trial": {
         "title": "Try before you buy",
         "note": "What would an instalment purchase add to the coming months, and can your card and balance take it? No transaction is saved here.",

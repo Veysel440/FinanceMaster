@@ -5,7 +5,7 @@ import { minorOf } from "@shared/utils/money.ts";
 import { useAuth } from "@/auth/AuthContext";
 import { read, write } from "@/auth/vault";
 import { decimalText, formatPrice } from "@/utils/assets";
-import { formatDate, formatDay, formatMoney, formatMonth, formatShortDay, formatShortMonth, formatTime, formatWeekday, formatWhole, percentText, shareText } from "@/utils/format";
+import { formatDate, formatDay, formatMoney, formatMonth, formatMonthName, formatShortDay, formatShortMonth, formatTime, formatWeekday, formatWhole, percentText, shareText } from "@/utils/format";
 import { MESSAGES, type Locale } from "./messages";
 
 type Preferences = {
@@ -72,6 +72,7 @@ export function useFormat() {
             shortDay: (day: string) => formatShortDay(day, locale),
             weekday: (day: string) => formatWeekday(day, locale),
             month: (month: string) => formatMonth(month, locale),
+            monthName: (month: string) => formatMonthName(month, locale),
             shortMonth: (month: string) => formatShortMonth(month, locale),
             time: (iso: string) => formatTime(iso, locale),
             /** Kuruşsuz eksen değeri. Gizliyken grafik hiç çizilmediği için gizlemez. */

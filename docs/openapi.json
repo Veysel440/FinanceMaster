@@ -11187,6 +11187,167 @@
                 }
             }
         },
+        "/stocks": {
+            "get": {
+                "operationId": "stock.index",
+                "summary": "Kod ya da adla arar; en yakın eşleşme önce. Arama boşsa bütün liste, kod sırasıyla. Bölüm kapalıysa 404",
+                "tags": [
+                    "Stock"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 60
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/StockResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "synced_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Listenin kaynaktan son alındığı an; hiç alınmadıysa null."
+                                                },
+                                                "addable": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Aranan kod listede yoksa eklenebilecek hâli; değilse null."
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "per_page",
+                                                "total",
+                                                "synced_at",
+                                                "addable"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "stock.store",
+                "summary": "Listede olmayan hissenin kodunu ekler. Liste herkese ortaktır: kullanıcı başına günde 10 kod",
+                "tags": [
+                    "Stock"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreStockForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/subscriptions": {
             "get": {
                 "operationId": "subscription.index",
@@ -21153,6 +21314,27 @@
                 ],
                 "title": "StartReconciliationRequest"
             },
+            "StockResource": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Bugünkü işlem kodu (\"THYAO\")."
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Elle eklenen kodun adı, liste yenilenince gelir."
+                    }
+                },
+                "required": [
+                    "code",
+                    "name"
+                ],
+                "title": "StockResource"
+            },
             "StoreAccountRequest": {
                 "type": "object",
                 "properties": {
@@ -21974,6 +22156,20 @@
                     "currency"
                 ],
                 "title": "StoreScenarioRequest"
+            },
+            "StoreStockForm": {
+                "type": "object",
+                "description": "Listede henüz olmayan hissenin kodu (ADR 0077). Ad alınmaz: satır herkese ortaktır.",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "pattern": "^[A-Z][A-Z0-9]{3,5}$"
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "StoreStockForm"
             },
             "StoreTransactionRequest": {
                 "type": "object",
@@ -24068,6 +24264,46 @@
                         "type": "boolean",
                         "description": "Doğrulanmış iki adımlı doğrulama (TOTP) açık mı?"
                     },
+                    "security": {
+                        "type": "object",
+                        "description": "Hesap güvenliği özeti.",
+                        "properties": {
+                            "next": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Sıradaki adım; yapılacak yoksa null.",
+                                "enum": [
+                                    "deletion",
+                                    "twoFactor",
+                                    "recoveryCodes",
+                                    "email",
+                                    null
+                                ]
+                            },
+                            "recovery_codes_left": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "İki adımlı doğrulama kapalıysa null."
+                            },
+                            "recovery_codes_total": {
+                                "type": "integer",
+                                "const": 8
+                            }
+                        },
+                        "required": [
+                            "next",
+                            "recovery_codes_left",
+                            "recovery_codes_total"
+                        ]
+                    },
+                    "stocks_enabled": {
+                        "type": "boolean",
+                        "description": "Bu sunucuda hisse bölümü açık mı (ADR 0077)?"
+                    },
                     "deletion_scheduled_for": {
                         "type": [
                             "string",
@@ -24099,6 +24335,8 @@
                     "inflation_notifications",
                     "is_demo",
                     "two_factor_enabled",
+                    "security",
+                    "stocks_enabled",
                     "deletion_scheduled_for",
                     "created_at"
                 ],
@@ -24128,6 +24366,19 @@
                     },
                     "net": {
                         "type": "string"
+                    },
+                    "income_change": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Önceki yılın aynı günlerine göre yüzde; o dönem sıfırsa null."
+                    },
+                    "expense_change": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "previous_income": {
                         "type": "string"
@@ -24288,7 +24539,7 @@
                         }
                     },
                     "other_currency_count": {
-                        "type": "string",
+                        "type": "integer",
                         "description": "Başka para birimindeki kayıt sayısı; bu özete girmez."
                     }
                 },
@@ -24300,6 +24551,8 @@
                     "income",
                     "expense",
                     "net",
+                    "income_change",
+                    "expense_change",
                     "previous_income",
                     "previous_expense",
                     "saving_rate",
@@ -24380,6 +24633,16 @@
             },
             "AuthorizationException": {
                 "description": "Authorization error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ApiError"
+                        }
+                    }
+                }
+            },
+            "ModelNotFoundException": {
+                "description": "Not found",
                 "content": {
                     "application/json": {
                         "schema": {

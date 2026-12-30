@@ -77,6 +77,9 @@ export const formatWeekday = (day: string, locale: Locale) => dateText(day, loca
 /** "2026-12" ya da "2026-12-03" → "Aralık 2026" */
 export const formatMonth = (month: string, locale: Locale) => dateText(`${month.slice(0, 7)}-01`, locale, { month: "long", year: "numeric" });
 
+/** "2026-12" → "Aralık" */
+export const formatMonthName = (month: string, locale: Locale) => dateText(`${month.slice(0, 7)}-01`, locale, { month: "long" });
+
 /** "2026-12" → "Ara" */
 export const formatShortMonth = (month: string, locale: Locale) => dateText(`${month.slice(0, 7)}-01`, locale, { month: "short" });
 

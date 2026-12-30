@@ -145,6 +145,7 @@ veriyi bizim adımıza işler; [Google bunu paylaşım saymaz](https://support.g
 | Kullanıcı numarası | User IDs | User ID | Evet |
 | İşlem, bakiye, borç, varlık, bütçe | Other financial info | Other Financial Info | Evet |
 | Açıklama, kategori ve kişi adı, proje notu | Other user-generated content | Other User Content | Kullanıcı yazarsa |
+| Profil fotoğrafı | Photos | Photos or Videos | Kullanıcı yüklerse |
 | Banka ekstresi dosyası | Files and docs | Other User Content | Kullanıcı seçerse |
 | Yapıştırılan SMS | SMS or MMS (ephemeral: evet) | Beyan edilmez: istek bitince kalmaz | Kullanıcı yapıştırırsa |
 | Bildirim adresi | Device or other IDs | Device ID | Bildirim açılırsa |
@@ -155,7 +156,7 @@ veriyi bizim adımıza işler; [Google bunu paylaşım saymaz](https://support.g
 - **Silinebilir mi:** evet. Uygulamada Menü → Ayarlar → Verilerin ve hesabın; web'de `https://SUNUCUN/hesap-silme`.
 - **SMS:** Google anlık işlenen verinin yazılmasını zorunlu tutmaz; açıkça yazmak daha güvenlidir. Sunucuda metin değil, geri
   çevrilemeyen özeti kalır. Ekstre "ephemeral" değildir: dosya okunurken geçici olarak diske yazılır, satırlar 30 dakikaya kadar bekler.
-- **Toplanmaz:** konum, rehber, fotoğraf, reklam kimliği, kullanım istatistiği, çökme kaydı. Yüz ya da parmak izi telefondan çıkmaz.
+- **Toplanmaz:** konum, rehber, reklam kimliği, kullanım istatistiği, çökme kaydı. Yüz ya da parmak izi telefondan çıkmaz.
 
 ### 3.2 Finansal özellikler (Google)
 
