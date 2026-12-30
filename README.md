@@ -885,6 +885,8 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
+- Profil, şifre, fotoğraf ve iki adımlı doğrulama; para birimi ve bildirim tercihleri; yıl özeti, altın ve döviz kurları,
+  BIST hisselerinde arama ve borsa kavramları (yalnızca izleme, [ADR 0081](docs/adr/0081-hisse-yalnizca-izleme.md)).
 - Projeler, senaryolar, kişisel enflasyon, uygulama içi bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre
   aktarma. Uygulama telefonun SMS'lerini okumaz; seçilen dosyayı telefonda saklamaz.
 - Kayıt olma, şifre sıfırlama bağlantısı isteme, bütün veriyi indirme, hesabı silme; yüz, parmak izi ya da ekran
@@ -1406,6 +1408,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET/POST` | `/portfolio/trades` | Alış ve satışlar (25/sayfa); yeni kayıt **T** |
 | `GET/PUT/DELETE` | `/portfolio/trades/{id}` | Tek kayıt |
 | `GET` | `/market-rates` | Son altın ve döviz fiyatları |
+| `GET/POST` | `/stocks` | BIST hisselerinde arama (`q`, `page`); listede olmayan kodu ekle (`code`, günde en çok 10). Fiyat vermez; `STOCKS_ENABLED=false` ise 404 |
 | `GET` | `/financial-health` | Puan, bileşenler, kapsam; `/financial-health/history` aylık özetler |
 | `GET` | `/insights` | Sayfalı içgörüler (`status`, `per_page`); `PUT /insights/preferences` tercihler |
 | `GET` | `/insights/{id}` | Tek içgörü |
@@ -1426,7 +1429,7 @@ Rapor uçları `?period=daily|weekly|monthly|yearly|custom` ve
 
 | Yöntem | Yol | Açıklama |
 |--------|-----|----------|
-| `GET/PUT` | `/profile` | Profil. `email` değişirse `current_password` gerekir; adres doğrulanana kadar `pending_email` olarak bekler |
+| `GET/PUT` | `/profile` | Profil. `email` değişirse `current_password` gerekir; adres doğrulanana kadar `pending_email` olarak bekler. `security.next` sıradaki güvenlik adımıdır |
 | `DELETE` | `/profile/email-change` | Bekleyen e-posta değişikliğini iptal eder |
 | `PUT` | `/profile/password` | Parola değiştir (`current_password`); kullanıcıya e-posta gider |
 | `POST/DELETE` | `/profile/two-factor` | 2FA kurulumunu başlat (`password` → `secret`, `otpauth_url`); kapat (`password` + `code`) |

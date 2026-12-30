@@ -101,5 +101,17 @@
     },
     "trial": {
         "again": "Try another amount or count"
+    },
+    "account": {
+        "title": "Profile and security",
+        "detail": "Name, email, password, photo, two-step verification",
+        "preferences": "Currency and notifications",
+        "openApp": "Open in the authenticator app",
+        "noApp": "No authenticator app was found on this phone. You can type the key by hand.",
+        "saveCodes": "Choose a folder and save",
+        "codesSaved": "The codes were saved to the folder you chose."
+    },
+    "stocks": {
+        "more": "Show more"
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Report;
 
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Services\Insights\PeriodReport;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** @property array<string, mixed> $resource YearReview::build sonucu. */
@@ -32,6 +33,10 @@ class YearReviewResource extends JsonResource
             'income' => $decimal($totals['income']),
             'expense' => $decimal($totals['expense']),
             'net' => $decimal($totals['net']),
+            /** @var int|null Önceki yılın aynı günlerine göre yüzde; o dönem sıfırsa null. */
+            'income_change' => PeriodReport::change($totals['income'], $totals['prevIncome']),
+            /** @var int|null */
+            'expense_change' => PeriodReport::change($totals['expense'], $totals['prevExpense']),
             'previous_income' => $decimal($totals['prevIncome']),
             'previous_expense' => $decimal($totals['prevExpense']),
             /** @var int|null Yüzde; gelir yoksa null. */
@@ -53,7 +58,7 @@ class YearReviewResource extends JsonResource
                 'transaction_id' => $t['id'], 'date' => $t['date'], 'description' => $t['description'], 'category' => $t['category'], 'amount' => $decimal($t['minor']),
             ], $this->resource['biggest']),
             /** Başka para birimindeki kayıt sayısı; bu özete girmez. */
-            'other_currency_count' => $this->resource['report']['otherCurrency'],
+            'other_currency_count' => (int) $this->resource['report']['otherCurrency'],
         ];
     }
 }

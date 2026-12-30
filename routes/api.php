@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\Report\YearReviewController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
 use App\Http\Controllers\Api\Scenario\ScenarioController;
 use App\Http\Controllers\Api\Sms\SmsController;
+use App\Http\Controllers\Api\Stock\StockController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transaction\TransactionExportController;
 use App\Http\Controllers\Api\Transfer\TransferController;
@@ -199,6 +200,9 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('portfolio/trades/{trade}', [PortfolioController::class, 'update'])->whereNumber('trade')->middleware('throttle:30,1,portfolio-update');
     Route::delete('portfolio/trades/{trade}', [PortfolioController::class, 'destroy'])->whereNumber('trade')->middleware('throttle:30,1,portfolio-delete');
     Route::get('market-rates', [MarketRateController::class, 'index']);
+    // BIST hisseleri: yalnızca arama (ADR 0077, 0081).
+    Route::get('stocks', [StockController::class, 'index'])->middleware('throttle:60,1,stocks');
+    Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,stock-create');
     // Taksit denemesi (ADR 0042): hesaplar, kaydetmez. Tutarlar adreste görünmesin diye POST.
     Route::post('installment-plans/trial', InstallmentTrialController::class)->middleware('throttle:30,1,installment-trial');
     // Borçlar, portföy, fiyatlar sonu

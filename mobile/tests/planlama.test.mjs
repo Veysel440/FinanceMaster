@@ -78,6 +78,7 @@ test("içgörünün her bağlantısı telefondaki bir ekranı açar", () => {
     const pages = [...new Set([...php("View/InsightText.php").matchAll(/route\('([a-z-]+)\.index'/g)].map((m) => `/${m[1]}`))];
     assert.ok(pages.length >= 10);
     for (const page of pages) assert.ok(screenExists((notificationScreen(page) ?? assert.fail(page)).pathname), page);
+    for (const page of ["/profile", "/settings", "/rates", "/stocks", "/year-review"]) assert.ok(screenExists((notificationScreen(page) ?? assert.fail(page)).pathname), page);
     assert.deepEqual(notificationScreen("/scenarios?sablon=cut_spending"), { pathname: "/senaryolar" });
 });
 

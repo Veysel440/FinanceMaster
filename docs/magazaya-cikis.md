@@ -75,7 +75,10 @@ indirebilir; paylaşma. Benzeticinin gösteremediği şunlara telefonda bak:
 - [ ] Klavye açıkken alanlar ve düğmeler görünüyor, geri tuşu bir önceki ekrana dönüyor.
 - [ ] Uygulama kapanıp açılınca oturum duruyor; çıkış yapınca giriş ekranı geliyor.
 - [ ] Uygulama kilidi: yüz ya da parmak izi, vazgeçme, bir dakikadan uzun arkada kalma.
-- [ ] Verimi indir: klasör seçiliyor, dosya açılıyor. Ekstre aktarma: dosya seçiliyor.
+- [ ] Verimi indir ve işlemleri dışa aktar: klasör seçiliyor, dosya açılıyor. Ekstre aktarma: dosya seçiliyor.
+- [ ] Profil fotoğrafı: dosya seçici açılıyor, JPG ve PNG yükleniyor, 2 MB'tan büyüğü uyarı veriyor.
+- [ ] İki adımlı doğrulama: "Doğrulayıcı uygulamada aç" uygulamayı açıyor, kod kabul ediliyor, kurtarma kodları dosyaya yazılıyor.
+- [ ] Hisseler: "Grafiği aç" tarayıcıda TradingView'i açıyor.
 - [ ] Anlık bildirim: izin isteniyor, bildirim geliyor, dokununca doğru sayfa açılıyor.
 - [ ] İnternet kapalıyken eski bakiye değil, bağlantı uyarısı görünüyor.
 
@@ -145,6 +148,7 @@ veriyi bizim adımıza işler; [Google bunu paylaşım saymaz](https://support.g
 | Kullanıcı numarası | User IDs | User ID | Evet |
 | İşlem, bakiye, borç, varlık, bütçe | Other financial info | Other Financial Info | Evet |
 | Açıklama, kategori ve kişi adı, proje notu | Other user-generated content | Other User Content | Kullanıcı yazarsa |
+| Profil fotoğrafı | Photos | Photos or Videos | Kullanıcı yüklerse |
 | Banka ekstresi dosyası | Files and docs | Other User Content | Kullanıcı seçerse |
 | Yapıştırılan SMS | SMS or MMS (ephemeral: evet) | Beyan edilmez: istek bitince kalmaz | Kullanıcı yapıştırırsa |
 | Bildirim adresi | Device or other IDs | Device ID | Bildirim açılırsa |
@@ -155,14 +159,16 @@ veriyi bizim adımıza işler; [Google bunu paylaşım saymaz](https://support.g
 - **Silinebilir mi:** evet. Uygulamada Menü → Ayarlar → Verilerin ve hesabın; web'de `https://SUNUCUN/hesap-silme`.
 - **SMS:** Google anlık işlenen verinin yazılmasını zorunlu tutmaz; açıkça yazmak daha güvenlidir. Sunucuda metin değil, geri
   çevrilemeyen özeti kalır. Ekstre "ephemeral" değildir: dosya okunurken geçici olarak diske yazılır, satırlar 30 dakikaya kadar bekler.
-- **Toplanmaz:** konum, rehber, fotoğraf, reklam kimliği, kullanım istatistiği, çökme kaydı. Yüz ya da parmak izi telefondan çıkmaz.
+- **Toplanmaz:** konum, rehber, reklam kimliği, kullanım istatistiği, çökme kaydı. Yüz ya da parmak izi telefondan çıkmaz.
 
 ### 3.2 Finansal özellikler (Google)
 
 [Form herkes için zorunludur](https://support.google.com/googleplay/android-developer/answer/13849271) ve bütçe uygulaması için
 ayrı bir seçenek yoktur. Önerilen: **Support services → Other**, açıklama olarak "Personal record keeping. No accounts, payments, loans,
 trading or advice." Kredi, ödeme, yatırım ve "Financial advice" seçenekleri **işaretlenmez**: uygulama bunları sunmaz. Uygulamadaki
-altın ve döviz portföyü kullanıcının elle yazdığı kayıttır, alım satım yapmaz. Google başka bir seçenek isterse onun dediği geçerlidir.
+altın ve döviz portföyü kullanıcının elle yazdığı kayıttır, alım satım yapmaz.
+Hisseler bölümü yalnızca kod ve ad arar, fiyat göstermez ([ADR 0081](adr/0081-hisse-yalnizca-izleme.md)). Google başka bir seçenek isterse
+onun dediği geçerlidir; hisse bölümü sunucuda `STOCKS_ENABLED=false` ile kapanır.
 
 ### 3.3 Diğer sorular
 

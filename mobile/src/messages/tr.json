@@ -101,5 +101,17 @@
     },
     "trial": {
         "again": "Başka tutar ya da taksit dene"
+    },
+    "account": {
+        "title": "Profil ve güvenlik",
+        "detail": "Ad, e-posta, şifre, fotoğraf, iki adımlı doğrulama",
+        "preferences": "Para birimi ve bildirimler",
+        "openApp": "Doğrulayıcı uygulamada aç",
+        "noApp": "Telefonda doğrulayıcı uygulama bulunamadı. Anahtarı elle yazabilirsin.",
+        "saveCodes": "Klasör seç ve kaydet",
+        "codesSaved": "Kodlar seçtiğin klasöre kaydedildi."
+    },
+    "stocks": {
+        "more": "Daha fazla göster"
     }
 }

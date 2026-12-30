@@ -8,13 +8,18 @@ const SCREENS = {
     "/expense-classes": "/gider-siniflari",
     "/goals": "/hedefler",
     "/inflation": "/enflasyon",
+    "/profile": "/profil",
+    "/rates": "/kurlar",
     "/recurring": "/duzenli",
     "/reports": "/raporlar",
     "/rules": "/kurallar",
     "/scenarios": "/senaryolar",
+    "/settings": "/tercihler",
     "/spending-plan": "/harcama-plani",
+    "/stocks": "/hisseler",
     "/subscriptions": "/abonelikler",
     "/transactions": "/islemler",
+    "/year-review": "/yil-ozeti",
 } as const;
 
 /** Bildirimin ya da içgörünün web adresini telefondaki ekrana çevirir; karşılığı olmayan adres null döner. */

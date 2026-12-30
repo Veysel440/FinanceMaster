@@ -2142,6 +2142,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kod ya da adla arar; en yakın eşleşme önce. Arama boşsa bütün liste, kod sırasıyla. Bölüm kapalıysa 404 */
+        get: operations["stock.index"];
+        put?: never;
+        /** Listede olmayan hissenin kodunu ekler. Liste herkese ortaktır: kullanıcı başına günde 10 kod */
+        post: operations["stock.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscriptions": {
         parameters: {
             query?: never;
@@ -4707,6 +4725,13 @@ export interface components {
              */
             statement_on: string;
         };
+        /** StockResource */
+        StockResource: {
+            /** @description Bugünkü işlem kodu ("THYAO"). */
+            code: string;
+            /** @description Elle eklenen kodun adı, liste yenilenince gelir. */
+            name: string | null;
+        };
         /** StoreAccountRequest */
         StoreAccountRequest: {
             name: string;
@@ -4980,6 +5005,13 @@ export interface components {
             months?: number | null;
             /** @description Kural isteyen şablonlarda (rent_increase, cancel_subscription). */
             recurring_rule_id?: number | null;
+        };
+        /**
+         * StoreStockForm
+         * @description Listede henüz olmayan hissenin kodu (ADR 0077). Ad alınmaz: satır herkese ortaktır.
+         */
+        StoreStockForm: {
+            code: string;
         };
         /** StoreTransactionRequest */
         StoreTransactionRequest: {
@@ -5617,6 +5649,20 @@ export interface components {
             is_demo: boolean;
             /** @description Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
             two_factor_enabled: boolean;
+            /** @description Hesap güvenliği özeti. */
+            security: {
+                /**
+                 * @description Sıradaki adım; yapılacak yoksa null.
+                 * @enum {string|null}
+                 */
+                next: "deletion" | "twoFactor" | "recoveryCodes" | "email" | null;
+                /** @description İki adımlı doğrulama kapalıysa null. */
+                recovery_codes_left: number | null;
+                /** @constant */
+                recovery_codes_total: 8;
+            };
+            /** @description Bu sunucuda hisse bölümü açık mı (ADR 0077)? */
+            stocks_enabled: boolean;
             /** @description Hesap silinmek üzere işaretlendiyse silineceği an (ISO 8601); değilse null. */
             deletion_scheduled_for: string | null;
             /** Format: date-time */
@@ -5632,6 +5678,9 @@ export interface components {
             income: string;
             expense: string;
             net: string;
+            /** @description Önceki yılın aynı günlerine göre yüzde; o dönem sıfırsa null. */
+            income_change: number | null;
+            expense_change: number | null;
             previous_income: string;
             previous_expense: string;
             /** @description Yüzde; gelir yoksa null. */
@@ -5671,7 +5720,7 @@ export interface components {
                 amount: string;
             }[];
             /** @description Başka para birimindeki kayıt sayısı; bu özete girmez. */
-            other_currency_count: string;
+            other_currency_count: number;
         };
         /**
          * ApiError
@@ -5721,6 +5770,15 @@ export interface components {
         };
         /** @description Authorization error */
         AuthorizationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Not found */
+        ModelNotFoundException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -12328,6 +12386,87 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["SpendingPlanResource"];
                     };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stock.index": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockResource"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            /** @description Listenin kaynaktan son alındığı an; hiç alınmadıysa null. */
+                            synced_at: string | null;
+                            /** @description Aranan kod listede yoksa eklenebilecek hâli; değilse null. */
+                            addable: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stock.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreStockForm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
             401: components["responses"]["AuthenticationException"];

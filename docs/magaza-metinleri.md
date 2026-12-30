@@ -43,14 +43,16 @@ Keep your income, spending, cards, debts and goals in one personal ledger.
 Finance Master, paranın nereye gittiğini görmen için tuttuğun kişisel bir defterdir. Kayıtları sen girersin; uygulama banka hesabına bağlanmaz, para göndermez ve senin adına işlem yapmaz.
 
 GÜNLÜK KAYIT
-• Gelir ve giderini birkaç dokunuşla yaz, ara, düzelt.
+• Gelir ve giderini birkaç dokunuşla yaz, ara, düzelt; bir harcamayı kategorilere böl, iadesini kaydet.
 • Banka SMS'ini yapıştır: tutar, tarih ve işyeri okunur, sen onaylayınca kaydedilir. Uygulama SMS'lerini kendiliğinden okumaz ve bunun için izin istemez.
-• Banka ekstreni CSV, Excel ya da PDF olarak seç; satırları gözden geçirip onayla.
+• Banka ekstreni CSV, Excel ya da PDF olarak seç; satırları gözden geçirip onayla. Kayıtlarını ekstrendeki bakiyeyle karşılaştır.
 
 PLAN
 • Kategorilere aylık bütçe koy, ne kadar kaldığını gör.
 • Hedefler için para biriktir; istersen her ay kendiliğinden kaydedilsin.
 • Kira, fatura ve abonelik gibi düzenli ödemeleri takvimde ve nakit akışında izle.
+• Aboneliklerini bir arada gör: sonraki ödeme, zam, ücretsiz denemenin bitişi.
+• Harcama planın bugün ne kadar harcayabileceğini, acil durum fonun kaç ay yeteceğini göstersin.
 • Kredi kartı dönemlerini, taksitlerini ve ekstre borcunu takip et.
 • "Kiram artarsa ne olur?" gibi soruları senaryolarla dene; gerçek kayıtların değişmez.
 
@@ -60,14 +62,17 @@ BORÇ VE VARLIK
 • Net varlığının aylık geçmişini izle.
 
 ANLAMAK İÇİN
-• Aylık raporlar ve kategori dağılımı.
+• Aylık raporlar, kategori dağılımı ve yıl özeti.
+• Finansal sağlık puanı ve kendi kayıtlarından çıkan içgörüler.
 • Kendi harcamalarına göre kişisel enflasyon.
 • Tatil ya da tadilat gibi projelerin toplam maliyeti.
+• Altın ve döviz kurları; Borsa İstanbul hisselerinde arama ve borsa kavramları. Uygulamada alım satım yapılmaz.
 
 GİZLİLİK
 • Reklam ve izleme kodu yoktur.
 • Finansal kayıtların telefona yazılmaz; bağlantı şifrelidir.
 • Uygulamayı yüzünle, parmak izinle ya da ekran şifrenle kilitle.
+• Hesabını iki adımlı doğrulamayla koru.
 • Tutarları tek dokunuşla gizle.
 • Bütün verini indir ya da hesabını sil: ikisi de uygulamanın içinde.
 
@@ -80,14 +85,16 @@ Finance Master bir banka, ödeme kuruluşu ya da yatırım danışmanı değildi
 Finance Master is a personal ledger that shows you where your money goes. You enter the records yourself: the app does not connect to your bank, does not send money and never acts on your behalf.
 
 EVERYDAY RECORDS
-• Add, search and correct income and expenses in a few taps.
+• Add, search and correct income and expenses in a few taps; split a purchase between categories or record its refund.
 • Paste a bank SMS: the amount, date and merchant are read, and saved once you confirm. The app never reads your messages on its own and does not ask for permission to.
-• Pick a bank statement as CSV, Excel or PDF, review the rows and confirm.
+• Pick a bank statement as CSV, Excel or PDF, review the rows and confirm. Check your records against the balance on your statement.
 
 PLANNING
 • Set monthly budgets by category and see what is left.
 • Save towards goals; let it be recorded automatically every month if you like.
 • Follow recurring payments such as rent, bills and subscriptions on a calendar and in your cash flow.
+• See your subscriptions in one place: next payment, price rises, the end of a free trial.
+• Let the spending plan show what you can spend today, and the emergency fund how many months it covers.
 • Keep track of credit card periods, instalments and statement balances.
 • Try questions like "what if my rent goes up?" with scenarios; your real records never change.
 
@@ -97,14 +104,17 @@ DEBTS AND ASSETS
 • Follow the monthly history of your net worth.
 
 UNDERSTANDING
-• Monthly reports and category breakdowns.
+• Monthly reports, category breakdowns and a year in review.
+• A financial health score and insights drawn from your own records.
 • Your personal inflation, based on what you actually buy.
 • The total cost of projects such as a holiday or a renovation.
+• Gold and currency rates; a search of Borsa Istanbul stocks and an explanation of market terms. Nothing can be bought or sold in the app.
 
 PRIVACY
 • No ads and no tracking code.
 • Your financial records are not written to the phone; the connection is encrypted.
 • Lock the app with your face, fingerprint or screen passcode.
+• Protect your account with two-step verification.
 • Hide amounts with one tap.
 • Download all of your data or delete your account, both inside the app.
 
@@ -155,6 +165,8 @@ WHAT IT DOES NOT DO
 - No bank connection, no payments, no money transfers, no lending, no trading, no brokerage.
 - "Make a transfer" only records a move between two accounts the user typed in. No real money moves.
 - No investment advice. Exchange and gold rates are shown for information only.
+- "Stocks" is a searchable list of company codes and names. The app shows no stock prices and no buy or sell function; "Open chart" opens TradingView's public web page outside the app.
+- The financial health score, insights and spending plan are fixed calculations on the user's own records. No AI service is used.
 - No in-app purchases, no ads, no analytics or tracking SDKs.
 
 SIGNING IN
@@ -165,6 +177,7 @@ The account already contains sample records. Two-step verification is off.
 WHERE THINGS ARE
 - New entry: the round + button on every tab.
 - Language (Turkish/English), app lock and hiding amounts: Menu > Settings.
+- Profile, password, photo and two-step verification: Menu > Settings > Profile and security.
 - Account deletion: Menu > Settings > Your data and account > I want to delete my account. There is a waiting period of <7> days, during which the user can log in and cancel.
 - Deletion can also be started on the web: https://<server>/hesap-silme
 
@@ -172,6 +185,7 @@ PERMISSIONS
 - Face ID / fingerprint: only for the optional app lock. The check is done by the operating system; the app receives only success or failure.
 - Notifications: optional, asked for only when the user turns them on in Settings. They contain no amounts or names.
 - "From SMS": the user pastes a message by hand. The app has no SMS permission.
+- Photo and statement files: chosen one at a time in the system file picker. The app has no photo library, camera or storage permission.
 ```
 
 ## Apple'a göndermeden önce sorulacak soru

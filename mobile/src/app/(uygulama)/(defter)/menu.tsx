@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { Bell, CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, Tags, Target, Wallet } from "@/ui/icons";
+import { Bell, CalendarDays, CalendarRange, ChartCandlestick, ChartColumn, ChartLine, ChevronRight, Coins, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, Tags, Target, Wallet } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
@@ -20,12 +20,15 @@ const SECTIONS = [
     { href: "/borclar", title: "debts.title", Icon: HandCoins },
     { href: "/net-varlik", title: "networth.title", Icon: Scale },
     { href: "/portfoy", title: "portfolio.title", Icon: Gem },
+    { href: "/hisseler", title: "stocks.title", Icon: ChartCandlestick },
+    { href: "/kurlar", title: "rates.title", Icon: Coins },
     { href: "/projeler", title: "projects.title", Icon: FolderOpen },
     { href: "/senaryolar", title: "scenarios.title", Icon: GitBranch },
     { href: "/saglik", title: "health.title", Icon: HeartPulse },
     { href: "/icgoruler", title: "insights.title", Icon: Lightbulb },
     { href: "/enflasyon", title: "common.nav.inflation", Icon: Flame },
     { href: "/raporlar", title: "common.nav.reports", Icon: ChartColumn },
+    { href: "/yil-ozeti", title: "yearReview", Icon: CalendarRange },
 ] as const;
 
 const INPUTS = [
@@ -41,7 +44,7 @@ export default function Menu() {
     return (
         <Page title={t("common.nav.menu")}>
             <Sheet>
-                {SECTIONS.map(({ href, title, Icon }) => <MenuRow key={href} href={href} label={t(title)} Icon={Icon} />)}
+                {SECTIONS.filter((s) => s.href !== "/hisseler" || user?.stocks_enabled).map(({ href, title, Icon }) => <MenuRow key={href} href={href} label={t(title)} Icon={Icon} />)}
             </Sheet>
             <Sheet>
                 {INPUTS.map(({ href, title, Icon }) => <MenuRow key={href} href={href} label={t(title)} Icon={Icon} />)}

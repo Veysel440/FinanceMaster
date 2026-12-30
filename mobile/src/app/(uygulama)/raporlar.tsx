@@ -1,17 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { shiftMonth } from "@shared/utils/calendar.ts";
 import { minorOf } from "@shared/utils/money.ts";
 import { getData } from "@/api/client";
 import type { CategoryBreakdown, Summary, Trend } from "@/api/types";
-import { useFormat, usePreferences } from "@/i18n/Preferences";
-import { useColors } from "@/theme";
-import { Amount, Empty, Line, Loaded, Segments, Sheet, Text } from "@/ui";
+import { Amount, Line, Loaded, Segments, Sheet } from "@/ui";
 import { CategoryBars } from "@/ui/CategoryBars";
-import { Columns, Legend } from "@/ui/Columns";
 import { Page } from "@/ui/Page";
+import { TrendChart } from "@/ui/TrendChart";
 import { isoDate } from "@/utils/format";
 
 const PERIODS = ["daily", "weekly", "monthly", "yearly"] as const;
@@ -52,40 +49,5 @@ export default function Reports() {
             </Loaded>
             <Loaded query={trend}>{(data) => <Sheet title={t("monthlyTrend")}><TrendChart trend={data} /></Sheet>}</Loaded>
         </Page>
-    );
-}
-
-function TrendChart({ trend }: { trend: Trend }) {
-    const t = useTranslations("common.charts");
-    const colors = useColors();
-    const { money, month: monthName, shortMonth } = useFormat();
-    const { hidden } = usePreferences();
-    const [picked, setPicked] = useState<string | null>(null);
-    const rows = trend.labels.map((month, i) => ({ month, income: minorOf(trend.income_amounts[i]), expense: minorOf(trend.expense_amounts[i]), incomeText: trend.income_amounts[i], expenseText: trend.expense_amounts[i] }));
-    const current = rows.find((r) => r.month === picked) ?? rows.at(-1);
-
-    if (current === undefined) return <Empty title={t("trendEmptyTitle")} hint={t("trendEmptyHint")} />;
-    if (hidden) return <Text tone="ink2" style={{ padding: 16 }}>{t("hidden")}</Text>;
-    return (
-        <>
-            <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}>
-                <Text font="strong">{monthName(current.month)}</Text>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16 }}>
-                    <Amount value={current.incomeText} currency={trend.currency} kind="income" />
-                    <Amount value={current.expenseText} currency={trend.currency} kind="expense" />
-                </View>
-            </View>
-            <Columns
-                columns={rows.map((r) => ({
-                    key: r.month,
-                    label: shortMonth(r.month),
-                    spoken: `${t("incomeTitle", { month: monthName(r.month), amount: money(r.incomeText, trend.currency) })}, ${t("expenseTitle", { month: monthName(r.month), amount: money(r.expenseText, trend.currency) })}`,
-                    bars: [{ minor: r.income, color: colors.income }, { minor: r.expense, color: colors.ink }],
-                }))}
-                selected={current.month}
-                onSelect={setPicked}
-            />
-            <Legend items={[{ color: colors.income, label: t("income") }, { color: colors.ink, label: t("expense") }]} />
-        </>
     );
 }

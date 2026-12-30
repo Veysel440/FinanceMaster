@@ -13,6 +13,7 @@ appId: io.github.veysel440.financemaster
 - scrollUntilVisible:
     element: "${BUTCELER}"
     direction: UP
+    timeout: 60000
 - tapOn: "${BUTCELER}"
 - runFlow: { file: cek.yaml, env: { AD: "3-butceler" } }
 - tapOn: "${GERI}"
@@ -36,14 +37,27 @@ appId: io.github.veysel440.financemaster
 - runFlow: { file: cek.yaml, env: { AD: "7-net-varlik" } }
 - tapOn: "${GERI}"
 - scrollUntilVisible:
+    element: "${KURLAR}"
+    centerElement: true
+- tapOn: "${KURLAR}"
+- runFlow: { file: cek.yaml, env: { AD: "19-kurlar" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
     element: "${RAPORLAR}"
     centerElement: true
 - tapOn: "${RAPORLAR}"
 - runFlow: { file: cek.yaml, env: { AD: "8-raporlar" } }
 - tapOn: "${GERI}"
 - scrollUntilVisible:
+    element: "${YIL}"
+    centerElement: true
+- tapOn: "${YIL}"
+- runFlow: { file: cek.yaml, env: { AD: "20-yil-ozeti" } }
+- tapOn: "${GERI}"
+- scrollUntilVisible:
     element: "${PLAN}"
     direction: UP
+    timeout: 60000
 - tapOn: "${PLAN}"
 - runFlow: { file: cek.yaml, env: { AD: "12-harcama-plani" } }
 - tapOn: "${GERI}"
@@ -74,6 +88,7 @@ appId: io.github.veysel440.financemaster
     element: "${ABONELIKLER}"
     direction: UP
     centerElement: true
+    timeout: 60000
 - tapOn: "${ABONELIKLER}"
 - runFlow: { file: cek.yaml, env: { AD: "17-abonelikler" } }
 - tapOn: "${GERI}"

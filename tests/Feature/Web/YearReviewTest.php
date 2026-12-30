@@ -59,6 +59,7 @@ class YearReviewTest extends TestCase
         $this->add('expense', '50.00', '2026-02-01', ['recurring_rule_id' => $rule->id, 'recurring_occurrence_on' => '2026-02-01']);
 
         $data = $this->actingAs($this->user)->getJson('/api/v1/year-review')->assertOk()->assertJsonPath('meta', ['year' => 2026, 'currency' => 'TRY', 'years' => [2026, 2025]])->json('data');
+        $this->assertSame([null, 60], [$data['income_change'], $data['expense_change']]);
         $this->assertSame(['1000.00', '800.00', '200.00', '500.00', 20, '50.00'], [$data['income'], $data['expense'], $data['net'], $data['previous_expense'], $data['saving_rate'], $data['recurring_expense']]);
         $this->assertSame(['2026-01-01', '2026-03-20', '2025-01-01', '2025-03-20'], [$data['from'], $data['to'], $data['compared_from'], $data['compared_to']]);
         $this->assertSame(['300.00', '50.00', '450.00'], array_column($data['months'], 'expense'));

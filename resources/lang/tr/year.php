@@ -2,7 +2,7 @@
 
 return [
     'title' => ':year özeti',
-    'soFar' => 'Yıl sürüyor: 1 Ocak – :date.',
+    'soFar' => 'Yıl sürüyor: :from – :to.',
     'year' => 'Yıl',
     'income' => 'Gelir',
     'expense' => 'Gider',

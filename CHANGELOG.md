@@ -43,6 +43,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   filtreleri, Excel ve CSV olarak dışa aktarma, banka mutabakatı ve taksitli alışverişi "Almadan önce dene". Dışa aktarılan
   dosya seçilen klasöre yazılır, uygulamada kopyası kalmaz.
 - API: `GET /transactions/{id}/refund-incomes` harcamanın iadesi olabilecek gelirleri verir.
+- Yeni: mobil uygulamada profil ve güvenlik (ad, e-posta, şifre, fotoğraf, iki adımlı doğrulama ve kurtarma kodları), para
+  birimi ve bildirim tercihleri, yıl özeti, altın ve döviz kurları, BIST hisselerinde arama ve borsa kavramları. Hissede fiyat
+  yazılmaz, alış satış yoktur; grafik TradingView'in sayfasında açılır.
+- API: `GET/POST /stocks` hisselerde arar ve listede olmayan kodu ekler. `/me` ve `/profile` sıradaki güvenlik adımını
+  (`security`) ve hisse bölümünün açık olup olmadığını (`stocks_enabled`), `/year-review` gelir ile giderin önceki yıla göre
+  değişimini de verir.
 - Düzeltildi: mobil uygulamada iadesi olan, taksitten ya da krediden gelen işlemin tutarı düzenlenebilir görünüyor, kaydedince
   hata veriyordu. Artık bu alanlar kilitli gösterilir ve nedeni yazar.
 - Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih
