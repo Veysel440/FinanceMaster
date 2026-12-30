@@ -457,6 +457,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/payoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Borçtan çıkış planı" (ADR 0084): TL kart borcu ayda belli bir tutarla ne zaman biter, ne kadar
+         *     faiz ve vergi işler? Limiti girilmemiş kart hesaba girmez. Hiçbir şey kaydetmez
+         */
+        post: operations["card.cardPayoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories/suggest": {
         parameters: {
             query?: never;
@@ -2974,6 +2994,86 @@ export interface components {
                 month: string;
                 amount_minor: number;
             }[];
+        };
+        /**
+         * CardPayoffRequest
+         * @description "Borçtan çıkış planı" denemesi (ADR 0084). Veritabanına yazılmaz.
+         */
+        CardPayoffRequest: {
+            /** @description Bütün kartlara ayda ödenecek toplam tutar, TL. */
+            monthly: number;
+            /** @description Kartın bilinen faizi; verilmeyen kartta izin verilen en yüksek oran kullanılır. */
+            rates?: {
+                account_id: number;
+                /** @description Aylık akdi faiz, yüzde: "3.58". */
+                rate: number;
+            }[];
+        };
+        /** CardPayoffResource */
+        CardPayoffResource: {
+            /** @constant */
+            currency: "TRY";
+            monthly: string;
+            /** @description Asgari ödemelere yeten en küçük aylık tutar. */
+            least: string;
+            /** @description İlk ödemenin ayı. */
+            first_month: string;
+            /** @description Yalnızca asgari ödenirse: borcun bittiği ay, faiz ve vergi. */
+            minimum: {
+                ends_in: string;
+                interest: string;
+            };
+            /**
+             * @description En az faiz ödeten yol: önce en yüksek faizli kart (rate) ya da önce en küçük borç (small).
+             * @enum {string}
+             */
+            best: "rate" | "small";
+            /** @description Tutar asgarilere yetmiyorsa boş. İki sıra aynı sonucu veriyorsa yalnızca `rate`. `cards`: bitiş sırasıyla. */
+            plans: {
+                /** @enum {string} */
+                order: "rate" | "small";
+                ends_in: string;
+                months_saved: number;
+                interest: string;
+                interest_saved: string;
+                cards: {
+                    id: number;
+                    name: string;
+                    first_payment: string;
+                    ends_in: string;
+                }[];
+            }[];
+            /** @description İzin verilen en yüksek aylık faiz, yüzde: borç 40.000 TL'nin altında, 200.000 TL'ye kadar, üstünde. */
+            rate_caps: {
+                low: string;
+                mid: string;
+                high: string;
+            };
+            /**
+             * @description Borç yapılandırılırsa: son başvuru günü, en yüksek aylık faiz, bölünecek borç (bekleyen taksitlerle) ve vadeler.
+             *     `fits`: taksit aylık tutara sığar. `cards`: birden çok kartta kart kart. Başvuru süresi bittiyse null.
+             */
+            restructuring: {
+                until: string;
+                rate: string;
+                debt: string;
+                terms: {
+                    months: number;
+                    installment: string;
+                    extra: string;
+                    fits: boolean;
+                }[];
+                cards: {
+                    id: number;
+                    name: string;
+                    terms: {
+                        months: number;
+                        installment: string;
+                        extra: string;
+                        fits: boolean;
+                    }[];
+                }[];
+            } | null;
         };
         /** CategoryResource */
         CategoryResource: {
@@ -7608,6 +7708,43 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "card.cardPayoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardPayoffRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CardPayoffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

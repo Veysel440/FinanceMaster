@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Auth\TwoFactorController;
 use App\Http\Controllers\Api\Budget\BudgetController;
 use App\Http\Controllers\Api\Budget\BudgetRuleController;
 use App\Http\Controllers\Api\Card\CardController;
+use App\Http\Controllers\Api\Card\CardPayoffController;
 use App\Http\Controllers\Api\Card\InstallmentTrialController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Debt\LoanController;
@@ -208,6 +209,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,stock-create');
     // Taksit denemesi (ADR 0042): hesaplar, kaydetmez. Tutarlar adreste görünmesin diye POST.
     Route::post('installment-plans/trial', InstallmentTrialController::class)->middleware('throttle:30,1,installment-trial');
+    Route::post('cards/payoff', CardPayoffController::class)->middleware('throttle:30,1,cards-payoff');
     // "Fazladan ödersem?" (ADR 0043): bu da hesaplar, kaydetmez.
     Route::post('loans/payoff', [LoanController::class, 'payoff'])->middleware('throttle:30,1,loans-payoff');
     // Borçlar, portföy, fiyatlar sonu

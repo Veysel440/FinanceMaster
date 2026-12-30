@@ -888,7 +888,7 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma.
 - İade, işlemi kategorilere bölme, işlem filtreleri, Excel ve CSV olarak dışa aktarma, banka mutabakatı.
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
-  taksitler, taksitli alışverişi "Almadan önce dene", önceki dönemle kıyaslı raporlar.
+  taksitler, taksitli alışverişi "Almadan önce dene", kartta "Borçtan çıkış planı", önceki dönemle kıyaslı raporlar.
 - Krediler (ara ödeme, erken kapama ve "Fazladan ödersem?" dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
@@ -1379,6 +1379,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET/DELETE` | `/installment-plans/{id}` | Silme planın yazdığı işlemleri de siler |
 | `POST` | `/installment-plans/{id}/close`, `/cancel` | Kalan taksitleri bugün yazar; gelecek taksitleri durdurur |
 | `POST` | `/installment-plans/trial` | "Almadan önce dene"; kayıt oluşturmaz |
+| `POST` | `/cards/payoff` | "Borçtan çıkış planı": kart borcu ne zaman biter, ne kadar faiz işler; hiçbir şey kaydedilmez |
 | `GET/POST` | `/loans` | Krediler, `meta.totals` para birimi başına; yeni kredi **T** |
 | `GET/PUT/DELETE` | `/loans/{id}` | Kredi, ödemeleri ve kalan planı; `meta.duplicate_rule` aynı tutardaki düzenli gider |
 | `POST` | `/loans/payoff` | "Fazladan ödersem?": bitiş ve faiz farkı; hiçbir şey kaydedilmez |

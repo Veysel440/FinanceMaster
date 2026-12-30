@@ -41,7 +41,9 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
    - Birden çok kart varsa toplam ve kart kart gösterilir; yazılan tutara sığan taksitler işaretlenir.
    - Bölüm 17 Mart 2027'den sonra kendiliğinden kalkar.
    - Kartın bu haktan yararlanıp yararlanmadığını uygulama bilmez ve söylemez; koşulu yazar, karar bankanındır.
-8. Hiçbir şey veritabanına yazılmaz. Son deneme oturumda durur, tutar adreste görünmez.
+8. Telefon ekranı (`borctan-cikis.tsx`) hesabı yapmaz, sonucu `POST /cards/payoff` ucundan alır. Başvuru süresi bitince uç
+   `restructuring` alanını boş gönderir, bölüm telefonda da uygulama güncellenmeden kalkar.
+9. Hiçbir şey veritabanına yazılmaz. Son deneme oturumda durur, tutar adreste görünmez.
 
 ## Notlar
 
@@ -55,9 +57,9 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
 - Sonuç tahmindir: banka faizi gün gün işletir, nakit avansın faizi ayrıdır. Sayfa bunu yazar, öneride bulunmaz.
 - Yapılandırma, birinci taksitin bir ay sonra ödeneceğini varsayar. Aynı karardaki gecikmiş ihtiyaç kredileri hesaba
   girmez: onlar için bir faiz tavanı yoktur.
-- Kapsam dışı: API ve telefon ekranı, planı kaydedip izleme.
+- Kapsam dışı: planı kaydedip izleme.
 
 ## Kodda
 
 `app/Domain/Card/CardRules.php`, `CardPayoffPlan.php`, `Restructuring.php`; `app/Services/Cards/CardPayoff.php`; `CardPayoffController`;
-`tests/Unit/Card/CardPayoffPlanTest.php`, `RestructuringTest.php`, `tests/Feature/Web/CardPayoffTest.php`
+`tests/Unit/Card/CardPayoffPlanTest.php`, `RestructuringTest.php`, `tests/Feature/Web/CardPayoffTest.php`, `tests/Feature/Api/CardPayoffApiTest.php`

@@ -2668,6 +2668,64 @@
                 }
             }
         },
+        "/cards/payoff": {
+            "post": {
+                "operationId": "card.cardPayoff",
+                "summary": "\"Borçtan çıkış planı\" (ADR 0084): TL kart borcu ayda belli bir tutarla ne zaman biter, ne kadar\nfaiz ve vergi işler? Limiti girilmemiş kart hesaba girmez. Hiçbir şey kaydetmez",
+                "tags": [
+                    "CardPayoff"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CardPayoffRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CardPayoffResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/categories/suggest": {
             "get": {
                 "operationId": "category.suggest",
@@ -15341,6 +15399,280 @@
                     "schedule"
                 ],
                 "title": "CardOverviewResource"
+            },
+            "CardPayoffRequest": {
+                "type": "object",
+                "description": "\"Borçtan çıkış planı\" denemesi (ADR 0084). Veritabanına yazılmaz.",
+                "properties": {
+                    "monthly": {
+                        "type": "number",
+                        "description": "Bütün kartlara ayda ödenecek toplam tutar, TL.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "rates": {
+                        "type": "array",
+                        "description": "Kartın bilinen faizi; verilmeyen kartta izin verilen en yüksek oran kullanılır.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "account_id": {
+                                    "type": "integer"
+                                },
+                                "rate": {
+                                    "type": "number",
+                                    "description": "Aylık akdi faiz, yüzde: \"3.58\".",
+                                    "minimum": 0,
+                                    "maximum": 10
+                                }
+                            },
+                            "required": [
+                                "account_id",
+                                "rate"
+                            ]
+                        },
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "monthly"
+                ],
+                "title": "CardPayoffRequest"
+            },
+            "CardPayoffResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "const": "TRY"
+                    },
+                    "monthly": {
+                        "type": "string"
+                    },
+                    "least": {
+                        "type": "string",
+                        "description": "Asgari ödemelere yeten en küçük aylık tutar."
+                    },
+                    "first_month": {
+                        "type": "string",
+                        "description": "İlk ödemenin ayı."
+                    },
+                    "minimum": {
+                        "type": "object",
+                        "description": "Yalnızca asgari ödenirse: borcun bittiği ay, faiz ve vergi.",
+                        "properties": {
+                            "ends_in": {
+                                "type": "string"
+                            },
+                            "interest": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "ends_in",
+                            "interest"
+                        ]
+                    },
+                    "best": {
+                        "type": "string",
+                        "description": "En az faiz ödeten yol: önce en yüksek faizli kart (rate) ya da önce en küçük borç (small).",
+                        "enum": [
+                            "rate",
+                            "small"
+                        ]
+                    },
+                    "plans": {
+                        "type": "array",
+                        "description": "Tutar asgarilere yetmiyorsa boş. İki sıra aynı sonucu veriyorsa yalnızca `rate`. `cards`: bitiş sırasıyla.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "order": {
+                                    "type": "string",
+                                    "enum": [
+                                        "rate",
+                                        "small"
+                                    ]
+                                },
+                                "ends_in": {
+                                    "type": "string"
+                                },
+                                "months_saved": {
+                                    "type": "integer"
+                                },
+                                "interest": {
+                                    "type": "string"
+                                },
+                                "interest_saved": {
+                                    "type": "string"
+                                },
+                                "cards": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer"
+                                            },
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "first_payment": {
+                                                "type": "string"
+                                            },
+                                            "ends_in": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "id",
+                                            "name",
+                                            "first_payment",
+                                            "ends_in"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "order",
+                                "ends_in",
+                                "months_saved",
+                                "interest",
+                                "interest_saved",
+                                "cards"
+                            ]
+                        }
+                    },
+                    "rate_caps": {
+                        "type": "object",
+                        "description": "İzin verilen en yüksek aylık faiz, yüzde: borç 40.000 TL'nin altında, 200.000 TL'ye kadar, üstünde.",
+                        "properties": {
+                            "low": {
+                                "type": "string"
+                            },
+                            "mid": {
+                                "type": "string"
+                            },
+                            "high": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "low",
+                            "mid",
+                            "high"
+                        ]
+                    },
+                    "restructuring": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Borç yapılandırılırsa: son başvuru günü, en yüksek aylık faiz, bölünecek borç (bekleyen taksitlerle) ve vadeler.\n`fits`: taksit aylık tutara sığar. `cards`: birden çok kartta kart kart. Başvuru süresi bittiyse null.",
+                        "properties": {
+                            "until": {
+                                "type": "string"
+                            },
+                            "rate": {
+                                "type": "string"
+                            },
+                            "debt": {
+                                "type": "string"
+                            },
+                            "terms": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "months": {
+                                            "type": "integer"
+                                        },
+                                        "installment": {
+                                            "type": "string"
+                                        },
+                                        "extra": {
+                                            "type": "string"
+                                        },
+                                        "fits": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "months",
+                                        "installment",
+                                        "extra",
+                                        "fits"
+                                    ]
+                                }
+                            },
+                            "cards": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "terms": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "months": {
+                                                        "type": "integer"
+                                                    },
+                                                    "installment": {
+                                                        "type": "string"
+                                                    },
+                                                    "extra": {
+                                                        "type": "string"
+                                                    },
+                                                    "fits": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "months",
+                                                    "installment",
+                                                    "extra",
+                                                    "fits"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "terms"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "until",
+                            "rate",
+                            "debt",
+                            "terms",
+                            "cards"
+                        ]
+                    }
+                },
+                "required": [
+                    "currency",
+                    "monthly",
+                    "least",
+                    "first_month",
+                    "minimum",
+                    "best",
+                    "plans",
+                    "rate_caps",
+                    "restructuring"
+                ],
+                "title": "CardPayoffResource"
             },
             "CategoryResource": {
                 "type": "object",

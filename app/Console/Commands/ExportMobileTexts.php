@@ -50,6 +50,7 @@ class ExportMobileTexts extends Command
             $texts['yearReview'] = (require lang_path("$locale/common.php"))['nav']['yearReview'];
             $cards = require lang_path("$locale/cards.php");
             $texts['trial'] = self::icu($cards['trial']);
+            $texts['cardPayoff'] = self::icu($cards['payoff']);
             $texts['carriedOver'] = self::icu(['text' => $cards['card']['carriedOver']])['text'];
             $texts['split'] = self::icu((require lang_path("$locale/transactions.php"))['split']);
             $recurring = require lang_path("$locale/recurring.php");

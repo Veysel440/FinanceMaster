@@ -198,6 +198,8 @@ return [
         'minimum' => 'If you pay only the minimum',
         'minimumText' => 'it ends in :date and you pay :interest in interest and tax.',
         'least' => 'The minimums need at least :amount a month.',
+        'noCards' => 'There is no card debt to plan for. Cards in TRY with a limit are included.',
+        'rate_field' => 'monthly interest',
         'methodSpending' => 'It assumes no new spending on the cards. Installments still to come are added in their own month.',
         'methodMinimum' => 'The minimum payment is 20% of the statement for cards with a limit up to TRY 100,000, 30% up to TRY 200,000 and 40% above that. It is assumed never to fall below TRY 100.',
         'methodRate' => 'Monthly interest is the highest rate allowed: :low for debt under TRY 40,000, :mid up to TRY 200,000 and :high above that. Tax (KKDF and BSMV) adds 30% of the interest.',

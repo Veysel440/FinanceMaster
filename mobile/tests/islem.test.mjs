@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lockOf, MAX_SPLITS, refundable, shareBody, shareLeft } from "../src/utils/entry.ts";
+import { payoffCards, ratesBody } from "../src/utils/cardPayoff.ts";
 import { activeFilters, EXPORT_FORMATS, FILTER_KEYS, withFilter } from "../src/utils/entryFilters.ts";
 import { markedMinor, signedBalance } from "../src/utils/reconcile.ts";
 import { lastTrialDay } from "../src/utils/trial.ts";
@@ -52,4 +53,12 @@ test("mutabakat: işaretli hareketler farktan düşer, borç eksi gider", () => 
 test("taksit denemesi en çok altı ay sonrası içindir", () => {
     assert.match(read("app/Services/Cards/InstallmentTrial.php"), /MAX_MONTHS_AHEAD = 6;/);
     assert.deepEqual(["2026-12-30", "2026-08-31", "2027-08-31", "2026-01-15"].map(lastTrialDay), ["2027-06-30", "2027-02-28", "2028-02-29", "2026-07-15"]);
+});
+
+test("borçtan çıkış planı: borcu olan TL kartlar, limiti bilinmeyen ayrı; boş oran gönderilmez", () => {
+    const card = (account_id, change = {}) => ({ account_id, currency: "TRY", debt_minor: 100, pending_installments_minor: 0, limit_minor: 5000, ...change });
+    const cards = [card(1), card(2, { limit_minor: null }), card(3, { currency: "USD" }), card(4, { debt_minor: 0 }), card(5, { debt_minor: 0, pending_installments_minor: 50 })];
+    const { ready, withoutLimit } = payoffCards(cards);
+    assert.deepEqual([ready.map((c) => c.account_id), withoutLimit.map((c) => c.account_id)], [[1, 5], [2]]);
+    assert.deepEqual(ratesBody({ 1: "3,58", 2: " ", 5: "0" }), [{ account_id: 1, rate: "3.58" }, { account_id: 5, rate: "0" }]);
 });
