@@ -34,7 +34,7 @@ export function setSession(next: string | null, expired: () => void = () => unde
 }
 
 type Query = Record<string, string | number | null | undefined>;
-type Options = { query?: Query; body?: unknown; idempotencyKey?: string; signal?: AbortSignal; /** Yanıt dosyadır: gövde çözülmeden, metin olarak döner. */ file?: boolean };
+type Options = { query?: Query; body?: unknown; idempotencyKey?: string; signal?: AbortSignal; /** Yanıt dosyadır: "text" gövdeyi çözmeden metin olarak, "bytes" bayt olarak döndürür. */ file?: "text" | "bytes" };
 
 function queryString(query: Query = {}): string {
     const pairs = Object.entries(query).filter(([, v]) => v !== null && v !== undefined && v !== "");
@@ -68,6 +68,7 @@ export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path
             },
             body: options.body === undefined ? undefined : upload ? (options.body as FormData) : JSON.stringify(options.body),
         });
+        if (response.ok && options.file === "bytes") return new Uint8Array(await response.arrayBuffer()) as T;
         text = await response.text();
         try {
             body = JSON.parse(text);

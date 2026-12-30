@@ -86,5 +86,20 @@
         "save": "Choose folder and save",
         "saved": "The file was saved to the folder you chose. It contains all of your financial records; keep it somewhere safe.",
         "saveFailed": "Couldn't write the file to this folder. Choose another one."
+    },
+    "filters": {
+        "more": "Filters",
+        "active": "Filters ({count})",
+        "all": "All",
+        "saved": "The file was saved to the folder you chose."
+    },
+    "refund": {
+        "incomeChosen": "No new record is written: the income you chose becomes the refund of this expense and keeps its amount and date."
+    },
+    "reconcile": {
+        "masked": "Privacy mode is on. Turn it off in Settings to compare the amounts."
+    },
+    "trial": {
+        "again": "Try another amount or count"
     }
 }

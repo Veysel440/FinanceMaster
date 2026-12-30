@@ -22,6 +22,7 @@ const addCard = () => router.push({ pathname: "/hesap-duzenle", params: { type: 
 
 export default function Cards() {
     const t = useTranslations("cards");
+    const tTrial = useTranslations("trial");
     const { user } = useAuth();
     const page = useQuery({
         queryKey: ["ledger", "cards"],
@@ -43,6 +44,7 @@ export default function Cards() {
                     ) : (
                         <>
                             <Button label={t("form.title")} onPress={() => router.push("/taksit")} />
+                            <Button variant="quiet" label={tTrial("title")} onPress={() => router.push("/taksit-dene")} />
                             <Button variant="quiet" label={t("empty.action")} onPress={addCard} />
                             {cards.map((card) => <CardSheet key={card.account_id} card={card} plans={plans.filter((p) => p.account_id === card.account_id)} />)}
                             <Schedule schedule={schedule} currency={user?.currency ?? "TRY"} />

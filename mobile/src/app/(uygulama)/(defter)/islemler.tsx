@@ -1,15 +1,18 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useState } from "react";
 import { SectionList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslations } from "use-intl";
-import { request } from "@/api/client";
-import type { PageMeta, Transaction } from "@/api/types";
+import { getData, request } from "@/api/client";
+import type { Account, Category, PageMeta, Project, Transaction } from "@/api/types";
 import { useFormat } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
-import { Empty, Field, Loading, LoadFailed, Segments, Text } from "@/ui";
+import { Empty, Field, LinkButton, Loaded, Loading, LoadFailed, Segments, Select, Text } from "@/ui";
+import { DateField } from "@/ui/DateField";
 import { EntryRow } from "@/ui/EntryRow";
 import { PAGE_BOTTOM, PageTitle, useRefresh } from "@/ui/Page";
+import { activeFilters, withFilter, type EntryFilters } from "@/utils/entryFilters";
 import { byDay } from "@/utils/ledger";
 import { useDebounced } from "@/utils/useDebounced";
 
@@ -19,21 +22,29 @@ export default function Ledger() {
     const t = useTranslations("transactions");
     const colors = useColors();
     const insets = useSafeAreaInsets();
+    const tMobile = useTranslations("mobile.filters");
     const { date } = useFormat();
     const [search, setSearch] = useState("");
-    const [kind, setKind] = useState<Kind>("all");
+    const [chosen, setChosen] = useState<EntryFilters>({});
+    const [open, setOpen] = useState(false);
     const q = useDebounced(search.trim());
-    const type = kind === "all" ? undefined : kind;
+    const filters: EntryFilters = { ...chosen, q: q || undefined };
+    const kind: Kind = chosen.type ?? "all";
 
     const list = useInfiniteQuery({
-        queryKey: ["ledger", "transactions", q, kind],
-        queryFn: ({ pageParam, signal }) => request<{ data: Transaction[]; meta: PageMeta }>("GET", "/transactions", { query: { page: pageParam, per_page: 50, q, type }, signal }),
+        queryKey: ["ledger", "transactions", filters],
+        queryFn: ({ pageParam, signal }) => request<{ data: Transaction[]; meta: PageMeta }>("GET", "/transactions", { query: { page: pageParam, per_page: 50, ...filters }, signal }),
         initialPageParam: 1,
         getNextPageParam: ({ meta }) => (meta.current_page < meta.last_page ? meta.current_page + 1 : undefined),
         placeholderData: keepPreviousData,
     });
     const refresh = useRefresh(list.refetch);
-    const filtered = q !== "" || kind !== "all";
+    const extra = activeFilters(filters);
+    const filtered = q !== "" || kind !== "all" || extra > 0;
+    const clear = () => {
+        setSearch("");
+        setChosen({});
+    };
     const total = list.data?.pages[0]?.meta.total;
 
     return (
@@ -63,13 +74,19 @@ export default function Ledger() {
                     <Segments<Kind>
                         label={t("filters.type")}
                         value={kind}
-                        onChange={setKind}
+                        onChange={(value) => setChosen(withFilter(chosen, { type: value === "all" ? undefined : value }))}
                         options={[
                             { value: "all", label: t("filters.allTypes") },
                             { value: "expense", label: t("form.expense") },
                             { value: "income", label: t("form.income") },
                         ]}
                     />
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 22 }}>
+                        <LinkButton label={extra > 0 ? tMobile("active", { count: extra }) : tMobile("more")} expanded={open} onPress={() => setOpen(!open)} />
+                        {filtered && <LinkButton label={t("filters.clear")} onPress={clear} />}
+                        {total !== undefined && total > 0 && <LinkButton label={t("export.button")} onPress={() => router.push({ pathname: "/disa-aktar", params: { ...filters, total } })} />}
+                    </View>
+                    {open && <MoreFilters value={chosen} onChange={setChosen} />}
                     {total !== undefined && total > 0 && <Text size="small" tone="ink3">{filtered ? t("filters.results", { total }) : t("note.total", { total })}</Text>}
                 </View>
             }
@@ -90,5 +107,43 @@ export default function Ledger() {
                 list.isFetchingNextPage ? <Loading /> : list.isFetchNextPageError ? <View style={{ padding: 20 }}><LoadFailed onRetry={() => void list.fetchNextPage()} /></View> : undefined
             }
         />
+    );
+}
+
+/** Listede "hepsi" seçeneğinin değeri. */
+const ALL = 0;
+
+/** Hesap, kategori, proje ve tarih aralığı. Kapatılmış hesabın kayıtları da süzülebilir. */
+function MoreFilters({ value, onChange }: { value: EntryFilters; onChange: (value: EntryFilters) => void }) {
+    const t = useTranslations("transactions");
+    const tMobile = useTranslations("mobile.filters");
+    const tProjects = useTranslations("projects");
+    const options = useQuery({
+        queryKey: ["ledger", "filter-options"],
+        queryFn: async ({ signal }) => {
+            const [accounts, categories, projects] = await Promise.all([
+                getData<Account[]>("/accounts", { archived: 1 }, signal),
+                getData<Category[]>("/categories", undefined, signal),
+                getData<Project[]>("/projects", undefined, signal),
+            ]);
+            return { accounts, categories, projects };
+        },
+    });
+    const set = (change: EntryFilters) => onChange(withFilter(value, change));
+    const pick = (key: "account_id" | "category_id" | "project_id") => ({ value: value[key] ?? ALL, onChange: (id: number) => set({ [key]: id === ALL ? undefined : id }) });
+    const list = (rows: { id: number; name: string }[]) => [{ value: ALL, label: tMobile("all") }, ...rows.map((row) => ({ value: row.id, label: row.name }))];
+
+    return (
+        <Loaded query={options}>
+            {({ accounts, categories, projects }) => (
+                <View style={{ gap: 14 }}>
+                    <Select label={t("form.account")} options={list(accounts)} {...pick("account_id")} />
+                    <Select label={t("form.category")} options={list(categories)} {...pick("category_id")} />
+                    {projects.length > 0 && <Select label={tProjects("title")} options={list(projects)} {...pick("project_id")} />}
+                    <DateField label={t("filters.from")} value={value.from ?? null} onChange={(from) => set({ from })} onClear={() => set({ from: undefined })} />
+                    <DateField label={t("filters.to")} value={value.to ?? null} min={value.from} onChange={(to) => set({ to })} onClear={() => set({ to: undefined })} />
+                </View>
+            )}
+        </Loaded>
     );
 }

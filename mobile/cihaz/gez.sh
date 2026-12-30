@@ -36,4 +36,4 @@ find "$out/gunluk" -name '??-[0-9]*-*.png' -print0 | sort -z | xargs -0 php -r '
     foreach (array_slice($argv, 1) as $png) {
         imagejpeg(imagecreatefrompng($png), getenv("HEDEF")."/".basename($png, ".png").".jpg", 92);
     }'
-test "$(find "$out" -maxdepth 1 -name '*.jpg' | wc -l)" -eq 34
+test "$(find "$out" -maxdepth 1 -name '*.jpg' | wc -l)" -eq 36

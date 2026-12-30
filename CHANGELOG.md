@@ -39,6 +39,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: `PUT /expense-classifications` bütün sınıfları tek seferde kaydeder, `GET /budget-periods/suggestion` maaş gününe göre
   dönem önerir. `GET /transaction-rules` hiç çalışmayacak kuralları `meta.shadowed` ile, `GET /expense-classifications` son on
   iki ayı `period=last_year` ile verir.
+- Yeni: mobil uygulamada iade (tam, kısmi ya da gelir olarak kayıtlı iadeyi bağlama), işlemi kategorilere bölme, işlem
+  filtreleri, Excel ve CSV olarak dışa aktarma, banka mutabakatı ve taksitli alışverişi "Almadan önce dene". Dışa aktarılan
+  dosya seçilen klasöre yazılır, uygulamada kopyası kalmaz.
+- API: `GET /transactions/{id}/refund-incomes` harcamanın iadesi olabilecek gelirleri verir.
+- Düzeltildi: mobil uygulamada iadesi olan, taksitten ya da krediden gelen işlemin tutarı düzenlenebilir görünüyor, kaydedince
+  hata veriyordu. Artık bu alanlar kilitli gösterilir ve nedeni yazar.
 - Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih
   diğer alanlardan içeride duruyordu.
 - Düzeltildi: kart alanlarının ve transferde geçen tutarın Türkçe doğrulama iletileri alanın İngilizce adını yazıyordu.

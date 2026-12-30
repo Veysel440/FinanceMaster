@@ -125,6 +125,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
 
     // Dışa aktarma kaynak rotasından önce: aksi hâlde 'export' bir işlem kimliği sanılır.
     Route::get('transactions/export', TransactionExportController::class)->middleware('throttle:transactions-export')->name('api.transactions.export');
+    Route::get('transactions/{id}/refund-incomes', [TransactionController::class, 'refundIncomes'])->whereNumber('id')->name('api.transactions.refund-incomes');
     Route::apiResource('transactions', TransactionController::class)->names('api.transactions')->except('store');
     Route::apiResource('accounts', AccountController::class)->names('api.accounts')->except('store');
     Route::post('accounts/{id}/restore', [AccountController::class, 'restore'])->whereNumber('id')->name('api.accounts.restore');

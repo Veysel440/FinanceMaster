@@ -7,7 +7,7 @@ import { ME_KEY, useAuth } from "@/auth/AuthContext";
 import { Button, Field, LinkButton, Notice, Sheet, Text, useErrorText } from "@/ui";
 import { DeletionBanner } from "@/ui/DeletionBanner";
 import { Page } from "@/ui/Page";
-import { saveFile } from "@/ui/saveFile";
+import { useDownload } from "@/ui/useDownload";
 
 /** Bütün verinin kopyasını almak ve hesabı silmek. İkisi de mevcut şifreyi ister. */
 export default function MyData() {
@@ -31,39 +31,12 @@ function Password({ value, onChange }: { value: string; onChange: (value: string
 function ExportData() {
     const t = useTranslations("dataRights.export");
     const tMobile = useTranslations("mobile.data");
-    const errorText = useErrorText();
+    const { waiting, busy, error, saved, download, save } = useDownload();
     const [password, setPassword] = useState("");
-    // İndirildi ama henüz bir klasöre yazılmadı. Sunucu saatte 3 indirmeye izin verir: vazgeçince yeniden istenmez.
-    const [file, setFile] = useState<string | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [saved, setSaved] = useState(false);
-
-    const save = async (text: string) => {
-        // iOS aynı adlı dosyanın üstüne yazmaz: ada saat de girer.
-        const name = `financemaster-${new Date().toISOString().slice(0, 19).replace(/\D/g, "-")}.json`;
-        const done = await saveFile(name, text);
-        setFile(done ? null : text);
-        setSaved(done);
+    const load = async () => {
+        const content = await request<string>("POST", "/profile/export", { body: { password }, file: "text" }).finally(() => setPassword(""));
+        return { name: "financemaster", extension: "json", type: "application/json", content };
     };
-    const run = async (action: () => Promise<void>, failed: string) => {
-        setBusy(true);
-        setError(null);
-        setSaved(false);
-        try {
-            await action();
-        } catch (e) {
-            setError(errorText(e, failed));
-        } finally {
-            setBusy(false);
-        }
-    };
-    const download = () =>
-        run(async () => {
-            const text = await request<string>("POST", "/profile/export", { body: { password }, file: true }).finally(() => setPassword(""));
-            setFile(text);
-            await save(text).catch(() => setError(tMobile("saveFailed")));
-        }, t("failed"));
 
     return (
         <Sheet title={t("title")}>
@@ -71,15 +44,15 @@ function ExportData() {
                 <Text tone="ink2">{t("intro")}</Text>
                 {error !== null && <Notice>{error}</Notice>}
                 {saved && <Notice tone="accent">{tMobile("saved")}</Notice>}
-                {file === null ? (
+                {!waiting ? (
                     <>
                         <Password value={password} onChange={setPassword} />
-                        <Button variant="quiet" label={busy ? t("preparing") : t("submit")} busy={busy} disabled={password === ""} onPress={() => void download()} />
+                        <Button variant="quiet" label={busy ? t("preparing") : t("submit")} busy={busy} disabled={password === ""} onPress={() => void download(load, t("failed"))} />
                     </>
                 ) : (
                     <>
                         <Text>{tMobile("pickFolder")}</Text>
-                        <Button label={tMobile("save")} busy={busy} onPress={() => void run(() => save(file), tMobile("saveFailed"))} />
+                        <Button label={tMobile("save")} busy={busy} onPress={() => void save()} />
                     </>
                 )}
             </View>

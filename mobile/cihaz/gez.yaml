@@ -77,3 +77,11 @@ appId: io.github.veysel440.financemaster
 - tapOn: "${ABONELIKLER}"
 - runFlow: { file: cek.yaml, env: { AD: "17-abonelikler" } }
 - tapOn: "${GERI}"
+- tapOn: "${HESAPLAR}(, .*)?"
+- scrollUntilVisible:
+    element: "${MUTABAKAT}"
+    centerElement: true
+- tapOn: "${MUTABAKAT}"
+- runFlow: { file: cek.yaml, env: { AD: "18-mutabakat" } }
+- tapOn: "${GERI}"
+- tapOn: "${MENU}(, .*)?"

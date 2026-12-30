@@ -20,6 +20,9 @@ silinmez, kendi kaydını açar.
 Web'de olup telefonda olmayan dört bölüm eklendi (2026-12-29): harcama planı, acil durum fonu, finansal sağlık, içgörüler.
 İçgörünün metnini sunucu yazar; tutar ve yüzdeyi gizlilik modunda telefon gizler. Telefonda henüz olmayan sayfaya (abonelikler,
 gider sınıfları) giden içgörüde bağlantı gösterilmez; `notificationScreen` listesine ekran eklenince görünür.
+İşlem araçları eklendi (2026-12-30): iade, kategorilere bölme, filtreler, dışa aktarma, mutabakat ve "Almadan önce dene".
+Dışa aktarılan dosya bayt olarak alınır ve kullanıcının seçtiği klasöre yazılır; uygulamada kopyası kalmaz. Mutabakatta
+farkı telefon yalnızca gösterir, tamamlamadan önce sunucu yeniden hesaplar.
 
 ## Bağlam
 

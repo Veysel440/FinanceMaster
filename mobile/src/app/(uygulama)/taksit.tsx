@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
@@ -14,7 +15,11 @@ import { useFormData } from "@/ui/useFormData";
 import { useWrite } from "@/ui/useWrite";
 import { isoDate } from "@/utils/format";
 
+type Preset = { account?: string; amount?: string; count?: string };
+
+/** Yeni taksitli alışveriş; "Almadan önce dene"den gelindiyse kart, tutar ve taksit sayısı dolu gelir. */
 export default function InstallmentScreen() {
+    const preset = useLocalSearchParams<Preset>();
     const t = useTranslations("cards.form");
     const form = useFormData(["installment"], async (signal) => {
         const [{ cards }, categories] = await Promise.all([getData<CardsData>("/cards", undefined, signal), getData<Category[]>("/categories", undefined, signal)]);
@@ -22,23 +27,23 @@ export default function InstallmentScreen() {
     });
     return (
         <FormScreen title={t("title")}>
-            <Loaded query={form}>{(data) => <InstallmentForm {...data} />}</Loaded>
+            <Loaded query={form}>{(data) => <InstallmentForm {...data} preset={preset} />}</Loaded>
         </FormScreen>
     );
 }
 
-function InstallmentForm({ cards, categories }: { cards: CardOverview[]; categories: Category[] }) {
+function InstallmentForm({ cards, categories, preset }: { cards: CardOverview[]; categories: Category[]; preset: Preset }) {
     const t = useTranslations("cards.form");
     const tCards = useTranslations("cards.empty");
     const tMobile = useTranslations("mobile");
     const { money } = useFormat();
     const { busy, error, setError, save } = useWrite();
     const today = isoDate(new Date());
-    const [cardId, setCardId] = useState<number | null>(cards[0]?.account_id ?? null);
+    const [cardId, setCardId] = useState<number | null>((cards.find((c) => c.account_id === Number(preset.account)) ?? cards[0])?.account_id ?? null);
     const [categoryId, setCategoryId] = useState<number | null>(null);
     const [description, setDescription] = useState("");
-    const [amount, setAmount] = useState("");
-    const [count, setCount] = useState(6);
+    const [amount, setAmount] = useState(preset.amount ?? "");
+    const [count, setCount] = useState(INSTALLMENT_COUNTS.find((n) => n === Number(preset.count)) ?? 6);
     const [day, setDay] = useState(today);
     // null: alışveriş yeni; alan gösterilmez.
     const [charged, setCharged] = useState<string | null>(null);

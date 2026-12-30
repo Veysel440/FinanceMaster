@@ -133,6 +133,25 @@ class RefundTest extends TestCase
     }
 
     /** Her düzenleme bütün iadeleri yeniden yazar: sınırsız iade tek isteği binlerce sorguya çıkarıyordu. */
+    public function test_the_api_lists_incomes_that_may_be_the_refund(): void
+    {
+        $purchase = $this->tx('500');
+        $income = fn (string $amount, string $date, array $data = []) => $this->tx($amount, $date, ['type' => 'income', ...$data]);
+        $older = $income('20', '2026-12-01');
+        $newer = $income('30', '2026-12-05');
+        $exact = $income('500', '2026-11-26');
+        $income('500.01', '2026-12-01');
+        $income('10', '2026-11-24');
+        $income('10', '2026-12-01', ['account_id' => Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'TRY'])->id]);
+
+        $url = fn (Transaction $t) => "/api/v1/transactions/{$t->id}/refund-incomes";
+        $this->getJson($url($purchase))->assertOk()->assertJsonPath('data.*.id', [$exact->id, $newer->id, $older->id])
+            ->assertJsonPath('data.0', ['id' => $exact->id, 'date' => '2026-11-26', 'amount' => '500.00', 'description' => 'Ayakkabi']);
+        // Gelir iade edilmez; başkasının işlemi yok görünür.
+        $this->getJson($url($newer))->assertOk()->assertExactJson(['data' => []]);
+        $this->actingAs(User::factory()->create())->getJson($url($purchase))->assertNotFound();
+    }
+
     public function test_one_purchase_takes_a_limited_number_of_refunds(): void
     {
         $purchase = $this->tx('500');

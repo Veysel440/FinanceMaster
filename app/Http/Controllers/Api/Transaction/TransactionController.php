@@ -15,6 +15,7 @@ use App\Http\Requests\Transaction\RefundTransactionRequest;
 use App\Http\Requests\Transaction\StoreTransactionRequest;
 use App\Http\Requests\Transaction\UpdateTransactionRequest;
 use App\Http\Resources\Transaction\TransactionResource;
+use App\Models\Transaction;
 use App\Services\TransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -103,6 +104,30 @@ class TransactionController extends Controller
             'message' => __('İade kaydedildi.'),
             'data' => new TransactionResource($refund->load('category', 'account', 'splits.category')),
         ], 201);
+    }
+
+    /**
+     * Harcamanın iadesi olabilecek gelirler (en çok 20): tutarı kalana eşit olan önce, sonra yeniden eskiye.
+     * Seçilen, iade isteğinde `income_transaction_id` olarak gönderilir. İade edilemeyen işlemde boş döner.
+     */
+    public function refundIncomes(int $id): JsonResponse
+    {
+        $transaction = $this->transactionService->getTransaction($id);
+        if (! $transaction) {
+            return $this->notFound('İşlem bulunamadı.');
+        }
+        Gate::authorize('view', $transaction);
+        $incomes = $transaction->isRefundable() ? ReverseTransaction::incomesFor($transaction)->all() : [];
+
+        return response()->json([
+            /** @var list<array{id: int, date: string, amount: string, description: string|null}> */
+            'data' => array_map(fn (Transaction $income) => [
+                'id' => $income->id,
+                'date' => $income->date->format('Y-m-d'),
+                'amount' => $income->amount->toDecimal(),
+                'description' => $income->description,
+            ], $incomes),
+        ]);
     }
 
     /** @throws InstallmentManaged|LoanManaged|ReversalConflict */

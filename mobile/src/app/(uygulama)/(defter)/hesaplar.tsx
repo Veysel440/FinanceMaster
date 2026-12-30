@@ -16,6 +16,7 @@ import { ACCOUNT_TYPES, balancesByCurrency } from "@/utils/account";
 
 export default function Accounts() {
     const t = useTranslations("accounts");
+    const tReconcile = useTranslations("reconcile");
     const page = useQuery({
         queryKey: ["ledger", "accounts"],
         queryFn: async ({ signal }) => {
@@ -34,6 +35,7 @@ export default function Accounts() {
                             {active.length > 0 && <Button variant="quiet" label={t("transferForm.title")} onPress={() => router.push("/transfer")} style={{ flex: 1 }} />}
                         </View>
                         <Balances accounts={active} />
+                        {active.length > 0 && <Button variant="quiet" label={tReconcile("open")} onPress={() => router.push("/mutabakat")} />}
                         {archived.length > 0 && <Archived accounts={archived} />}
                         <Transfers transfers={transfers} />
                     </>

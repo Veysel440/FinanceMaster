@@ -101,11 +101,21 @@ test("gövdesiz 204 başarıdır: silme isteği hata göstermez", async () => {
 test("indirilen dosya olduğu gibi döner; yarıda kesilen ya da reddedilen indirme hatadır", async () => {
     const file = '{\n  "tutar": "1250.50",\n  "id": 3\n}\n';
     server(200, file);
-    assert.equal(await request("POST", "/profile/export", { body: { password: "x" }, file: true }), file);
+    assert.equal(await request("POST", "/profile/export", { body: { password: "x" }, file: "text" }), file);
 
     server(200, file.slice(0, 20));
-    assert.equal((await failure(request("POST", "/profile/export", { file: true }))).status, 200);
+    assert.equal((await failure(request("POST", "/profile/export", { file: "text" }))).status, 200);
 
     server(422, { message: "Geçersiz", errors: { password: ["Mevcut şifre yanlış."] } });
-    assert.equal(errorMessage(await failure(request("POST", "/profile/export", { file: true })), texts), "Mevcut şifre yanlış.");
+    assert.equal(errorMessage(await failure(request("POST", "/profile/export", { file: "text" })), texts), "Mevcut şifre yanlış.");
+});
+
+test("işlem dosyası bayt olarak döner; reddedilirse sunucunun iletisi okunur", async () => {
+    // xlsx sıkıştırılmış bir dosyadır: metne çevrilirse bozulur.
+    const bytes = new Uint8Array([0x50, 0x4b, 3, 4, 0xff, 0xfe, 0, 0x80]);
+    globalThis.fetch = async () => new Response(bytes, { status: 200 });
+    assert.deepEqual(await request("GET", "/transactions/export", { file: "bytes" }), bytes);
+
+    server(422, { message: "Çok fazla işlem var." });
+    assert.equal(errorMessage(await failure(request("GET", "/transactions/export", { file: "bytes" })), texts), "Çok fazla işlem var.");
 });
