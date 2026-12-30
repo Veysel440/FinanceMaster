@@ -1316,6 +1316,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 |--------|-----|----------|
 | `GET/POST` | `/categories` | Kullanıcının ve hazır kategoriler; yeni kategori |
 | `GET/PUT/DELETE` | `/categories/{id}` | Hazır ya da kullanılan kategori silinemez |
+| `GET` | `/categories/usage` | Kayıtlarca kullanılan, silinemeyen kendi kategorilerinin kimlikleri |
 | `GET` | `/categories/suggest` | `description` (isteğe bağlı `type`, `account_id`, `amount`) için öneri; kural uyarsa `match: "rule"`, `rule_id`, `rename_to` |
 | `PUT` | `/categories/{id}/classification` | Kategorinin gider sınıfı |
 | `GET/PUT` | `/expense-classifications` | Zorunlu/isteğe bağlı ve sabit/değişken toplamlar, kategorilerin sınıfı ve önerisi; `PUT` sınıfları tek seferde kaydeder |

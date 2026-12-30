@@ -39,6 +39,7 @@ class ExportMobileTexts extends Command
             $texts['web'] = self::icu([
                 ...Arr::only($web, self::WEB),
                 'dashboard' => [...Arr::only($web['dashboard'], ['balance', 'expected', 'balanceNote', 'noSpend', 'less', 'more']), 'cashflow' => (require lang_path("$locale/common.php"))['nav']['cashflow']],
+                'calendar' => Arr::only($web['calendar'], ['busiest', 'busiestNote']),
                 'inflation' => Arr::only($web['inflation'], ['threshold', 'thresholdNote', 'thresholdAbove', 'thresholdBelow']),
             ]);
             $texts['today'] = self::icu((require lang_path("$locale/dashboard.php"))['today']);

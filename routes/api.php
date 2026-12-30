@@ -151,6 +151,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('import-templates', [ImportTemplateController::class, 'index']);
     Route::delete('import-templates/{id}', [ImportTemplateController::class, 'destroy'])->whereNumber('id');
     Route::get('categories/suggest', [CategoryController::class, 'suggest']);
+    Route::get('categories/usage', [CategoryController::class, 'usage']);
     Route::apiResource('categories', CategoryController::class)->names('api.categories');
     // Tekrarı güvenlidir: bütçesi olan kategori atlanır.
     Route::post('budgets/copy', [BudgetController::class, 'copy'])->middleware('throttle:20,1,budgets-copy');
