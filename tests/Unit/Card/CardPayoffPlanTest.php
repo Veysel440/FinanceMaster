@@ -71,12 +71,15 @@ class CardPayoffPlanTest extends TestCase
         $this->assertSame(0, CardPayoffPlan::run([$this->card(10_000_00, rate: 0)], 6_000_00)['interest']);
     }
 
-    /** Sonraki ayın taksiti o ay eklenir; faizli borç 2. ayda biter, taksitler sürer. */
+    /** Sonraki ayın taksiti o ay eklenir: faizli borç 2. ayda kapanır, son taksit 4. ayda ödenir. */
     public function test_installments_join_in_their_month(): void
     {
         $run = CardPayoffPlan::run([$this->card([10_000_00, 1_000_00, 1_000_00, 1_000_00])], 6_000_00);
 
-        $this->assertSame([2, 160_16], [$run['months'], $run['interest']]);
+        $this->assertSame([4, 160_16], [$run['months'], $run['interest']]);
+        // Hepsi ilk ay ödense de bekleyen taksitler kendi ayında ödenir.
+        $run = CardPayoffPlan::run([$this->card([1_000_00, 1_000_00, 0, 1_000_00]), $this->card(500_00, id: 2)], 6_000_00);
+        $this->assertSame([4, 0, [1 => 4, 2 => 1]], [$run['months'], $run['interest'], $run['finished']]);
     }
 
     public function test_extra_money_follows_the_given_order(): void

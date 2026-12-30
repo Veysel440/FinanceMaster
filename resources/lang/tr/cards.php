@@ -192,7 +192,7 @@ return [
         'endsColumn' => 'Biter',
         'interest' => 'Toplam :amount faiz ve vergi ödersin.',
         'noInterest' => 'Ekstrelerin tamamını ödersin, faiz işlemez.',
-        'saved' => '{1} Yalnızca asgariyi ödemeye göre :count ay erken biter, :amount daha az ödersin.|[2,*] Yalnızca asgariyi ödemeye göre :count ay erken biter, :amount daha az ödersin.',
+        'saved' => '{0} Yalnızca asgariyi ödemeye göre :amount daha az ödersin.|{1} Yalnızca asgariyi ödemeye göre :count ay erken biter, :amount daha az ödersin.|[2,*] Yalnızca asgariyi ödemeye göre :count ay erken biter, :amount daha az ödersin.',
         'tableCaption' => 'Kartlara göre ilk ödeme ve bitiş',
         'firstPayment' => ':month ödemesi',
         'minimum' => 'Yalnızca asgariyi ödersen',

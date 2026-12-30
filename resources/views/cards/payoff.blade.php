@@ -50,7 +50,8 @@
                     @foreach ($result['plans'] as $key => $plan)
                         @php
                             $single = count($result['plans']) === 1;
-                            $sooner = $result['minimum']['months'] - $plan['months'];
+                            $sooner = max(0, $result['minimum']['months'] - $plan['months']);
+                            $less = max(0, $result['minimum']['interest'] - $plan['interest']);
                         @endphp
                         <section aria-labelledby="yol-{{ $key }}" @class(['rounded-[4px] border bg-sheet p-4', 'border-accent' => ! $single && $key === $result['best'], 'border-rule' => $single || $key !== $result['best']])>
                             <h2 id="yol-{{ $key }}" class="figures flex flex-wrap items-baseline gap-2 font-serif text-lg font-semibold text-ink">
@@ -62,8 +63,8 @@
                             <p class="figures mt-2 font-serif text-2xl font-semibold break-words text-ink">{{ __('cards.payoff.ends', ['date' => $month($plan['months'])]) }}</p>
                             <p class="figures mt-1 text-sm text-ink-2">
                                 {{ $plan['interest'] === 0 ? __('cards.payoff.noInterest') : __('cards.payoff.interest', ['amount' => $money($plan['interest'])]) }}
-                                @if ($sooner > 0)
-                                    {{ trans_choice('cards.payoff.saved', $sooner, ['count' => $sooner, 'amount' => $money(max(0, $result['minimum']['interest'] - $plan['interest']))]) }}
+                                @if ($sooner + $less > 0)
+                                    {{ trans_choice('cards.payoff.saved', $sooner, ['count' => $sooner, 'amount' => $money($less)]) }}
                                 @endif
                             </p>
                             @if (count($cards) > 1)

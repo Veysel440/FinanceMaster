@@ -183,6 +183,10 @@ class CardPayoffTest extends TestCase
         $this->send('POST', ['monthly' => '15000']);
 
         $this->send('GET')->assertOk()->assertSee('Önce en yüksek faizli kart')->assertSee('Önce en küçük borç')->assertSee('En az faiz')->assertSee('Ocak ödemesi');
+
+        // Hepsi ilk ay ödeniyorsa sıranın önemi yoktur: tek plan.
+        $this->send('POST', ['monthly' => '60000']);
+        $this->send('GET')->assertOk()->assertSee('Ayda ₺60.000,00 ödersen')->assertSee('Ocak ödemesi')->assertDontSee('Önce en küçük borç');
     }
 
     public function test_bad_input_is_refused(): void
