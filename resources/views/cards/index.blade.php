@@ -23,7 +23,12 @@
     <x-ui.page-header :title="__('cards.title')" :note="__('cards.note')">
         @if ($cards !== [])
             <x-slot:action>
-                <x-ui.button variant="quiet" :href="route('cards.trial')">{{ __('cards.trial.title') }}</x-ui.button>
+                <div class="flex flex-wrap gap-2">
+                    @if (collect($cards)->contains(fn ($c) => $c['currency'] === 'TRY' && $c['debt_minor'] > 0))
+                        <x-ui.button variant="quiet" :href="route('cards.payoff')">{{ __('cards.payoff.title') }}</x-ui.button>
+                    @endif
+                    <x-ui.button variant="quiet" :href="route('cards.trial')">{{ __('cards.trial.title') }}</x-ui.button>
+                </div>
             </x-slot:action>
         @endif
     </x-ui.page-header>

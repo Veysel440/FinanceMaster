@@ -120,6 +120,8 @@ class PrivacyLeakTest extends TestCase
         ], ['', '$1', ''], $html);
         // Kavramlar sayfasındaki örnekler sabit metindir, kimsenin tutarı değildir.
         $html = str_replace(array_map(e(...), array_column(__('stocks.terms.items'), 'example')), '', $html);
+        // Kart borcu planında yasal sınırları anlatan sabit metin.
+        $html = str_replace(array_map(e(...), [__('cards.payoff.methodMinimum'), ...(array) preg_split('/:(?:low|mid|high)/', __('cards.payoff.methodRate'))]), '', $html);
         // Piyasa fiyatı herkese açıktır; portföyde görünür kalır.
         $html = str_replace(array_map(fn (int $price) => MarketRateText::price($price, app()->getLocale()), self::MARKET), '', $html);
         preg_match_all('/(?<![\d.,%\/-])\d{1,3}(?:(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d*[.,]\d{2})(?![\d%])|[₺$€]\s?\d[\d.,]*|\d[\d.,]*\s?(?:₺|€|TL\b|TRY\b)/u', $html, $formatted);
