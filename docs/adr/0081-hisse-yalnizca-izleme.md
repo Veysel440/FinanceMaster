@@ -30,5 +30,5 @@ izlenimi verdi. İstenen, borsadaki hisseleri bulup fiyatın nereden nereye gitt
 
 ## Kodda
 
-`StockController`, `StockSearch`, `StockList`, `2027_01_27_090000_drop_stock_records`; `tests/Feature/Web/StockPageTest.php`,
-`tests/Feature/StockRecordsMigrationTest.php`
+`StockController` (web ve `Api/Stock`), `StockSearch`, `StockList`, `2027_01_27_090000_drop_stock_records`; `tests/Feature/Web/StockPageTest.php`,
+`tests/Feature/StockRecordsMigrationTest.php`, `tests/Feature/Api/StockApiTest.php`

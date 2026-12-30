@@ -21,7 +21,7 @@
     $select = 'mt-1 block rounded-[3px] border border-rule-strong bg-sheet px-2 py-1.5 text-sm text-ink';
 @endphp
 <x-layouts.app :title="__('year.title', ['year' => $year])">
-    <x-ui.page-header :title="__('year.title', ['year' => $year])" :note="$year === $today->year ? __('year.soFar', ['date' => $d($window['end'], 'j F')]) : null">
+    <x-ui.page-header :title="__('year.title', ['year' => $year])" :note="$year === $today->year ? __('year.soFar', ['from' => $d($window['start'], 'j F'), 'to' => $d($window['end'], 'j F')]) : null">
         <x-slot:action>
             <form method="GET" action="{{ route('year-review.index') }}" class="flex items-end gap-2" x-data="submitOnChange">
                 <label class="text-xs text-ink-3">{{ __('year.year') }}

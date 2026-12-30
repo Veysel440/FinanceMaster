@@ -865,6 +865,99 @@
             "advice": "Fiyatlar bilgi amaçlıdır; burada al ya da sat önerisi yoktur."
         }
     },
+    "profile": {
+        "header": {
+            "title": "Profil"
+        },
+        "photo": {
+            "ariaLabel": "Profil fotoğrafı",
+            "uploading": "Yükleniyor…",
+            "upload": "Fotoğraf yükle",
+            "remove": "Kaldır",
+            "hint": "JPG veya PNG, en fazla 2 MB.",
+            "invalidType": "Yalnızca JPG veya PNG yükleyebilirsin.",
+            "tooLarge": "Fotoğraf en fazla 2 MB olabilir.",
+            "updated": "Profil fotoğrafı güncellendi.",
+            "uploadFailed": "Fotoğraf yüklenemedi.",
+            "removed": "Profil fotoğrafı kaldırıldı.",
+            "removeFailed": "Fotoğraf kaldırılamadı."
+        },
+        "account": {
+            "title": "Hesap bilgileri",
+            "name": "Ad Soyad",
+            "email": "E-posta",
+            "currentPassword": "Mevcut şifre",
+            "currentPasswordHint": "(e-posta değişikliği için)",
+            "saving": "Kaydediliyor…",
+            "save": "Kaydet",
+            "updated": "Profil güncellendi.",
+            "updateFailed": "Profil güncellenemedi.",
+            "verificationSent": "Yeni adrese doğrulama bağlantısı gönderildi.",
+            "pendingTitle": "E-posta değişikliği bekliyor",
+            "pending": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantı açılana kadar hesabınız mevcut adresle çalışır; bağlantı 60 dakika geçerlidir.",
+            "cancelPending": "Değişikliği iptal et",
+            "cancelled": "E-posta değişikliği iptal edildi.",
+            "cancelFailed": "Değişiklik iptal edilemedi."
+        },
+        "password": {
+            "title": "Şifre değiştir",
+            "current": "Mevcut şifre",
+            "new": "Yeni şifre",
+            "newHint": "(en az 8 karakter, bilinen bir sızıntıda geçmeyen)",
+            "confirm": "Yeni şifre (tekrar)",
+            "note": "Şifren değişince diğer cihazlardaki oturumların kapanır.",
+            "changing": "Değiştiriliyor…",
+            "submit": "Şifreyi değiştir",
+            "mismatch": "Yeni şifreler eşleşmiyor.",
+            "changed": "Şifren değiştirildi.",
+            "changeFailed": "Şifre değiştirilemedi."
+        },
+        "demo": {
+            "note": "Demo hesabı",
+            "locked": "Bu bir demo hesabı: e-posta, ad, parola, fotoğraf ve iki adımlı doğrulama değiştirilemez. Hesaplar, işlemler, bütçeler ve hedeflerle dilediğiniz gibi oynayabilirsiniz."
+        },
+        "twoFactor": {
+            "title": "İki adımlı doğrulama",
+            "on": "Açık",
+            "off": "Kapalı",
+            "offIntro": "Açınca girişte şifrenin yanında telefonundaki doğrulayıcı uygulamanın (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…) ürettiği kod da istenir. Şifren ele geçse bile hesabına girilemez.",
+            "onIntro": "Girişte şifrenin yanında doğrulayıcı uygulamadaki kod isteniyor. Telefonuna ulaşamazsan kurtarma kodlarından birini kullanabilirsin.",
+            "enable": "İki adımlı doğrulamayı aç",
+            "regenerate": "Kurtarma kodlarını yenile",
+            "disable": "Kapat",
+            "password": "Mevcut şifre",
+            "passwordHint": "(onay için)",
+            "continue": "Devam",
+            "cancel": "Vazgeç",
+            "working": "İşleniyor…",
+            "failed": "İşlem tamamlanamadı.",
+            "enabled": "İki adımlı doğrulama açıldı.",
+            "disabled": "İki adımlı doğrulama kapatıldı.",
+            "regenerated": "Yeni kurtarma kodları üretildi; eskiler artık geçersiz.",
+            "disableIntro": "Kapatmak için şifreni ve uygulamadaki güncel kodu (ya da bir kurtarma kodunu) gir.",
+            "disableCode": "Doğrulama kodu ya da kurtarma kodu",
+            "disableConfirm": "İki adımlı doğrulamayı kapat",
+            "scan": {
+                "step1": "Doğrulayıcı uygulamanda yeni hesap ekle ve karekodu tara.",
+                "step2": "Uygulamanın gösterdiği 6 haneli kodu aşağıya yaz.",
+                "qrAlt": "Doğrulayıcı uygulama için karekod",
+                "qrLoading": "Karekod hazırlanıyor…",
+                "manual": "Karekodu tarayamıyorsan bu anahtarı elle gir:",
+                "code": "Uygulamadaki kod",
+                "confirm": "Doğrula ve aç"
+            },
+            "codes": {
+                "title": "Kurtarma kodların",
+                "intro": "Telefonunu kaybedersen bu kodlarla giriş yapabilirsin. Her kod bir kez kullanılır. Kodlar bir daha gösterilmez: şimdi kopyala ya da indir ve güvenli bir yerde sakla.",
+                "copy": "Kopyala",
+                "download": "İndir (.txt)",
+                "done": "Kaydettim",
+                "copied": "Kodlar panoya kopyalandı.",
+                "copyFailed": "Kopyalanamadı; kodları elle not al.",
+                "fileHeader": "FinanceMaster kurtarma kodları ({email}). Her kod bir kez kullanılabilir."
+            }
+        }
+    },
     "projects": {
         "title": "Projelerim",
         "note": "Tatil, düğün, araba, ev… Kategorilere dağılan giderlerin toplam maliyetini görün.",
@@ -1438,6 +1531,60 @@
             "changeDeleted": "Değişiklik silindi."
         }
     },
+    "settings": {
+        "header": {
+            "title": "Ayarlar",
+            "note": "Tutarların ve tarihlerin nasıl yazılacağını seç."
+        },
+        "currency": {
+            "label": "Para birimi",
+            "TRY": "Türk lirası (TRY)",
+            "USD": "ABD doları (USD)",
+            "EUR": "Euro (EUR)"
+        },
+        "locale": {
+            "label": "Sayı ve tarih biçimi",
+            "tr": "Türkçe (1.299,99 ₺ · 3 Ara 2026)",
+            "en": "English (₺1,299.99 · Dec 3, 2026)"
+        },
+        "reminder": {
+            "label": "Ödeme hatırlatması",
+            "off": "Kapalı",
+            "days": "{count} gün önce",
+            "note": "Kart son ödemeleri ve tekrarlayan giderler için e-posta ve bildirim; her ödeme bir kez."
+        },
+        "spending": {
+            "label": "Olağandışı harcama uyarısı",
+            "note": "Bir kategoride alışkın olduğunun çok üstünde bir gider girilince bildirim gelir. Tekrarlayan işlemler ve taksitler sayılmaz."
+        },
+        "inflationNotifications": {
+            "label": "Aylık enflasyon bildirimi",
+            "note": "Her ay yeni TÜFE açıklanınca kendi harcamalarına göre enflasyonun resmî oranla karşılaştırılarak bildirilir."
+        },
+        "recurringSuggestions": {
+            "label": "Düzenli işlem önerisi",
+            "note": "Abonelik, fatura ya da maaş gibi düzenli tekrar eden bir kayıt bulununca \"tekrarlayan işlem olarak ekleyelim mi?\" bildirimi gelir."
+        },
+        "theme": {
+            "legend": "Tema",
+            "light": {
+                "label": "Açık",
+                "note": "Kâğıt"
+            },
+            "dark": {
+                "label": "Koyu",
+                "note": "Gece defteri"
+            },
+            "system": {
+                "label": "Sistem",
+                "note": "Cihaza uy"
+            }
+        },
+        "saving": "Kaydediliyor…",
+        "save": "Ayarları kaydet",
+        "saved": "Ayarlar kaydedildi.",
+        "saveFailed": "Ayarlar kaydedilemedi."
+    },
     "sms": {
         "title": "SMS ile kayıt",
         "note": "Bankanın harcama SMS'ini yapıştırın ya da Android'de “Paylaş → Finance Master” ile gönderin. Okunan bilgileri kontrol edip kaydedin.",
@@ -1559,6 +1706,90 @@
             "failed": "Silinemedi."
         }
     },
+    "stocks": {
+        "title": "Hisseler",
+        "note": "Borsa İstanbul hisselerini koduyla ya da adıyla bul, fiyatının nereden nereye gittiğine grafikte bak. Burada hisse alınıp satılmaz.",
+        "search": {
+            "label": "Hisse ara",
+            "placeholder": "THYAO ya da şişecam",
+            "submit": "Ara",
+            "clear": "Temizle"
+        },
+        "list": {
+            "all": "Bütün hisseler",
+            "results": "Bulunanlar",
+            "nameless": "Adı henüz listede yok",
+            "chart": "Grafiği aç",
+            "chartSr": "({code}, TradingView, yeni sekme)"
+        },
+        "none": {
+            "title": "“{query}” bulunamadı",
+            "hint": "Adlar kısaltılmış olabilir. Hissenin kodunu ya da adının ilk kelimesini dene."
+        },
+        "add": {
+            "text": "{code} listede yok. Yeni halka arz olduysa kodunu ekleyebilirsin; adı, liste yenilenince gelir.",
+            "submit": "{code} kodunu ekle",
+            "done": "{code} eklendi.",
+            "exists": "{code} zaten listede.",
+            "limit": "Bugün ekleyebileceğin kadar kod ekledin. Yarın yeniden dene.",
+            "invalid": "Hisse kodu harfle başlar, 4-6 harf ya da rakamdır."
+        },
+        "pending": "Hisse listesi henüz alınmadı; bir saat içinde burada olur.",
+        "synced": "Liste {date} tarihinde OpenFIGI’den alındı.",
+        "chartNote": "Fiyat grafiği bizde değil, TradingView’in sayfasında açılır; oradaki fiyat gecikmeli olabilir. Yatırım tavsiyesi değildir.",
+        "terms": {
+            "title": "Borsa kavramları",
+            "note": "Kısa anlatım ve örnek. Yatırım tavsiyesi değildir.",
+            "example": "Örnek:",
+            "items": [
+                {
+                    "name": "Destek",
+                    "text": "Fiyat düşerken alıcıların çoğaldığı ve düşüşün daha önce durduğu bölge. Kesin bir taban değildir, kırılabilir.",
+                    "example": "Hisse üç kez 35 liraya inip yükseldiyse 35 lira destek sayılır."
+                },
+                {
+                    "name": "Direnç",
+                    "text": "Fiyat yükselirken satıcıların çoğaldığı ve yükselişin daha önce durduğu bölge. Aşılınca bazen yeni destek olur.",
+                    "example": "Hisse 42 lirayı üç denemede geçemediyse 42 lira dirençtir."
+                },
+                {
+                    "name": "Zarar durdur",
+                    "text": "Kaybın büyümesin diye satmaya önceden karar verdiğin fiyat. Emri aracı kurumuna verirsin; bu uygulama emir almaz ve iletmez.",
+                    "example": "38 liradan aldın, 33 liraya inerse satacaksın: lot başına 5 lira kaybı göze aldın."
+                },
+                {
+                    "name": "Kaldıraç",
+                    "text": "Kendi parandan daha büyük tutarda işlem yapmak. Kazancı da kaybı da aynı oranda büyütür.",
+                    "example": "10.000 lira kendi paran, 10.000 lira kredi: hisse %20 düşerse sen %40 kaybedersin."
+                },
+                {
+                    "name": "Teminat tamamlama çağrısı",
+                    "text": "Krediyle alınan hisse düşünce kendi payın sınırın altına inerse aracı kurum para eklemeni ister. Eklemezsen hisseyi satabilir.",
+                    "example": "20.000 liralık hissenin 10.000 lirası krediyse, değer 15.000 liraya inince kendi payın %50’den %33’e düşer."
+                },
+                {
+                    "name": "Açığa satış",
+                    "text": "Elinde olmayan hisseyi ödünç alıp satmak, sonra geri almak. Fiyat düşerse kazandırır; yükselirse kaybın üst sınırı yoktur.",
+                    "example": "50 liradan açığa sattın, 60 liradan geri aldın: lot başına 10 lira kaybettin."
+                },
+                {
+                    "name": "Hacim",
+                    "text": "Bir günde el değiştiren hisse tutarı ya da adedi. Düşük hacimde istediğin fiyattan alıp satmak zorlaşır.",
+                    "example": "Günde 1 milyon liralık işlem gören hissede 200.000 liralık satış fiyatı aşağı itebilir."
+                },
+                {
+                    "name": "F/K (fiyat / kazanç)",
+                    "text": "Hisse fiyatının, hisse başına yıllık net kâra oranı. Tek başına ucuz ya da pahalı demez; aynı sektördeki şirketlerle karşılaştırılır.",
+                    "example": "Fiyat 40 lira, hisse başına kâr 5 lira ise F/K 8’dir."
+                },
+                {
+                    "name": "PD/DD (piyasa değeri / defter değeri)",
+                    "text": "Şirketin borsadaki değerinin, bilançodaki özkaynağına oranı. 1’in altı, borsanın şirkete özkaynağından az değer biçtiğini gösterir.",
+                    "example": "Piyasa değeri 3 milyar, özkaynağı 2 milyar lira ise PD/DD 1,5’tir."
+                }
+            ]
+        }
+    },
     "subscriptions": {
         "title": "Abonelikler ve faturalar",
         "note": "Düzenli giderlerin yılda ne tuttuğu ve fiyatı artanlar.",
@@ -1658,6 +1889,24 @@
         "priceDown": "{amount} azaldı",
         "noProvider": "FinanceMaster sağlayıcıda iptal işlemi yapmaz; burada yalnızca kaydınız değişir."
     },
+    "year": {
+        "title": "{year} özeti",
+        "soFar": "Yıl sürüyor: {from} – {to}.",
+        "year": "Yıl",
+        "income": "Gelir",
+        "expense": "Gider",
+        "net": "Kalan",
+        "up": "Önceki yıla göre {pct} arttı",
+        "down": "Önceki yıla göre {pct} azaldı",
+        "compared": "Kıyaslanan dönem: {from} – {to}",
+        "costliest": "En çok {month} ayında harcadınız: {amount}.",
+        "best": "En çok {month} ayında para kaldı: {amount}.",
+        "recurring": "Düzenli ödemelere {amount} gitti.",
+        "months": "Aylar",
+        "categories": "En çok harcanan kategoriler",
+        "biggest": "En büyük harcamalar",
+        "empty": "{year} yılında {currency} cinsinden kayıt yok."
+    },
     "web": {
         "categories": {
             "inUse": "{name} kullanımda: işlemler, bütçeler, tekrarlayan kayıtlar, taksitler ya da kurallar bu kategoriye bağlı. Önce onları başka kategoriye taşı.",
@@ -1689,6 +1938,75 @@
             "uncertainRows": "{count, plural, =1 {{count} satırın kayıtlı olup olmadığı kesin değil; “Kontrol et” yazan satıra bak.} other {{count} satırın kayıtlı olup olmadığı kesin değil; “Kontrol et” yazan satırlara bak.}}",
             "duplicateRows": "{count, plural, =1 {{count} satır zaten var gibi görünüyor; varsayılan olarak atlanır.} other {{count} satır zaten var gibi görünüyor; varsayılan olarak atlanır.}}",
             "categoryNone": "— kategori seçin —"
+        },
+        "profile": {
+            "security": "Hesap güvenliği",
+            "next": {
+                "deletion": "Hesabın silinmek üzere: vazgeçtiysen silmeyi iptal et.",
+                "twoFactor": "Sıradaki adım: iki adımlı doğrulamayı aç.",
+                "recoveryCodes": "Kurtarma kodun azaldı ({count} kaldı): yenilerini üret.",
+                "email": "E-posta değişikliğin onay bekliyor: yeni adresindeki bağlantıyı aç.",
+                "none": "Hesabın iyi korunuyor."
+            },
+            "checks": {
+                "deletion": "Silme isteği yok",
+                "twoFactor": "İki adımlı doğrulama açık",
+                "recoveryCodes": "Yeterli kurtarma kodu var",
+                "email": "E-posta adresi onaylı"
+            },
+            "issues": {
+                "deletion": "Hesap silinmeyi bekliyor",
+                "twoFactor": "İki adımlı doğrulama kapalı",
+                "recoveryCodes": "Kurtarma kodu azaldı",
+                "email": "E-posta değişikliği onay bekliyor"
+            },
+            "codesLeft": "{count} / {total} kurtarma kodu kaldı",
+            "setupKey": "Kurulum anahtarı",
+            "setupLink": "Telefondaysan doğrulayıcı uygulamada aç",
+            "setupManual": "Doğrulayıcı uygulamanda yeni hesap ekle, \"anahtarı elle gir\" seçeneğiyle bu anahtarı yaz.",
+            "setupPending": "Yarım kalmış bir kurulum var. Güvenlik için anahtar yeniden gösterilmez; kurulumu yeniden başlat ya da vazgeç.",
+            "codesOnce": "Bu kodlar yalnızca şimdi gösteriliyor.",
+            "codesDownload": "Kodları indir (.txt)",
+            "confirmEmail": "Onaylamak için e-posta adresini yaz",
+            "deleted": "Hesabın ve bütün verilerin silindi.",
+            "noDeletion": "Bekleyen bir silme isteği yok.",
+            "codeInvalid": "Doğrulama kodu hatalı.",
+            "photoAlt": "Profil fotoğrafın"
+        },
+        "settings": {
+            "unchanged": "Değişiklik yok; ayarlar zaten böyle.",
+            "notificationsLegend": "Bildirimler",
+            "formatLegend": "Biçim"
+        },
+        "reports": {
+            "custom": "Özel aralık",
+            "from": "Başlangıç",
+            "to": "Bitiş",
+            "show": "Göster",
+            "customHint": "En çok bir yıl.",
+            "range": "{from} – {to}",
+            "compare": "Kıyas: {from} – {to} (aynı gün sayısı)",
+            "income": "Gelir",
+            "expense": "Gider",
+            "net": "Net",
+            "savingRate": "Tasarruf oranı",
+            "noIncome": "Gelir yok",
+            "up": "önceki döneme göre %{pct} arttı",
+            "down": "önceki döneme göre %{pct} azaldı",
+            "prevNet": "önceki dönem: {amount}",
+            "newThisPeriod": "önceki dönemde yoktu",
+            "same": "önceki dönemle aynı",
+            "category": "Kategori",
+            "amount": "Tutar",
+            "share": "Pay",
+            "change": "Değişim",
+            "new": "yeni",
+            "rising": "En çok artan: {name} ({amount} fazla)",
+            "falling": "En çok azalan: {name} ({amount} az)",
+            "empty": "Bu dönemde {currency} cinsinden kayıt yok.",
+            "otherCurrency": "{count} kayıt başka para biriminde; birim seçerek bakabilirsin.",
+            "trendCaption": "Son 12 ayın gelir ve gideri (tablo)",
+            "month": "Ay"
         },
         "rules": {
             "shadowed": "Hiç çalışmaz: önce denenen “{name}” bu kurala uyan her kaydı zaten yakalıyor. Bu kuralın sırasını küçültün.",
@@ -1855,6 +2173,7 @@
             "spentUp": "Önceki aşım bu dönemin sınırını tüketti."
         }
     },
+    "yearReview": "Yıl özeti",
     "trial": {
         "title": "Almadan önce dene",
         "note": "Taksitli bir alışveriş önümüzdeki aylara ne yükler, kartın ve bakiyen yeter mi? Burada hiçbir işlem kaydedilmez.",

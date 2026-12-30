@@ -23,6 +23,10 @@ gider sınıfları) giden içgörüde bağlantı gösterilmez; `notificationScre
 İşlem araçları eklendi (2026-12-30): iade, kategorilere bölme, filtreler, dışa aktarma, mutabakat ve "Almadan önce dene".
 Dışa aktarılan dosya bayt olarak alınır ve kullanıcının seçtiği klasöre yazılır; uygulamada kopyası kalmaz. Mutabakatta
 farkı telefon yalnızca gösterir, tamamlamadan önce sunucu yeniden hesaplar.
+Profil ve güvenlik, tercihler, yıl özeti, kurlar, hisseler ve borsa kavramları da eklendi (2026-12-30). Fotoğraf için ayrı paket
+kurulmadı, ekstre için kullanılan dosya seçici açılır; iPhone'da bu yüzden Fotoğraflar değil Dosyalar gelir ve 2 MB'tan büyük
+fotoğraf küçültülmez, reddedilir. İki adımlı doğrulamada karekod yerine anahtar ve doğrulayıcı uygulamayı açan bağlantı
+gösterilir: telefon kendi ekranındaki karekodu okuyamaz.
 
 ## Bağlam
 

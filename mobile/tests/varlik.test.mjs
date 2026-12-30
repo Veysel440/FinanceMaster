@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createTranslator } from "use-intl/core";
-import { decimalInput, decimalText, formatPrice, SYMBOLS, unitOf } from "../src/utils/assets.ts";
+import { decimalInput, decimalText, formatPrice, rateGroups, rateSources, SYMBOLS, unitOf } from "../src/utils/assets.ts";
 import { formatTime } from "../src/utils/format.ts";
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -50,4 +50,22 @@ test("web'den aktarılan metinlerin yer tutucuları iki dilde de aynıdır ve do
     }
     const inEnglish = createTranslator({ locale: "en", messages: en, timeZone: "Europe/Istanbul" });
     assert.deepEqual([0, 1, 5].map((count) => inEnglish("scenarios.list.changes", { count })), ["No changes", "1 change", "5 changes"]);
+});
+
+test("kurlar bölümlere ayrılır, her kaynağın en son saati yazılır", () => {
+    const rate = (symbol, source, quoted_at) => ({ symbol, source, quoted_at });
+    const rates = [rate("gold", "truncgil", "2026-12-27T09:00:00+00:00"), rate("usd", "tcmb", "2026-12-26T12:30:00+00:00"), rate("silver", "truncgil", "2026-12-27T12:01:00+03:00")];
+    assert.deepEqual(rateGroups(rates).map((g) => [g.group, g.items.map((r) => r.symbol)]), [["metals", ["gold", "silver"]], ["currencies", ["usd"]]]);
+    assert.deepEqual(rateGroups([rates[1]]).map((g) => g.group), ["currencies"]);
+    assert.deepEqual(rateSources(rates), [{ source: "truncgil", at: "2026-12-27T12:01:00+03:00" }, { source: "tcmb", at: "2026-12-26T12:30:00+00:00" }]);
+});
+
+test("yıl özeti, güvenlik ve borsa kavramları iki dilde de eksiksizdir", () => {
+    const text = (locale) => createTranslator({ locale, messages: json(`../src/messages/server.${locale}.json`), timeZone: "Europe/Istanbul" });
+    assert.equal(text("tr")("year.title", { year: 2026 }), "2026 özeti");
+    assert.equal(text("en")("settings.reminder.days", { count: 1 }), "1 day before");
+    assert.equal(text("en")("settings.reminder.days", { count: 3 }), "3 days before");
+    const [tr, en] = ["tr", "en"].map((locale) => text(locale).raw("stocks.terms.items"));
+    assert.equal(tr.length, en.length);
+    for (const item of [...tr, ...en]) assert.ok(item.name && item.text && item.example);
 });

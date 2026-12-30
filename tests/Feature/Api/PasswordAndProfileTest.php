@@ -80,4 +80,15 @@ class PasswordAndProfileTest extends TestCase
         $this->assertNotSame('duz-metin-sifre', $user->password);
         $this->assertTrue(Hash::check('duz-metin-sifre', $user->password));
     }
+
+    public function test_profile_carries_the_next_security_step(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->getJson('/api/v1/profile')->assertOk()
+            ->assertJsonPath('data.security', ['next' => 'twoFactor', 'recovery_codes_left' => null, 'recovery_codes_total' => 8]);
+
+        $user->forceFill(['two_factor_secret' => 'x', 'two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => ['a', 'b']])->save();
+        $this->getJson('/api/v1/profile')->assertOk()
+            ->assertJsonPath('data.security', ['next' => 'recoveryCodes', 'recovery_codes_left' => 2, 'recovery_codes_total' => 8]);
+    }
 }

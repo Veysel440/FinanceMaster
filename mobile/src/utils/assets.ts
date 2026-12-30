@@ -1,5 +1,5 @@
 import { fromMinor } from "@shared/utils/money.ts";
-import type { MarketSymbol } from "@/api/types";
+import type { MarketRate, MarketSymbol } from "@/api/types";
 import { formatMoney } from "./format.ts";
 
 type Locale = "tr" | "en";
@@ -58,4 +58,23 @@ export function decimalInput(text: string, locale: Locale): string {
     if (/[.,]/.test(fraction) || (whole.includes(group) && !/^\d{1,3}(?:[.,]\d{3})+$/.test(whole))) return clean;
     const units = whole.replaceAll(group, "");
     return units === "" && fraction === "" ? clean : (units || "0") + (fraction && `.${fraction}`);
+}
+
+/** Kurlar sayfasının bölümleri; boş olan yok. */
+export function rateGroups(rates: MarketRate[]) {
+    const isCurrency = (r: MarketRate) => UNITS[r.symbol] === "currency";
+    return [
+        { group: "metals" as const, items: rates.filter((r) => !isCurrency(r)) },
+        { group: "currencies" as const, items: rates.filter(isCurrency) },
+    ].filter((g) => g.items.length > 0);
+}
+
+/** Kaynak başına en son fiyat saati. */
+export function rateSources(rates: MarketRate[]) {
+    const latest = new Map<MarketRate["source"], string>();
+    for (const { source, quoted_at } of rates) {
+        const known = latest.get(source);
+        if (known === undefined || Date.parse(quoted_at) > Date.parse(known)) latest.set(source, quoted_at);
+    }
+    return [...latest].map(([source, at]) => ({ source, at }));
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\User;
 
 use App\Models\User;
+use App\Services\Insights\AccountSecurity;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /** @mixin User */
@@ -10,6 +11,8 @@ class UserResource extends JsonResource
 {
     public function toArray($request)
     {
+        $security = AccountSecurity::summary($this->resource);
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -41,6 +44,16 @@ class UserResource extends JsonResource
             'is_demo' => (bool) $this->is_demo,
             /** Doğrulanmış iki adımlı doğrulama (TOTP) açık mı? */
             'two_factor_enabled' => $this->resource->hasTwoFactorEnabled(),
+            /** Hesap güvenliği özeti. */
+            'security' => [
+                /** @var 'deletion'|'twoFactor'|'recoveryCodes'|'email'|null Sıradaki adım; yapılacak yoksa null. */
+                'next' => $security['next'],
+                /** @var int|null İki adımlı doğrulama kapalıysa null. */
+                'recovery_codes_left' => $security['codesLeft'],
+                'recovery_codes_total' => AccountSecurity::total(),
+            ],
+            /** Bu sunucuda hisse bölümü açık mı (ADR 0077)? */
+            'stocks_enabled' => (bool) config('stocks.enabled'),
             /** Hesap silinmek üzere işaretlendiyse silineceği an (ISO 8601); değilse null. */
             'deletion_scheduled_for' => $this->deletion_scheduled_at?->toIso8601String(),
             'created_at' => $this->created_at,

@@ -51,6 +51,18 @@ final class StockSearch
             ->values()->toBase();
     }
 
+    /**
+     * Aranan şey bir hisse koduna benziyor ve listede yoksa eklenebilecek kod; değilse null.
+     *
+     * @param  Collection<int, Stock>  $found  Aynı aramanın sonucu.
+     */
+    public static function addable(string $query, Collection $found): ?string
+    {
+        $code = self::fold($query);
+
+        return preg_match(Stock::CODE, $code) === 1 && $found->first()?->live_code !== $code ? $code : null;
+    }
+
     /** Büyük harf, Türkçe harfsiz, kelimeler tek boşlukla ayrılmış: "Yapı  Kredi" → "YAPI KREDI". */
     public static function fold(string $text): string
     {

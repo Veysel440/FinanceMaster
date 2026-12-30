@@ -6,6 +6,7 @@ use App\Models\Stock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
 
 /**
@@ -17,7 +18,28 @@ final class StockList
     /** Elle eklenen hisse bu kadar günden eskiyse kodu listedekiyle eşlenmez: kod başka şirkete geçmiş olabilir. */
     private const MATCH_DAYS = 60;
 
+    /** Liste herkese ortaktır: kullanıcı başına günde bu kadar kod eklenir. */
+    private const DAILY_ADDS = 10;
+
     public function __construct(private OpenFigiClient $figi) {}
+
+    /**
+     * Listede olmayan hissenin kodunu ekler; adı, liste yenilenince gelir.
+     *
+     * @return 'done'|'exists'|'limit'
+     */
+    public function add(int $userId, string $code): string
+    {
+        if (Stock::where('live_code', $code)->exists()) {
+            return 'exists';
+        }
+        if (! RateLimiter::attempt('stock-add:'.$userId, self::DAILY_ADDS, fn () => true, 86_400)) {
+            return 'limit';
+        }
+        Stock::createOrFirst(['live_code' => $code], ['code' => $code]);
+
+        return 'done';
+    }
 
     public function syncedAt(): ?CarbonImmutable
     {

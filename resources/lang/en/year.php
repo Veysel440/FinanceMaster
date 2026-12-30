@@ -2,7 +2,7 @@
 
 return [
     'title' => ':year in review',
-    'soFar' => 'The year is still running: 1 January – :date.',
+    'soFar' => 'The year is still running: :from – :to.',
     'year' => 'Year',
     'income' => 'Income',
     'expense' => 'Expenses',
