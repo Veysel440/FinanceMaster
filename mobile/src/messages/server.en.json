@@ -1,4 +1,40 @@
 {
+    "categories": {
+        "header": {
+            "title": "Categories",
+            "note": "Built-in categories are shared by everyone. You can add your own and delete the ones with no transactions."
+        },
+        "form": {
+            "renameLabel": "New category name",
+            "newLabel": "New category",
+            "placeholder": "e.g. Gym",
+            "saving": "Saving…",
+            "update": "Update",
+            "add": "Add",
+            "cancel": "Cancel"
+        },
+        "list": {
+            "emptyTitle": "No categories",
+            "emptyHint": "Add your first category above.",
+            "ownTitle": "Your categories",
+            "ownEmpty": "You haven't added any yet.",
+            "defaultsTitle": "Built-in categories",
+            "locked": "Can't be changed",
+            "edit": "Edit",
+            "editSr": "Edit: {name}",
+            "delete": "Delete",
+            "deleteSr": "Delete: {name}"
+        },
+        "toast": {
+            "updated": "Category updated.",
+            "created": "Category added.",
+            "updateFailed": "Couldn't update the category.",
+            "createFailed": "Couldn't add the category.",
+            "deleteConfirm": "Are you sure you want to delete this category?",
+            "deleted": "Category deleted.",
+            "deleteFailed": "Couldn't delete the category."
+        }
+    },
     "debts": {
         "title": "Debts",
         "note": "Your loans, what you owe people, and who owes you.",
@@ -223,6 +259,54 @@
             "plan": "A new plan could not be worked out for this amount. Check the amount.",
             "tooEarly": "The date cannot be before the last recorded payment ({date}).",
             "undo": "Only a last record that is an extra payment or early payoff can be undone."
+        }
+    },
+    "expenses": {
+        "title": "Expense classes",
+        "note": "How much of your spending is essential and how much is optional? Your choice affects only you; past amounts do not change.",
+        "back": "Categories",
+        "period": "{from} – {to} · compared with the year before",
+        "saved": "Expense classes saved.",
+        "badCategory": "The list has a category that cannot be found. Refresh the page and try again.",
+        "previewTitle": "Preview",
+        "previewNote": "The choices below are not saved yet. The figures show what they would give for your past transactions.",
+        "empty": "No {currency} expenses in the last year. You can still choose the classes now.",
+        "ofIncome": "{pct}% of income",
+        "ofExpense": "{pct}% of expenses",
+        "noIncome": "No income in this period",
+        "up": "{pct}% more than the year before",
+        "down": "{pct}% less than the year before",
+        "same": "Same as the year before",
+        "isNew": "Not there the year before",
+        "principal": "You also repaid {amount} of loan principal. Principal is not consumption, so it is not in these totals, but it is money you had to pay.",
+        "caption": "Categories and expense classes",
+        "category": "Category",
+        "amount": "Last year",
+        "classCol": "Class",
+        "suggestion": "Suggestion: {class}",
+        "pick": "Fill the empty ones with suggestions",
+        "preview": "Preview",
+        "save": "Save",
+        "classOf": "Class of {name}",
+        "rule": "In a split transaction each part takes the class of its own category. To give one transaction another class, edit it.",
+        "formLabel": "Expense class",
+        "formSummary": "Expense class (optional)",
+        "formHint": "If you leave it empty, the class of the category applies. Not used for income.",
+        "formDefault": "By category",
+        "link": "Expense classes: essential and optional spending",
+        "groups": {
+            "mandatory": "Essential",
+            "optional": "Optional",
+            "fixed": "Fixed",
+            "variable": "Variable",
+            "unclassified": "Unclassified"
+        },
+        "classes": {
+            "mandatory_fixed": "Essential, fixed",
+            "mandatory_variable": "Essential, variable",
+            "optional_fixed": "Optional, fixed",
+            "optional_variable": "Optional, variable",
+            "unclassified": "Unclassified"
         }
     },
     "fund": {
@@ -934,6 +1018,93 @@
             "unknown": "daily change unknown"
         }
     },
+    "rules": {
+        "title": "Category rules",
+        "note": "Rules that pick the category from the bank text before you do. They come before history when importing statements and entering records.",
+        "probe": {
+            "title": "Try a rule",
+            "placeholder": "Type a bank description, e.g. MIGROS BRANCH 4411",
+            "hint": "See which rule catches the text you type.",
+            "byRule": "Rule",
+            "renamed": "name: {name}",
+            "byHistory": "No rule; suggested from history: {category}",
+            "none": "No rule or past record recognises this text."
+        },
+        "list": {
+            "title": "Rules",
+            "order": "Tried top to bottom; the first match wins.",
+            "emptyTitle": "No rules yet",
+            "emptyHint": "E.g. add a rule that files expenses mentioning \"migros\" under Groceries.",
+            "inactive": "Off",
+            "lastApplied": "Last applied: {date}",
+            "apply": "Apply to existing records",
+            "applyItem": "Apply rule {name} to existing records",
+            "pause": "Turn off",
+            "resume": "Turn on",
+            "edit": "Edit",
+            "editItem": "Edit rule {name}",
+            "delete": "Delete",
+            "deleteItem": "Delete rule {name}"
+        },
+        "sentence": {
+            "contains": "If the description contains",
+            "starts_with": "If the description starts with",
+            "equals": "If the description is exactly",
+            "expense": "expenses only",
+            "income": "income only",
+            "account": "in {name}",
+            "between": "between {min} and {max}",
+            "atLeast": "at least {min}",
+            "atMost": "at most {max}",
+            "rename": "and rename it \"{name}\""
+        },
+        "form": {
+            "createTitle": "New rule",
+            "editTitle": "Edit rule",
+            "name": "Rule name",
+            "namePlaceholder": "E.g. Supermarkets",
+            "when": "When",
+            "matchType": "Match type",
+            "pattern": "Text to find",
+            "patternPlaceholder": "E.g. migros",
+            "patternHint": "Case, Turkish letters (ş/s, ı/i), digits and punctuation are ignored; whole words match.",
+            "category": "Category",
+            "categoryPlaceholder": "Choose a category",
+            "renameTo": "Clean name",
+            "renamePlaceholder": "E.g. Migros",
+            "optional": "(optional)",
+            "narrow": "Narrow: type, account, amount",
+            "type": "Type",
+            "anyType": "Income and expense",
+            "account": "Account",
+            "anyAccount": "All accounts",
+            "amountMin": "At least ({currency})",
+            "amountMax": "At most ({currency})",
+            "priority": "Order",
+            "priorityHint": "Lower numbers are tried first. Put a specific rule (e.g. \"migros online\") before a general one (\"migros\").",
+            "active": "On",
+            "submit": "Add rule",
+            "save": "Save",
+            "saving": "Saving…",
+            "cancel": "Cancel"
+        },
+        "apply": {
+            "nothing": "{count, plural, =0 {No records match this rule.} other {{matched} records match; all are already correct.}}",
+            "confirm": "{count, plural, =1 {Rule \"{name}\" will move {count} record to {category}. Every change is written to the audit log. Continue?} other {Rule \"{name}\" will move {count} records to {category}. Every change is written to the audit log. Continue?}}",
+            "done": "{count, plural, =1 {{count} record updated.} other {{count} records updated.}}",
+            "partial": "{count} records updated; apply again for the rest.",
+            "failed": "Could not apply the rule."
+        },
+        "toast": {
+            "created": "Rule added.",
+            "updated": "Rule updated.",
+            "deleted": "Rule deleted.",
+            "confirmDelete": "Delete rule \"{name}\"? Records it already changed stay as they are.",
+            "saveFailed": "Could not save the rule."
+        },
+        "importHint": "Rules are applied automatically when importing a statement.",
+        "importLink": "Import a statement"
+    },
     "scenarios": {
         "title": "Scenarios",
         "note": "Try \"what if\" questions without touching your real records: buying a car, leaving your job, getting a raise…",
@@ -1266,7 +1437,110 @@
             "failed": "Could not delete."
         }
     },
+    "subscriptions": {
+        "title": "Subscriptions and bills",
+        "note": "What your recurring expenses cost per year, and which ones went up.",
+        "manage": "Edit rules",
+        "emptyTitle": "No recurring expenses yet",
+        "emptyHint": "Add a subscription or bill on the “Recurring” page; the ones we find in your entries are suggested there too.",
+        "total": {
+            "monthly": "Monthly average",
+            "yearly": "Yearly"
+        },
+        "raised": {
+            "title": "Price increases",
+            "line": "{old} → {new} ({date})",
+            "extra": "{amount} more per year",
+            "apply": "Update the rule",
+            "applied": "The {name} rule now uses the new price."
+        },
+        "cancel": {
+            "marked": "{name} was marked as cancelled. You need to cancel it with the provider yourself.",
+            "title": "Cancellation dates",
+            "hint": "You cancel with the provider yourself. “I cancelled it” pauses the rule, so later payments are not recorded.",
+            "next": "otherwise {amount} on {date}",
+            "done": "I cancelled it"
+        },
+        "list": "Active payments",
+        "bill": "Bill",
+        "perYear": "{amount} per year",
+        "history": "Price history",
+        "share": {
+            "title": "Share of income",
+            "value": "{percent}%",
+            "unknown": "No income recorded",
+            "hint": "The yearly cost compared with the average income of the last six months."
+        },
+        "categories": "Yearly cost by category",
+        "unused": "The payments you marked as unused cost {amount} a year. That is how much less you would pay by closing them.",
+        "renewals": {
+            "title": "Renewing in the next 30 days",
+            "empty": "No payments in the next 30 days."
+        },
+        "trials": {
+            "title": "Free trials",
+            "line": "The trial ends on {date}; {amount} is charged after that.",
+            "hint": "To get a reminder, enter the last day to cancel in the rule."
+        },
+        "match": {
+            "title": "This may be the same bill",
+            "hint": "An expense you entered looks like a waiting bill. If you link them the bill counts as paid; the amount and date of the expense do not change.",
+            "line": "The {amount} expense of {date} and the {name} payment due on {due}",
+            "link": "Yes, the same payment",
+            "linked": "The {name} bill was linked to your expense."
+        },
+        "cancelled": {
+            "title": "Cancelled by you",
+            "on": "You reported cancelling it on {date}.",
+            "realised": "Payments that did not come so far: {amount}",
+            "expected": "Expected yearly saving: {amount}",
+            "charge": "{amount} seems to have been charged on {date}, after the cancellation. Check with the provider.",
+            "restart": "I started it again",
+            "restarted": "{name} is among the active payments again.",
+            "tag": "Cancelled",
+            "again": "Started again on {date}"
+        },
+        "detail": {
+            "title": "Marks and price comparison",
+            "usage": "How often do you use it?",
+            "usages": {
+                "often": "Often",
+                "sometimes": "Sometimes",
+                "unused": "I no longer use it",
+                "unsure": "Not sure"
+            },
+            "importance": "How important is it to you?",
+            "importances": {
+                "high": "High",
+                "medium": "Medium",
+                "low": "Low"
+            },
+            "none": "Not chosen",
+            "trial": "Trial ends on",
+            "alternative": "Another price",
+            "alternativeHint": "For example the yearly plan of the same service; {currency}.",
+            "period": "How long does this price cover?",
+            "periods": {
+                "monthly": "Monthly",
+                "yearly": "Yearly"
+            },
+            "save": "Save",
+            "saved": "Your choices for {name} were saved.",
+            "cheaper": "With the price you entered you would pay {amount} less a year.",
+            "dearer": "With the price you entered you would pay {amount} more a year.",
+            "same": "The price you entered comes to the same over a year.",
+            "ifClosed": "Closing it means paying {amount} less a year.",
+            "try": "Try it in a scenario"
+        },
+        "priceUp": "up {amount}",
+        "priceDown": "down {amount}",
+        "noProvider": "FinanceMaster does not cancel anything with the provider; only your record changes here."
+    },
     "web": {
+        "categories": {
+            "inUse": "{name} is in use: transactions, budgets, recurring entries, instalments or rules point to it. Move them to another category first.",
+            "inUseShort": "In use; cannot be deleted"
+        },
         "import": {
             "busy": "The server is reading other files right now. Try again in a few seconds.",
             "expired": "The preview expired or changed in another tab. Upload the file again.",
@@ -1293,6 +1567,22 @@
             "uncertainRows": "{count, plural, =1 {It is unclear whether {count} row is already recorded; look at the row marked “Please check”.} other {It is unclear whether {count} rows are already recorded; look at the rows marked “Please check”.}}",
             "duplicateRows": "{count, plural, =1 {{count} row looks like it already exists; skipped by default.} other {{count} rows look like they already exist; skipped by default.}}",
             "categoryNone": "— choose a category —"
+        },
+        "rules": {
+            "shadowed": "Never runs: “{name}” is tried first and already catches every entry this rule would. Give this rule a smaller order number.",
+            "probeSubmit": "Test",
+            "probeHit": "This text is caught by “{name}” → {category}",
+            "changed": "The rule changed after the preview; check the new preview and confirm again.",
+            "previewTitle": "Apply “{name}”",
+            "previewNote": "The preview changes nothing. Installment and recurring entries are skipped; their category comes from their plan.",
+            "previewCount": "{count, plural, =0 {Nothing will change.} =1 {1 entry will change.} other {{count} entries will change.}}",
+            "previewMatched": "{count, plural, =0 {No matching entries.} other {Matching entries: {count}}}",
+            "previewTruncated": "At most {limit} entries change at once; apply again for the rest.",
+            "previewSample": "First entries that will change",
+            "confirm": "Apply",
+            "back": "Rules",
+            "priority": "Order {n}",
+            "activeLabel": "Rule is on"
         },
         "recurring": {
             "settles": "This is the “{name}” payment ({date}); don't record it again",
@@ -1335,5 +1625,87 @@
         "insightNone": "Nothing stands out right now.",
         "insightStale": "No up-to-date insight; it is calculated when you open the page.",
         "insightAction": "All insights"
+    },
+    "budgetRules": {
+        "period": {
+            "title": "Budget period",
+            "note": "Budgets can run from payday to payday. Your limits stay the same; spending is added up again for the new period, past periods included.",
+            "change": "Change period",
+            "day": "Which day does the period start?",
+            "first": "1st of the month",
+            "nth": "Day {day} of the month",
+            "last": "Last day of the month",
+            "shift": "If it falls on a weekend or public holiday",
+            "shifts": {
+                "none": "Start on that day",
+                "before": "Previous working day",
+                "after": "Next working day"
+            },
+            "shiftHint": "Only Turkish public holidays with fixed dates are known. For the rest, change the start of that period by hand.",
+            "save": "Save period",
+            "saved": "Budget period changed.",
+            "suggest": "Going by {payments} income entries, your salary fits this rule: {rule}.",
+            "apply": "Use this",
+            "moveTitle": "Did the {month} period start on another day?",
+            "startsOn": "First day of the period",
+            "moveHint": "Change it if your salary arrived early or late. Only this period is affected.",
+            "move": "Save start",
+            "reset": "Back to the rule ({date})",
+            "moved": "The start of the period changed.",
+            "movedTag": "set by hand",
+            "untilNext": "{count, plural, =1 {1 day until the next period} other {{count} days until the next period}}",
+            "income": "Income",
+            "expense": "Expenses",
+            "net": "Left",
+            "totals": "Period summary",
+            "month": "The {month} period runs {range}.",
+            "copy": "Copy the previous period's budgets ({count})",
+            "previous": "Previous period",
+            "next": "Next period",
+            "current": "Back to this period",
+            "pace": "At this pace: {amount} by the end of the period",
+            "final": "Period closed",
+            "error": {
+                "range": "The start can be at most {days} days before or after the day set by the rule.",
+                "calendar": "First choose which day the period starts."
+            }
+        },
+        "rollover": {
+            "title": "Rollover: {name}",
+            "note": "Should what is left of this budget move into the next period? Your account balance does not change; only your spending limit does.",
+            "hint": "For irregular costs such as clothing or car care, you can carry what is left into the next period: edit the budget and choose it under “Rollover”.",
+            "mode": "When the period ends",
+            "modes": {
+                "none": "Carry nothing over",
+                "surplus": "Add what is left to the next one",
+                "both": "Add what is left, deduct overspending"
+            },
+            "cap": "Most that can build up ({currency}, optional)",
+            "capName": "Upper limit",
+            "capHint": "Leave empty for no limit. It does not limit overspending.",
+            "starts": "First month to carry over",
+            "startsHint": "A month without a budget ends the rollover; the next month starts from zero.",
+            "save": "Save rollover",
+            "idleTitle": "Rollover rules without a budget",
+            "idleNote": "These categories have no budget in this period, so the rule does nothing right now. It works again if you add a budget; remove it if you no longer want it.",
+            "remove": "Remove",
+            "removed": "Rollover rule removed.",
+            "saved": "Rollover setting changed.",
+            "zero": "Nothing carried over from the previous period",
+            "provisional": "for now; the previous period is still open",
+            "trail": "Where does it come from?",
+            "month": "Month",
+            "limit": "Limit",
+            "carried": "In",
+            "spent": "Spent",
+            "next": "Out",
+            "older": "{count} older periods are not shown.",
+            "spentUp": "Earlier overspending has used up this period’s limit."
+        }
+    },
+    "cancelBy": {
+        "label": "Last day to cancel",
+        "hint": "For a free trial or a renewal. We remind you ahead of time, as set in Settings; you cancel the subscription yourself. For a trial, set the first date to the first payment day.",
+        "line": "Last day to cancel: {date}"
     }
 }

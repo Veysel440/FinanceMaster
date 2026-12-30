@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Expense;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Expense\SaveClassificationsRequest;
 use App\Http\Requests\Expense\UpdateClassificationRequest;
 use App\Http\Resources\Expense\ExpenseClassificationResource;
 use App\Services\Categorization\ExpenseClasses;
@@ -25,8 +26,8 @@ class ExpenseClassificationController extends Controller
     {
         /** @var array{period?: string} $input */
         $input = $request->validate([
-            /** Dönem: bu hafta, bu ay (varsayılan) ya da bu yıl; bugüne kadar. */
-            'period' => ['nullable', 'in:week,month,year'],
+            /** Dönem: bu hafta, bu ay (varsayılan), bu yıl ya da son bir yıl (last_year); bugüne kadar. */
+            'period' => ['nullable', 'in:week,month,year,last_year'],
         ]);
         $user = $request->user();
         $currency = (string) ($user->currency ?: 'TRY');
@@ -40,6 +41,17 @@ class ExpenseClassificationController extends Controller
             'chosen' => $chosen,
             'categories' => $categories->getUserCategories(),
         ])]);
+    }
+
+    /**
+     * Birden çok kategorinin sınıfını tek seferde yazar; gönderilmeyen kategori
+     * değişmez. Kullanıcının göremediği bir kategori varsa hiçbiri yazılmaz (422).
+     */
+    public function save(SaveClassificationsRequest $request, ExpenseClasses $classes): JsonResponse
+    {
+        $classes->save((int) $request->user()->id, array_column($request->validated('classes'), 'expense_class', 'category_id'));
+
+        return response()->json(['message' => __('expenses.saved')]);
     }
 
     /**

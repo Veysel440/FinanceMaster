@@ -368,7 +368,8 @@ class FinancialIntegrityTest extends TestCase
         $this->budgetOf('500');
 
         $this->actingAs($this->user)->deleteJson("/api/v1/categories/{$this->category->id}")
-            ->assertStatus(409)->assertJsonPath('code', 'category_in_use');
+            ->assertStatus(409)->assertJsonPath('code', 'category_in_use')
+            ->assertJsonPath('message', __('web.categories.inUse', ['name' => $this->category->name]));
     }
 
     // --- F14: varsayılan hesap arşivlenmiş hesaba düşmez ---

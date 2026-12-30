@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { Bell, CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, Repeat, Scale, Settings, Target, Wallet } from "@/ui/icons";
+import { Bell, CalendarDays, ChartColumn, ChartLine, ChevronRight, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, Tags, Target, Wallet } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
@@ -12,6 +12,7 @@ const SECTIONS = [
     { href: "/hedefler", title: "common.nav.goals", Icon: PiggyBank },
     { href: "/harcama-plani", title: "plan.title", Icon: Wallet },
     { href: "/duzenli", title: "common.nav.recurring", Icon: Repeat },
+    { href: "/abonelikler", title: "subscriptions.title", Icon: ReceiptText },
     { href: "/takvim", title: "common.nav.calendar", Icon: CalendarDays },
     { href: "/nakit-akisi", title: "common.nav.cashflow", Icon: ChartLine },
     { href: "/acil-fon", title: "fund.title", Icon: LifeBuoy },
@@ -30,6 +31,7 @@ const SECTIONS = [
 const INPUTS = [
     { href: "/sms", title: "common.nav.sms", Icon: MessageSquareText },
     { href: "/ice-aktar", title: "common.nav.import", Icon: FileUp },
+    { href: "/kategoriler", title: "categories.header.title", Icon: Tags },
 ] as const;
 
 /** Alt çubuğa sığmayan bölümler. */

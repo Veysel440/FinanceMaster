@@ -16,13 +16,13 @@ use LogicException;
 class ExportMobileTexts extends Command
 {
     /** sms.php, Next.js dosyasının üstüne düzenli kayıt eşleşmelerinin metinlerini de içerir. */
-    public const FILES = ['debts', 'fund', 'health', 'insights', 'networth', 'plan', 'portfolio', 'projects', 'rates', 'scenarios', 'sms'];
+    public const FILES = ['categories', 'debts', 'expenses', 'fund', 'health', 'insights', 'networth', 'plan', 'portfolio', 'projects', 'rates', 'rules', 'scenarios', 'sms', 'subscriptions'];
 
     /** Bu bölümleri aktarılmaz: içgörünün kendi metnini sunucu yazar (App\View\InsightText). */
     private const SKIP = ['insights' => ['type']];
 
     /** web.php'den yalnızca bu bölümler. */
-    private const WEB = ['import', 'recurring'];
+    private const WEB = ['categories', 'import', 'recurring', 'rules'];
 
     protected $signature = 'mobile:texts {--check : Dosyaları yazmadan güncel olup olmadıklarını denetle}';
 
@@ -37,6 +37,10 @@ class ExportMobileTexts extends Command
             }
             $texts['web'] = self::icu(Arr::only(require lang_path("$locale/web.php"), self::WEB));
             $texts['today'] = self::icu((require lang_path("$locale/dashboard.php"))['today']);
+            // Next.js dosyasında olmayan bölümler; oradaki adlarla karışmasın diye ayrı durur.
+            $texts['budgetRules'] = self::icu(Arr::except(Arr::only(require lang_path("$locale/budgets.php"), ['period', 'rollover']), ['rollover.plus', 'rollover.minus']));
+            $recurring = require lang_path("$locale/recurring.php");
+            $texts['cancelBy'] = self::icu(['label' => $recurring['form']['cancelBy'], 'hint' => $recurring['form']['cancelByHint'], 'line' => $recurring['list']['cancelBy']]);
             $json = json_encode($texts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
             $path = base_path("mobile/src/messages/server.$locale.json");
 

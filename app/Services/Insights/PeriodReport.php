@@ -36,6 +36,12 @@ final class PeriodReport
             return ['start' => $from, 'end' => $to, 'prevEnd' => $from->subDay(), 'prevStart' => $from->subDays($days + 1)];
         }
 
+        if ($kind === 'last_year') {
+            $start = $today->subYear()->addDay();
+
+            return ['start' => $start, 'end' => $today, 'prevStart' => $start->subYear(), 'prevEnd' => $start->subDay()];
+        }
+
         [$start, $prevStart] = match ($kind) {
             'week' => [$today->startOfWeek(CarbonImmutable::MONDAY), $today->startOfWeek(CarbonImmutable::MONDAY)->subWeek()],
             'year' => [$today->startOfYear(), $today->startOfYear()->subYear()],

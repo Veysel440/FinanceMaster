@@ -3,8 +3,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dayChart } from "../src/utils/chart.ts";
+import { PERIOD_SHIFTS } from "../src/utils/budgetPeriod.ts";
+import { EXPENSE_CLASSES, EXPENSE_GROUPS } from "../src/utils/expenses.ts";
 import { notificationScreen } from "../src/utils/notificationScreen.ts";
 import { HEALTH_AMOUNTS, HEALTH_SCREENS, INSIGHT_GROUPS, insightText, incomeRules, MAX_PLAN_DAYS, planAccounts, PLAN_SOURCES } from "../src/utils/planning.ts";
+import { APPLY_LIMIT, MATCH_TYPES } from "../src/utils/rules.ts";
+import { IMPORTANCES, USAGES } from "../src/utils/subscriptions.ts";
 import { KIND_FIELDS, KINDS, monthlyRows, TEMPLATE_FIELDS, TEMPLATES } from "../src/utils/scenario.ts";
 
 const php = (path) => readFileSync(new URL(`../../app/${path}`, import.meta.url), "utf8");
@@ -70,16 +74,25 @@ test("plan, sağlık ve içgörü seçenekleri sunucuyla aynıdır", () => {
     for (const screen of Object.values(HEALTH_SCREENS)) assert.ok(screenExists(screen), screen);
 });
 
-test("içgörünün bağlantısı telefondaki ekranı açar; telefonda olmayan sayfaya bağlantı verilmez", () => {
+test("içgörünün her bağlantısı telefondaki bir ekranı açar", () => {
     const pages = [...new Set([...php("View/InsightText.php").matchAll(/route\('([a-z-]+)\.index'/g)].map((m) => `/${m[1]}`))];
     assert.ok(pages.length >= 10);
-    const missing = pages.filter((page) => {
-        const screen = notificationScreen(page);
-        if (screen) assert.ok(screenExists(screen.pathname), page);
-        return screen === null;
-    });
-    assert.deepEqual(missing.sort(), ["/expense-classes", "/subscriptions"]);
+    for (const page of pages) assert.ok(screenExists((notificationScreen(page) ?? assert.fail(page)).pathname), page);
     assert.deepEqual(notificationScreen("/scenarios?sablon=cut_spending"), { pathname: "/senaryolar" });
+});
+
+test("kural, abonelik, gider sınıfı ve bütçe dönemi seçenekleri sunucuyla aynıdır", () => {
+    const list = (path, name) => words(php(path).match(new RegExp(`${name} = \\[(.*?)\\]`))[1]);
+    assert.deepEqual([...USAGES], list("Models/SubscriptionDetail.php", "USAGES"));
+    assert.deepEqual([...IMPORTANCES], list("Models/SubscriptionDetail.php", "IMPORTANCES"));
+    assert.deepEqual([...PERIOD_SHIFTS], list("Domain/Budget/BudgetPeriods.php", "SHIFTS"));
+    const rule = php("Models/TransactionRule.php");
+    const values = new Map([...rule.matchAll(/const (\w+) = '(\w+)';/g)].map((m) => [m[1], m[2]]));
+    assert.deepEqual([...MATCH_TYPES], [...rule.match(/MATCH_TYPES = \[(.*?)\]/)[1].matchAll(/self::(\w+)/g)].map((m) => values.get(m[1])));
+    assert.equal(APPLY_LIMIT, Number(php("Actions/Rules/SaveTransactionRule.php").match(/APPLY_LIMIT = (\d+)/)[1]));
+    assert.deepEqual([...EXPENSE_CLASSES], [...php("Domain/Expense/ExpenseClass.php").matchAll(/case \w+ = '(\w+)';/g)].map((m) => m[1]));
+    const texts = JSON.parse(readFileSync(new URL("../src/messages/server.tr.json", import.meta.url), "utf8"));
+    assert.deepEqual([...EXPENSE_GROUPS], Object.keys(texts.expenses.groups));
 });
 
 test("gizlilik modunda içgörünün tutarı ve yüzdesi yazılmaz, tarihi ve adedi kalır", () => {

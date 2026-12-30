@@ -5,16 +5,18 @@ import { Pressable, View } from "react-native";
 import { useTranslations } from "use-intl";
 import { budgetPeriod, budgetTotals, budgetUsage, periodProgress } from "@shared/utils/budget.ts";
 import { fromMinor, minorOf } from "@shared/utils/money.ts";
-import { getData } from "@/api/client";
-import type { Budget } from "@/api/types";
+import { getData, request } from "@/api/client";
+import type { Budget, BudgetPeriod, BudgetRollover } from "@/api/types";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { useColors } from "@/theme";
-import { Button, Empty, Loaded, Meter, Sheet, Tag, Text } from "@/ui";
+import { Button, Empty, LinkButton, Loaded, Meter, Sheet, Tag, Text } from "@/ui";
 import { Page } from "@/ui/Page";
+import { useWrite } from "@/ui/useWrite";
 import { isoDate } from "@/utils/format";
 
 export default function Budgets() {
     const t = useTranslations("budgets");
+    const tPeriod = useTranslations("budgetRules.period");
     const tMobile = useTranslations("mobile.budgets");
     const { month: monthName } = useFormat();
     const { hidden } = usePreferences();
@@ -24,6 +26,7 @@ export default function Budgets() {
     return (
         <Page back title={t("header.title")} onRefresh={budgets.refetch}>
             <Button label={t("form.titleNew")} onPress={() => router.push("/butce")} />
+            <LinkButton label={tPeriod("change")} onPress={() => router.push("/butce-donemi")} />
             <Loaded query={budgets}>
                 {(data) =>
                     data.length === 0 ? (
@@ -40,7 +43,42 @@ export default function Budgets() {
                     )
                 }
             </Loaded>
+            {budgets.data && <IdleRollovers budgets={budgets.data} />}
         </Page>
+    );
+}
+
+/** Bu dönemde bütçesi olmayan kategoride devir kuralı kalmış olabilir; buradan kaldırılır. */
+function IdleRollovers({ budgets }: { budgets: Budget[] }) {
+    const t = useTranslations("budgetRules.rollover");
+    const tList = useTranslations("budgets.list");
+    const tError = useTranslations("mobile.error");
+    const { busy, act } = useWrite();
+    const rules = useQuery({
+        queryKey: ["ledger", "budget-rollovers"],
+        queryFn: async ({ signal }) => {
+            const [all, period] = await Promise.all([getData<BudgetRollover[]>("/budget-rollovers", undefined, signal), getData<BudgetPeriod>("/budget-periods/current", undefined, signal)]);
+            return { all, month: period.month };
+        },
+    });
+    const idle = (rules.data?.all ?? []).filter((r) => !budgets.some((b) => b.month === rules.data?.month && b.category_id === r.category_id));
+    if (idle.length === 0) return null;
+    return (
+        <Sheet title={t("idleTitle")}>
+            <View style={{ padding: 16, gap: 8 }}>
+                <Text size="small" tone="ink2">{t("idleNote")}</Text>
+                {idle.map((r) => {
+                    const name = r.category ?? tList("budgetFallback");
+                    const remove = () => busy === null && void act({ name: `idle-${r.category_id}`, send: () => request("DELETE", `/budget-rollovers/${r.category_id}`), done: t("removed"), failed: tError("failed") });
+                    return (
+                        <View key={r.category_id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                            <Text style={{ flexShrink: 1 }}>{name}</Text>
+                            <LinkButton tone="danger" label={t("remove")} spoken={`${t("remove")}: ${name}`} onPress={remove} />
+                        </View>
+                    );
+                })}
+            </View>
+        </Sheet>
     );
 }
 

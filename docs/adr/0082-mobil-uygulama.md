@@ -82,6 +82,8 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 - Paket sürümlerini Expo SDK belirler; Dependabot `mobile/` için yalnızca güvenlik güncellemesi açar.
 - API'de karşılığı olmayan üç şey telefonda yoktur: kredide "Fazladan ödersem?" hesabı, kredi eklerken aynı düzenli ödeme
   uyarısı, portföyün zaman içindeki değer ve maliyet grafiği. Net varlık geçmişi 6 ya da 12 aydır; web 24 ay da gösterir.
+- Bütçede üç şey yalnızca web'dedir: önceki dönemin bütçelerini kopyalama, dönem toplamı ve devrin ay ay dökümü. Gider
+  sınıflarında web'deki "Önizle" telefonda yoktur; seçimler "Kaydet"e basınca işlenir.
 - Yazılan aşamalar tarayıcı önizlemesinde denendi ve iki platformun JavaScript paketi derlendi. **Gerçek telefonda ya da
   benzeticide henüz çalıştırılmadı**; ilk benzetici denemesi `mobil-cihaz.yml` ilk kez çalışınca yapılır.
 

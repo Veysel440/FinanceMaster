@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SaveExpenseClassesForm;
 use App\Services\Categorization\ExpenseClasses;
 use App\Services\CategoryService;
+use App\Services\Insights\PeriodReport;
 use App\Services\Insights\SpendingProfile;
 use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
@@ -56,9 +57,7 @@ class ExpenseClassController extends Controller
         }
 
         // Son bir yıl ve ondan önceki yıl.
-        $today = BusinessDate::today();
-        $start = $today->subYear()->addDay();
-        $window = ['start' => $start, 'end' => $today, 'prevStart' => $start->subYear(), 'prevEnd' => $start->subDay()];
+        $window = PeriodReport::window('last_year', BusinessDate::today());
         $compared = $this->profile->compare($userId, $currency, $window, $chosen);
         $spent = $compared['current']['categories'];
 

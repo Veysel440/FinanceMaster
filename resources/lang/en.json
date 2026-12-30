@@ -67,7 +67,6 @@
     "İade kaydedildi.": "Refund recorded.",
     "Bu işlem için yetkin yok.": "You are not allowed to do this.",
     "Bu kategori için bu ayda zaten bir bütçe var.": "This category already has a budget for this month.",
-    "Bu kategoride işlemler var; önce işlemleri başka kategoriye taşı veya sil.": "This category has transactions; move them to another category or delete them first.",
     "Bu sunucuda PDF okunamıyor. Bankanızın CSV ya da Excel (.xlsx) ekstresini yükleyin.": "This server cannot read PDFs. Upload your bank's CSV or Excel (.xlsx) statement.",
     "Bütçe başarıyla eklendi.": "Budget added.",
     "Bütçe bulunamadı.": "Budget not found.",

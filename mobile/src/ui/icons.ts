@@ -31,6 +31,7 @@ export { default as ReceiptText } from "lucide-react-native/icons/receipt-text";
 export { default as Repeat } from "lucide-react-native/icons/repeat";
 export { default as Scale } from "lucide-react-native/icons/scale";
 export { default as Settings } from "lucide-react-native/icons/settings";
+export { default as Tags } from "lucide-react-native/icons/tags";
 export { default as Target } from "lucide-react-native/icons/target";
 export { default as Trash2 } from "lucide-react-native/icons/trash-2";
 export { default as Undo2 } from "lucide-react-native/icons/undo-2";

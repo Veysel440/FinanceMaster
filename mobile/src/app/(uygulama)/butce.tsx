@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
@@ -35,6 +35,7 @@ export default function BudgetScreen() {
 
 function BudgetForm({ categories, budget }: { categories: Category[]; budget: Budget | null }) {
     const t = useTranslations("budgets");
+    const tRollover = useTranslations("budgetRules.rollover");
     const tMobile = useTranslations("mobile.form");
     const { user } = useAuth();
     const { locale } = usePreferences();
@@ -71,6 +72,7 @@ function BudgetForm({ categories, budget }: { categories: Category[]; budget: Bu
             </View>
             {error !== null && <Notice>{error}</Notice>}
             <Button label={busy === "save" ? t("form.saving") : budget ? t("form.update") : t("form.create")} busy={busy === "save"} disabled={busy !== null} onPress={submit} />
+            {budget && <Button variant="quiet" label={tRollover("title", { name: budget.category ?? t("list.budgetFallback") })} disabled={busy !== null} onPress={() => router.push({ pathname: "/butce-devir", params: { id: budget.id } })} />}
             {budget && <Button variant="danger" label={t("list.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />}
         </>
     );

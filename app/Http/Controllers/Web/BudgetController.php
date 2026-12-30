@@ -107,7 +107,7 @@ class BudgetController extends Controller
             'isCurrent' => $period->month === $current->month,
             // Takvim ayında aynı toplamlar zaten Genel Bakış'tadır.
             'totals' => $periods->isCalendar() ? null : $totals->for($userId, $currency, $period),
-            'suggested' => $periods->isCalendar() ? $this->suggestion($detector->detect($userId, $currency, $today)) : null,
+            'suggested' => $periods->isCalendar() ? $detector->suggest($userId, $currency, $today) : null,
         ]);
     }
 
@@ -195,17 +195,6 @@ class BudgetController extends Controller
         abort_unless($change->remove((int) $request->user()->id, $category), 404);
 
         return back()->with('status', __('budgets.rollover.removed'));
-    }
-
-    /**
-     * Takvim ayıyla aynı öneri gösterilmez.
-     *
-     * @param  array{day: int, shift: string, payments: int}|null  $rule
-     * @return array{day: int, shift: string, payments: int}|null
-     */
-    private function suggestion(?array $rule): ?array
-    {
-        return $rule !== null && ($rule['day'] !== 1 || $rule['shift'] !== 'none') ? $rule : null;
     }
 
     /** Kesin "YYYY-MM"; 2000–2100 dışı ya da biçimsiz değer null. */

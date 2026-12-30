@@ -254,6 +254,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/budget-periods/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gelir kayıtlarından bulunan maaş günü. Yalnızca öneridir; ayar `PUT /settings` ile
+         *     değişir. Dönem zaten ayarlandıysa ya da düzenli bir gün bulunamazsa null
+         */
+        get: operations["budget-periods.suggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/budget-periods/{month}": {
         parameters: {
             query?: never;
@@ -541,7 +561,11 @@ export interface paths {
          *     Sınıf verilmemiş gider `unclassified` altındadır; `suggested` yalnızca öneridir
          */
         get: operations["expenseClassification.index"];
-        put?: never;
+        /**
+         * Birden çok kategorinin sınıfını tek seferde yazar; gönderilmeyen kategori
+         *     değişmez. Kullanıcının göremediği bir kategori varsa hiçbiri yazılmaz (422)
+         */
+        put: operations["expenseClassification.save"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4269,6 +4293,17 @@ export interface components {
             /** @description Kalanı ilk kez devredilecek dönem (Y-m); bugünden en çok 24 ay önce ya da sonra. */
             starts: string;
         };
+        /** SaveClassificationsRequest */
+        SaveClassificationsRequest: {
+            classes: {
+                category_id: number;
+                /**
+                 * @description null seçimi siler (sınıflandırılmamış).
+                 * @enum {string|null}
+                 */
+                expense_class: "mandatory_fixed" | "mandatory_variable" | "optional_fixed" | "optional_variable" | null;
+            }[];
+        };
         /**
          * SaveGoalAutosaveRequest
          * @description Otomatik birikim planı (ADR 0025). Hesaplar ikisi birlikte verilir ya da
@@ -6619,6 +6654,43 @@ export interface operations {
             };
         };
     };
+    "budget-periods.suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description `payments`: kurala uyan gelir kaydı sayısı. */
+                        data: {
+                            day: number;
+                            /** @enum {string} */
+                            shift: "none" | "before" | "after";
+                            payments: number;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "budget-periods.show": {
         parameters: {
             query?: never;
@@ -7503,8 +7575,8 @@ export interface operations {
     "expenseClassification.index": {
         parameters: {
             query?: {
-                /** @description Dönem: bu hafta, bu ay (varsayılan) ya da bu yıl; bugüne kadar. */
-                period?: "week" | "month" | "year" | null;
+                /** @description Dönem: bu hafta, bu ay (varsayılan), bu yıl ya da son bir yıl (last_year); bugüne kadar. */
+                period?: "week" | "month" | "year" | "last_year" | null;
             };
             header?: never;
             path?: never;
@@ -7523,6 +7595,43 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "expenseClassification.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveClassificationsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -12834,6 +12943,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["TransactionRuleResource"][];
+                        meta: {
+                            /** @description Hiç çalışmayacak kurallar: önce denenen `by` adlı kural aynı kayıtları zaten yakalar. */
+                            shadowed: {
+                                rule_id: number;
+                                by: string;
+                            }[];
+                        };
                     };
                 };
             };

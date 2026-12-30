@@ -237,6 +237,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         Route::delete('reconciliations/{reconciliation}', [ReconciliationController::class, 'destroy'])
             ->middleware('throttle:30,1,reconciliation-delete')->name('api.accounts.reconciliations.destroy');
     });
+    Route::get('budget-periods/suggestion', [BudgetRuleController::class, 'suggestPeriod'])->name('api.budget-periods.suggestion');
     Route::get('budget-periods/{month}', [BudgetRuleController::class, 'period'])->where('month', 'current|(20\d{2}|2100)-(0[1-9]|1[0-2])')->name('api.budget-periods.show');
     Route::put('budget-periods/{month}', [BudgetRuleController::class, 'movePeriod'])->where('month', '(20\d{2}|2100)-(0[1-9]|1[0-2])')
         ->middleware('throttle:20,1,budget-period-move')->name('api.budget-periods.update');
@@ -249,6 +250,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         ->middleware('throttle:20,1,budget-rollover')->name('api.budgets.rollover.destroy');
 
     Route::get('expense-classifications', [ExpenseClassificationController::class, 'index'])->middleware('throttle:60,1,expense-classifications');
+    Route::put('expense-classifications', [ExpenseClassificationController::class, 'save'])->middleware('throttle:30,1,expense-classifications-save');
     Route::put('categories/{category}/classification', [ExpenseClassificationController::class, 'update'])->whereNumber('category')
         ->middleware('throttle:60,1,category-classification');
 

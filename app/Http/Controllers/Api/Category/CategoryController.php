@@ -106,7 +106,7 @@ class CategoryController extends Controller
 
         if ($this->categoryService->hasTransactions($category)) {
             return response()->json([
-                'message' => __('Bu kategoride işlemler var; önce işlemleri başka kategoriye taşı veya sil.'),
+                'message' => __('web.categories.inUse', ['name' => $category->name]),
                 'code' => 'category_in_use',
             ], 409);
         }

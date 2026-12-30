@@ -17,7 +17,7 @@ import { TEMPLATE_FIELDS, TEMPLATES } from "@/utils/scenario";
 /** Listede "yok" seçeneğinin değeri. */
 const NONE = 0;
 
-/** Hazır bir sorudan yeni senaryo; `id` verilirse var olanı adlandırma, kopyalama ve silme. */
+/** Hazır bir sorudan yeni senaryo (`template` ve `rule` seçili gelir); `id` verilirse var olanı adlandırma, kopyalama ve silme. */
 export default function ScenarioFormScreen() {
     const { id } = useLocalSearchParams<{ id?: string }>();
     const t = useTranslations("scenarios.form");
@@ -33,6 +33,8 @@ function Create() {
 }
 
 function CreateForm({ accounts, rules }: { accounts: Account[]; rules: RecurringRule[] }) {
+    const start = useLocalSearchParams<{ template?: string; rule?: string }>();
+    const startRule = rules.find((r) => r.id === Number(start.rule));
     const t = useTranslations("scenarios");
     const tLedger = useTranslations("transactions.form");
     const tMobile = useTranslations("mobile.error");
@@ -40,9 +42,9 @@ function CreateForm({ accounts, rules }: { accounts: Account[]; rules: Recurring
     const ruleOptions = useRuleOptions();
     const { busy, error, save } = useWrite();
     const currencies = [...new Set(accounts.map((a) => a.currency))].sort();
-    const [template, setTemplate] = useState<ScenarioTemplate>("purchase");
-    const [currency, setCurrency] = useState(currencies.find((c) => c === user?.currency) ?? currencies[0]);
-    const [ruleId, setRuleId] = useState(NONE);
+    const [template, setTemplate] = useState<ScenarioTemplate>(TEMPLATES.find((name) => name === start.template) ?? "purchase");
+    const [currency, setCurrency] = useState(currencies.find((c) => c === (startRule?.currency ?? user?.currency)) ?? currencies[0]);
+    const [ruleId, setRuleId] = useState(startRule?.id ?? NONE);
     const [amount, setAmount] = useState("");
     const [percent, setPercent] = useState("");
     const [months, setMonths] = useState("");
