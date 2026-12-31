@@ -142,6 +142,40 @@ class CardPayoffTest extends TestCase
         $this->send('GET')->assertOk()->assertSee('Bu tutar asgari ödemelere yetmiyor')->assertSee('₺8.000,00');
     }
 
+    /** Yapılandırma: borç ve bekleyen taksitler, başvurunun son gününe kadar. */
+    public function test_restructuring_is_compared_until_the_last_day(): void
+    {
+        $this->card(['opening_balance' => '-100000', 'credit_limit' => '90000']);
+        $this->send('POST', ['monthly' => '7000']);
+
+        // 20.000 TL'lik asgariye yetmez; 7.000 TL'ye 24, 36 ve 48 ay sığar.
+        $html = (string) $this->send('GET')->assertOk()->assertSee('yetmiyor')->assertSee('Borcu yapılandırırsan')->assertSee('₺10.545,47')->assertSee('₺4.578,55')->assertSee('17 Mart 2027')
+            ->assertDontSee('Kart kart göster')->getContent();
+        $this->assertSame(3, substr_count($html, 'Tutarına sığar'));
+
+        CarbonImmutable::setTestNow('2027-03-17 20:00:00');
+        $this->travelTo('2027-03-17 20:00:00');
+        $this->send('GET')->assertOk()->assertSee('Borcu yapılandırırsan');
+        CarbonImmutable::setTestNow('2027-03-18 10:00:00');
+        $this->travelTo('2027-03-18 10:00:00');
+        $this->send('GET')->assertOk()->assertSee('yetmiyor')->assertDontSee('Borcu yapılandırırsan');
+    }
+
+    public function test_restructuring_covers_pending_installments_and_each_card(): void
+    {
+        $card = $this->card();
+        app(SaveInstallmentPlan::class)->create($this->user->id, [
+            'account_id' => $card->id, 'category_id' => Category::factory()->create(['user_id' => $this->user->id])->id,
+            'amount' => '1200', 'installment_count' => 4, 'purchase_date' => '2027-01-10',
+        ]);
+        $this->card(['name' => 'İkinci kart', 'opening_balance' => '-98800']);
+
+        $payoff = app(CardPayoff::class);
+        $this->assertSame(10_545_47, $payoff->restructured($this->cards()['cards'], CarbonImmutable::today())[12]->installment);
+        $this->send('POST', ['monthly' => '50000']);
+        $this->send('GET')->assertOk()->assertSee('Kart kart göster')->assertSee('Bölünecek borç ₺100.000,00');
+    }
+
     public function test_two_cards_show_both_orders(): void
     {
         $this->card(['name' => 'Büyük borç', 'opening_balance' => '-45000']);
@@ -149,6 +183,10 @@ class CardPayoffTest extends TestCase
         $this->send('POST', ['monthly' => '15000']);
 
         $this->send('GET')->assertOk()->assertSee('Önce en yüksek faizli kart')->assertSee('Önce en küçük borç')->assertSee('En az faiz')->assertSee('Ocak ödemesi');
+
+        // Hepsi ilk ay ödeniyorsa sıranın önemi yoktur: tek plan.
+        $this->send('POST', ['monthly' => '60000']);
+        $this->send('GET')->assertOk()->assertSee('Ayda ₺60.000,00 ödersen')->assertSee('Ocak ödemesi')->assertDontSee('Önce en küçük borç');
     }
 
     public function test_bad_input_is_refused(): void

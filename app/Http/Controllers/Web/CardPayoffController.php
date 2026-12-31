@@ -15,7 +15,8 @@ class CardPayoffController extends Controller
 {
     public function show(Request $request, CardPayoff $payoff): View|RedirectResponse
     {
-        $data = $payoff->cards((int) $request->user()->id, BusinessDate::today());
+        $today = BusinessDate::today();
+        $data = $payoff->cards((int) $request->user()->id, $today);
         if ($data['cards'] === [] && $data['without_limit'] === []) {
             return redirect()->route('cards.index');
         }
@@ -25,6 +26,9 @@ class CardPayoffController extends Controller
             ...$data,
             'input' => $input,
             'result' => $input === null ? null : $payoff->run($data['cards'], $input['monthly'], $input['rates']),
+            'restructured' => $input === null ? [] : $payoff->restructured($data['cards'], $today),
+            // Birden çok kart varsa her biri ayrı da yapılandırılabilir.
+            'perCard' => $input === null || count($data['cards']) < 2 ? [] : array_map(fn (array $c) => ['name' => $c['name'], 'terms' => $payoff->restructured([$c], $today)], $data['cards']),
         ]);
     }
 

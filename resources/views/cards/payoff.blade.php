@@ -1,5 +1,6 @@
 {{-- "Borçtan çıkış planı" (ADR 0084). Veritabanına yazmaz. --}}
 @use('App\Domain\Card\CardRules')
+@use('App\Domain\Card\Restructuring')
 @use('App\View\MarketRateText')
 @use('App\View\MoneyFormatter')
 @use('App\View\MoneyInput')
@@ -10,6 +11,7 @@
     $money = fn (int $m) => MoneyFormatter::format($m, 'TRY', $locale, $masked);
     // Borcun bittiği ay: 1 = ilk ödeme ayı.
     $month = fn (int $months) => $start->addMonths($months - 1)->locale($locale)->translatedFormat('F Y');
+    $restructureUntil = \Carbon\CarbonImmutable::parse(Restructuring::LAST_DAY)->locale($locale)->translatedFormat('j F Y');
     $names = array_column($cards, 'name', 'id');
     $rateError = collect($cards)->contains(fn ($c) => $errors->has('rate_'.$c['id']));
 @endphp
@@ -48,7 +50,8 @@
                     @foreach ($result['plans'] as $key => $plan)
                         @php
                             $single = count($result['plans']) === 1;
-                            $sooner = $result['minimum']['months'] - $plan['months'];
+                            $sooner = max(0, $result['minimum']['months'] - $plan['months']);
+                            $less = max(0, $result['minimum']['interest'] - $plan['interest']);
                         @endphp
                         <section aria-labelledby="yol-{{ $key }}" @class(['rounded-[4px] border bg-sheet p-4', 'border-accent' => ! $single && $key === $result['best'], 'border-rule' => $single || $key !== $result['best']])>
                             <h2 id="yol-{{ $key }}" class="figures flex flex-wrap items-baseline gap-2 font-serif text-lg font-semibold text-ink">
@@ -60,8 +63,8 @@
                             <p class="figures mt-2 font-serif text-2xl font-semibold break-words text-ink">{{ __('cards.payoff.ends', ['date' => $month($plan['months'])]) }}</p>
                             <p class="figures mt-1 text-sm text-ink-2">
                                 {{ $plan['interest'] === 0 ? __('cards.payoff.noInterest') : __('cards.payoff.interest', ['amount' => $money($plan['interest'])]) }}
-                                @if ($sooner > 0)
-                                    {{ trans_choice('cards.payoff.saved', $sooner, ['count' => $sooner, 'amount' => $money(max(0, $result['minimum']['interest'] - $plan['interest']))]) }}
+                                @if ($sooner + $less > 0)
+                                    {{ trans_choice('cards.payoff.saved', $sooner, ['count' => $sooner, 'amount' => $money($less)]) }}
                                 @endif
                             </p>
                             @if (count($cards) > 1)
@@ -91,6 +94,28 @@
                         {{ __('cards.payoff.minimumText', ['date' => $month($result['minimum']['months']), 'interest' => $money($result['minimum']['interest'])]) }}
                         @if ($result['plans'] !== []){{ __('cards.payoff.least', ['amount' => $money($result['least'])]) }}@endif
                     </p>
+                    @if ($restructured !== [])
+                        <section aria-labelledby="yapilandirma" class="rounded-[4px] border border-rule bg-sheet p-4">
+                            <h2 id="yapilandirma" class="font-serif text-lg font-semibold text-ink">{{ __('cards.payoff.restructure') }}</h2>
+                            <p class="mt-1 text-sm text-ink-2">{{ __('cards.payoff.restructureText', ['date' => $restructureUntil]) }}</p>
+                            <p class="figures mt-2 text-sm text-ink">{{ __('cards.payoff.restructureDebt', ['amount' => $money(array_sum(array_column($cards, 'debt')) + array_sum(array_column($cards, 'pending')))]) }}</p>
+                            @include('cards.partials.restructured', ['terms' => $restructured, 'caption' => __('cards.payoff.restructure'), 'fits' => $input['monthly']])
+                            @if ($perCard !== [])
+                                <details class="mt-3">
+                                    <summary class="cursor-pointer text-sm text-ink-2 hover:text-ink">{{ __('cards.payoff.restructureCards') }}</summary>
+                                    @foreach ($perCard as $c)
+                                        <h3 class="mt-3 text-sm font-medium break-words text-ink">{{ $c['name'] }}</h3>
+                                        @include('cards.partials.restructured', ['terms' => $c['terms'], 'caption' => $c['name'], 'fits' => null])
+                                    @endforeach
+                                </details>
+                            @endif
+                            <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
+                                <li>{{ __('cards.payoff.restructureWho') }}</li>
+                                <li>{{ __('cards.payoff.restructureRate', ['rate' => MarketRateText::change(Restructuring::RATE, $locale)]) }}</li>
+                                <li>{{ __('cards.payoff.restructureAfter') }}</li>
+                            </ul>
+                        </section>
+                    @endif
                 @endif
             </div>
 

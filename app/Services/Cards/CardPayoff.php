@@ -5,6 +5,7 @@ namespace App\Services\Cards;
 use App\Domain\Card\CardPayoffPlan;
 use App\Domain\Card\CardRules;
 use App\Domain\Card\InstallmentSchedule;
+use App\Domain\Card\Restructuring;
 use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 
@@ -58,8 +59,9 @@ final class CardPayoff
     }
 
     /**
+     * `plans` boşsa tutar asgari ödemelere yetmiyordur; `least` en az gereken tutardır.
+     *
      * @param  list<array{id: int, name: string, debt: int, pending: int, limit: int, accrued: int, statements: array<int, int>}>  $cards
-     *                                                                                                                                     `plans` boşsa tutar asgari ödemelere yetmiyordur; `least` en az gereken tutardır.
      * @param  array<int, int>  $rates  Kullanıcının yazdığı aylık oranlar (kart → on binde bir).
      * @return array{least: int, minimum: array{months: int, interest: int}, plans: array<string, array{months: int, interest: int, first: array<int, int>, finished: array<int, int>}>, best: string}
      */
@@ -98,7 +100,11 @@ final class CardPayoff
         foreach ($monthly < $least ? [] : $sorted as $name => $order) {
             $run = CardPayoffPlan::run($order, $monthly);
             asort($run['finished']);
-            $plans[$name] = ['months' => $run['months'], 'interest' => $run['interest'] + $accrued, 'first' => $run['first'], 'finished' => $run['finished']];
+            $plan = ['months' => $run['months'], 'interest' => $run['interest'] + $accrued, 'first' => $run['first'], 'finished' => $run['finished']];
+            // Para her sırada aynı yere gidiyorsa (hepsi ilk ay ödeniyorsa) tek plan gösterilir.
+            if (! in_array($plan, $plans)) {
+                $plans[$name] = $plan;
+            }
         }
 
         return [
@@ -107,6 +113,22 @@ final class CardPayoff
             'plans' => $plans,
             'best' => ($plans[self::SMALLEST]['interest'] ?? PHP_INT_MAX) < ($plans[self::HIGHEST_RATE]['interest'] ?? 0) ? self::SMALLEST : self::HIGHEST_RATE,
         ];
+    }
+
+    /**
+     * Borç bugün yapılandırılırsa: vade → taksit ve borcun üstüne ödenen. Başvuru süresi bittiyse boştur.
+     *
+     * @param  list<array{debt: int, pending: int}>  $cards
+     * @return array<int, Restructuring>
+     */
+    public function restructured(array $cards, CarbonImmutable $today): array
+    {
+        if ($today->toDateString() > Restructuring::LAST_DAY) {
+            return [];
+        }
+        $debt = array_sum(array_column($cards, 'debt')) + array_sum(array_column($cards, 'pending'));
+
+        return array_combine(Restructuring::TERMS, array_map(fn (int $months) => Restructuring::of($debt, $months), Restructuring::TERMS));
     }
 
     /**
