@@ -1,4 +1,6 @@
 {{-- Bir kiranın yenilemesi, tavanı ve denemesi (ADR 0085). $item: Rents::of. --}}
+@use('App\Domain\Money\Currency')
+@use('App\Domain\Money\Money')
 @use('App\Domain\Rent\RentCap')
 @use('App\Http\Requests\Web\TryRentForm')
 @use('App\View\MarketRateText')
@@ -17,6 +19,7 @@
     $month = fn (string $m) => \Carbon\CarbonImmutable::parse($m.'-01')->locale($locale)->translatedFormat('F Y');
     $estimate = $item['rate_kind'] === 'estimate';
     $over = ($item['over'] ?? 0) > 0;
+    $inUse = $item['asked'] === $rule->amount->minor;
 @endphp
 <section id="{{ $bag }}" aria-labelledby="{{ $bag }}-baslik" class="rounded-[4px] border border-rule bg-sheet p-4">
     <h2 id="{{ $bag }}-baslik" class="flex flex-wrap items-baseline gap-2 font-serif text-lg font-semibold break-words text-ink">{{ $name }} <x-ui.tag class="font-sans">{{ __($item['tenant'] ? 'rent.tenant' : 'rent.landlord') }}</x-ui.tag></h2>
@@ -28,7 +31,7 @@
         <p class="figures mt-3 text-sm text-ink-2">{{ __('rent.capOn', ['date' => $day($item['renews_on'])]) }}</p>
         @if ($item['cap'] !== null)
             <p class="figures font-serif text-2xl font-semibold break-words text-ink">{{ $money($item['cap']) }}</p>
-            <p class="figures mt-1 text-sm text-ink-2">{{ __($item['renewed'] ? 'rent.capTextRenewed' : 'rent.capText', ['current' => $money($item['current']), 'rate' => $percent($item['rate']), 'increase' => $money($item['cap'] - $item['current'])]) }}</p>
+            <p class="figures mt-1 text-sm text-ink-2">{{ __($item['renewed'] || $rent->isRaisedFor($item['renews_on']) ? 'rent.capTextRenewed' : 'rent.capText', ['current' => $money($item['current']), 'rate' => $percent($item['rate']), 'increase' => $money($item['cap'] - $item['current'])]) }}</p>
         @endif
         <p class="mt-1 text-sm text-ink-3">{{ __('rent.'.$item['rate_kind'], ['month' => $month($item['rate_month']), 'needed' => $month($item['renews_on']->startOfMonth()->subMonth()->format('Y-m'))]) }}</p>
 
@@ -38,6 +41,26 @@
                 @if ($item['over'] !== null)
                     <p @class(['mt-1 font-medium', 'text-danger' => $over, 'text-ink' => ! $over])>{{ __('rent.'.($over ? 'over' : 'within').($estimate ? 'Estimate' : ''), ['amount' => $money(max(0, $item['over']))]) }}</p>
                 @endif
+                @if ($inUse)
+                    <p class="mt-2 text-ink-2">{{ __('rent.apply.inUse') }}</p>
+                @elseif (! $item['can_raise'])
+                    @if ($item['wait_for'] !== null)
+                        <p class="mt-2 text-ink-2">{{ __('rent.apply.wait', ['date' => $day($item['wait_for'])]) }}</p>
+                    @endif
+                @elseif ($masked)
+                    <p class="mt-2 text-ink-2">{{ __('rent.apply.masked') }}</p>
+                @else
+                    {{-- Tutar formla gider: onaylanan, ekranda görülendir. --}}
+                    <form method="POST" action="{{ route('rent.raise', $rent->id) }}" class="mt-3" x-data="confirmSubmit" data-confirm="{{ __('rent.apply.confirm', ['date' => $day($rule->next_run_on), 'amount' => $money($item['asked'])]) }}" x-on:submit="check">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="amount" value="{{ Money::ofMinor($item['asked'], Currency::TRY)->toDecimal() }}">
+                        <x-ui.button>{{ __('rent.apply.submit') }}</x-ui.button>
+                    </form>
+                    <p class="figures mt-2 text-ink-3">{{ __('rent.apply.hint', ['date' => $day($rule->next_run_on)]) }}</p>
+                @endif
+                @foreach ($errors->getBag($bag)->get('amount') as $message)
+                    <p class="mt-2 text-danger" role="alert">{{ $message }}</p>
+                @endforeach
             </div>
         @endif
 

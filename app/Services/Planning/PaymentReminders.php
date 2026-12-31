@@ -40,6 +40,9 @@ final class PaymentReminders
 
     public const KIND_RECEIVABLE = 'receivable';
 
+    /** Yeni kira artık onaylanabilir (ADR 0088): yenilemenin ikinci ve son hatırlatması. */
+    public const KIND_RENT_CHANGE = 'rent_change';
+
     /** Kullanıcının seçebileceği gün sayıları; 0 kapalı. */
     public const DAY_CHOICES = [0, 1, 2, 3, 5, 7];
 
@@ -89,8 +92,15 @@ final class PaymentReminders
         $lead = [Deadlines::RENT => self::RENT_DAYS, Deadlines::RETURN => $days, Deadlines::WARRANTY => self::WARRANTY_DAYS];
         $items = [];
         foreach ($this->deadlines->between($userId, $today, $today->addDays(max($lead))) as $d) {
+            $kind = $d['kind'];
+            if (isset($d['rent'])) {
+                if ($d['rent']->isRaisedFor($d['date'])) {
+                    continue;
+                }
+                $kind = $d['date']->lessThanOrEqualTo($today->addDays($days)) && $d['rent']->canRaiseFor($d['date']) ? self::KIND_RENT_CHANGE : $kind;
+            }
             if ($d['date']->lessThanOrEqualTo($today->addDays($lead[$d['kind']]))) {
-                $items[] = ['kind' => $d['kind'], 'ref_id' => $d['ref_id'], 'due_on' => $d['date']->toDateString(), 'title' => self::title($d['title']), 'amount_minor' => null, 'currency' => 'TRY', 'estimated' => false];
+                $items[] = ['kind' => $kind, 'ref_id' => $d['ref_id'], 'due_on' => $d['date']->toDateString(), 'title' => self::title($d['title']), 'amount_minor' => null, 'currency' => 'TRY', 'estimated' => false];
             }
         }
 

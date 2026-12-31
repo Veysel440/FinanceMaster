@@ -15,10 +15,11 @@ use Illuminate\Notifications\Notification;
  */
 class PaymentReminderNotification extends Notification
 {
-    /** Ödeme olmayan türler (ADR 0057, 0087): tek kalemde e-posta konusunun başı. */
+    /** Ödeme olmayan türler (ADR 0057, 0087, 0088): tek kalemde e-posta konusunun başı. */
     private const DEADLINES = [
         PaymentReminders::KIND_CANCEL => 'İptal için son gün: ',
         Deadlines::RENT => 'Kira yenilemesi: ',
+        PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla: ',
         Deadlines::RETURN => 'İade için son gün: ',
         Deadlines::WARRANTY => 'Garantinin son günü: ',
     ];
@@ -47,6 +48,7 @@ class PaymentReminderNotification extends Notification
                 $deadlines < $count => 'Yaklaşan ödemeler',
                 $only === PaymentReminders::KIND_CANCEL => 'İptal günü yaklaşıyor',
                 $only === Deadlines::RENT => 'Kira yenilemesi yaklaşıyor',
+                $only === PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla',
                 $only === Deadlines::RETURN => 'İade süresi bitiyor',
                 $only === Deadlines::WARRANTY => 'Garanti süresi bitiyor',
                 default => 'Yaklaşan son günler',
@@ -109,6 +111,7 @@ class PaymentReminderNotification extends Notification
         if ($item['amount_minor'] === null) {
             return $item['title'].match ($item['kind']) {
                 Deadlines::RENT => ": sözleşme {$when} yenileniyor",
+                PaymentReminders::KIND_RENT_CHANGE => ": sözleşme {$when} yenileniyor; yeni tutarı Kira artışı sayfasında onaylayabilirsin",
                 Deadlines::RETURN => ": iade süresinin son günü {$when}",
                 default => ": garantinin son günü {$when}",
             };

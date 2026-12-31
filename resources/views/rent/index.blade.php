@@ -1,4 +1,4 @@
-{{-- Kira artışı (ADR 0085). Denemeler kaydedilmez, düzenli ödeme değişmez. --}}
+{{-- Kira artışı (ADR 0085). Denemeler kaydedilmez; düzenli ödeme yalnızca onayla değişir (ADR 0088). --}}
 @use('App\View\OldInput')
 <x-layouts.app :title="__('rent.title')">
     <x-ui.page-header :title="__('rent.title')" :note="__('rent.note')" />

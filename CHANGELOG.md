@@ -318,6 +318,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Yeni kiraya geçiş
+- Yeni: Kira artışı sayfasında denenen tutar tek onayla düzenli ödemeye geçer. Eski dönemin son ödemesi kaydedilmeden
+  geçilmez, kaydedilmiş ödemeler değişmez. Geçiş yapılabilir olunca ayrıca hatırlatılır.
+- Veri dosyası sürümü 7: kira sözleşmesine onaylanan son artış eklendi
+  ([ADR 0088](docs/adr/0088-yeni-kiraya-gecis.md)).
+
 ### Kira ve garanti hatırlatması
 - Yeni: kira yenilemesi, iadenin son günü ve garantinin bitişi takvimde görünür, e-posta ve bildirimle hatırlatılır. İade
   Ayarlar'da seçilen gün kadar, garanti 30, kira 35 gün önce; her gün için bir kez. Bildirim takvimi o günde açar.

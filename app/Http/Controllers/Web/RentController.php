@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\Rents\RaiseRent;
+use App\Exceptions\DomainConflict;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\RaiseRentForm;
 use App\Http\Requests\Web\StoreRentForm;
 use App\Http\Requests\Web\TryRentForm;
 use App\Models\Rent;
@@ -12,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Kira artışı (ADR 0085): yenileme günü, yasal tavan ve istenen tutarın denenmesi. Düzenli ödemeyi değiştirmez. */
+/** Kira artışı (ADR 0085): yenileme günü, yasal tavan ve istenen tutarın denenmesi. Düzenli ödeme yalnızca onayla değişir (ADR 0088). */
 class RentController extends Controller
 {
     public function index(Request $request, Rents $rents): View
@@ -40,6 +43,22 @@ class RentController extends Controller
         $request->remember($rent);
 
         return redirect()->to(route('rent.index').'#kira-'.$rent);
+    }
+
+    /** Ekranda görülen tutarı düzenli ödemeye yazar. */
+    public function raise(RaiseRentForm $request, int $rent, Rents $rents, RaiseRent $raise): RedirectResponse
+    {
+        $found = $this->find($rent);
+        $item = collect($rents->of($found->user_id, TryRentForm::stored($request), BusinessDate::today()))->firstOrFail(fn (array $i) => $i['rent']->id === $rent);
+        $back = redirect()->to(route('rent.index').'#'.TryRentForm::bag($rent));
+        try {
+            $raise->handle($found, (string) $request->validated('amount'), $item['current'], $item['renews_on']);
+        } catch (DomainConflict $e) {
+            return $back->withErrors(['amount' => $e->getMessage()], TryRentForm::bag($rent));
+        }
+        TryRentForm::settle($request, $rent);
+
+        return $back->with('status', __('rent.apply.done'));
     }
 
     public function destroy(int $rent): RedirectResponse

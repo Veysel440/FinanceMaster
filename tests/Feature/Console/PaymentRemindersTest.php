@@ -219,7 +219,7 @@ class PaymentRemindersTest extends TestCase
     public function test_a_single_deadline_names_itself_and_mixes_with_payments(): void
     {
         $item = fn (string $kind, ?int $minor = null) => ['kind' => $kind, 'ref_id' => 1, 'due_on' => '2026-03-20', 'title' => 'Ev', 'amount_minor' => $minor, 'currency' => 'TRY', 'estimated' => false];
-        foreach (['rent_renewal' => ['Kira yenilemesi: Ev', 'Kira yenilemesi yaklaşıyor'], 'return_by' => ['İade için son gün: Ev', 'İade süresi bitiyor'], 'warranty_end' => ['Garantinin son günü: Ev', 'Garanti süresi bitiyor']] as $kind => $texts) {
+        foreach (['rent_renewal' => ['Kira yenilemesi: Ev', 'Kira yenilemesi yaklaşıyor'], 'rent_change' => ['Yeni kirayı onayla: Ev', 'Yeni kirayı onayla'], 'return_by' => ['İade için son gün: Ev', 'İade süresi bitiyor'], 'warranty_end' => ['Garantinin son günü: Ev', 'Garanti süresi bitiyor']] as $kind => $texts) {
             $one = new PaymentReminderNotification([$item($kind)], '2026-03-20');
             $this->assertSame($texts, [$one->toMail($this->user)->subject, $one->toArray($this->user)['title']]);
         }
@@ -227,6 +227,27 @@ class PaymentRemindersTest extends TestCase
         $mixed = new PaymentReminderNotification([$item('return_by'), $item('recurring', 5000)], '2026-03-20');
         $this->assertSame(['Yaklaşan ödemeler (2)', 'Yaklaşan ödemeler'], [$mixed->toMail($this->user)->subject, $mixed->toArray($this->user)['title']]);
         $this->assertSame(['• Ev: iade süresinin son günü bugün', '• Ev: 50,00 TRY, bugün'], array_slice($mixed->toMail($this->user)->introLines, 1));
+    }
+
+    public function test_the_renewal_is_reminded_again_when_the_new_rent_can_be_approved(): void
+    {
+        $rent = Rent::create(['user_id' => $this->user->id, 'recurring_rule_id' => $this->rule(['start_date' => '2026-03-25'])->id, 'started_on' => '2024-04-05']);
+        $deadlines = fn () => array_values(array_filter(array_map(fn ($i) => $i['kind'].' '.$i['due_on'], $this->remindedItems()), fn ($i) => str_starts_with($i, 'rent')));
+        // 16 gün kala ilki; eski dönemin 25 Mart ödemesi hâlâ bekliyor.
+        $this->sendReminders();
+        $this->assertSame(['rent_renewal 2026-04-05'], $deadlines());
+
+        // 7 gün kala, ödeme yazılmışsa ikincisi; her biri bir kez.
+        $this->on('2026-03-29');
+        $this->artisan('finance:generate-recurring')->assertSuccessful();
+        $this->sendReminders();
+        $this->sendReminders();
+        $this->assertSame(['rent_renewal 2026-04-05', 'rent_change 2026-04-05'], $deadlines());
+
+        // Onaylanan yenileme hatırlatılmaz.
+        DB::table('payment_reminders')->delete();
+        $rent->update(['raised_for' => '2026-04-05', 'raised_from_minor' => 1250000]);
+        $this->assertSame([], app(PaymentReminders::class)->upcoming($this->user->id, 7, CarbonImmutable::parse('2026-03-29'), false, false, false, true));
     }
 
     public function test_a_lease_that_ends_or_stops_is_not_reminded(): void

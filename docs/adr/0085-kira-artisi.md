@@ -38,4 +38,5 @@ bilir, TÜFE'yi de kişisel enflasyon için indirir ([ADR 0028](0028-kisisel-enf
 
 - Hukuki tavsiye, dilekçe, tahliye, emsal kira tahmini, işyeri stopajı ve dövizli kira.
 - Yenileme hatırlatması: [ADR 0087](0087-kira-ve-garanti-hatirlatmasi.md).
-- Onayla yeni tutara geçme, API ve telefon ekranı: sonraki aşamalar.
+- Onayla yeni tutara geçme: [ADR 0088](0088-yeni-kiraya-gecis.md).
+- API ve telefon ekranı: sonraki aşama.
