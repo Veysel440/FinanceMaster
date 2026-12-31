@@ -70,5 +70,5 @@ tutarı tahmin edilmez.
 
 - 50.000 işlem, 30 kredi (3.600 taksit) ve 300 kişiyle yıllık tahmin 276 ms,
   "Fazladan ödersem?" 32 ms sürer. Sorgu sayısı kayıt sayısıyla artmaz.
-- Kapsam dışı: kartın asgari ödemesi ve faizi, değişken faizli ya da eşit
+- Kapsam dışı: kartın asgari ödemesi ve faizi ([ADR 0084](0084-kart-borcu-plani.md) ile eklendi), değişken faizli ya da eşit
   olmayan taksitli kredi, karşı tarafla ortak takip.

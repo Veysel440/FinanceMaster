@@ -15,6 +15,8 @@ if [ ! -d "$araclar" ]; then
 fi
 
 export MAESTRO_CLI_NO_ANALYTICS=1
+# iPhone sürücüsü yoğun makinede varsayılan 2 dakikadan geç hazır oluyor; geç kalan sürücü ikinci denemeyi de bozuyor.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
 # Kur 15 dakika güncel sayılır, derleme daha uzun sürer; eksik ya da eski kurda net varlık ekranı uyarı gösterir. Sayılar örnektir.
 # Örnek veri de her turda baştan yazılır: yarıda kalan tur hesap açmış ya da dili değiştirmiş olabilir. Önce eski kurlar
 # silinir; yoksa örnek altın alışverişleri aşağıdaki kurla yazılır.

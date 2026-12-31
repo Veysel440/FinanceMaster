@@ -172,7 +172,7 @@ kural iki yerde yazılmaz. `Domain` sınıfları veritabanına ve HTTP'ye dokunm
 | `BudgetAlertRelay` | Bütçe uyarısı outbox'ının teslimi |
 | `Auth/`, `Users/` | Giriş sınırları, oturumlar, TOTP; veri dışa aktarma ve hesap silme |
 | `Budget/` | Bütçe dönemi, maaş günü tespiti, devreden tutar |
-| `Cards/` | Ekstre, kart borcu, ödeme günündeki nakit, taksit denemesi |
+| `Cards/` | Ekstre, kart borcu, ödeme günündeki nakit, taksit denemesi, borçtan çıkış planı |
 | `Categorization/`, `Rules/`, `Splits/` | Kategori önerisi ve gider sınıfı, kategori kuralları, işlem payları |
 | `Debts/` | Krediler, kişilerle borçlar, fazladan ödeme hesabı |
 | `Planning/` | Planlanan kalemler, takvim, nakit akışı, harcama planı, acil durum fonu, abonelikler, düzenli ödeme tespiti, senaryolar, ödeme hatırlatma |
@@ -545,6 +545,12 @@ bakiye üzerindeki etkisi kayıt oluşturmadan hesaplanır. Kart ödemeleri ekst
 son ödeme gününde düşülür; vade farkı aylık faiz oranına çevrilir
 ([ADR 0042](docs/adr/0042-taksit-denemesi.md)).
 
+**Borçtan çıkış planı.** Kart borcu yalnızca asgari ödenirse ve ayda belli bir tutar
+ödenirse ay ay yürütülür; bitiş ayı, faiz ve vergi karşılaştırılır. Yapılandırma
+vadeleri de gösterilir. Yasal oranlar `CardRules` ve `Restructuring` sınıflarındadır,
+değişince elle güncellenir
+([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
+
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
 alış gider değil, karşı ucu boş bir transferdir
@@ -806,7 +812,8 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 - **Kartlar:** `/cards` kart başına limit çubuğunu, son ve açık ekstreyi, taksit
   planlarını (erken kapama, iptal, silme) ve 12 ayın taksit yükünü gösterir. Kesim günü
   ve limit Hesaplar'da kart düzenlenirken girilir. "Almadan önce dene" taksitli bir
-  alışverişin aylara, limite ve bakiyeye etkisini kayıt oluşturmadan hesaplar.
+  alışverişin aylara, limite ve bakiyeye etkisini kayıt oluşturmadan hesaplar; "Borçtan
+  çıkış planı" kart borcunun ne zaman biteceğini ve ne kadar faiz tutacağını gösterir.
 - **Borçlar:** `/debts` kredilerin kalan borcunu, bitişini ve faizini, kişilerle
   borçları gösterir; "Fazladan ödersem?" kaç ay ve ne kadar faiz kazanılacağını hesaplar.
 - **Mutabakat:** Hesaplar'daki "Mutabakat yap" bağlantısı hesabın bakiyesini

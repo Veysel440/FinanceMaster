@@ -29,9 +29,11 @@ appId: io.github.veysel440.financemaster
     file: gez.yaml
     env: { DIL: tr, OZET: "Özet", ISLEMLER: "İşlemler", MENU: "Menü", BUTCELER: "Bütçeler", HEDEFLER: "Hedefler", TAKVIM: "Takvim", KARTLAR: "Kartlar", NET_VARLIK: "Net varlık", RAPORLAR: "Raporlar", KURLAR: "Kurlar", YIL: "Yıl özeti", PLAN: "Harcama planım", FON: "Acil durum fonum", SAGLIK: "Finansal sağlığım", ICGORULER: "İçgörüler", KATEGORILER: "Kategoriler", ABONELIKLER: "Abonelikler ve faturalar", HESAPLAR: "Hesaplar", MUTABAKAT: "Mutabakat yap", YUKLENIYOR: "Yükleniyor…", GERI: "Geri" }
 # Ortaya kaydırılır: iOS'ta sekme çubuğunun arkasında kalan satır da görünür sayılır, dokunuş sekmeye gider.
+# Menünün en altıdır; yavaş makinede baştan sona kaydırmak varsayılan 20 saniyeye sığmıyor.
 - scrollUntilVisible:
     element: "Ayarlar"
     centerElement: true
+    timeout: 60000
 - tapOn: "Ayarlar"
 - tapOn: "English"
 - extendedWaitUntil:
@@ -48,6 +50,7 @@ appId: io.github.veysel440.financemaster
 - scrollUntilVisible:
     element: "Settings"
     centerElement: true
+    timeout: 60000
 - tapOn: "Settings"
 - tapOn: "Türkçe"
 - extendedWaitUntil:
