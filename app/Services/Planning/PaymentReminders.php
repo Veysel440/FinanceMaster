@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
+use App\Models\Vehicle;
 use App\Services\Cards\CardOverview;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -48,11 +49,13 @@ final class PaymentReminders
 
     /**
      * Seçilen günden bağımsız süreler: garantide servise gidecek, kirada m. 345'teki
-     * 30 günlük bildirimi yapacak vakit kalmalı.
+     * 30 günlük bildirimi yapacak, araçta randevu alacak ve teklif toplayacak vakit kalmalı.
      */
     public const RENT_DAYS = 35;
 
     public const WARRANTY_DAYS = 30;
+
+    public const VEHICLE_DAYS = 30;
 
     public function __construct(private CardOverview $cards, private Deadlines $deadlines) {}
 
@@ -86,10 +89,13 @@ final class PaymentReminders
         return $items;
     }
 
-    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: null, currency: string, estimated: bool}> */
+    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}> */
     private function deadlines(int $userId, int $days, CarbonImmutable $today): array
     {
-        $lead = [Deadlines::RENT => self::RENT_DAYS, Deadlines::RETURN => $days, Deadlines::WARRANTY => self::WARRANTY_DAYS];
+        $lead = [
+            Deadlines::RENT => self::RENT_DAYS, Deadlines::RETURN => $days, Deadlines::WARRANTY => self::WARRANTY_DAYS,
+            Deadlines::VEHICLE_TAX => $days, ...array_fill_keys(Vehicle::DATES, self::VEHICLE_DAYS),
+        ];
         $items = [];
         foreach ($this->deadlines->between($userId, $today, $today->addDays(max($lead))) as $d) {
             $kind = $d['kind'];
@@ -100,7 +106,7 @@ final class PaymentReminders
                 $kind = $d['date']->lessThanOrEqualTo($today->addDays($days)) && $d['rent']->canRaiseFor($d['date']) ? self::KIND_RENT_CHANGE : $kind;
             }
             if ($d['date']->lessThanOrEqualTo($today->addDays($lead[$d['kind']]))) {
-                $items[] = ['kind' => $kind, 'ref_id' => $d['ref_id'], 'due_on' => $d['date']->toDateString(), 'title' => self::title($d['title']), 'amount_minor' => null, 'currency' => 'TRY', 'estimated' => false];
+                $items[] = ['kind' => $kind, 'ref_id' => $d['ref_id'], 'due_on' => $d['date']->toDateString(), 'title' => self::title($d['title']), 'amount_minor' => $d['amount_minor'] ?? null, 'currency' => 'TRY', 'estimated' => false];
             }
         }
 

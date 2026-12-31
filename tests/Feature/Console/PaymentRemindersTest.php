@@ -12,6 +12,7 @@ use App\Models\Rent;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\Warranty;
 use App\Notifications\PaymentReminderNotification;
 use App\Services\Planning\PaymentReminders;
@@ -216,10 +217,31 @@ class PaymentRemindersTest extends TestCase
         });
     }
 
+    public function test_vehicle_days_are_reminded_with_their_own_lead_and_a_paid_tax_is_not(): void
+    {
+        // 31 Temmuz 2027 cumartesidir: MTV 2 Ağustos'ta biter, ödeme gibi 7 gün kala hatırlatılır. Öbürleri 30 gün.
+        $this->on('2027-07-26');
+        $car = Vehicle::create(['user_id' => $this->user->id, 'name' => 'Araba', 'mtv' => true, 'mtv_minor' => 285000, 'inspection_on' => '2027-08-25', 'insurance_on' => '2027-08-26', 'casco_on' => '2027-07-25']);
+        Vehicle::create(['user_id' => $this->user->id, 'name' => 'Ödenmiş', 'mtv' => true, 'mtv_paid_due' => '2027-08-02']);
+        Vehicle::create(['user_id' => $this->user->id, 'name' => 'Muaf', 'mtv' => false]);
+        Vehicle::create(['user_id' => $this->user->id, 'name' => 'Satılan', 'mtv' => true, 'exhaust_on' => '2027-08-01', 'closed_on' => '2027-07-01']);
+
+        $this->sendReminders();
+        $this->sendReminders();
+
+        Notification::assertSentToTimes($this->user, PaymentReminderNotification::class, 1);
+        $this->assertSame([['vehicle_tax', $car->id, '2027-08-02'], ['inspection_end', $car->id, '2027-08-25']], $this->deadlines());
+        Notification::assertSentTo($this->user, PaymentReminderNotification::class, function (PaymentReminderNotification $n) {
+            $this->assertSame(['• Araba MTV taksiti: 2.850,00 TRY, 02.08.2027 (7 gün sonra)', '• Araba: muayenenin son günü 25.08.2027 (30 gün sonra)'], array_slice($n->toMail($this->user)->introLines, 1));
+
+            return true;
+        });
+    }
+
     public function test_a_single_deadline_names_itself_and_mixes_with_payments(): void
     {
         $item = fn (string $kind, ?int $minor = null) => ['kind' => $kind, 'ref_id' => 1, 'due_on' => '2026-03-20', 'title' => 'Ev', 'amount_minor' => $minor, 'currency' => 'TRY', 'estimated' => false];
-        foreach (['rent_renewal' => ['Kira yenilemesi: Ev', 'Kira yenilemesi yaklaşıyor'], 'rent_change' => ['Yeni kirayı onayla: Ev', 'Yeni kirayı onayla'], 'return_by' => ['İade için son gün: Ev', 'İade süresi bitiyor'], 'warranty_end' => ['Garantinin son günü: Ev', 'Garanti süresi bitiyor']] as $kind => $texts) {
+        foreach (['rent_renewal' => ['Kira yenilemesi: Ev', 'Kira yenilemesi yaklaşıyor'], 'rent_change' => ['Yeni kirayı onayla: Ev', 'Yeni kirayı onayla'], 'return_by' => ['İade için son gün: Ev', 'İade süresi bitiyor'], 'warranty_end' => ['Garantinin son günü: Ev', 'Garanti süresi bitiyor'], 'vehicle_tax' => ['MTV için son gün: Ev', 'MTV ödemesi yaklaşıyor'], 'inspection_end' => ['Araç muayenesi: Ev', 'Araç muayenesi yaklaşıyor'], 'exhaust_end' => ['Egzoz ölçümü: Ev', 'Egzoz ölçümü yaklaşıyor'], 'insurance_end' => ['Trafik sigortası bitiyor: Ev', 'Trafik sigortası bitiyor'], 'casco_end' => ['Kasko bitiyor: Ev', 'Kasko bitiyor']] as $kind => $texts) {
             $one = new PaymentReminderNotification([$item($kind)], '2026-03-20');
             $this->assertSame($texts, [$one->toMail($this->user)->subject, $one->toArray($this->user)['title']]);
         }

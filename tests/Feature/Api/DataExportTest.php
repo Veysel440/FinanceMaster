@@ -104,6 +104,7 @@ class DataExportTest extends TestCase
             'financial_health_snapshots' => 6,
             'rents' => 1,
             'warranties' => 2,
+            'vehicles' => 1,
             'subscription_details' => DB::table('subscription_details')->where('user_id', $id)->count(),
             'financial_insights' => DB::table('financial_insights')->where('user_id', $id)->count(),
             'planning_accounts' => DB::table('planning_accounts')->where('user_id', $id)->count(),
@@ -129,6 +130,7 @@ class DataExportTest extends TestCase
         $this->assertSame(['currency' => 'TRY', 'monthly' => '10000.00', 'order' => 'rate', 'rates' => [7 => '3.58'], 'account_ids' => [7], 'start_month' => '2027-01', 'balances' => ['5000.00', '0.00']], $doc['card_payoff_plans'][0]);
         $this->assertSame(['Telefon', false, 24], [$doc['warranties'][0]['name'], $doc['warranties'][0]['online'], $doc['warranties'][0]['warranty_months']]);
         $this->assertNotNull($doc['warranties'][0]['transaction_id']);
+        $this->assertSame(['Araba', true, '2850.00', null], [$doc['vehicles'][0]['name'], $doc['vehicles'][0]['mtv'], $doc['vehicles'][0]['mtv_amount'], $doc['vehicles'][0]['mtv_paid_due']]);
         $rent = Rent::where('user_id', $id)->sole();
         $this->assertSame(['recurring_rule_id' => $rent->recurring_rule_id, 'started_on' => $rent->started_on->toDateString(), 'raised_for' => '2026-12-15', 'raised_from' => '18500.00'], $doc['rents'][0]);
         $this->assertSame(15, $doc['profile']['budget_start_day']);

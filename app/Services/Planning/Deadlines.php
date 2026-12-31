@@ -3,12 +3,14 @@
 namespace App\Services\Planning;
 
 use App\Models\Rent;
+use App\Models\Vehicle;
 use App\Models\Warranty;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Ödeme olmayan son günler (ADR 0087): kira yenilemesi, iadenin ve garantinin son günü.
+ * Tutarı kesin olmayan son günler (ADR 0087, 0089): kira yenilemesi, iadenin ve garantinin son günü,
+ * aracın MTV, muayene, egzoz, trafik sigortası ve kasko günü.
  * Saklanmaz, kayıtlardan hesaplanır; takvim ve hatırlatma aynı günleri buradan okur.
  */
 final class Deadlines
@@ -19,10 +21,20 @@ final class Deadlines
 
     public const WARRANTY = 'warranty_end';
 
+    public const VEHICLE_TAX = 'vehicle_tax';
+
+    public const INSPECTION = 'inspection_end';
+
+    public const EXHAUST = 'exhaust_end';
+
+    public const INSURANCE = 'insurance_end';
+
+    public const CASCO = 'casco_end';
+
     /**
      * İki gün arasındakiler, iki uç dâhil.
      *
-     * @return list<array{kind: string, ref_id: int, date: CarbonImmutable, title: string, rent?: Rent}>
+     * @return list<array{kind: string, ref_id: int, date: CarbonImmutable, title: string, rent?: Rent, amount_minor?: int|null}>
      */
     public function between(int $userId, CarbonImmutable $from, CarbonImmutable $to): array
     {
@@ -44,6 +56,19 @@ final class Deadlines
             foreach ([self::RETURN => $item->returnUntil(), self::WARRANTY => $item->warrantyUntil()] as $kind => $date) {
                 if ($date?->betweenIncluded($from, $to)) {
                     $found[] = ['kind' => $kind, 'ref_id' => $item->id, 'date' => $date, 'title' => $item->name];
+                }
+            }
+        }
+
+        foreach (Vehicle::where('user_id', $userId)->whereNull('closed_on')->get() as $car) {
+            foreach ($car->mtv ? Vehicle::mtvDues($from, $to) : [] as $date) {
+                if (! $car->isMtvPaid($date)) {
+                    $found[] = ['kind' => self::VEHICLE_TAX, 'ref_id' => $car->id, 'date' => $date, 'title' => $car->name, 'amount_minor' => $car->mtv_minor];
+                }
+            }
+            foreach (Vehicle::DATES as $field => $kind) {
+                if ($car->{$field}?->betweenIncluded($from, $to)) {
+                    $found[] = ['kind' => $kind, 'ref_id' => $car->id, 'date' => $car->{$field}, 'title' => $car->name];
                 }
             }
         }

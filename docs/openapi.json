@@ -16001,7 +16001,12 @@
                             "cancel_by",
                             "rent_renewal",
                             "return_by",
-                            "warranty_end"
+                            "warranty_end",
+                            "vehicle_tax",
+                            "inspection_end",
+                            "exhaust_end",
+                            "insurance_end",
+                            "casco_end"
                         ]
                     },
                     "title": {
@@ -16023,7 +16028,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade ve garanti gününde null."
+                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti ve araç gününde null."
                     },
                     "remaining": {
                         "type": [
@@ -16042,7 +16047,7 @@
                     },
                     "ref_id": {
                         "type": "integer",
-                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira ya da garanti kaydı kimliği."
+                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti ya da araç kaydı kimliği."
                     }
                 },
                 "required": [

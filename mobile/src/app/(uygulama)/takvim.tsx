@@ -159,9 +159,11 @@ function Marks({ busiest }: { busiest: boolean }) {
     );
 }
 
-const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurring: "recurring", installment: "installment", loan: "loan", debt: "debt", receivable: "receivable", cancel_by: "cancel_by", rent_renewal: "rent_renewal", return_by: "return_by", warranty_end: "warranty_end" } as const;
+const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurring: "recurring", installment: "installment", loan: "loan", debt: "debt", receivable: "receivable", cancel_by: "cancel_by", rent_renewal: "rent_renewal", return_by: "return_by", warranty_end: "warranty_end", vehicle_tax: "vehicle_tax", inspection_end: "inspection_end", exhaust_end: "exhaust_end", insurance_end: "insurance_end", casco_end: "casco_end" } as const;
 
-function eventHref({ kind, ref_id: id }: CalendarEvent): Href {
+/** Olayın sayfası; araçların telefonda sayfası henüz yoktur (ADR 0089). */
+function eventHref({ kind, ref_id: id }: CalendarEvent): Href | null {
+    if (kind === "vehicle_tax" || kind === "inspection_end" || kind === "exhaust_end" || kind === "insurance_end" || kind === "casco_end") return null;
     if (kind === "rent_renewal") return "/kiralar";
     if (kind === "return_by" || kind === "warranty_end") return "/garantiler";
     if (kind === "recurring" || kind === "cancel_by") return { pathname: "/kural", params: { id } };
@@ -188,22 +190,25 @@ function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]
                     {minorOf(d.expense) !== 0 && <Line label={t(minorOf(d.expense) > 0 ? "expense" : "refund")}><Amount value={d.expense} currency={d.currency} kind="expense" font="strong" /></Line>}
                 </React.Fragment>
             ))}
-            {events.map((e, i) => (
-                <Pressable key={i} accessibilityRole="button" onPress={() => router.push(eventHref(e))} style={({ pressed }) => [row, { backgroundColor: pressed ? colors.paper2 : "transparent" }]}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                        <Text numberOfLines={2}>{e.kind === "debt" || e.kind === "receivable" ? person(e.title) : e.title}</Text>
-                        <Text size="small" tone={e.kind === "card_due" || e.kind === "cancel_by" || e.kind === "return_by" ? "danger" : "ink3"}>{t(KIND_LABEL[e.kind])}</Text>
-                    </View>
-                    {e.kind === "goal_deadline" ? (
-                        <Text size="small" tone="ink2">{minorOf(e.amount) > 0 ? t("remaining", { amount: money(e.amount ?? 0, e.currency) }) : t("goalDone")}</Text>
-                    ) : e.remaining !== null && minorOf(e.remaining) === 0 && minorOf(e.amount) > 0 ? (
-                        <Text size="small" tone="ink2">{tPaid("cardPaid")}</Text>
-                    ) : e.amount !== null && (
-                        // Kesilmiş ekstrede ödenmemiş kalan yazılır.
-                        <Amount value={e.remaining ?? e.amount} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
-                    )}
-                </Pressable>
-            ))}
+            {events.map((e, i) => {
+                const href = eventHref(e);
+                return (
+                    <Pressable key={i} disabled={href === null} accessibilityRole={href ? "button" : "text"} onPress={() => href && router.push(href)} style={({ pressed }) => [row, { backgroundColor: pressed ? colors.paper2 : "transparent" }]}>
+                        <View style={{ flex: 1, gap: 2 }}>
+                            <Text numberOfLines={2}>{e.kind === "debt" || e.kind === "receivable" ? person(e.title) : e.title}</Text>
+                            <Text size="small" tone={e.kind === "card_due" || e.kind === "cancel_by" || e.kind === "return_by" ? "danger" : "ink3"}>{t(KIND_LABEL[e.kind])}</Text>
+                        </View>
+                        {e.kind === "goal_deadline" ? (
+                            <Text size="small" tone="ink2">{minorOf(e.amount) > 0 ? t("remaining", { amount: money(e.amount ?? 0, e.currency) }) : t("goalDone")}</Text>
+                        ) : e.remaining !== null && minorOf(e.remaining) === 0 && minorOf(e.amount) > 0 ? (
+                            <Text size="small" tone="ink2">{tPaid("cardPaid")}</Text>
+                        ) : e.amount !== null && (
+                            // Kesilmiş ekstrede ödenmemiş kalan yazılır.
+                            <Amount value={e.remaining ?? e.amount} currency={e.currency} kind={e.type ?? undefined} tone="ink2" />
+                        )}
+                    </Pressable>
+                );
+            })}
         </Sheet>
     );
 }

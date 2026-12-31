@@ -19,6 +19,7 @@ return [
         'subscriptions' => 'Subscriptions',
         'rent' => 'Rent increase',
         'warranties' => 'Warranties',
+        'vehicles' => 'Vehicles',
         'yearReview' => 'Year in review',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',

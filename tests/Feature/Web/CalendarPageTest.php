@@ -9,6 +9,7 @@ use App\Models\RecurringRule;
 use App\Models\Rent;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\Warranty;
 use App\View\CalendarGrid;
 use Carbon\CarbonImmutable;
@@ -209,5 +210,20 @@ class CalendarPageTest extends TestCase
 
         $this->get('/calendar?ay=2026-12&gun=2026-12-20')->assertOk()->assertSee('İade için son gün')->assertSee(route('warranties.index'), false);
         $this->get('/calendar?ay=2027-02&gun=2027-02-28')->assertOk()->assertSee('#kira-'.$rent->id, false);
+    }
+
+    public function test_vehicle_days_are_shown_without_an_amount(): void
+    {
+        // 31 Ocak 2027 pazardır: MTV 1 Şubat'ta biter.
+        $car = Vehicle::create(['user_id' => $this->user->id, 'name' => 'Araba', 'mtv' => true, 'mtv_minor' => 285000, 'casco_on' => '2027-02-10']);
+        Vehicle::create(['user_id' => User::factory()->create()->id, 'name' => 'Başkasının', 'mtv' => true]);
+
+        $events = fn (string $month) => array_map(fn (array $e) => [$e['date'], $e['kind'], $e['title'], $e['amount'], $e['ref_id']], $this->actingAs($this->user)->getJson('/api/v1/calendar?month='.$month)->assertOk()->json('data.events'));
+        $this->assertSame([], $events('2027-01'));
+        $this->assertSame([['2027-02-01', 'vehicle_tax', 'Araba', null, $car->id], ['2027-02-10', 'casco_end', 'Araba', null, $car->id]], $events('2027-02'));
+
+        $this->get('/calendar?ay=2027-02&gun=2027-02-01')->assertOk()->assertSeeText('MTV taksiti için son gün')->assertSee('#arac-'.$car->id, false)
+            // Açıklamada yalnızca bu ayın türleri yazar.
+            ->assertSeeText('Kaskonun son günü')->assertDontSeeText('Egzoz ölçümü için son gün');
     }
 }

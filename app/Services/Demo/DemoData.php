@@ -30,6 +30,7 @@ use App\Models\SubscriptionDetail;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\Warranty;
 use App\Services\Cards\CardLedger;
 use App\Services\Categorization\ExpenseClasses;
@@ -274,6 +275,8 @@ class DemoData
         // Garanti ve iade takibi: iadesi süren bir ürün ve taksitle alınan telefon (ADR 0086).
         Warranty::create(['user_id' => $user->id, 'transaction_id' => Transaction::where('user_id', $user->id)->where('description', 'like', 'Telefon%')->orderBy('installment_number')->value('id'), 'name' => 'Telefon', 'online' => false, 'delivered_on' => $today->copy()->subDays(95)->toDateString(), 'warranty_months' => 24]);
         Warranty::create(['user_id' => $user->id, 'name' => 'Kulaklık', 'online' => true, 'delivered_on' => $today->copy()->subDays(10)->toDateString(), 'warranty_months' => 24]);
+        // Araç (ADR 0089): trafik sigortasına az kaldı.
+        Vehicle::create(['user_id' => $user->id, 'name' => 'Araba', 'mtv_minor' => 285000, 'inspection_on' => $today->copy()->addMonths(9)->toDateString(), 'insurance_on' => $today->copy()->addDays(18)->toDateString(), 'casco_on' => $today->copy()->addMonths(5)->toDateString()]);
         $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
         $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
 

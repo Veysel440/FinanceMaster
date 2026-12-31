@@ -1620,7 +1620,7 @@
             "label": "Ödeme hatırlatması",
             "off": "Kapalı",
             "days": "{count} gün önce",
-            "note": "Kart son ödemeleri, tekrarlayan giderler ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi 30, kira yenilemesi 35 gün önce hatırlatılır."
+            "note": "Kart son ödemeleri, tekrarlayan giderler, MTV ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi ile aracın muayene ve sigorta günleri 30, kira yenilemesi 35 gün önce hatırlatılır."
         },
         "spending": {
             "label": "Olağandışı harcama uyarısı",
