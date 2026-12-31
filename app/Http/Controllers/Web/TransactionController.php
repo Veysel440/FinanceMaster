@@ -14,8 +14,10 @@ use App\Http\Requests\Web\RefundTransactionForm;
 use App\Http\Requests\Web\StoreTransactionForm;
 use App\Http\Requests\Web\UpdateTransactionForm;
 use App\Models\Account;
+use App\Models\FuelFill;
 use App\Models\Project;
 use App\Models\Transaction;
+use App\Models\Vehicle;
 use App\Services\AccountService;
 use App\Services\CategoryService;
 use App\Services\TransactionService;
@@ -24,6 +26,7 @@ use App\View\LedgerDays;
 use Collator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -67,7 +70,15 @@ class TransactionController extends Controller
 
     public function store(StoreTransactionForm $request, CreateTransaction $create): RedirectResponse
     {
-        $create->handle((int) $request->user()->id, $request->validated());
+        DB::transaction(function () use ($request, $create) {
+            $data = $request->transactionData();
+            $fuel = $data['type'] === 'expense' ? $request->fuel() : null;
+            if ($fuel !== null) {
+                // Projesi seçilmeyen yakıt aracın projesine yazılır: aylık maliyet eksik kalmasın.
+                $data['project_id'] ??= Project::idFor(Vehicle::with('project')->findOrFail($fuel['vehicle_id'])->project, $data['date']);
+            }
+            FuelFill::sync($create->handle((int) $request->user()->id, $data), $fuel);
+        });
 
         // "Kaydet, yenisini yaz": aynı forma hesap, tür ve proje korunarak dönülür.
         if ($request->boolean('another')) {
@@ -75,6 +86,7 @@ class TransactionController extends Controller
                 'hesap' => $request->integer('account_id') ?: null,
                 'tur' => $request->string('type')->value(),
                 'proje' => $request->integer('project_id') ?: null,
+                'arac' => $request->integer('fuel_vehicle_id') ?: null,
                 'mutabakat' => $request->integer('mutabakat') ?: null,
             ]))->with('status', __('transactions.toast.added'));
         }
@@ -99,7 +111,12 @@ class TransactionController extends Controller
         Gate::authorize('update', $model);
 
         try {
-            $update->handle($model, $request->validated());
+            DB::transaction(function () use ($request, $model, $update) {
+                $update->handle($model, $request->transactionData());
+                if ($request->has('fuel_vehicle_id') && $model->managedBy() === null) {
+                    FuelFill::sync($model, $request->fuel());
+                }
+            });
         } catch (DomainConflict $e) {
             return back()->withInput()->withErrors(['form' => $e->getMessage()]);
         }
@@ -168,16 +185,20 @@ class TransactionController extends Controller
             ->sort(fn ($a, $b) => ((bool) $a->is_default <=> (bool) $b->is_default) ?: $collator->compare($a->name, $b->name))
             ->values();
         $type = $request->query('tur');
+        $fuel = $transaction === null ? null : FuelFill::where('transaction_id', $transaction->id)->first();
 
         return [
             'transaction' => $transaction,
             'accounts' => $accounts,
             'categories' => $categories,
             'projects' => Project::listOf($userId),
+            'fuel' => $fuel,
+            'vehicles' => Vehicle::where('user_id', $userId)->where(fn ($q) => $q->whereNull('closed_on')->orWhere('id', $fuel?->vehicle_id))->orderBy('name')->get(['id', 'name']),
             'defaults' => [
                 'type' => $transaction !== null ? $transaction->type : (in_array($type, ['income', 'expense'], true) ? $type : 'expense'),
                 'account_id' => $transaction !== null ? $transaction->account_id : ($accounts->firstWhere('id', $request->integer('hesap'))->id ?? $accounts->first()?->id),
                 'project_id' => $transaction !== null ? $transaction->project_id : ($request->integer('proje') ?: null),
+                'vehicle_id' => $transaction !== null ? $fuel?->vehicle_id : ($request->integer('arac') ?: null),
                 'date' => $transaction !== null ? $transaction->date->toDateString() : BusinessDate::todayString(),
             ],
         ];

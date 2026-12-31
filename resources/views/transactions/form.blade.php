@@ -104,6 +104,8 @@
 
             @include('projects._select', ['selected' => $defaults['project_id']])
 
+            @include('transactions._fuel')
+
             <x-ui.field name="description" :label="__('transactions.form.description').' '.__('transactions.form.optional')" :value="$tx?->description" maxlength="255" :placeholder="__('transactions.form.descriptionPlaceholder')" />
 
             <div class="flex flex-wrap items-center gap-3 border-t border-rule pt-4">

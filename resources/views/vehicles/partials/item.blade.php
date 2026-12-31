@@ -60,6 +60,8 @@
         @endif
     </div>
 
+    @include('vehicles.partials.fuel')
+
     <div class="mt-3 flex flex-wrap items-center gap-2">
         <x-ui.button variant="link" :href="route('vehicles.index', ['duzenle' => $v->id]).'#arac-baslik'">{{ __('vehicle.edit') }}<span class="sr-only">: {{ $v->name }}</span></x-ui.button>
         <form method="POST" action="{{ route('vehicles.close', $v->id) }}">

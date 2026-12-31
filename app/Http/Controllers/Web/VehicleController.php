@@ -7,6 +7,7 @@ use App\Http\Requests\Web\SaveVehicleForm;
 use App\Models\Project;
 use App\Models\Vehicle;
 use App\Services\Projects\ProjectReport;
+use App\Services\Vehicles\FuelReport;
 use App\Support\BusinessDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class VehicleController extends Controller
             'open' => $open,
             'closed' => $closed,
             'costs' => $open->pluck('project')->filter()->unique('id')->mapWithKeys(fn (Project $p) => [$p->id => ProjectReport::of($p)]),
+            'fuel' => $open->mapWithKeys(fn (Vehicle $v) => [$v->id => FuelReport::of($v)]),
             'projects' => Project::listOf($userId)->filter(fn (Project $p) => $p->isOngoing())->values(),
             'editing' => $request->filled('duzenle') ? $open->firstWhere('id', $request->integer('duzenle')) : null,
             'today' => $today,

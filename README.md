@@ -565,7 +565,9 @@ hesaplanır; tamirde geçen süre garantiye eklenir. Kayıtlı bir harcamadan da
 
 **Araçlar.** MTV, muayene, egzoz ölçümü, trafik sigortası ve kaskonun son günleri izlenir,
 takvimde görünür ve önceden hatırlatılır. Aracın gideri yeniden yazılmaz: aylık maliyet bağlanan
-sürekli projeden okunur ([ADR 0089](docs/adr/0089-araclar-ve-son-gunleri.md)).
+sürekli projeden okunur ([ADR 0089](docs/adr/0089-araclar-ve-son-gunleri.md)). Yakıt giderine litre ve
+kilometre yazılırsa 100 km'deki tüketim ve kilometre başına maliyet hesaplanır
+([ADR 0090](docs/adr/0090-yakit-ve-kilometre.md)).
 
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
