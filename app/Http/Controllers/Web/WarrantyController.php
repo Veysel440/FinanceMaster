@@ -18,13 +18,11 @@ class WarrantyController extends Controller
     {
         $userId = (int) $request->user()->id;
         $today = BusinessDate::today()->startOfDay();
-        [$open, $closed] = Warranty::with('transaction')->where('user_id', $userId)->orderByDesc('delivered_on')->orderByDesc('id')->get()
-            ->partition(fn (Warranty $w) => $w->closed_on === null);
+        ['open' => $open, 'closed' => $closed] = Warranty::listOf($userId, $today);
 
         return view('warranties.index', [
-            // Son günü en yakın olan üstte, süresi dolanlar altta.
-            'open' => $open->sortBy(fn (Warranty $w) => $w->nextDeadline($today)?->toDateString() ?? '9999')->values(),
-            'closed' => $closed->sortByDesc('closed_on')->values(),
+            'open' => $open,
+            'closed' => $closed,
             'editing' => $request->filled('duzenle') ? $open->firstWhere('id', $request->integer('duzenle')) : null,
             'purchase' => $request->filled('islem') ? SaveWarrantyForm::purchases($userId)->find($request->integer('islem')) : null,
             'today' => $today,

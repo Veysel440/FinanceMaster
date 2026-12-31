@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Project\ProjectController;
 use App\Http\Controllers\Api\Reconciliation\ReconciliationController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Recurring\SubscriptionController;
+use App\Http\Controllers\Api\Rent\RentController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Report\YearReviewController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
@@ -44,6 +45,7 @@ use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\AccountDataController;
 use App\Http\Controllers\Api\User\PushDeviceController;
 use App\Http\Controllers\Api\User\UserController;
+use App\Http\Controllers\Api\Warranty\WarrantyController;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RestrictDemoAccount;
@@ -214,6 +216,19 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::get('cards/payoff-plan', [TrackedPayoffController::class, 'show'])->middleware('throttle:60,1,cards-payoff-plan');
     Route::put('cards/payoff-plan', [TrackedPayoffController::class, 'update'])->middleware('throttle:30,1,cards-payoff-plan-save');
     Route::delete('cards/payoff-plan', [TrackedPayoffController::class, 'destroy'])->middleware('throttle:30,1,cards-payoff-plan-delete');
+    // Kira artışı (ADR 0085, 0088).
+    Route::get('rents', [RentController::class, 'index'])->middleware('throttle:60,1,rents-index');
+    Route::get('rents/candidates', [RentController::class, 'candidates'])->middleware('throttle:60,1,rents-candidates');
+    Route::post('rents', [RentController::class, 'store'])->middleware(['throttle:30,1,rents-create', EnsureIdempotency::class])->name('api.rents.store');
+    Route::post('rents/{rent}/trial', [RentController::class, 'trial'])->whereNumber('rent')->middleware('throttle:60,1,rents-trial');
+    Route::put('rents/{rent}/amount', [RentController::class, 'raise'])->whereNumber('rent')->middleware('throttle:30,1,rents-raise');
+    Route::delete('rents/{rent}', [RentController::class, 'destroy'])->whereNumber('rent')->middleware('throttle:30,1,rents-delete');
+    // Garanti ve iade takibi (ADR 0086).
+    Route::get('warranties', [WarrantyController::class, 'index'])->middleware('throttle:60,1,warranties-index');
+    Route::post('warranties', [WarrantyController::class, 'store'])->middleware(['throttle:30,1,warranties-create', EnsureIdempotency::class])->name('api.warranties.store');
+    Route::put('warranties/{warranty}', [WarrantyController::class, 'update'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-update');
+    Route::put('warranties/{warranty}/closed', [WarrantyController::class, 'close'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-close');
+    Route::delete('warranties/{warranty}', [WarrantyController::class, 'destroy'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-delete');
     // "Fazladan ödersem?" (ADR 0043): bu da hesaplar, kaydetmez.
     Route::post('loans/payoff', [LoanController::class, 'payoff'])->middleware('throttle:30,1,loans-payoff');
     // Borçlar, portföy, fiyatlar sonu

@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { Bell, CalendarDays, CalendarRange, ChartCandlestick, ChartColumn, ChartLine, ChevronRight, Coins, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, Tags, Target, Wallet } from "@/ui/icons";
+import { Bell, CalendarDays, CalendarRange, ChartCandlestick, ChartColumn, ChartLine, ChevronRight, Coins, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, House, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, ShieldCheck, Tags, Target, Wallet } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
@@ -13,6 +13,8 @@ const SECTIONS = [
     { href: "/harcama-plani", title: "plan.title", Icon: Wallet },
     { href: "/duzenli", title: "common.nav.recurring", Icon: Repeat },
     { href: "/abonelikler", title: "subscriptions.title", Icon: ReceiptText },
+    { href: "/kiralar", title: "rent.title", Icon: House },
+    { href: "/garantiler", title: "warranty.title", Icon: ShieldCheck },
     { href: "/takvim", title: "common.nav.calendar", Icon: CalendarDays },
     { href: "/nakit-akisi", title: "common.nav.cashflow", Icon: ChartLine },
     { href: "/acil-fon", title: "fund.title", Icon: LifeBuoy },

@@ -9966,6 +9966,376 @@
                 }
             }
         },
+        "/rents": {
+            "get": {
+                "operationId": "rent.index",
+                "tags": [
+                    "Rent"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/RentResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "rents.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "Rent"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreRentForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/RentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/rents/candidates": {
+            "get": {
+                "operationId": "rent.candidates",
+                "summary": "Kira olarak eklenebilecek düzenli ödemeler: her ay aynı tutarda ödenen TL kayıtlar. Adında kira geçenler önce",
+                "tags": [
+                    "Rent"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/RentCandidateResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/rents/{rent}/trial": {
+            "post": {
+                "operationId": "rent.trial",
+                "summary": "İstenen kirayı tavanla karşılaştırır; hiçbir şey kaydetmez. Tutarlar adreste görünmesin diye POST",
+                "tags": [
+                    "Rent"
+                ],
+                "parameters": [
+                    {
+                        "name": "rent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TryRentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/RentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/rents/{rent}/amount": {
+            "put": {
+                "operationId": "rent.raise",
+                "summary": "Onaylanan kirayı düzenli ödemeye yazar; kaydedilmiş ödemeler değişmez. Eski dönemin ödemesi\nbekliyorsa ya da ödeme değiştiyse 409 `rent_not_ready`",
+                "tags": [
+                    "Rent"
+                ],
+                "parameters": [
+                    {
+                        "name": "rent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RaiseRentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/RentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/rents/{rent}": {
+            "delete": {
+                "operationId": "rent.destroy",
+                "summary": "Kirayı listeden kaldırır; düzenli ödeme durur",
+                "tags": [
+                    "Rent"
+                ],
+                "parameters": [
+                    {
+                        "name": "rent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/reports/period": {
             "get": {
                 "operationId": "report.period",
@@ -14641,6 +15011,346 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/warranties": {
+            "get": {
+                "operationId": "warranty.index",
+                "summary": "Son günü en yakın olan önce; izlenmeyenler (`closed_on` dolu) sonda",
+                "tags": [
+                    "Warranty"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/WarrantyResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "warranties.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "Warranty"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveWarrantyForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/WarrantyResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/warranties/{warranty}": {
+            "put": {
+                "operationId": "warranty.update",
+                "summary": "Bağlı harcama değişmez",
+                "tags": [
+                    "Warranty"
+                ],
+                "parameters": [
+                    {
+                        "name": "warranty",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveWarrantyForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/WarrantyResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "warranty.destroy",
+                "summary": "Harcama kaydı durur",
+                "tags": [
+                    "Warranty"
+                ],
+                "parameters": [
+                    {
+                        "name": "warranty",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/warranties/{warranty}/closed": {
+            "put": {
+                "operationId": "warranty.close",
+                "summary": "İzlemeyi bırakır ya da yeniden başlatır",
+                "tags": [
+                    "Warranty"
+                ],
+                "parameters": [
+                    {
+                        "name": "warranty",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "closed": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "closed"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/WarrantyResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -20763,6 +21473,31 @@
                 ],
                 "title": "ProjectResource"
             },
+            "RaiseRentRequest": {
+                "type": "object",
+                "description": "Denenen kirayı onaylar (ADR 0088).",
+                "properties": {
+                    "amount": {
+                        "type": "number",
+                        "description": "Kullanıcının ekranda görüp onayladığı yeni kira.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "rent": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Artıştan önceki kira denemede elle yazıldıysa.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    }
+                },
+                "required": [
+                    "amount"
+                ],
+                "title": "RaiseRentRequest"
+            },
             "ReconciliationResource": {
                 "type": "object",
                 "properties": {
@@ -21293,6 +22028,196 @@
                 ],
                 "title": "RenameScenarioRequest"
             },
+            "RentCandidateResource": {
+                "type": "object",
+                "properties": {
+                    "recurring_rule_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "amount": {
+                        "type": "string",
+                        "description": "Aylık tutar, TL."
+                    }
+                },
+                "required": [
+                    "recurring_rule_id",
+                    "name",
+                    "amount"
+                ],
+                "title": "RentCandidateResource"
+            },
+            "RentResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "recurring_rule_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "tenant": {
+                        "type": "string",
+                        "description": "true: kullanıcı kiracı, false: ev sahibi."
+                    },
+                    "started_on": {
+                        "type": "string"
+                    },
+                    "renewal": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Düzenli ödeme artık TL değilse null: dövizli kirada tavan hesaplanmaz. `past`: yenileme geçti ya da yeni kira onaylandı; `current` yenilemeden önceki kiradır.\n`next_on`: yalnızca yenileme geçtiyse, sıradaki. `court`: beş yıl doluyor, hâkim emsale de bakabilir.\n`rate_kind`: resmî, elle yazılan, son açıklanan orana göre tahmin ya da yok. `rate_month`: kullanılan ay,\n`needed_month`: bu yenilemenin beklediği ay (\"2026-12\").",
+                        "properties": {
+                            "date": {
+                                "type": "string"
+                            },
+                            "past": {
+                                "type": "boolean"
+                            },
+                            "next_on": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "years": {
+                                "type": "integer"
+                            },
+                            "court": {
+                                "type": "boolean"
+                            },
+                            "notice_by": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "current": {
+                                "type": "string"
+                            },
+                            "rate": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "rate_kind": {
+                                "type": "string",
+                                "enum": [
+                                    "official",
+                                    "typed",
+                                    "estimate",
+                                    "none"
+                                ]
+                            },
+                            "rate_month": {
+                                "type": "string"
+                            },
+                            "needed_month": {
+                                "type": "string"
+                            },
+                            "cap": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "max_increase": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "date",
+                            "past",
+                            "next_on",
+                            "years",
+                            "court",
+                            "notice_by",
+                            "current",
+                            "rate",
+                            "rate_kind",
+                            "rate_month",
+                            "needed_month",
+                            "cap",
+                            "max_increase"
+                        ]
+                    },
+                    "asked": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "İstenen ya da yenilemeden sonra ödenen yeni kira; yoksa null. `over`: tavanı aşan kısım, aşmıyorsa \"0.00\", tavan bilinmiyorsa null. `state`: düzenli ödeme bu tutarda,\nonayla geçilebilir (`from`: ilk ödeme), eski dönemin ödemesi bekleniyor (`wait_for`) ya da geçilemez.",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "change": {
+                                "type": "string"
+                            },
+                            "yearly": {
+                                "type": "string"
+                            },
+                            "over": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "in_use",
+                                    "ready",
+                                    "waiting",
+                                    "unavailable"
+                                ]
+                            },
+                            "from": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "wait_for": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "amount",
+                            "change",
+                            "yearly",
+                            "over",
+                            "state",
+                            "from",
+                            "wait_for"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "recurring_rule_id",
+                    "name",
+                    "tenant",
+                    "started_on",
+                    "renewal",
+                    "asked"
+                ],
+                "title": "RentResource"
+            },
             "ReportSummaryResource": {
                 "type": "object",
                 "properties": {
@@ -21626,6 +22551,61 @@
                     "starts_on"
                 ],
                 "title": "SaveScenarioChangeRequest"
+            },
+            "SaveWarrantyForm": {
+                "type": "object",
+                "description": "Garantisi izlenen ürün: ekleme ve düzeltme (ADR 0086).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "seller": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    },
+                    "online": {
+                        "type": "boolean"
+                    },
+                    "delivered_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "return_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 365
+                    },
+                    "warranty_months": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 240
+                    },
+                    "repair_days": {
+                        "type": "string",
+                        "description": "Yalnızca düzeltmede sorulur."
+                    },
+                    "transaction_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "İşlem yalnızca eklerken bağlanır."
+                    }
+                },
+                "required": [
+                    "name",
+                    "online",
+                    "delivered_on",
+                    "warranty_months"
+                ],
+                "title": "SaveWarrantyForm"
             },
             "ScenarioChangeResource": {
                 "type": "object",
@@ -23564,6 +24544,24 @@
                 ],
                 "title": "StoreRecurringRuleRequest"
             },
+            "StoreRentForm": {
+                "type": "object",
+                "description": "Var olan düzenli ödemeyi kira olarak işaretler (ADR 0085).",
+                "properties": {
+                    "recurring_rule_id": {
+                        "type": "integer"
+                    },
+                    "started_on": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "recurring_rule_id",
+                    "started_on"
+                ],
+                "title": "StoreRentForm"
+            },
             "StoreScenarioRequest": {
                 "type": "object",
                 "description": "Yeni senaryo: ad boşsa şablonun adı kullanılır. Birim, açık hesaplardan birinin birimidir.",
@@ -24917,6 +25915,40 @@
                 ],
                 "title": "TryInstallmentRequest"
             },
+            "TryRentRequest": {
+                "type": "object",
+                "description": "İstenen kirayı dener (ADR 0085). Veritabanına yazılmaz.",
+                "properties": {
+                    "rent": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Artıştan önceki kira; verilmezse düzenli ödemeden okunur.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "asked": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "İstenen yeni kira.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "rate": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Resmî oran yüklü değilse elle yazılır, yüzde: \"31.13\".",
+                        "minimum": 0,
+                        "maximum": 200
+                    }
+                },
+                "title": "TryRentRequest"
+            },
             "UpdateAccountRequest": {
                 "type": "object",
                 "description": "Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı. Tür değişikliğini AccountService kilit altında denetler.",
@@ -25972,6 +27004,110 @@
                     "created_at"
                 ],
                 "title": "UserResource"
+            },
+            "WarrantyResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "seller": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "online": {
+                        "type": "boolean",
+                        "description": "İnternetten, telefonla ya da kapıda alındı: 14 günlük yasal vazgeçme hakkı vardır."
+                    },
+                    "delivered_on": {
+                        "type": "string"
+                    },
+                    "return_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Satıcının iade süresi; 0 iadesi yok, null bilinmiyor."
+                    },
+                    "warranty_months": {
+                        "type": "integer",
+                        "description": "0 garantisi yok."
+                    },
+                    "repair_days": {
+                        "type": "integer",
+                        "description": "Tamirde geçen gün; garantiye eklenir."
+                    },
+                    "transaction_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Ürünün alındığı harcama."
+                    },
+                    "closed_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Artık izlenmiyorsa bırakıldığı gün."
+                    },
+                    "return_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "İadenin son günü; iadesi yoksa ya da bilinmiyorsa null."
+                    },
+                    "return_left": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Son güne kalan gün: 0 bugün, eksi geçti."
+                    },
+                    "warranty_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "warranty_left": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "seller_proves_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bu güne kadar çıkan kusurda ispat satıcıdadır; geçtiyse null."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "seller",
+                    "online",
+                    "delivered_on",
+                    "return_days",
+                    "warranty_months",
+                    "repair_days",
+                    "transaction_id",
+                    "closed_on",
+                    "return_until",
+                    "return_left",
+                    "warranty_until",
+                    "warranty_left",
+                    "seller_proves_until"
+                ],
+                "title": "WarrantyResource"
             },
             "YearReviewResource": {
                 "type": "object",

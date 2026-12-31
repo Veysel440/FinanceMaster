@@ -27,7 +27,3 @@ Kira artışı sayfası ([ADR 0085](0085-kira-artisi.md)) istenen kirayı yalnı
 - Nakit akışı yeni tutarı onaydan sonra kullanır; yenilemenin ötesine bakan tahmin o güne dek eski kirayla hesaplanır.
 - Veri dosyasının sürümü 7 oldu; eski alanlar aynıdır.
 - `down()` iki sütunu siler: onaylanan artışın önceki tutarı kaybolur, düzenli ödeme etkilenmez.
-
-## Kapsam dışı
-
-- API ve telefon ekranı: sonraki aşama.

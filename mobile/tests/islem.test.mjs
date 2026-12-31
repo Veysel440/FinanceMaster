@@ -7,6 +7,7 @@ import { payoffCards, ratesBody } from "../src/utils/cardPayoff.ts";
 import { activeFilters, EXPORT_FORMATS, FILTER_KEYS, withFilter } from "../src/utils/entryFilters.ts";
 import { markedMinor, signedBalance } from "../src/utils/reconcile.ts";
 import { lastTrialDay } from "../src/utils/trial.ts";
+import { LEGAL_MONTHS, MAX_NAME } from "../src/utils/warranty.ts";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -53,6 +54,13 @@ test("mutabakat: işaretli hareketler farktan düşer, borç eksi gider", () => 
 test("taksit denemesi en çok altı ay sonrası içindir", () => {
     assert.match(read("app/Services/Cards/InstallmentTrial.php"), /MAX_MONTHS_AHEAD = 6;/);
     assert.deepEqual(["2026-12-30", "2026-08-31", "2027-08-31", "2026-01-15"].map(lastTrialDay), ["2027-06-30", "2027-02-28", "2028-02-29", "2026-07-15"]);
+});
+
+test("garanti formunun sınırları ve vurguladığı günler sunucuyla aynıdır", () => {
+    assert.equal(LEGAL_MONTHS, Number(read("app/Models/Warranty.php").match(/LEGAL_MONTHS = (\d+);/)[1]));
+    assert.equal(MAX_NAME, Number(read("app/Http/Requests/Web/SaveWarrantyForm.php").match(/'seller' => \[.*'max:(\d+)'\]/)[1]));
+    const web = [...read("resources/views/warranties/partials/item.blade.php").matchAll(/=> \[\$\w+Until, (\d+),/g)].map((m) => m[1]);
+    assert.deepEqual([...read("mobile/src/app/(uygulama)/garantiler.tsx").matchAll(/soon=\{(\d+)\}/g)].map((m) => m[1]), web);
 });
 
 test("borçtan çıkış planı: borcu olan TL kartlar, limiti bilinmeyen ayrı; boş oran gönderilmez", () => {

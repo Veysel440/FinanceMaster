@@ -32,10 +32,10 @@ Kullanıcı aldığı ürünü ne zamana kadar geri verebileceğini ve garantisi
    belirtilir. Mağazadan alışta yasal süre yoktur: süre yazılmadıysa "satıcıya sor" denir, tahmin edilmez.
 5. En yakın son gün üsttedir. İadeye 3, garantiye 30 gün kala satır vurgulanır. İzlenmesi bırakılan ürün silinmez, altta durur.
 6. Son günün tatile rastlaması hesaba katılmaz: gösterilen gün yasal günden önce olabilir, sonra olamaz.
+7. API ve telefon aynı kuralları kullanır (`/warranties`). Kalan günü sunucu sayar: telefonun saati yanlış olsa da değişmez.
 
 ## Kapsam dışı
 
 - Hukuki tavsiye, dilekçe ve ürünün iade edilip edilemeyeceğine karar vermek; istisnalar yalnızca yazılır.
 - Fiş ya da garanti belgesi fotoğrafı: kişisel veri ve depolama yükü getirir.
 - Hatırlatma ve takvim: [ADR 0087](0087-kira-ve-garanti-hatirlatmasi.md).
-- API ve telefon ekranı: sonraki aşama.

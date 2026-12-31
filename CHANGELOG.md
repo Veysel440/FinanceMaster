@@ -318,6 +318,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Telefonda kira ve garanti
+- Yeni: telefon uygulamasında kira artışı (tavan, istenen kirayı deneme, onayla yeni kiraya geçme) ve garanti ve iade takibi.
+  Harcamadaki "Garantisini izle" ürünü ekler, takvimdeki kira, iade ve garanti günleri kendi sayfasını açar.
+- API: `/rents` ve `/warranties` uçları.
+- Düzeltme: telefon takviminde kira yenilemesi, iade, garanti ve abonelik iptal günleri de işaretlenir.
+
 ### Yeni kiraya geçiş
 - Yeni: Kira artışı sayfasında denenen tutar tek onayla düzenli ödemeye geçer. Eski dönemin son ödemesi kaydedilmeden
   geçilmez, kaydedilmiş ödemeler değişmez. Geçiş yapılabilir olunca ayrıca hatırlatılır.

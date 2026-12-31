@@ -906,6 +906,7 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
   taksitler, taksitli alışverişi "Almadan önce dene", kartta "Borçtan çıkış planı", önceki dönemle kıyaslı raporlar.
 - Krediler (ara ödeme, erken kapama ve "Fazladan ödersem?" dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
+- Kira artışı ve yeni kiraya onayla geçiş, garanti ve iade takibi.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
 - Profil, şifre, fotoğraf ve iki adımlı doğrulama; para birimi ve bildirim tercihleri; yıl özeti, altın ve döviz kurları,
   BIST hisselerinde arama ve borsa kavramları (yalnızca izleme, [ADR 0081](docs/adr/0081-hisse-yalnizca-izleme.md)).
@@ -1400,6 +1401,11 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET/PUT/DELETE` | `/loans/{id}` | Kredi, ödemeleri ve kalan planı; `meta.duplicate_rule` aynı tutardaki düzenli gider |
 | `POST` | `/loans/payoff` | "Fazladan ödersem?": bitiş ve faiz farkı; hiçbir şey kaydedilmez |
 | `POST` | `/loans/{id}/extra-payments`, `/close`, `/undo` | Ara ödeme, erken kapama, son ödemeyi geri al. **T** |
+| `GET/POST` | `/rents` | Kiralar: yenileme günü ve yasal tavan; ekleme **T**. `GET /rents/candidates`: eklenebilecek düzenli ödemeler |
+| `POST` | `/rents/{id}/trial` | İstenen kirayı tavanla karşılaştırır; hiçbir şey kaydedilmez |
+| `PUT` | `/rents/{id}/amount` | Onaylanan kirayı düzenli ödemeye yazar; `DELETE /rents/{id}` listeden kaldırır |
+| `GET/POST` | `/warranties` | İade ve garanti süresi izlenen ürünler; ekleme **T** |
+| `PUT/DELETE` | `/warranties/{id}` | Ürünü düzelt, sil; `PUT /warranties/{id}/closed` izlemeyi bırakır ya da başlatır |
 | `GET/POST` | `/personal-debts` | Kişilerle borç ve alacak; yeni kayıt **T** |
 | `GET/PUT/DELETE` | `/personal-debts/{id}` | Borç ve ödemeleri |
 | `POST` | `/personal-debts/{id}/payments` | Geri ödeme **T**; `DELETE /personal-debts/{id}/payments/{payment}` siler |
