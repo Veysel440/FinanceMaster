@@ -35,6 +35,18 @@ class RentTaxTest extends TestCase
             RentTax::estimate(2026, 360_000_00, false), array_flip(['exemption', 'expense', 'base', 'tax']))));
     }
 
+    /** Gelir İdaresi'nin örneği: 120.000 giderin 480.000 kirada istisna dışına düşen kısmı. Oran aynı, istisna 2026'nın. */
+    public function test_actual_expenses_are_deducted_only_for_the_taxed_part(): void
+    {
+        $expense = fn (int $gross, int $actual, bool $exempt = true) => RentTax::estimate(2026, $gross, $exempt, $actual)['expense'];
+        $this->assertSame(105_500_00, $expense(480_000_00, 120_000_00));
+        $this->assertSame(120_000_00, $expense(480_000_00, 120_000_00, false));
+        $this->assertSame(422_000_00, $expense(480_000_00, 999_999_00));
+        $this->assertSame(0, $expense(480_000_00, 0));
+        $this->assertSame(0, $expense(0, 5));
+        $this->assertGreaterThan(0, $expense(20 * 99_999_999_999, 2000 * 99_999_999_999));
+    }
+
     public function test_an_odd_kurus_goes_to_the_first_instalment_and_nothing_is_lost(): void
     {
         foreach ([58_000_01, 58_000_07, 123_456_79, 999_999_99] as $gross) {

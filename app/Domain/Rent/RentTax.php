@@ -5,7 +5,7 @@ namespace App\Domain\Rent;
 use App\Domain\Money\IntegerMath;
 
 /**
- * Konut kira gelirinin vergisi, götürü giderle (ADR 0091; Gelir Vergisi Kanunu m. 21, 74, 103).
+ * Konut kira gelirinin vergisi, götürü ya da gerçek giderle (ADR 0091, 0092; Gelir Vergisi Kanunu m. 21, 74, 103).
  * Tutarlar kuruştur; tam sayıyla hesaplanır, yarım kuruş yukarı yuvarlanır.
  *
  * @phpstan-type Estimate array{exemption: int, rest: int, expense: int, base: int, tax: int, first: int, second: int, stamp: int|null}
@@ -46,13 +46,17 @@ final class RentTax
 
     /**
      * @param  int  $gross  Yılın kira geliri, kuruş.
+     * @param  int|null  $actual  Gerçek giderlerin toplamı; null ise götürü gider uygulanır.
      * @return Estimate
      */
-    public static function estimate(int $year, int $gross, bool $exempt): array
+    public static function estimate(int $year, int $gross, bool $exempt, ?int $actual = null): array
     {
         $exemption = $exempt ? min($gross, self::exemption($year)) : 0;
         $rest = $gross - $exemption;
-        $expense = IntegerMath::mulDiv($rest, self::LUMP_PERCENT, 100);
+        // Gerçek giderin istisnaya düşen kısmı indirilemez: gider × vergiye tabi kira ÷ toplam kira.
+        $expense = $actual === null || $gross === 0
+            ? IntegerMath::mulDiv($rest, self::LUMP_PERCENT, 100)
+            : IntegerMath::mulDiv(min($actual, $gross), $rest, $gross);
         $tax = self::tax($year, $rest - $expense);
 
         return [

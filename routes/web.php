@@ -57,6 +57,7 @@ use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
 use App\Models\Project;
 use App\Models\RentalHome;
+use App\Models\RentalHomeExpense;
 use App\Models\Vehicle;
 use App\Models\Warranty;
 use Illuminate\Support\Facades\Route;
@@ -204,6 +205,9 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     // Kira beyanı hazırlığı (ADR 0091).
     Route::get('rent-tax', [RentTaxController::class, 'index'])->middleware('throttle:60,1,web-rent-tax')->name('rent-tax.index');
     Route::put('rent-tax/sorular', [RentTaxController::class, 'answers'])->middleware('throttle:30,1,web-rent-tax-answers')->name('rent-tax.answers');
+    Route::get('rent-tax/ozet', [RentTaxController::class, 'summary'])->middleware('throttle:60,1,web-rent-tax-summary')->name('rent-tax.summary');
+    Route::post('rent-tax/giderler', [RentTaxController::class, 'storeExpense'])->middleware(['throttle:30,1,web-rent-expense-create', SubmitOnce::class])->name('rent-tax.expenses.store');
+    Route::delete('rent-tax/giderler/{expense}', [RentTaxController::class, 'destroyExpense'])->whereNumber('expense')->middleware(['throttle:30,1,web-rent-expense-delete', ConfirmDeletion::class.':'.RentalHomeExpense::class])->name('rent-tax.expenses.destroy');
     Route::post('rent-tax/evler', [RentTaxController::class, 'store'])->middleware(['throttle:30,1,web-rental-home-create', SubmitOnce::class])->name('rent-tax.homes.store');
     Route::put('rent-tax/evler/{home}', [RentTaxController::class, 'update'])->whereNumber('home')->middleware('throttle:30,1,web-rental-home-edit')->name('rent-tax.homes.update');
     Route::put('rent-tax/evler/{home}/toplam', [RentTaxController::class, 'total'])->whereNumber('home')->middleware('throttle:30,1,web-rental-home-total')->name('rent-tax.homes.total');

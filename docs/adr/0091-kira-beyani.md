@@ -43,5 +43,5 @@ beyanın gerekip gerekmediğini ve yaklaşık vergiyi göstermiyordu.
 
 ## Kapsam dışı
 
-- Gerçek gider, beyan ve taksit günlerinin hatırlatılması, API ve telefon: sonraki aşamalar.
+- Gerçek gider, beyan ve taksit günlerinin hatırlatılması: [ADR 0092](0092-kira-gercek-gider.md). API ve telefon: sonraki aşama.
 - İşyeri, arsa ve araç kirası, stopaj, dar mükellef, emsal kira bedeli, engellilik indirimi, bağış ve diğer indirimler.

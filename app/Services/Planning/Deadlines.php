@@ -5,12 +5,14 @@ namespace App\Services\Planning;
 use App\Models\Rent;
 use App\Models\Vehicle;
 use App\Models\Warranty;
+use App\Services\Rents\RentTaxReport;
+use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Tutarı kesin olmayan son günler (ADR 0087, 0089): kira yenilemesi, iadenin ve garantinin son günü,
- * aracın MTV, muayene, egzoz, trafik sigortası ve kasko günü.
+ * Tutarı kesin olmayan son günler (ADR 0087, 0089, 0092): kira yenilemesi, iadenin ve garantinin son günü,
+ * aracın MTV, muayene, egzoz, trafik sigortası ve kasko günü, kira beyannamesi ve vergisinin ikinci taksidi.
  * Saklanmaz, kayıtlardan hesaplanır; takvim ve hatırlatma aynı günleri buradan okur.
  */
 final class Deadlines
@@ -30,6 +32,10 @@ final class Deadlines
     public const INSURANCE = 'insurance_end';
 
     public const CASCO = 'casco_end';
+
+    public const RENT_TAX = 'rent_tax_filing';
+
+    public const RENT_TAX_SECOND = 'rent_tax_second';
 
     /**
      * İki gün arasındakiler, iki uç dâhil.
@@ -71,6 +77,10 @@ final class Deadlines
                     $found[] = ['kind' => $kind, 'ref_id' => $car->id, 'date' => $car->{$field}, 'title' => $car->name];
                 }
             }
+        }
+
+        foreach (RentTaxReport::deadlines($userId, $from, $to, BusinessDate::today()) as $d) {
+            $found[] = ['kind' => $d['second'] ? self::RENT_TAX_SECOND : self::RENT_TAX, 'ref_id' => $d['year'], 'date' => $d['date'], 'title' => __('rentTax.reminder', ['year' => $d['year']])];
         }
 
         return $found;

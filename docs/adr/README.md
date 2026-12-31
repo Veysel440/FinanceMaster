@@ -107,5 +107,6 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0089](0089-araclar-ve-son-gunleri.md) | Araçlar ve son günleri | Kabul edildi |
 | [0090](0090-yakit-ve-kilometre.md) | Yakıt ve kilometre | Kabul edildi |
 | [0091](0091-kira-beyani.md) | Kira beyanı hazırlığı | Kabul edildi |
+| [0092](0092-kira-gercek-gider.md) | Kira beyanında gerçek gider, hatırlatma ve özet | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

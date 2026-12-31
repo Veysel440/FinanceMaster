@@ -3162,17 +3162,17 @@ export interface components {
         CalendarEventResource: {
             date: string;
             /** @enum {string} */
-            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by" | "rent_renewal" | "return_by" | "warranty_end" | "vehicle_tax" | "inspection_end" | "exhaust_end" | "insurance_end" | "casco_end";
+            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by" | "rent_renewal" | "return_by" | "warranty_end" | "vehicle_tax" | "inspection_end" | "exhaust_end" | "insurance_end" | "casco_end" | "rent_tax_filing" | "rent_tax_second";
             title: string;
             /** @enum {string|null} */
             type: "income" | "expense" | null;
-            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti ve araç gününde null. */
+            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti, araç ve kira beyanı gününde null. */
             amount: string | null;
             /** @description Kesilmiş kart ekstresinden ödenmeyen kısım ("0.00": ödendi); öbür olaylarda ve tahminde null. */
             remaining: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
-            /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti ya da araç kaydı kimliği. */
+            /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti ya da araç kaydı kimliği; kira beyanında gelirin yılı. */
             ref_id: number;
         };
         /** CalendarResource */

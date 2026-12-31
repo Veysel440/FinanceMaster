@@ -57,6 +57,9 @@ final class PaymentReminders
 
     public const VEHICLE_DAYS = 30;
 
+    /** Beyanname 1 Mart'ta verilmeye başlar. */
+    public const RENT_TAX_DAYS = 30;
+
     public function __construct(private CardOverview $cards, private Deadlines $deadlines) {}
 
     /**
@@ -94,11 +97,16 @@ final class PaymentReminders
     {
         $lead = [
             Deadlines::RENT => self::RENT_DAYS, Deadlines::RETURN => $days, Deadlines::WARRANTY => self::WARRANTY_DAYS,
+            Deadlines::RENT_TAX => self::RENT_TAX_DAYS, Deadlines::RENT_TAX_SECOND => $days,
             Deadlines::VEHICLE_TAX => $days, ...array_fill_keys(Vehicle::DATES, self::VEHICLE_DAYS),
         ];
         $items = [];
         foreach ($this->deadlines->between($userId, $today, $today->addDays(max($lead))) as $d) {
             $kind = $d['kind'];
+            // Bildirim metinleri Türkçedir; başlık da uygulamanın dilinden bağımsız kalır.
+            if (in_array($kind, [Deadlines::RENT_TAX, Deadlines::RENT_TAX_SECOND], true)) {
+                $d['title'] = __('rentTax.reminder', ['year' => $d['ref_id']], 'tr');
+            }
             if (isset($d['rent'])) {
                 if ($d['rent']->isRaisedFor($d['date'])) {
                     continue;

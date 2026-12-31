@@ -319,6 +319,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Kira beyanı hazırlığı
+- Yeni: evin gerçek giderleri elle ya da işlemden eklenir, götürü ve gerçek gider yan yana karşılaştırılır. Beyannamenin ve ikinci
+  taksidin son günü takvimde ve hatırlatmada görünür. `/rent-tax/ozet` mali müşavir için yazdırılabilir özettir. Veri dışa
+  aktarma biçimi 11 oldu ([ADR 0092](docs/adr/0092-kira-gercek-gider.md)).
 - Yeni: `/rent-tax` sayfası konut kirasının yıllık toplamını, beyanname gerekip gerekmediğini ve götürü giderle tahmini gelir
   vergisini gösterir. Kira düzenli gelirden ya da kategoriden okunur, istenirse yıllık toplam elle yazılır; ortak evde pay
   uygulanır. 2026 ve 2027 tutarları vardır. Beyanname gönderilmez. Veri dışa aktarma biçimi 10 oldu

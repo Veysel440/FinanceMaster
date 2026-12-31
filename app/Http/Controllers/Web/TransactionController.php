@@ -15,6 +15,7 @@ use App\Http\Requests\Web\UpdateTransactionForm;
 use App\Models\Account;
 use App\Models\FuelFill;
 use App\Models\Project;
+use App\Models\RentalHome;
 use App\Models\Transaction;
 use App\Models\Vehicle;
 use App\Services\AccountService;
@@ -178,6 +179,7 @@ class TransactionController extends Controller
             'categories' => $categories,
             'projects' => Project::listOf($userId),
             'fuel' => $fuel,
+            'landlord' => $transaction?->type === 'expense' && $transaction->currency === 'TRY' && RentalHome::where('user_id', $userId)->exists(),
             'vehicles' => Vehicle::where('user_id', $userId)->where(fn ($q) => $q->whereNull('closed_on')->orWhere('id', $fuel?->vehicle_id))->orderBy('name')->get(['id', 'name']),
             'defaults' => [
                 'type' => $transaction !== null ? $transaction->type : (in_array($type, ['income', 'expense'], true) ? $type : 'expense'),

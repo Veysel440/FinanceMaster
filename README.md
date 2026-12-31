@@ -862,7 +862,8 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
   gerçek tutarını bekler.
 - **Abonelikler:** `/subscriptions` aylık ve yıllık yükü, zamları ve iptal günlerini gösterir.
 - **Kira artışı:** `/rent` kiranın yenileme gününü ve yasal tavanını gösterir, istenen kirayı dener.
-- **Kira beyanı:** `/rent-tax` konut kirası için beyanname gerekip gerekmediğini ve tahmini vergiyi gösterir; beyanname göndermez.
+- **Kira beyanı:** `/rent-tax` konut kirası için beyanname gerekip gerekmediğini ve tahmini vergiyi gösterir, götürü ve gerçek
+  gideri karşılaştırır, son günleri hatırlatır; beyanname göndermez.
 
 **Varlıklar ve analiz**
 

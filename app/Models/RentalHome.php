@@ -30,6 +30,12 @@ class RentalHome extends Model
         return $this->hasMany(RentalHomeTotal::class)->orderBy('year');
     }
 
+    /** @return HasMany<RentalHomeExpense, $this> */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(RentalHomeExpense::class)->orderBy('spent_on')->orderBy('id');
+    }
+
     /** Formdaki kaynak seçimi: "rule:12", "category:5" ya da boş. */
     public function source(): string
     {
