@@ -15,6 +15,7 @@ use App\Models\Category;
 use App\Models\EmergencyFundSetting;
 use App\Models\FinancialHealthSnapshot;
 use App\Models\FinancialInsight;
+use App\Models\FuelFill;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
@@ -87,8 +88,9 @@ class DataExporter
      * 6: garanti ve iade takibi eklendi. Eski alanlar aynıdır.
      * 7: kira sözleşmesine onaylanan son artış eklendi. Eski alanlar aynıdır.
      * 8: araçlar ve son günleri eklendi. Eski alanlar aynıdır.
+     * 9: aracın yakıt kayıtları eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 8;
+    public const VERSION = 9;
 
     private const CHUNK = 500;
 
@@ -473,6 +475,12 @@ class DataExporter
                 'insurance_on' => $v->insurance_on?->toDateString(),
                 'casco_on' => $v->casco_on?->toDateString(),
                 'closed_on' => $v->closed_on?->toDateString(),
+                'fuel' => FuelFill::where('vehicle_id', $v->id)->orderBy('odometer_km')->get()->map(fn (FuelFill $f) => [
+                    'transaction_id' => $f->transaction_id,
+                    'odometer_km' => $f->odometer_km,
+                    'litres' => sprintf('%d.%02d', intdiv($f->centilitres, 100), $f->centilitres % 100),
+                    'full' => $f->is_full,
+                ])->all(),
             ]),
             // Garantisi izlenen ürünler (ADR 0086).
             'warranties' => $this->map(Warranty::where('user_id', $id), fn (Warranty $w) => [

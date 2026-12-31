@@ -44,5 +44,5 @@ ve kasko. Bazılarını kaçırmanın bedeli yasada yazılıdır. Aracın gideri
 
 ## Kapsam dışı
 
-- Yakıt, kilometre ve kilometre başına maliyet: sonraki aşama. API ve telefon ekranları: ondan sonra.
+- Yakıt, kilometre ve kilometre başına maliyet: [ADR 0090](0090-yakit-ve-kilometre.md). API ve telefon ekranları: ondan sonra.
 - Trafik cezası ve HGS sorgusu, MTV hesabı, ikinci el değeri, sigorta önerisi, ticari araçlar.

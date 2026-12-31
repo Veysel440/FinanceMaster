@@ -318,6 +318,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Yakıt ve kilometre
+- Yeni: gider formunda "Yakıt aldım" bölümü. Araç, kilometre ve litre yazılınca `/vehicles` sayfası 100 km'deki tüketimi,
+  kilometre başına yakıtı ve projedeki bütün giderlerle kilometre başına maliyeti gösterir. Daha önceki kayıttan düşük
+  kilometre kabul edilmez. Veri dışa aktarma biçimi 9 oldu ([ADR 0090](docs/adr/0090-yakit-ve-kilometre.md)).
+
 ### Araçlar ve son günleri
 - Yeni: `/vehicles` sayfası aracın MTV, muayene, egzoz ölçümü, trafik sigortası ve kasko gününe kaç gün kaldığını gösterir.
   Bu günler takvimde görünür; MTV Ayarlar'da seçilen gün kadar, öbürleri 30 gün önce hatırlatılır. Araç bir sürekli projeye
