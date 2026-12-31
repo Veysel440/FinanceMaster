@@ -8,6 +8,8 @@ use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
 use App\Models\Rent;
+use App\Models\RentalHome;
+use App\Models\RentTaxAnswer;
 use App\Models\SavedCardPayoff;
 use App\Models\Transaction;
 use App\Models\User;
@@ -78,6 +80,9 @@ class DataExportTest extends TestCase
     {
         $id = $this->user->id;
         Rent::where('user_id', $id)->update(['raised_for' => '2026-12-15', 'raised_from_minor' => 18_500_00]);
+        $home = RentalHome::create(['user_id' => $id, 'name' => 'Daire', 'share_part' => 1, 'share_whole' => 2]);
+        $home->totals()->create(['year' => 2026, 'amount_minor' => 240_000_00]);
+        RentTaxAnswer::create(['user_id' => $id, 'year' => 2026, 'business' => false, 'over_limit' => true, 'other_income' => false]);
         $doc = $this->document($this->export());
 
         $this->assertSame(DataExporter::FORMAT, $doc['format']);
@@ -103,6 +108,8 @@ class DataExportTest extends TestCase
             'emergency_fund_settings' => 1,
             'financial_health_snapshots' => 6,
             'rents' => 1,
+            'rental_homes' => 1,
+            'rent_tax_answers' => 1,
             'warranties' => 2,
             'vehicles' => 1,
             'subscription_details' => DB::table('subscription_details')->where('user_id', $id)->count(),
@@ -130,6 +137,8 @@ class DataExportTest extends TestCase
         $this->assertSame(['currency' => 'TRY', 'monthly' => '10000.00', 'order' => 'rate', 'rates' => [7 => '3.58'], 'account_ids' => [7], 'start_month' => '2027-01', 'balances' => ['5000.00', '0.00']], $doc['card_payoff_plans'][0]);
         $this->assertSame(['Telefon', false, 24], [$doc['warranties'][0]['name'], $doc['warranties'][0]['online'], $doc['warranties'][0]['warranty_months']]);
         $this->assertNotNull($doc['warranties'][0]['transaction_id']);
+        $this->assertSame(['name' => 'Daire', 'recurring_rule_id' => null, 'category_id' => null, 'share' => '1/2', 'totals' => [['year' => 2026, 'amount' => '240000.00']]], $doc['rental_homes'][0]);
+        $this->assertSame(['year' => 2026, 'business' => false, 'over_limit' => true, 'other_income' => false], $doc['rent_tax_answers'][0]);
         $this->assertSame(['Araba', true, '2850.00', null], [$doc['vehicles'][0]['name'], $doc['vehicles'][0]['mtv'], $doc['vehicles'][0]['mtv_amount'], $doc['vehicles'][0]['mtv_paid_due']]);
         $rent = Rent::where('user_id', $id)->sole();
         $this->assertSame(['recurring_rule_id' => $rent->recurring_rule_id, 'started_on' => $rent->started_on->toDateString(), 'raised_for' => '2026-12-15', 'raised_from' => '18500.00'], $doc['rents'][0]);

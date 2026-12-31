@@ -35,6 +35,9 @@ use App\Models\Reconciliation;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Models\Rent;
+use App\Models\RentalHome;
+use App\Models\RentalHomeTotal;
+use App\Models\RentTaxAnswer;
 use App\Models\SavedCardPayoff;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
@@ -89,8 +92,9 @@ class DataExporter
      * 7: kira sözleşmesine onaylanan son artış eklendi. Eski alanlar aynıdır.
      * 8: araçlar ve son günleri eklendi. Eski alanlar aynıdır.
      * 9: aracın yakıt kayıtları eklendi. Eski alanlar aynıdır.
+     * 10: kira beyanı hazırlığı (evler, yıllık toplamlar, istisna soruları) eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 9;
+    public const VERSION = 10;
 
     private const CHUNK = 500;
 
@@ -463,6 +467,15 @@ class DataExporter
                 'raised_for' => $r->raised_for?->toDateString(),
                 'raised_from' => $r->raised_from_minor === null ? null : Money::ofMinor($r->raised_from_minor, Currency::TRY)->toDecimal(),
             ]),
+            // Kira beyanı hazırlığı (ADR 0091); toplam evin tamamınındır, vergi saklanmaz.
+            'rental_homes' => $this->map(RentalHome::with('totals')->where('user_id', $id), fn (RentalHome $h) => [
+                'name' => $h->name,
+                'recurring_rule_id' => $h->recurring_rule_id,
+                'category_id' => $h->category_id,
+                'share' => $h->share_part.'/'.$h->share_whole,
+                'totals' => $h->totals->map(fn (RentalHomeTotal $t) => ['year' => $t->year, 'amount' => $this->decimal($t->amount_minor, 'TRY')])->all(),
+            ]),
+            'rent_tax_answers' => $this->map(RentTaxAnswer::where('user_id', $id), fn (RentTaxAnswer $a) => $a->only(['year', ...RentTaxAnswer::QUESTIONS])),
             // Araçlar ve son günleri (ADR 0089).
             'vehicles' => $this->map(Vehicle::where('user_id', $id), fn (Vehicle $v) => [
                 'project_id' => $v->project_id,

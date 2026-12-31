@@ -318,6 +318,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Kira beyanı hazırlığı
+- Yeni: `/rent-tax` sayfası konut kirasının yıllık toplamını, beyanname gerekip gerekmediğini ve götürü giderle tahmini gelir
+  vergisini gösterir. Kira düzenli gelirden ya da kategoriden okunur, istenirse yıllık toplam elle yazılır; ortak evde pay
+  uygulanır. 2026 ve 2027 tutarları vardır. Beyanname gönderilmez. Veri dışa aktarma biçimi 10 oldu
+  ([ADR 0091](docs/adr/0091-kira-beyani.md)).
+
 ### Telefonda araç takibi
 - Yeni: telefon uygulamasında araç takibi. Son günler, MTV taksitinin ödendi işareti, maliyet, tüketim ve son yakıt kayıtları;
   gider formunda litre ve kilometre. Takvimdeki araç günleri bu sayfayı açar.

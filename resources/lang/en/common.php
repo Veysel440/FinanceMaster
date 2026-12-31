@@ -18,6 +18,7 @@ return [
         'recurring' => 'Recurring',
         'subscriptions' => 'Subscriptions',
         'rent' => 'Rent increase',
+        'rentTax' => 'Rental income tax',
         'warranties' => 'Warranties',
         'vehicles' => 'Vehicles',
         'yearReview' => 'Year in review',

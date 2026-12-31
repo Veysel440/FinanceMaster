@@ -18,6 +18,7 @@ return [
         'recurring' => 'Düzenli',
         'subscriptions' => 'Abonelikler',
         'rent' => 'Kira artışı',
+        'rentTax' => 'Kira beyanı',
         'warranties' => 'Garanti ve iade',
         'vehicles' => 'Araç takibi',
         'yearReview' => 'Yıl özeti',
