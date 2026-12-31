@@ -7,8 +7,8 @@ use App\Models\RecurringRule;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Models\User;
-use App\Services\Categorization\CategorySuggester;
 use App\Services\Planning\CashflowForecast;
+use App\Services\Rents\Rents;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -35,9 +35,6 @@ class Scenarios
 
     /** Verilmeyen değerin yerine geçen; form bu değerlerle açılır. */
     public const TEMPLATE_DEFAULTS = ['job_loss' => 3, 'raise' => 20, 'salary_cut' => 20, 'rent_increase' => 25, 'cut_spending' => 10];
-
-    /** Kira şablonunun kural verilmediğinde aradığı adlar. */
-    private const RENT_WORDS = ['kira', 'rent'];
 
     public function __construct(private CashflowForecast $forecast) {}
 
@@ -124,7 +121,7 @@ class Scenarios
             $rule = match (true) {
                 isset($options['recurring_rule_id']) => $rules->whereKey($options['recurring_rule_id'])->first(),
                 in_array($template, ['job_loss', 'raise', 'salary_cut'], true) => $rules->where('type', 'income')->first(),
-                $template === 'rent_increase' => $rules->where('type', 'expense')->get()->first(fn (RecurringRule $r) => array_intersect(explode(' ', CategorySuggester::normalize($r->description.' '.$r->category?->name)), self::RENT_WORDS) !== []),
+                $template === 'rent_increase' => $rules->where('type', 'expense')->get()->first(Rents::isNamedRent(...)),
                 default => null,
             };
             if ($rule === null) {

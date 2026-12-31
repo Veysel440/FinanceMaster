@@ -100,5 +100,6 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0082](0082-mobil-uygulama.md) | Mobil uygulama Expo (React Native) ile yazılır | Kabul edildi |
 | [0083](0083-anlik-bildirim-ve-uygulama-kilidi.md) | Anlık bildirim ve uygulama kilidi | Kabul edildi |
 | [0084](0084-kart-borcu-plani.md) | Kart borcundan çıkış planı | Kabul edildi |
+| [0085](0085-kira-artisi.md) | Kira artışı | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

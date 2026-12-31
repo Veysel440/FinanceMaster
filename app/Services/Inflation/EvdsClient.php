@@ -29,7 +29,7 @@ final class EvdsClient
         }
 
         // Oran için seçilen ilk aydan bir önceki ayın endeksi de gerekir.
-        $months = (int) config('inflation.evds.months', 14);
+        $months = (int) config('inflation.evds.months', 36);
         $start = $today->startOfMonth()->subMonthsNoOverflow($months);
         $end = $today->startOfMonth();
 

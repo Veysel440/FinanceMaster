@@ -17,6 +17,7 @@ return [
         'scenarios' => 'Scenarios',
         'recurring' => 'Recurring',
         'subscriptions' => 'Subscriptions',
+        'rent' => 'Rent increase',
         'yearReview' => 'Year in review',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',

@@ -33,6 +33,7 @@ use App\Models\PushDevice;
 use App\Models\Reconciliation;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
+use App\Models\Rent;
 use App\Models\SavedCardPayoff;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
@@ -80,8 +81,9 @@ class DataExporter
      * arşiv tarihi, kredi planının ayrıntısı eklendi.
      * 3: anlık bildirim alan telefonlar eklendi. Eski alanlar aynıdır.
      * 4: izlenen borçtan çıkış planı eklendi. Eski alanlar aynıdır.
+     * 5: kira sözleşmeleri eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 4;
+    public const VERSION = 5;
 
     private const CHUNK = 500;
 
@@ -446,6 +448,11 @@ class DataExporter
                 'period_days' => $s->period_days,
                 'reserve' => $s->reserve_minor === null ? null : Money::ofMinor($s->reserve_minor, Currency::from($s->currency))->toDecimal(),
                 'savings' => $s->savings_minor === null ? null : Money::ofMinor($s->savings_minor, Currency::from($s->currency))->toDecimal(),
+            ]),
+            // Kira sözleşmeleri (ADR 0085); tutar kuraldadır.
+            'rents' => $this->map(Rent::where('user_id', $id), fn (Rent $r) => [
+                'recurring_rule_id' => $r->recurring_rule_id,
+                'started_on' => $r->started_on->toDateString(),
             ]),
             'subscription_details' => $this->map(SubscriptionDetail::where('user_id', $id), fn (SubscriptionDetail $d) => [
                 'recurring_rule_id' => $d->recurring_rule_id,

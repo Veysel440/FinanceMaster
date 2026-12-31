@@ -24,8 +24,9 @@ return [
         'key' => env('EVDS_API_KEY'),
         'url' => env('EVDS_URL', 'https://evds3.tcmb.gov.tr/igmevdsms-dis/'),
         'timeout' => 15,
-        // Her çalışmada geriye dönük çekilen ay sayısı (açıklanan düzeltmeler de gelsin).
-        'months' => 14,
+        // Her çalışmada geriye dönük çekilen ay sayısı. Kira tavanı (ADR 0085) son yenilemeden önceki 24 aya bakar;
+        // yenileme en çok 9 ay önce olabilir.
+        'months' => 36,
         'series' => [
             'general' => $series('GENEL'),
             'food' => $series('01'),
