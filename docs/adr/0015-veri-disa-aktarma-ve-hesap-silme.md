@@ -4,7 +4,7 @@
 
 **Sonradan değişenler (2026-12-27):**
 
-- Kopyanın biçim sürümü 5'tir; kira sözleşmeleri ([ADR 0085](0085-kira-artisi.md)), izlenen kart borcu planı ([ADR 0084](0084-kart-borcu-plani.md)) ve anlık bildirim alan telefonlar da içindedir ([ADR 0083](0083-anlik-bildirim-ve-uygulama-kilidi.md)).
+- Kopyanın biçim sürümü 6'dır; garantisi izlenen ürünler ([ADR 0086](0086-garanti-ve-iade-takibi.md)), kira sözleşmeleri ([ADR 0085](0085-kira-artisi.md)), izlenen kart borcu planı ([ADR 0084](0084-kart-borcu-plani.md)) ve anlık bildirim alan telefonlar da içindedir ([ADR 0083](0083-anlik-bildirim-ve-uygulama-kilidi.md)).
 - Günlüklere tutar ve açıklama yazılmaz ([ADR 0050](0050-gizlilik-sinirlari.md)).
 - Yedekler varsayılan olarak 7 gün, 4 hafta ve 6 ay saklanır ([ADR 0016](0016-docker-ve-sifreli-yedekleme.md)).
 - İşlem listesi CSV ve Excel olarak da indirilir ([ADR 0029](0029-islem-disa-aktarma.md)).

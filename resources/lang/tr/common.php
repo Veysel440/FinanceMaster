@@ -18,6 +18,7 @@ return [
         'recurring' => 'Düzenli',
         'subscriptions' => 'Abonelikler',
         'rent' => 'Kira artışı',
+        'warranties' => 'Garanti ve iade',
         'yearReview' => 'Yıl özeti',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',

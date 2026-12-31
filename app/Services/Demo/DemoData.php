@@ -30,6 +30,7 @@ use App\Models\SubscriptionDetail;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Models\Warranty;
 use App\Services\Cards\CardLedger;
 use App\Services\Categorization\ExpenseClasses;
 use App\Services\CategoryService;
@@ -270,6 +271,9 @@ class DemoData
             'installment_count' => $count, 'purchase_date' => $today->copy()->subDays($daysAgo)->toDateString(), 'description' => $desc,
         ]);
         $plan('kart', 'elektronik', 54000, 12, 95, 'Telefon');
+        // Garanti ve iade takibi: iadesi süren bir ürün ve taksitle alınan telefon (ADR 0086).
+        Warranty::create(['user_id' => $user->id, 'transaction_id' => Transaction::where('user_id', $user->id)->where('description', 'like', 'Telefon%')->orderBy('installment_number')->value('id'), 'name' => 'Telefon', 'online' => false, 'delivered_on' => $today->copy()->subDays(95)->toDateString(), 'warranty_months' => 24]);
+        Warranty::create(['user_id' => $user->id, 'name' => 'Kulaklık', 'online' => true, 'delivered_on' => $today->copy()->subDays(10)->toDateString(), 'warranty_months' => 24]);
         $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
         $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
 

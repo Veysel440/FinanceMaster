@@ -9,7 +9,7 @@ const ICONS = [
     'chart-candlestick', 'chart-column', 'chart-spline', 'check', 'check-check', 'chevron-left', 'chevron-right', 'coins', 'credit-card',
     'download', 'eye', 'eye-off', 'file-spreadsheet', 'file-text', 'chevron-down', 'file-clock', 'file-up', 'flask-conical', 'folder-open', 'gem', 'hand-coins', 'heart-pulse', 'history', 'house',
     'landmark', 'life-buoy', 'lightbulb', 'lock', 'log-out', 'menu', 'message-square-text', 'monitor', 'moon', 'pause', 'pencil',
-    'piggy-bank', 'play', 'plus', 'receipt-text', 'repeat', 'rotate-cw', 'scale', 'search', 'settings', 'sparkles',
+    'piggy-bank', 'play', 'plus', 'receipt-text', 'repeat', 'rotate-cw', 'scale', 'search', 'settings', 'shield-check', 'sparkles',
     'sun', 'tags', 'trash-2', 'trending-up', 'triangle-alert', 'undo-2', 'user-round', 'wallet', 'wand-sparkles', 'x',
 ];
 
