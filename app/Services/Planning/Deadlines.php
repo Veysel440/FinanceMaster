@@ -22,7 +22,7 @@ final class Deadlines
     /**
      * İki gün arasındakiler, iki uç dâhil.
      *
-     * @return list<array{kind: string, ref_id: int, date: CarbonImmutable, title: string}>
+     * @return list<array{kind: string, ref_id: int, date: CarbonImmutable, title: string, rent?: Rent}>
      */
     public function between(int $userId, CarbonImmutable $from, CarbonImmutable $to): array
     {
@@ -35,7 +35,7 @@ final class Deadlines
         foreach ($rents as $rent) {
             for ($year = max(1, $from->year - $rent->started_on->year); ($date = $rent->started_on->addYearsNoOverflow($year))->lessThanOrEqualTo($to); $year++) {
                 if ($date->greaterThanOrEqualTo($from) && ! $rent->rule->end_date?->lessThan($date)) {
-                    $found[] = ['kind' => self::RENT, 'ref_id' => $rent->id, 'date' => $date, 'title' => $rent->rule->description ?: (string) $rent->rule->category?->name];
+                    $found[] = ['kind' => self::RENT, 'ref_id' => $rent->id, 'date' => $date, 'title' => $rent->rule->description ?: (string) $rent->rule->category?->name, 'rent' => $rent];
                 }
             }
         }

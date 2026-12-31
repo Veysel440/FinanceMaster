@@ -29,6 +29,16 @@ return [
     'confirmRemove' => 'Remove this rent from here? Your recurring payment does not change.',
     'empty' => 'Add your rent',
     'emptyText' => 'Pick your rent from your recurring payments and enter the day the lease started. You will see the renewal day and the legal cap here.',
+    'apply' => [
+        'submit' => 'Switch my recurring payment to this amount',
+        'hint' => 'Starts with the payment on :date. Recorded payments do not change.',
+        'confirm' => 'Change your recurring payment to :amount, starting with the payment on :date? Recorded payments do not change.',
+        'wait' => 'The payment on :date is still at the old amount. Once it is recorded, you can switch your recurring payment to this amount here.',
+        'inUse' => 'Your recurring payment is at this amount.',
+        'masked' => 'Show amounts first to change your recurring payment.',
+        'done' => 'Your recurring payment now uses the new amount. The calendar and cash flow follow it.',
+        'notReady' => 'Your recurring payment has changed in the meantime. Check the details below and try again.',
+    ],
     'try' => [
         'title' => 'Try the rent being asked',
         'rent' => 'Rent before the increase',
@@ -54,7 +64,7 @@ return [
         'cap' => 'The cap is the change in the CPI by twelve-month averages (Turkish Code of Obligations, art. 344). It covers homes and roofed workplaces.',
         'month' => 'The data of the month before the renewal is used. The rate is worked out from monthly figures and can differ very slightly from the published one because of rounding.',
         'deposit' => 'The deposit cannot exceed three months\' rent (art. 342).',
-        'advice' => 'This page does not give legal advice and does not change your recurring payment.',
+        'advice' => 'This page does not give legal advice. Your recurring payment changes only when you approve it.',
         'law' => 'The text of the law (Turkish)',
     ],
 ];

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
  * Kira artışı (ADR 0085): yenileme günü, yasal tavan ve istenen tutarın tavana göre durumu.
  *
  * @phpstan-type Trial array{rent: int|null, asked: int|null, rate: int|null}
- * @phpstan-type Item array{rent: Rent, rule: RecurringRule, tenant: bool, renews_on: CarbonImmutable, renewed: bool, next_on: CarbonImmutable, years: int, notice_by: CarbonImmutable|null, rate: int|null, rate_kind: 'official'|'typed'|'estimate'|'none', rate_month: string, current: int, typed: int|null, cap: int|null, asked: int|null, over: int|null, raise: int|null, yearly: int|null}
+ * @phpstan-type Item array{rent: Rent, rule: RecurringRule, tenant: bool, renews_on: CarbonImmutable, renewed: bool, next_on: CarbonImmutable, years: int, notice_by: CarbonImmutable|null, rate: int|null, rate_kind: 'official'|'typed'|'estimate'|'none', rate_month: string, current: int, typed: int|null, cap: int|null, asked: int|null, over: int|null, raise: int|null, yearly: int|null, can_raise: bool, wait_for: CarbonImmutable|null}
  */
 final class Rents
 {
@@ -93,9 +93,10 @@ final class Rents
         }
 
         $paying = $rule->amount->minor;
-        $current = $trial['rent'] ?? ($renewed ? $this->paidBefore($rule, $renews) : null) ?? $paying;
+        $raised = $rent->isRaisedFor($renews);
+        $current = $trial['rent'] ?? ($raised ? $rent->raised_from_minor : null) ?? ($renewed ? $this->paidBefore($rule, $renews) : null) ?? $paying;
         // Yenileme geçtiyse ve kural artmışsa ödenen tutar denetlenir.
-        $asked = $trial['asked'] ?? ($renewed && $paying > $current ? $paying : null);
+        $asked = $trial['asked'] ?? (($raised ? $paying !== $current : $renewed && $paying > $current) ? $paying : null);
         $cap = $rate === null ? null : RentCap::amount($current, $rate);
         $notice = $renews->subDays(RentCap::NOTICE_DAYS);
 
@@ -109,6 +110,9 @@ final class Rents
             'over' => $asked === null || $cap === null ? null : $asked - $cap,
             'raise' => $asked === null ? null : intdiv(20_000 * ($asked - $current) + $current, 2 * $current),
             'yearly' => $asked === null ? null : 12 * ($asked - $current),
+            'can_raise' => $rent->canRaiseFor($renews),
+            // Yenilemeden önceki son ödeme; kaydedilmeden yeni tutara geçilmez.
+            'wait_for' => $rule->isPaused() ? null : (last($rule->pendingOccurrencesUntil($renews->subDay())) ?: null),
         ];
     }
 

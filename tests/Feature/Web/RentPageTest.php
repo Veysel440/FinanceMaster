@@ -9,6 +9,7 @@ use App\Models\Rent;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Inflation\CpiRates;
+use App\Services\Planning\CashflowForecast;
 use App\Services\Rents\Rents;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -146,6 +147,74 @@ class RentPageTest extends TestCase
         $this->from(self::URL)->post(self::URL."/{$other->id}/dene", ['asked' => '-5', 'rent' => 'on bin', 'rate' => '900'])->assertSessionHasErrorsIn('kira-'.$other->id, ['asked', 'rent', 'rate']);
     }
 
+    public function test_the_approved_rent_moves_to_the_recurring_payment_and_the_cash_flow(): void
+    {
+        $this->loadRates();
+        $rule = $this->rule();
+        $rent = $this->rent('2024-12-15', $rule);
+        $url = self::URL."/{$rent->id}/tutar";
+        $this->open()->assertDontSee($url, false);
+        $this->post(self::URL."/{$rent->id}/dene", ['asked' => '24.000']);
+        $this->open()->assertSee($url, false)->assertSee('value="24000.00"', false)->assertSeeText('1 Ocak 2027 günkü ödemeden başlar.');
+
+        $this->put($url, ['amount' => '24000.00'])->assertRedirect(route('rent.index').'#kira-'.$rent->id)->assertSessionHasNoErrors();
+        $rent->refresh();
+        $this->assertSame([24_000_00, '2027-01-01'], [$rule->fresh()->amount->minor, $rule->fresh()->next_run_on->toDateString()]);
+        $this->assertSame(['2026-12-15', 18_500_00], [$rent->raised_for->toDateString(), $rent->raised_from_minor]);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $this->user->id, 'action' => 'recurring_rule.updated']);
+        $this->assertContains(24_000_00, array_column(app(CashflowForecast::class)->forecast($this->user->id, 30)[0]['items'], 'amount_minor'));
+
+        // Tavan hâlâ eski kiradandır; düğme gider.
+        $this->open()->assertSeeText('₺24.259,05')->assertSeeText('Tavanı aşmıyor.')->assertSeeText('Düzenli ödemen bu tutarda.')->assertSeeText('Yenilemeden önceki kira ₺18.500,00')->assertDontSee($url, false);
+
+        // Aynı yenilemede düzeltilebilir: önceki kira değişmez.
+        $this->put($url, ['amount' => '23500'])->assertSessionHasNoErrors();
+        $this->assertSame([23_500_00, 18_500_00], [$rule->fresh()->amount->minor, $rent->fresh()->raised_from_minor]);
+
+        // Sıradaki yenilemede şimdiki kira esas alınır.
+        $this->at('2027-10-01');
+        $item = $this->item();
+        $this->assertSame(['2027-12-15', 23_500_00, null], [$item['renews_on']->toDateString(), $item['current'], $item['asked']]);
+    }
+
+    public function test_the_rent_cannot_change_while_a_payment_of_the_old_period_waits(): void
+    {
+        $this->loadRates();
+        $rule = $this->rule(['start_date' => '2026-12-14']);
+        $rent = $this->rent('2024-12-15', $rule);
+        $url = self::URL."/{$rent->id}/tutar";
+        $this->actingAs($this->user)->post(self::URL."/{$rent->id}/dene", ['asked' => '24.000']);
+
+        $this->open()->assertSeeText('14 Aralık 2026 günkü ödeme eski kiradan yapılacak.')->assertDontSee($url, false);
+        $this->followingRedirects()->put($url, ['amount' => '24000'])->assertSeeText('Düzenli ödemen bu arada değişti.');
+        $this->assertSame(18_500_00, $rule->fresh()->amount->minor);
+        $this->assertNull($rent->fresh()->raised_for);
+
+        // Eski dönemin ödemesi yazılınca açılır.
+        $this->at('2026-12-14');
+        $this->artisan('finance:generate-recurring')->assertSuccessful();
+        $this->open()->assertSee($url, false);
+        $this->put($url, ['amount' => '24000']);
+        $this->assertSame([[18_500_00], 24_000_00], [Transaction::pluck('amount_minor')->all(), $rule->fresh()->amount->minor]);
+    }
+
+    public function test_only_a_valid_amount_and_a_fixed_lira_payment_can_be_approved(): void
+    {
+        $rule = $this->rule();
+        $rent = $this->rent('2024-12-15', $rule);
+        $this->actingAs($this->user);
+        foreach (['', '0', '-5', '24.000,00', '1.234'] as $amount) {
+            $this->put(self::URL."/{$rent->id}/tutar", ['amount' => $amount])->assertSessionHasErrorsIn('kira-'.$rent->id, ['amount']);
+        }
+        foreach ([['amount_varies' => true], ['amount_varies' => false, 'end_date' => '2026-12-31'], ['end_date' => null, 'account_id' => Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'USD'])->id]] as $change) {
+            $rule->update($change);
+            $this->put(self::URL."/{$rent->id}/tutar", ['amount' => '24000'])->assertSessionHasErrorsIn('kira-'.$rent->id, ['amount']);
+        }
+        $this->assertSame(18_500_00, $rule->fresh()->amount->minor);
+        $this->assertNull($rent->fresh()->raised_for);
+    }
+
     public function test_the_rate_can_be_typed_until_official_data_is_loaded(): void
     {
         $rent = $this->rent('2024-12-15');
@@ -226,6 +295,7 @@ class RentPageTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->get(self::URL)->assertOk()->assertDontSeeText('Ev kirası');
         $this->post(self::URL."/{$rent->id}/dene", ['asked' => '1'])->assertNotFound();
+        $this->put(self::URL."/{$rent->id}/tutar", ['amount' => '1'])->assertNotFound();
         $this->delete(self::URL.'/'.$rent->id)->assertNotFound();
         $this->assertModelExists($rent);
 
@@ -243,14 +313,17 @@ class RentPageTest extends TestCase
         foreach (['18.500', '18500', '24.259', '28.000', '28000', '3.740', '114.000'] as $amount) {
             $this->assertStringNotContainsString($amount, $html);
         }
+        $this->assertStringNotContainsString("/{$rent->id}/tutar", $html);
+        $this->assertStringContainsString('önce tutarları göster', $html);
     }
 
     public function test_the_page_is_translated(): void
     {
         $this->loadRates();
-        $this->rent('2024-12-15');
+        $rent = $this->rent('2024-12-15');
         $this->user->update(['locale' => 'en']);
+        $this->actingAs($this->user)->post(self::URL."/{$rent->id}/dene", ['asked' => '24.000']);
 
-        $this->open()->assertSeeText('Highest rent at the 15 December 2026 renewal')->assertSeeText('31.13%')->assertDontSeeText('rent.');
+        $this->open()->assertSeeText('Switch my recurring payment to this amount')->assertSeeText('Highest rent at the 15 December 2026 renewal')->assertSeeText('31.13%')->assertDontSeeText('rent.');
     }
 }

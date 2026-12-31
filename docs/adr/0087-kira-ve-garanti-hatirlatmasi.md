@@ -36,4 +36,5 @@ Kiranın yenilendiği gün ([ADR 0085](0085-kira-artisi.md)) ile iadenin ve gara
 
 ## Kapsam dışı
 
-- Yenilenen kirada düzenli ödemeyi onayla yeni tutara geçirme, API ve telefon ekranları: sonraki aşamalar.
+- Yenilenen kirada düzenli ödemeyi onayla yeni tutara geçirme: [ADR 0088](0088-yeni-kiraya-gecis.md).
+- API ve telefon ekranları: sonraki aşama.

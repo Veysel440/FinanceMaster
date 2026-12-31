@@ -103,5 +103,6 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0085](0085-kira-artisi.md) | Kira artışı | Kabul edildi |
 | [0086](0086-garanti-ve-iade-takibi.md) | Garanti ve iade takibi | Kabul edildi |
 | [0087](0087-kira-ve-garanti-hatirlatmasi.md) | Kira ve garanti hatırlatması | Kabul edildi |
+| [0088](0088-yeni-kiraya-gecis.md) | Yeni kiraya onayla geçiş | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

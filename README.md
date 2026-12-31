@@ -555,7 +555,8 @@ değişince elle güncellenir
 **Kira artışı.** Düzenli ödemeden seçilen kiranın yenileme günü ve yasal tavanı,
 saklanan aylık TÜFE verisinden hesaplanır. İstenen kira tavanla karşılaştırılır;
 hiçbir tutar kendiliğinden değişmez
-([ADR 0085](docs/adr/0085-kira-artisi.md)).
+([ADR 0085](docs/adr/0085-kira-artisi.md)). Yenileme gelince düzenli ödeme onayla yeni
+tutara geçer ([ADR 0088](docs/adr/0088-yeni-kiraya-gecis.md)).
 
 **Garanti ve iade takibi.** Ürünün teslim gününden iadenin ve garantinin son günü
 hesaplanır; tamirde geçen süre garantiye eklenir. Kayıtlı bir harcamadan da eklenir

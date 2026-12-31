@@ -194,6 +194,7 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::get('rent', [RentController::class, 'index'])->middleware('throttle:60,1,web-rent')->name('rent.index');
     Route::post('rent', [RentController::class, 'store'])->middleware('throttle:30,1,web-rent-save')->name('rent.store');
     Route::post('rent/{rent}/dene', [RentController::class, 'try'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-try')->name('rent.try');
+    Route::put('rent/{rent}/tutar', [RentController::class, 'raise'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-raise')->name('rent.raise');
     Route::delete('rent/{rent}', [RentController::class, 'destroy'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-remove')->name('rent.destroy');
 
     // Garanti ve iade takibi (ADR 0086).

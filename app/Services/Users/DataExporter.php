@@ -84,8 +84,9 @@ class DataExporter
      * 4: izlenen borçtan çıkış planı eklendi. Eski alanlar aynıdır.
      * 5: kira sözleşmeleri eklendi. Eski alanlar aynıdır.
      * 6: garanti ve iade takibi eklendi. Eski alanlar aynıdır.
+     * 7: kira sözleşmesine onaylanan son artış eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 6;
+    public const VERSION = 7;
 
     private const CHUNK = 500;
 
@@ -455,6 +456,8 @@ class DataExporter
             'rents' => $this->map(Rent::where('user_id', $id), fn (Rent $r) => [
                 'recurring_rule_id' => $r->recurring_rule_id,
                 'started_on' => $r->started_on->toDateString(),
+                'raised_for' => $r->raised_for?->toDateString(),
+                'raised_from' => $r->raised_from_minor === null ? null : Money::ofMinor($r->raised_from_minor, Currency::TRY)->toDecimal(),
             ]),
             // Garantisi izlenen ürünler (ADR 0086).
             'warranties' => $this->map(Warranty::where('user_id', $id), fn (Warranty $w) => [

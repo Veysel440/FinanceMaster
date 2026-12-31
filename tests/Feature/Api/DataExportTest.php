@@ -76,8 +76,9 @@ class DataExportTest extends TestCase
 
     public function test_document_has_every_section_with_correct_counts(): void
     {
-        $doc = $this->document($this->export());
         $id = $this->user->id;
+        Rent::where('user_id', $id)->update(['raised_for' => '2026-12-15', 'raised_from_minor' => 18_500_00]);
+        $doc = $this->document($this->export());
 
         $this->assertSame(DataExporter::FORMAT, $doc['format']);
         $this->assertSame(DataExporter::VERSION, $doc['version']);
@@ -129,7 +130,7 @@ class DataExportTest extends TestCase
         $this->assertSame(['Telefon', false, 24], [$doc['warranties'][0]['name'], $doc['warranties'][0]['online'], $doc['warranties'][0]['warranty_months']]);
         $this->assertNotNull($doc['warranties'][0]['transaction_id']);
         $rent = Rent::where('user_id', $id)->sole();
-        $this->assertSame(['recurring_rule_id' => $rent->recurring_rule_id, 'started_on' => $rent->started_on->toDateString()], $doc['rents'][0]);
+        $this->assertSame(['recurring_rule_id' => $rent->recurring_rule_id, 'started_on' => $rent->started_on->toDateString(), 'raised_for' => '2026-12-15', 'raised_from' => '18500.00'], $doc['rents'][0]);
         $this->assertSame(15, $doc['profile']['budget_start_day']);
         foreach (['payment_reminder_days', 'spending_alerts', 'recurring_suggestions', 'inflation_notifications'] as $preference) {
             $this->assertSame($this->user->fresh()->{$preference}, $doc['profile'][$preference]);

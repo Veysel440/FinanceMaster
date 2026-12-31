@@ -29,6 +29,16 @@ return [
     'confirmRemove' => 'Bu kira buradan kaldırılsın mı? Düzenli ödemen değişmez.',
     'empty' => 'Kiranı ekle',
     'emptyText' => 'Düzenli ödemelerinden kiranı seç ve sözleşmenin başlangıç gününü yaz. Yenileme gününü ve yasal tavanı burada görürsün.',
+    'apply' => [
+        'submit' => 'Düzenli ödememi bu tutara geçir',
+        'hint' => ':date günkü ödemeden başlar. Kaydedilmiş ödemeler değişmez.',
+        'confirm' => ':date günkü ödemeden başlayarak düzenli ödemen :amount olsun mu? Kaydedilmiş ödemeler değişmez.',
+        'wait' => ':date günkü ödeme eski kiradan yapılacak. O ödeme kaydedilince düzenli ödemeni buradan bu tutara geçirebilirsin.',
+        'inUse' => 'Düzenli ödemen bu tutarda.',
+        'masked' => 'Düzenli ödemeni değiştirmek için önce tutarları göster.',
+        'done' => 'Düzenli ödemen yeni kiraya geçti. Takvim ve nakit akışı da yeni tutarı kullanır.',
+        'notReady' => 'Düzenli ödemen bu arada değişti. Aşağıdaki son durumu kontrol edip yeniden dene.',
+    ],
     'try' => [
         'title' => 'İstenen kirayı dene',
         'rent' => 'Artıştan önceki kira',
@@ -54,7 +64,7 @@ return [
         'cap' => 'Tavan, TÜFE\'nin on iki aylık ortalamalara göre değişimidir (Borçlar Kanunu m. 344). Konut ve çatılı işyeri kiraları içindir.',
         'month' => 'Yenilemeden önceki ayın verisi kullanılır. Hesap aylık oranlardan yapılır; yuvarlama yüzünden TÜİK\'in açıkladığından çok az sapabilir.',
         'deposit' => 'Depozito üç aylık kirayı aşamaz (m. 342).',
-        'advice' => 'Bu sayfa hukuki tavsiye vermez ve düzenli ödemeni değiştirmez.',
+        'advice' => 'Bu sayfa hukuki tavsiye vermez. Düzenli ödemen yalnızca sen onaylayınca değişir.',
         'law' => 'Kanunun metni',
     ],
 ];

@@ -59,6 +59,15 @@ class TryRentForm extends FormRequest
         ));
     }
 
+    /** Onaylanan deneme kapanır; elle yazılan oran kalır. */
+    public static function settle(Request $request, int $rentId): void
+    {
+        $trial = self::stored($request)[$rentId] ?? null;
+        if ($trial !== null) {
+            $request->session()->put(self::SESSION_KEY.'.'.$rentId, ['rent' => null, 'asked' => null, 'rate' => $trial['rate']]);
+        }
+    }
+
     /** @return array<int, Trial> */
     public static function stored(Request $request): array
     {
