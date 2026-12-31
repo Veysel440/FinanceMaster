@@ -318,6 +318,13 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Kart borcundan çıkış planı
+- Yeni: Kartlar'daki "Borçtan çıkış planı" kart borcunun hangi ay biteceğini ve ne kadar faiz ve vergi tutacağını gösterir:
+  yalnızca asgari ödenirse ve ayda belli bir tutar ödenirse. Birden çok kartta iki ödeme sırası karşılaştırılır, tutar
+  asgarilere yetmiyorsa en az gereken yazılır. Hiçbir şey kaydedilmez ([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
+- Yeni: aynı sayfada borcun 12, 24, 36 ve 48 aya yapılandırılmış hâli. Aylık taksit ve borcun üstüne ödenen tutar
+  gösterilir; başvuru süresi 17 Mart 2027'de bitince bölüm kendiliğinden kalkar.
+
 ### Almadan önce dene
 - Eklendi: Taksitli alışveriş yapılmadan denenebilir. Aylara göre yük, kart limiti,
   en düşük bakiye ve tek çekim/3/6/9/12 taksit karşılaştırması görünür; hiçbir
