@@ -9,7 +9,7 @@ const FORMS = [
     "proje-duzenle", "proje-bagla", "senaryo-duzenle", "senaryo-degisiklik",
     "harcama-plani-ayar", "acil-fon-ayar", "kategori", "kategori-kurali", "abonelik", "butce-donemi", "butce-devir",
     "iade", "disa-aktar",
-    "mutabakat-bakiye", "taksit-dene",
+    "mutabakat-bakiye", "taksit-dene", "borctan-cikis",
     "sifre", "iki-adim", "tercihler", "baslangic",
 ];
 

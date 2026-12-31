@@ -198,6 +198,8 @@ return [
         'minimum' => 'Yalnızca asgariyi ödersen',
         'minimumText' => ':date ayında biter, :interest faiz ve vergi ödersin.',
         'least' => 'Asgariler için ayda en az :amount gerekir.',
+        'noCards' => 'Hesaplanacak kart borcu yok. Limiti girilmiş TL kartlar hesaba girer.',
+        'rate_field' => 'aylık faiz',
         'methodSpending' => 'Karta yeni harcama yapmadığın varsayılır. Bekleyen taksitlerin kendi ayında eklenir.',
         'methodMinimum' => 'Asgari ödeme, dönem borcunun limiti 100.000 TL\'ye kadar olan kartta %20\'si, 200.000 TL\'ye kadar %30\'u, üstünde %40\'ıdır. 100 TL\'nin altına inmediği varsayılır.',
         'methodRate' => 'Aylık faiz, izin verilen en yüksek orandır: borç 40.000 TL\'nin altında :low, 200.000 TL\'ye kadar :mid, üstünde :high. Üstüne faizin %30\'u kadar vergi (KKDF ve BSMV) eklenir.',

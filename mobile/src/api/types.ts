@@ -57,6 +57,7 @@ export type Movement = Schemas["MovementResource"];
 export type Reconciliation = Schemas["ReconciliationResource"];
 export type ReconciliationState = Schemas["ReconciliationStateResource"];
 export type ReconciliationSuggestion = Schemas["SuggestionResource"];
+export type CardPayoff = Schemas["CardPayoffResource"];
 export type InstallmentTrial = Schemas["InstallmentTrialResource"];
 export type InstallmentTrialOption = Schemas["InstallmentTrialOptionResource"];
 export type RefundIncome = DataOf<"/transactions/{id}/refund-incomes">[number];

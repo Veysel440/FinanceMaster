@@ -118,7 +118,7 @@ final class CardPayoff
     /**
      * Borç bugün yapılandırılırsa: vade → taksit ve borcun üstüne ödenen. Başvuru süresi bittiyse boştur.
      *
-     * @param  list<array{debt: int, pending: int}>  $cards
+     * @param  list<array{debt: int, pending: int, ...}>  $cards
      * @return array<int, Restructuring>
      */
     public function restructured(array $cards, CarbonImmutable $today): array
@@ -129,6 +129,21 @@ final class CardPayoff
         $debt = array_sum(array_column($cards, 'debt')) + array_sum(array_column($cards, 'pending'));
 
         return array_combine(Restructuring::TERMS, array_map(fn (int $months) => Restructuring::of($debt, $months), Restructuring::TERMS));
+    }
+
+    /**
+     * Birden çok kart varsa her biri ayrı da yapılandırılabilir; tek kartta ya da süre bittiyse boştur.
+     *
+     * @param  list<array{id: int, name: string, debt: int, pending: int, ...}>  $cards
+     * @return list<array{id: int, name: string, terms: array<int, Restructuring>}>
+     */
+    public function restructuredPerCard(array $cards, CarbonImmutable $today): array
+    {
+        if (count($cards) < 2 || $this->restructured($cards, $today) === []) {
+            return [];
+        }
+
+        return array_map(fn (array $c) => ['id' => $c['id'], 'name' => $c['name'], 'terms' => $this->restructured([$c], $today)], $cards);
     }
 
     /**
