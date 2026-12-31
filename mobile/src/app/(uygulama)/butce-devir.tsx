@@ -2,16 +2,20 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
+import { minorOf } from "@shared/utils/money.ts";
 import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { getData, request } from "@/api/client";
 import type { Budget, BudgetRollover } from "@/api/types";
-import { usePreferences } from "@/i18n/Preferences";
-import { Button, Field, Loaded, Notice, Select, Text } from "@/ui";
+import { useFormat, usePreferences } from "@/i18n/Preferences";
+import { Button, Field, Line, Loaded, Notice, Select, Sheet, Text } from "@/ui";
 import { FormScreen } from "@/ui/FormScreen";
 import { MonthNav } from "@/ui/MonthNav";
 import { useFormData } from "@/ui/useFormData";
 import { useWrite } from "@/ui/useWrite";
 import { amountText } from "@/utils/format";
+
+/** İlk bakışta yeten dönem sayısı; web'dekiyle aynı. */
+const SHOWN = 12;
 
 type Start = { budget: Budget; rule: BudgetRollover | undefined };
 
@@ -68,6 +72,24 @@ function RolloverForm({ budget, rule }: Start) {
             )}
             {error !== null && <Notice>{error}</Notice>}
             <Button label={t("save")} busy={busy !== null} onPress={submit} />
+            {budget.rollover && budget.rollover.steps.length > 0 && <Trail steps={budget.rollover.steps} currency={budget.currency} />}
         </>
+    );
+}
+
+/** Bu dönemin devri nereden geldi: önceki dönemlerin sınırı, geleni ve harcananı. */
+function Trail({ steps, currency }: { steps: NonNullable<Budget["rollover"]>["steps"]; currency: string }) {
+    const t = useTranslations("budgetRules.rollover");
+    const { month, signed } = useFormat();
+    const shown = steps.slice(-SHOWN);
+    return (
+        <Sheet title={t("trail")} aside={<Text size="small" tone="ink3">{t("next")}</Text>}>
+            {shown.map((step, i) => (
+                <Line key={step.month} label={month(step.month)} last={i === shown.length - 1} hint={(["limit", "carried", "spent"] as const).map((key) => `${t(key)} ${signed(step[key], currency)}`).join(" · ")}>
+                    <Text font="strong" tone={minorOf(step.next) < 0 ? "danger" : "ink"}>{signed(step.next, currency)}</Text>
+                </Line>
+            ))}
+            {steps.length > SHOWN && <Text size="small" tone="ink3" style={{ paddingHorizontal: 16, paddingBottom: 12 }}>{t("older", { count: steps.length - SHOWN })}</Text>}
+        </Sheet>
     );
 }

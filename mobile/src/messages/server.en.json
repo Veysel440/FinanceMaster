@@ -197,6 +197,7 @@
             "monthly": "Extra every month",
             "once": "Once, today",
             "needAmount": "Enter at least one amount.",
+            "noLoans": "You have no open loans in this currency.",
             "submit": "Calculate",
             "start": "Enter an amount to see the result",
             "startText": "Even a small amount each month brings the end closer.",
@@ -2008,6 +2009,13 @@
             "trendCaption": "Income and expense, last 12 months (table)",
             "month": "Month"
         },
+        "cashflow": {
+            "safe": "Safe to spend",
+            "safeNote": "Spend at most this much outside your plan today and even the pessimistic balance stays above zero for {days} days.",
+            "safeZero": "The pessimistic balance dips below zero in this period; there is no room for unplanned spending.",
+            "firstNegative": "The expected line drops below zero on {date}.",
+            "weeklyCaption": "Weekly balance forecast (table)"
+        },
         "rules": {
             "shadowed": "Never runs: “{name}” is tried first and already catches every entry this rule would. Give this rule a smaller order number.",
             "probeSubmit": "Test",
@@ -2040,6 +2048,49 @@
             "schedule": "Schedule",
             "started": "First date {date}",
             "until": "until {date}"
+        },
+        "goals": {
+            "open": "Open",
+            "openSr": "Open goal {name}",
+            "saved": "Saved",
+            "target": "Target",
+            "forecast": {
+                "ok": "At this pace it completes in {month}.",
+                "early": "{count, plural, =1 {1 month before the deadline.} other {{count} months before the deadline.}}",
+                "late": "{count, plural, =1 {1 month after the deadline.} other {{count} months after the deadline.}}",
+                "onTime": "Right in the deadline month.",
+                "none": "No contributions in the last 3 months; add one to see a forecast.",
+                "tooLong": "At this pace it would take over 100 years."
+            },
+            "back": "Goals",
+            "contributionsTitle": "Contributions",
+            "runsTitle": "Autosave history",
+            "runStatus": {
+                "saved": "Saved",
+                "nothing": "Nothing to save",
+                "insufficient": "Balance too low",
+                "account_unavailable": "Account unavailable",
+                "completed": "Goal reached",
+                "reversed": "Reversed"
+            },
+            "autosaveNone": "No autosave set up.",
+            "archivedNote": "This goal is archived: it accepts no contributions or autosave.",
+            "fromAutosave": "autosave"
+        },
+        "budgets": {
+            "duplicate": "This category already has a budget for that month.",
+            "badMonth": "The month could not be read; refresh the page and try again.",
+            "copied": "{count, plural, =0 {There were no new budgets to copy.} =1 {Copied 1 budget from last month.} other {Copied {count} budgets from last month.}}",
+            "copy": "Copy last month's budgets ({count})",
+            "previous": "Previous month",
+            "next": "Next month",
+            "thisMonth": "Back to this month",
+            "pace": "At this pace: {amount} by month end",
+            "paceTag": "Running fast",
+            "dailyLeft": "You can spend {amount} a day",
+            "final": "Month closed",
+            "planned": "Planned",
+            "allBudgeted": "Every category has a budget this month."
         },
         "transactions": {
             "filteredBy": "Showing only this account:",
@@ -2171,8 +2222,10 @@
             "next": "Out",
             "older": "{count} older periods are not shown.",
             "spentUp": "Earlier overspending has used up this period’s limit."
-        }
+        },
+        "upcoming": "Of this, {amount} is dated later; the forecast counts it once."
     },
+    "cardPaid": "Paid",
     "yearReview": "Year in review",
     "trial": {
         "title": "Try before you buy",
@@ -2262,6 +2315,7 @@
             "rules": "The law limits the number of instalments for some products, and the limits change. Ask the seller how many you can have."
         }
     },
+    "carriedOver": "{amount} of this is left from before the last statement.",
     "split": {
         "title": "Split across categories",
         "hint": "If one receipt covers several things, enter the amounts that belong to other categories. The rest stays in the category above.",

@@ -5,7 +5,7 @@ import { useColors } from "@/theme";
 /** Formlar alttan açılır; geri kalan sayfalar üst üste biner. */
 const FORMS = [
     "kayit", "hesap-duzenle", "transfer", "butce", "hedef-duzenle", "katki", "birikim", "kural", "fatura", "taksit",
-    "kredi-duzenle", "kredi-odeme", "kisi-borcu-duzenle", "borc-odeme", "portfoy-kaydi", "varlik-duzenle", "varlik-degeri",
+    "kredi-duzenle", "kredi-odeme", "fazladan", "kisi-borcu-duzenle", "borc-odeme", "portfoy-kaydi", "varlik-duzenle", "varlik-degeri",
     "proje-duzenle", "proje-bagla", "senaryo-duzenle", "senaryo-degisiklik",
     "harcama-plani-ayar", "acil-fon-ayar", "kategori", "kategori-kurali", "abonelik", "butce-donemi", "butce-devir",
     "iade", "disa-aktar",

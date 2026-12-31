@@ -12,8 +12,10 @@ use App\Http\Resources\Budget\BudgetResource;
 use App\Http\Resources\Budget\BudgetRolloverResource;
 use App\Models\Budget;
 use App\Models\BudgetRollover;
+use App\Models\User;
 use App\Services\Budget\BudgetCalendar;
 use App\Services\Budget\PaydayDetector;
+use App\Services\Budget\PeriodTotals;
 use App\Services\Budget\Rollovers;
 use App\Services\BudgetService;
 use App\Support\BusinessDate;
@@ -30,12 +32,13 @@ class BudgetRuleController extends Controller
     public function __construct(
         private BudgetService $budgets,
         private BudgetCalendar $calendar,
+        private PeriodTotals $totals,
     ) {}
 
     /** Bir dönemin ilk ve son günü. `month` dönemin adıdır ("2026-12"); `current` bugünün dönemidir. */
     public function period(Request $request, string $month): JsonResponse
     {
-        return response()->json(['data' => $this->periodResource((int) $request->user()->id, $month)]);
+        return response()->json(['data' => $this->periodResource($request->user(), $month)]);
     }
 
     /**
@@ -65,7 +68,7 @@ class BudgetRuleController extends Controller
 
         return response()->json([
             'message' => __('Dönem başlangıcı kaydedildi.'),
-            'data' => $this->periodResource($userId, $month),
+            'data' => $this->periodResource($request->user(), $month),
         ]);
     }
 
@@ -134,11 +137,16 @@ class BudgetRuleController extends Controller
         return new BudgetResource($budget);
     }
 
-    private function periodResource(int $userId, string $month): BudgetPeriodResource
+    private function periodResource(User $user, string $month): BudgetPeriodResource
     {
-        $periods = $this->calendar->for($userId);
+        $periods = $this->calendar->for((int) $user->id);
         $current = $periods->containing(BusinessDate::today())->month;
+        $month = $month === 'current' ? $current : $month;
+        $currency = (string) ($user->currency ?: 'TRY');
 
-        return new BudgetPeriodResource(['periods' => $periods, 'month' => $month === 'current' ? $current : $month, 'current' => $current]);
+        return new BudgetPeriodResource([
+            'periods' => $periods, 'month' => $month, 'current' => $current,
+            'currency' => $currency, 'totals' => $this->totals->for((int) $user->id, $currency, $periods->of($month)),
+        ]);
     }
 }

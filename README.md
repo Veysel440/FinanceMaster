@@ -887,8 +887,8 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma.
 - İade, işlemi kategorilere bölme, işlem filtreleri, Excel ve CSV olarak dışa aktarma, banka mutabakatı.
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve
-  taksitler, taksitli alışverişi "Almadan önce dene", raporlar.
-- Krediler (ara ödeme ve erken kapama dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
+  taksitler, taksitli alışverişi "Almadan önce dene", önceki dönemle kıyaslı raporlar.
+- Krediler (ara ödeme, erken kapama ve "Fazladan ödersem?" dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
 - Profil, şifre, fotoğraf ve iki adımlı doğrulama; para birimi ve bildirim tercihleri; yıl özeti, altın ve döviz kurları,
@@ -1325,11 +1325,13 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET` | `/categories/suggest` | `description` (isteğe bağlı `type`, `account_id`, `amount`) için öneri; kural uyarsa `match: "rule"`, `rule_id`, `rename_to` |
 | `PUT` | `/categories/{id}/classification` | Kategorinin gider sınıfı |
 | `GET/PUT` | `/expense-classifications` | Zorunlu/isteğe bağlı ve sabit/değişken toplamlar, kategorilerin sınıfı ve önerisi; `PUT` sınıfları tek seferde kaydeder |
+| `POST` | `/expense-classifications/preview` | Gönderilen sınıflarla toplamlar; hiçbir şey kaydedilmez |
 | `GET/POST` | `/transaction-rules` | Kategori kuralları, denenme sırasıyla (en çok 200); `meta.shadowed` hiç çalışmayacak olanlar |
 | `GET/PUT/DELETE` | `/transaction-rules/{id}` | Tek kural; `is_active` ile aç/kapat |
 | `POST` | `/transaction-rules/{id}/apply` | Var olan kayıtlara uygular; `dry_run: true` önce sayar. Bir seferde en çok 500 kayıt (`truncated`) |
 | `GET/POST` | `/budgets` | Bütçeler ve anlık durumları; yeni bütçe |
 | `GET/PUT/DELETE` | `/budgets/{id}` | Tek bütçe |
+| `POST` | `/budgets/copy` | Önceki ayın bütçelerini `month` ayına kopyalar; var olanlara dokunmaz |
 | `PUT/DELETE` | `/budgets/{id}/rollover` | Devir kuralını koyar ya da kaldırır |
 | `GET` | `/budget-rollovers` | Devreden kategoriler ve kuralları |
 | `DELETE` | `/budget-rollovers/{category}` | Bütçesi silinmiş olsa da kategorinin devir kuralını kaldırır |
@@ -1376,7 +1378,8 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `POST` | `/installment-plans/{id}/close`, `/cancel` | Kalan taksitleri bugün yazar; gelecek taksitleri durdurur |
 | `POST` | `/installment-plans/trial` | "Almadan önce dene"; kayıt oluşturmaz |
 | `GET/POST` | `/loans` | Krediler, `meta.totals` para birimi başına; yeni kredi **T** |
-| `GET/PUT/DELETE` | `/loans/{id}` | Kredi, ödemeleri ve kalan planı |
+| `GET/PUT/DELETE` | `/loans/{id}` | Kredi, ödemeleri ve kalan planı; `meta.duplicate_rule` aynı tutardaki düzenli gider |
+| `POST` | `/loans/payoff` | "Fazladan ödersem?": bitiş ve faiz farkı; hiçbir şey kaydedilmez |
 | `POST` | `/loans/{id}/extra-payments`, `/close`, `/undo` | Ara ödeme, erken kapama, son ödemeyi geri al. **T** |
 | `GET/POST` | `/personal-debts` | Kişilerle borç ve alacak; yeni kayıt **T** |
 | `GET/PUT/DELETE` | `/personal-debts/{id}` | Borç ve ödemeleri |
@@ -1421,6 +1424,7 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `POST` | `/insights/refresh` | İçgörüleri yeniden hesaplar |
 | `POST` | `/insights/{id}/read`, `/dismiss`, `/snooze`, `/restore` | Okundu, gizle, ertele, geri al |
 | `GET` | `/reports/summary` | Toplam gelir, gider, bakiye |
+| `GET` | `/reports/period` | Tek para biriminde dönem raporu, aynı sayıda günlük önceki dönemle kıyaslı; `period=custom` ile en çok 366 gün |
 | `GET` | `/reports/category-breakdown` | Kategoriye göre gider |
 | `GET` | `/reports/trend` | Aylık gelir ve gider |
 | `GET` | `/reports/daily` | Bir ayın günlük giderleri (`month`) |

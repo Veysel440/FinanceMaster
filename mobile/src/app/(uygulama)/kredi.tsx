@@ -25,8 +25,11 @@ export default function LoanScreen() {
     const detail = useQuery({
         queryKey: ["ledger", "loans", id],
         queryFn: async ({ signal }) => {
-            const [loan, accounts] = await Promise.all([getData<Loan>(`/loans/${encodeURIComponent(id)}`, undefined, signal), getData<Account[]>("/accounts", undefined, signal)]);
-            return { loan, waiting: !accounts.some((a) => a.id === loan.account_id) };
+            const [{ data, meta }, accounts] = await Promise.all([
+                request<{ data: Loan; meta: { duplicate_rule: { id: number; name: string } | null } }>("GET", `/loans/${encodeURIComponent(id)}`, { signal }),
+                getData<Account[]>("/accounts", undefined, signal),
+            ]);
+            return { loan: data, duplicate: meta.duplicate_rule, waiting: !accounts.some((a) => a.id === data.account_id) };
         },
     });
     const loan = detail.data?.loan;
@@ -45,13 +48,19 @@ export default function LoanScreen() {
             }
         >
             <Loaded query={detail}>
-                {({ loan: data, waiting }) => (
+                {({ loan: data, duplicate, waiting }) => (
                     <>
                         {data.status === "closed" ? (
                             <Text tone="ink2">{t("loan.finished", { date: date(data.closed_on ?? data.ends_on) })}</Text>
                         ) : (
                             <>
                                 {waiting && <Notice>{t("loan.archived")}</Notice>}
+                                {duplicate && (
+                                    <View>
+                                        <Notice tone="accent">{t("loan.duplicate", { name: duplicate.name })}</Notice>
+                                        <LinkButton label={t("loan.duplicateAction")} onPress={() => router.push({ pathname: "/kural", params: { id: duplicate.id } })} />
+                                    </View>
+                                )}
                                 <Open loan={data} />
                             </>
                         )}

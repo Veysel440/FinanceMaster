@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
@@ -154,5 +155,43 @@ class ReportApiTest extends TestCase
         foreach (['summary', 'category-breakdown', 'trend'] as $report) {
             $this->assertSame($this->getJson("/api/v1/reports/{$report}")->assertOk()->json(), $this->getJson("/api/v1/reports/{$report}?period=")->assertOk()->json());
         }
+    }
+
+    public function test_period_report_compares_equal_periods_in_one_currency(): void
+    {
+        $url = '/api/v1/reports/period';
+        $this->getJson($url)->assertUnauthorized();
+        $this->travelTo('2026-12-10 10:00:00');
+        $user = User::factory()->create(['currency' => 'TRY']);
+        [$food, $rent] = [Category::factory()->create(['user_id' => $user->id, 'name' => 'Market']), Category::factory()->create(['user_id' => $user->id, 'name' => 'Kira'])];
+        $try = Account::factory()->create(['user_id' => $user->id]);
+        $usd = Account::factory()->create(['user_id' => $user->id, 'currency' => 'USD']);
+        foreach ([[$try, $food, 'expense', '300', '2026-12-05'], [$try, $food, 'expense', '200', '2026-11-05'], [$try, $food, 'expense', '999', '2026-11-11'], [$try, $rent, 'expense', '100', '2026-12-01'],
+            [$try, $rent, 'expense', '400', '2026-11-01'], [$try, $food, 'income', '1000', '2026-12-02'], [$usd, $food, 'expense', '7.50', '2026-12-03']] as [$account, $category, $type, $amount, $date]) {
+            Transaction::factory()->create(['user_id' => $user->id, 'account_id' => $account->id, 'category_id' => $category->id, 'type' => $type, 'amount' => $amount, 'date' => $date]);
+        }
+        Transaction::factory()->create(['type' => 'expense', 'amount' => '777', 'date' => '2026-12-05']);
+
+        $data = $this->actingAs($user)->getJson($url)->assertOk()->json('data');
+        $this->assertSame(['TRY', '2026-12-01', '2026-12-10', '2026-11-01', '2026-11-10'], [$data['currency'], $data['from'], $data['to'], $data['compared_from'], $data['compared_to']]);
+        $this->assertSame(['1000.00', '400.00', '600.00', '0.00', '600.00', '-600.00', null, -33, 60, 1],
+            [$data['income'], $data['expense'], $data['net'], $data['previous_income'], $data['previous_expense'], $data['previous_net'], $data['income_change'], $data['expense_change'], $data['saving_rate'], $data['other_currency_count']]);
+        $this->assertSame([['category_id' => $food->id, 'name' => 'Market', 'amount' => '300.00', 'share' => 75, 'change' => 50], ['category_id' => $rent->id, 'name' => 'Kira', 'amount' => '100.00', 'share' => 25, 'change' => -75]], $data['categories']);
+        $this->assertSame([['name' => 'Market', 'amount' => '100.00'], ['name' => 'Kira', 'amount' => '300.00']], [$data['rising'], $data['falling']]);
+        $this->assertCount(12, $data['trend']);
+        $this->assertSame(['month' => '2026-11', 'income' => '0.00', 'expense' => '1599.00'], $data['trend'][10]);
+
+        $this->getJson("$url?currency=USD&period=custom&from=2026-12-03&to=2026-12-03")->assertOk()
+            ->assertJsonPath('data.expense', '7.50')->assertJsonPath('data.compared_from', '2026-12-02')->assertJsonPath('data.other_currency_count', 0);
+    }
+
+    public function test_period_report_rejects_bad_ranges(): void
+    {
+        $this->travelTo('2026-12-10 10:00:00');
+        $this->actingAs(User::factory()->create());
+        foreach (['period=custom' => 'from', 'period=custom&from=2026-12-02&to=2026-12-01' => 'to', 'period=custom&from=2025-01-01&to=2026-01-02' => 'to', 'period=custom&from=1999-01-01&to=1999-02-01' => 'from', 'period=custom&from=2027-12-01&to=2027-12-11' => 'to', 'period=decade' => 'period', 'currency=GBP' => 'currency'] as $query => $field) {
+            $this->getJson("/api/v1/reports/period?$query")->assertUnprocessable()->assertJsonValidationErrors($field);
+        }
+        $this->getJson('/api/v1/reports/period?period=custom&from=2025-01-01&to=2026-01-01')->assertOk();
     }
 }

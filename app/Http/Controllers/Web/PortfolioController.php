@@ -26,20 +26,12 @@ class PortfolioController extends Controller
 {
     private const PER_PAGE = 25;
 
-    /** Grafikteki ay sonu sayısı. */
-    private const MONTHS = 12;
-
     public function __construct(private PortfolioTrades $trades, private MarketRates $rates) {}
 
     public function index(Request $request, Portfolio $portfolio): View
     {
         $userId = (int) $request->user()->id;
-        $today = BusinessDate::today();
-        $dates = [];
-        for ($i = self::MONTHS - 1; $i >= 0; $i--) {
-            $dates[] = $today->startOfMonth()->subMonthsNoOverflow($i)->subDay();
-        }
-        $dates[] = $today;
+        $dates = PortfolioView::dates(BusinessDate::today());
 
         $asked = $request->query('varlik');
         $filter = is_string($asked) ? MarketSymbol::tryFrom($asked) : null;

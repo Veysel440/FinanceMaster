@@ -25,3 +25,18 @@ export function GoalProgress({ goal }: { goal: Goal }) {
         </View>
     );
 }
+
+/** "Bu hızla Ekim 2026 tamamlanır. Son tarihten 2 ay sonra." Tahmin yoksa hiçbir şey yazmaz. */
+export function GoalFinish({ goal: { forecast } }: { goal: Goal }) {
+    const t = useTranslations("web.goals.forecast");
+    const { month } = useFormat();
+    if (forecast.state === "too_long") return <Text size="small" tone="danger">{t("tooLong")}</Text>;
+    if (forecast.state !== "ok" || forecast.month === null) return null;
+    const slack = forecast.slack ?? 0;
+    return (
+        <Text size="small" tone="ink2">
+            {t("ok", { month: month(forecast.month) })}{" "}
+            {slack === 0 ? t("onTime") : <Text size="small" tone={slack > 0 ? "income" : "danger"}>{t(slack > 0 ? "early" : "late", { count: Math.abs(slack) })}</Text>}
+        </Text>
+    );
+}

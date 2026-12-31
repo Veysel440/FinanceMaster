@@ -34,7 +34,7 @@ export default function Cashflow() {
                     return (
                         <>
                             {list.length > 1 && <Segments<string> label={t("currency")} value={current.currency} onChange={setPicked} options={list.map((f) => ({ value: f.currency, label: f.currency }))} />}
-                            <ForecastView key={`${days}-${current.currency}`} forecast={current} />
+                            <ForecastView key={`${days}-${current.currency}`} forecast={current} days={days} />
                         </>
                     );
                 }}
@@ -43,8 +43,9 @@ export default function Cashflow() {
     );
 }
 
-function ForecastView({ forecast: f }: { forecast: Forecast }) {
+function ForecastView({ forecast: f, days }: { forecast: Forecast; days: string }) {
     const t = useTranslations("cashflow");
+    const tWeb = useTranslations("web.cashflow");
     const tCharts = useTranslations("common.charts");
     const { money, shortDay } = useFormat();
     const { hidden } = usePreferences();
@@ -55,13 +56,14 @@ function ForecastView({ forecast: f }: { forecast: Forecast }) {
 
     return (
         <>
-            {minorOf(f.lowest.balance) < 0 && <Notice>{t("warning.negative", { date: shortDay(f.lowest.date), amount: signed(f.lowest.balance) })}</Notice>}
+            {minorOf(f.lowest.balance) < 0 && <Notice>{t("warning.negative", { date: shortDay(f.lowest.date), amount: signed(f.lowest.balance) })}{f.first_negative_on !== null && ` ${tWeb("firstNegative", { date: shortDay(f.first_negative_on) })}`}</Notice>}
             {!f.has_account && <Notice tone="accent">{t("noAccount", { currency: f.currency })}</Notice>}
             {f.has_account && f.history_months < FULL_HISTORY && <Notice tone="accent">{t("history.short", { count: f.history_months, full: FULL_HISTORY })}</Notice>}
             <Sheet title={t("chart.title")}>
                 {hidden ? <Text tone="ink2" style={{ padding: 16 }}>{tCharts("hidden")}</Text> : f.points.length > 0 && <BalanceChart forecast={f} />}
             </Sheet>
             <Sheet>
+                <Line label={tWeb("safe")} hint={minorOf(f.safe_to_spend) > 0 ? tWeb("safeNote", { days }) : tWeb("safeZero")}>{balance(f.safe_to_spend)}</Line>
                 <Line label={t("summary.start")} hint={minorOf(f.card_debt) > 0 ? t("summary.cardDebt", { amount: money(f.card_debt, f.currency) }) : undefined}>{balance(f.start_cash)}</Line>
                 <Line label={t("summary.plannedIncome")}><Amount value={f.planned_income} currency={f.currency} kind="income" /></Line>
                 <Line label={t("summary.plannedExpense")} hint={t("summary.expectedExpense", { amount: money(f.expected_expense, f.currency) })}><Amount value={f.planned_expense} currency={f.currency} kind="expense" /></Line>

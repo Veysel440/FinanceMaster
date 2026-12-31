@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api\Debt;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Debt\ExtraLoanPaymentRequest;
 use App\Http\Requests\Debt\LoanPaymentRequest;
+use App\Http\Requests\Debt\PayoffRequest;
 use App\Http\Requests\Debt\StoreLoanRequest;
 use App\Http\Requests\Debt\UpdateLoanRequest;
+use App\Http\Resources\Debt\LoanPayoffResource;
 use App\Http\Resources\Debt\LoanResource;
 use App\Http\Resources\Debt\LoanTotalResource;
 use App\Models\Loan;
 use App\Services\CategoryService;
+use App\Services\Debts\LoanPayoff;
 use App\Services\Debts\Loans;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,7 +69,10 @@ class LoanController extends Controller
         ], 201);
     }
 
-    /** Kredi, yazılmış ödemeleri ve kalan ödeme planı. */
+    /**
+     * Kredi, yazılmış ödemeleri ve kalan ödeme planı. `meta.duplicate_rule`: taksitle aynı tutarda
+     * süren düzenli gider; bu kredinin taksitiyse iki kez sayılır.
+     */
     public function show(int $id): JsonResponse
     {
         $loan = $this->find($id);
@@ -74,8 +80,15 @@ class LoanController extends Controller
             return $this->notFound('Kredi bulunamadı.');
         }
         Gate::authorize('view', $loan);
+        $rule = Loans::duplicateRule($loan);
 
-        return response()->json(['data' => new LoanResource($loan)]);
+        return response()->json([
+            'data' => new LoanResource($loan),
+            'meta' => [
+                /** @var array{id: int, name: string}|null */
+                'duplicate_rule' => $rule === null ? null : ['id' => $rule->id, 'name' => $rule->description ?: (string) $rule->category?->name],
+            ],
+        ]);
     }
 
     /** Ad, hesap ve kategori; sonraki taksitler için geçerlidir. Gönderilmeyen alan değişmez. */
@@ -176,6 +189,25 @@ class LoanController extends Controller
             'message' => __('Son ödeme geri alındı.'),
             'data' => new LoanResource($this->fresh($loan)),
         ]);
+    }
+
+    /**
+     * "Fazladan ödersem?" Açık kredilere fazladan para ayrılırsa ne kadar erken
+     * biter, ne kadar faizden kurtulunur? Hesaplar, hiçbir şey kaydetmez.
+     *
+     * @throws ValidationException
+     */
+    public function payoff(PayoffRequest $request, LoanPayoff $payoff): JsonResponse
+    {
+        $currency = (string) $request->validated('currency');
+        $loans = Loan::where('user_id', $request->user()->id)->where('currency', $currency)->whereNotNull('next_due_on')->orderBy('next_due_on')->orderBy('id')->get();
+        if ($loans->isEmpty()) {
+            throw ValidationException::withMessages(['currency' => __('debts.payoff.noLoans')]);
+        }
+
+        return response()->json(['data' => new LoanPayoffResource([
+            'currency' => $currency, ...$payoff->run($loans, $request->minor('monthly'), $request->minor('once')),
+        ])]);
     }
 
     /** Başkasına ait kredi de "bulunamadı" döner; varlığı sızdırılmaz. */

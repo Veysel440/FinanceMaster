@@ -162,6 +162,7 @@ return [
         'monthly' => 'Her ay fazladan',
         'once' => 'Bugün bir kez',
         'needAmount' => 'En az bir tutar yaz.',
+        'noLoans' => 'Bu para biriminde açık kredin yok.',
         'submit' => 'Hesapla',
         'start' => 'Bir tutar yaz, sonucu gör',
         'startText' => 'Her ay küçük bir tutar bile bitişi öne çeker.',

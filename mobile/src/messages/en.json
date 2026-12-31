@@ -99,6 +99,9 @@
     "reconcile": {
         "masked": "Privacy mode is on. Turn it off in Settings to compare the amounts."
     },
+    "payoff": {
+        "again": "Try another amount"
+    },
     "trial": {
         "again": "Try another amount or count"
     },

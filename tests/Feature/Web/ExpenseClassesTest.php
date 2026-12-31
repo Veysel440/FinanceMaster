@@ -198,4 +198,23 @@ class ExpenseClassesTest extends TestCase
             $this->assertSame($expected, ExpenseClasses::suggest($name)?->value, $name);
         }
     }
+
+    public function test_api_previews_the_draft_over_saved_classes_without_saving(): void
+    {
+        $url = '/api/v1/expense-classifications/preview';
+        $this->spend($this->rent, '300');
+        $this->spend($this->fun, '100');
+        app(ExpenseClasses::class)->save($this->user->id, [$this->rent->id => 'mandatory_fixed', $this->fun->id => 'mandatory_fixed']);
+        $draft = ['classes' => [['category_id' => $this->fun->id, 'expense_class' => 'optional_variable']]];
+
+        $this->postJson($url, $draft)->assertUnauthorized();
+        $this->actingAs($this->user)->postJson($url, ['classes' => []])->assertUnprocessable();
+        $this->postJson($url, $draft)->assertOk()
+            ->assertJsonPath('data.period.from', '2025-12-11')
+            ->assertJsonPath('data.groups.mandatory.amount', '300.00')
+            ->assertJsonPath('data.groups.optional.amount', '100.00');
+        $draft['classes'][0]['expense_class'] = null;
+        $this->postJson($url, $draft)->assertOk()->assertJsonPath('data.groups.unclassified.amount', '100.00');
+        $this->assertSame('mandatory_fixed', app(ExpenseClasses::class)->chosen($this->user->id)[$this->fun->id]);
+    }
 }

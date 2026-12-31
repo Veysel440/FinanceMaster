@@ -35,8 +35,9 @@ export default function Cards() {
     return (
         <Page back title={t("title")} onRefresh={page.refetch}>
             <Loaded query={page}>
-                {({ cards, schedule, plans }) =>
-                    cards.length === 0 ? (
+                {({ cards, schedule, plans }) => {
+                    const currencies = [...new Set(schedule.map((s) => s.currency))];
+                    return cards.length === 0 ? (
                         <>
                             <Sheet><Empty title={t("empty.title")} hint={t("empty.hint")} /></Sheet>
                             <Button label={t("empty.action")} onPress={addCard} />
@@ -47,10 +48,10 @@ export default function Cards() {
                             <Button variant="quiet" label={tTrial("title")} onPress={() => router.push("/taksit-dene")} />
                             <Button variant="quiet" label={t("empty.action")} onPress={addCard} />
                             {cards.map((card) => <CardSheet key={card.account_id} card={card} plans={plans.filter((p) => p.account_id === card.account_id)} />)}
-                            <Schedule schedule={schedule} currency={user?.currency ?? "TRY"} />
+                            {(currencies.length > 0 ? currencies : [user?.currency ?? "TRY"]).map((currency) => <Schedule key={currency} schedule={schedule} currency={currency} named={currencies.length > 1} />)}
                         </>
-                    )
-                }
+                    );
+                }}
             </Loaded>
         </Page>
     );
@@ -58,6 +59,7 @@ export default function Cards() {
 
 function CardSheet({ card, plans }: { card: CardOverview; plans: InstallmentPlan[] }) {
     const t = useTranslations("cards.card");
+    const tCarried = useTranslations();
     const tAccounts = useTranslations("accounts.balances");
     const colors = useColors();
     const { money, date } = useFormat();
@@ -71,6 +73,7 @@ function CardSheet({ card, plans }: { card: CardOverview; plans: InstallmentPlan
     return (
         <Sheet title={card.name} aside={<IconButton label={tAccounts("editItem", { name: card.name })} onPress={edit}><Pencil size={20} color={colors.ink2} /></IconButton>}>
             <Line label={t("debt")}><Text font="strong" tone={card.debt_minor > 0 ? "danger" : "ink"}>{amount(card.debt_minor)}</Text></Line>
+            {card.carried_over_minor > 0 && <Text size="small" tone={card.past_due ? "danger" : "ink2"} style={{ paddingHorizontal: 16, paddingTop: 10 }}>{tCarried("carriedOver", { amount: amount(card.carried_over_minor) })}</Text>}
             <Limit card={card} />
             {last && current ? (
                 <>
@@ -227,8 +230,8 @@ function Plan({ plan }: { plan: InstallmentPlan }) {
     );
 }
 
-/** Önümüzdeki 12 ayın taksit yükü; başka birimdeki kartlar toplanmaz. */
-function Schedule({ schedule, currency }: { schedule: CardsData["schedule"]; currency: string }) {
+/** Önümüzdeki 12 ayın taksit yükü; her para biriminin kendi grafiği vardır. */
+function Schedule({ schedule, currency, named }: { schedule: CardsData["schedule"]; currency: string; named: boolean }) {
     const t = useTranslations("cards.schedule");
     const tCharts = useTranslations("common.charts");
     const colors = useColors();
@@ -242,7 +245,7 @@ function Schedule({ schedule, currency }: { schedule: CardsData["schedule"]; cur
     const total = months.reduce((sum, m) => sum + minor(m), 0);
 
     return (
-        <Sheet title={t("title")}>
+        <Sheet title={t("title")} aside={named && <Text size="small" tone="ink3">{currency}</Text>}>
             {total === 0 ? (
                 <Text tone="ink2" style={{ padding: 16 }}>{t("empty")}</Text>
             ) : (

@@ -1370,6 +1370,77 @@
                 }
             }
         },
+        "/budgets/copy": {
+            "post": {
+                "operationId": "budget.copy",
+                "summary": "Önceki dönemin bütçelerini `month` dönemine kopyalar. O dönemde bütçesi olan\nkategori atlanır; bu yüzden tekrarı güvenlidir ve 0 döner",
+                "tags": [
+                    "Budget"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CopyBudgetsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "copied": {
+                                                    "type": "integer",
+                                                    "description": "Eklenen bütçe sayısı."
+                                                }
+                                            },
+                                            "required": [
+                                                "copied"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/budgets": {
             "get": {
                 "operationId": "budgets.index",
@@ -3267,6 +3338,64 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/expense-classifications/preview": {
+            "post": {
+                "operationId": "expenseClassification.preview",
+                "summary": "Seçimleri kaydetmeden son bir yılın işlemlerine uygular; yanıt `GET` ile\naynıdır. Gönderilmeyen kategori kayıtlı sınıfıyla kalır",
+                "tags": [
+                    "ExpenseClassification"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveClassificationsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ExpenseClassificationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -5712,7 +5841,7 @@
         "/loans/{id}": {
             "get": {
                 "operationId": "loan.show",
-                "summary": "Kredi, yazılmış ödemeleri ve kalan ödeme planı",
+                "summary": "Kredi, yazılmış ödemeleri ve kalan ödeme planı. `meta.duplicate_rule`: taksitle aynı tutarda\nsüren düzenli gider; bu kredinin taksitiyse iki kez sayılır",
                 "tags": [
                     "Loan"
                 ],
@@ -5736,10 +5865,37 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/LoanResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "duplicate_rule": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "duplicate_rule"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -5915,6 +6071,64 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/loans/payoff": {
+            "post": {
+                "operationId": "loan.payoff",
+                "summary": "\"Fazladan ödersem?\" Açık kredilere fazladan para ayrılırsa ne kadar erken\nbiter, ne kadar faizden kurtulunur? Hesaplar, hiçbir şey kaydetmez",
+                "tags": [
+                    "Loan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PayoffRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LoanPayoffResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             }
@@ -9630,6 +9844,106 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/reports/period": {
+            "get": {
+                "operationId": "report.period",
+                "summary": "Dönem raporu: toplamlar, önceki eşit süreli dönemle kıyas, kategoriler ve son 12 ay.\nTek para birimindedir; birimler toplanmaz",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "period",
+                        "in": "query",
+                        "description": "Bugüne kadarki hafta, ay (varsayılan) ya da yıl; `custom` için `from` ve `to` gerekir.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "week",
+                                "month",
+                                "year",
+                                "custom",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Aralık en çok 366 gün olabilir.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "currency",
+                        "in": "query",
+                        "description": "Yalnızca bu para birimindeki kayıtlar; verilmezse ana para birimi.",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Currency"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PeriodReportResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             }
@@ -14392,6 +14706,35 @@
                             "from",
                             "to"
                         ]
+                    },
+                    "totals": {
+                        "type": "object",
+                        "description": "Dönemin ana para birimindeki gelir ve gideri; transferler sayılmaz, `net` eksi olabilir.",
+                        "properties": {
+                            "currency": {
+                                "type": "string",
+                                "enum": [
+                                    "TRY",
+                                    "USD",
+                                    "EUR"
+                                ]
+                            },
+                            "income": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            },
+                            "net": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "currency",
+                            "income",
+                            "expense",
+                            "net"
+                        ]
                     }
                 },
                 "required": [
@@ -14401,7 +14744,8 @@
                     "is_current",
                     "is_moved",
                     "rule_start",
-                    "move_range"
+                    "move_range",
+                    "totals"
                 ],
                 "title": "BudgetPeriodResource"
             },
@@ -14460,7 +14804,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Önceki dönemlerden devreden (ADR 0041); kategori devretmiyorsa null. `carried` eksi\nolabilir. `provisional`: önceki dönem henüz kapanmadı, tutar değişebilir.",
+                        "description": "Önceki dönemlerden devreden (ADR 0041); kategori devretmiyorsa null. `carried` eksi\nolabilir. `provisional`: önceki dönem henüz kapanmadı, tutar değişebilir. `steps`: devri oluşturan kesintisiz önceki dönemler, eskiden yeniye.",
                         "properties": {
                             "mode": {
                                 "type": "string",
@@ -14477,13 +14821,44 @@
                             },
                             "provisional": {
                                 "type": "boolean"
+                            },
+                            "steps": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "month": {
+                                            "type": "string"
+                                        },
+                                        "limit": {
+                                            "type": "string"
+                                        },
+                                        "carried": {
+                                            "type": "string"
+                                        },
+                                        "spent": {
+                                            "type": "string"
+                                        },
+                                        "next": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "month",
+                                        "limit",
+                                        "carried",
+                                        "spent",
+                                        "next"
+                                    ]
+                                }
                             }
                         },
                         "required": [
                             "mode",
                             "carried",
                             "available",
-                            "provisional"
+                            "provisional",
+                            "steps"
                         ]
                     },
                     "status": {
@@ -14520,6 +14895,33 @@
                             "percent",
                             "message"
                         ]
+                    },
+                    "pace": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Süren dönemin gidişi; başka dönemin bütçesinde null. `projected`: bu hızla dönem sonundaki harcama,\n`daily_left`: bugün dahil kalan günlerin günlük payı, `upcoming`: harcananın ileri tarihli kısmı,\n`fast`: sınır henüz aşılmadı ama bu hızla aşılır.",
+                        "properties": {
+                            "projected": {
+                                "type": "string"
+                            },
+                            "daily_left": {
+                                "type": "string"
+                            },
+                            "upcoming": {
+                                "type": "string"
+                            },
+                            "fast": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "projected",
+                            "daily_left",
+                            "upcoming",
+                            "fast"
+                        ]
                     }
                 },
                 "required": [
@@ -14531,7 +14933,8 @@
                     "month",
                     "period",
                     "rollover",
-                    "status"
+                    "status",
+                    "pace"
                 ],
                 "title": "BudgetResource"
             },
@@ -14654,6 +15057,13 @@
                         ],
                         "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar."
                     },
+                    "remaining": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kesilmiş kart ekstresinden ödenmeyen kısım (\"0.00\": ödendi); öbür olaylarda ve tahminde null."
+                    },
                     "currency": {
                         "type": "string",
                         "enum": [
@@ -14673,6 +15083,7 @@
                     "title",
                     "type",
                     "amount",
+                    "remaining",
                     "currency",
                     "ref_id"
                 ],
@@ -14725,6 +15136,14 @@
                     "debt_minor": {
                         "type": "integer",
                         "description": "Kartın toplam borcu (negatif bakiye); borç yoksa 0."
+                    },
+                    "carried_over_minor": {
+                        "type": "integer",
+                        "description": "Borcun, son ekstreden önceki dönemlerden ödenmeden kalan kısmı."
+                    },
+                    "past_due": {
+                        "type": "boolean",
+                        "description": "Son ekstreden eski ve vadesi geçmiş borç var mı?"
                     },
                     "pending_installments_minor": {
                         "type": "integer",
@@ -14849,6 +15268,8 @@
                     "name",
                     "currency",
                     "debt_minor",
+                    "carried_over_minor",
+                    "past_due",
                     "pending_installments_minor",
                     "limit_minor",
                     "available_minor",
@@ -15162,6 +15583,20 @@
                     "token"
                 ],
                 "title": "ConfirmEmailChangeRequest"
+            },
+            "CopyBudgetsRequest": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string",
+                        "description": "Bütçelerin ekleneceği dönem (\"2026-12\"); kaynak ondan önceki dönemdir.",
+                        "pattern": "^(20\\d{2}|2100)-"
+                    }
+                },
+                "required": [
+                    "month"
+                ],
+                "title": "CopyBudgetsRequest"
             },
             "Currency": {
                 "type": "string",
@@ -15991,6 +16426,17 @@
                             "balance"
                         ]
                     },
+                    "first_negative_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Beklenen bakiyenin ilk kez eksiye indiği gün; hiç inmiyorsa null."
+                    },
+                    "safe_to_spend": {
+                        "type": "string",
+                        "description": "Bugün planın dışında harcanabilecek en büyük tutar: kötümser bakiye dönem boyunca eksiye inmez. Pay yoksa \"0.00\"."
+                    },
                     "points": {
                         "type": "array",
                         "description": "Gün gün hesaplardaki para. Kart harcaması yapıldığı gün değil, ekstrenin son ödeme gününde düşer.",
@@ -16027,6 +16473,8 @@
                     "end_balance",
                     "card_debt_after",
                     "lowest",
+                    "first_negative_on",
+                    "safe_to_spend",
                     "points",
                     "items",
                     "card_payments"
@@ -16314,6 +16762,38 @@
                         ],
                         "description": "Bu hızla yetişir mi; tamamlanmış hedefte null."
                     },
+                    "forecast": {
+                        "type": "object",
+                        "description": "Son üç ayın hızıyla bitiş tahmini. `none`: katkı yok, `too_long`: 100 yıldan uzun; ikisinde ve\ntamamlanmış hedefte (`done`) ay null'dur. `slack`: son tarihten kaç ay önce (eksi: sonra) biter.",
+                        "properties": {
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "done",
+                                    "none",
+                                    "too_long",
+                                    "ok"
+                                ]
+                            },
+                            "month": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "slack": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "state",
+                            "month",
+                            "slack"
+                        ]
+                    },
                     "autosave": {
                         "anyOf": [
                             {
@@ -16341,6 +16821,7 @@
                     "monthly_needed",
                     "recent_monthly",
                     "on_track",
+                    "forecast",
                     "autosave"
                 ],
                 "title": "GoalResource"
@@ -17892,6 +18373,108 @@
                 ],
                 "title": "LoanPaymentResource"
             },
+            "LoanPayoffResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "base": {
+                        "type": "object",
+                        "description": "Fazladan ödeme olmadan: son taksit günü ve kalan faiz.",
+                        "properties": {
+                            "ends_on": {
+                                "type": "string"
+                            },
+                            "interest": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "ends_on",
+                            "interest"
+                        ]
+                    },
+                    "best": {
+                        "type": "string",
+                        "description": "En az faiz ödeten yol: önce en yüksek faizli (rate) ya da önce en küçük borç (small).",
+                        "enum": [
+                            "rate",
+                            "small"
+                        ]
+                    },
+                    "plans": {
+                        "type": "array",
+                        "description": "Tek kredide yalnızca `rate`. `loans`: krediler bitiş sırasıyla.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "order": {
+                                    "type": "string",
+                                    "enum": [
+                                        "rate",
+                                        "small"
+                                    ]
+                                },
+                                "ends_on": {
+                                    "type": "string"
+                                },
+                                "months_saved": {
+                                    "type": "integer"
+                                },
+                                "interest": {
+                                    "type": "string"
+                                },
+                                "interest_saved": {
+                                    "type": "string"
+                                },
+                                "loans": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer"
+                                            },
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "ends_on": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "id",
+                                            "name",
+                                            "ends_on"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "order",
+                                "ends_on",
+                                "months_saved",
+                                "interest",
+                                "interest_saved",
+                                "loans"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "currency",
+                    "base",
+                    "best",
+                    "plans"
+                ],
+                "title": "LoanPayoffResource"
+            },
             "LoanResource": {
                 "type": "object",
                 "properties": {
@@ -18616,6 +19199,227 @@
                 ],
                 "title": "PayOccurrenceRequest"
             },
+            "PayoffRequest": {
+                "type": "object",
+                "description": "\"Fazladan ödersem?\" denemesi (ADR 0043): en az bir tutar gerekir.",
+                "properties": {
+                    "currency": {
+                        "description": "Yalnızca bu para birimindeki açık krediler hesaba girer.",
+                        "$ref": "#/components/schemas/Currency"
+                    },
+                    "monthly": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Taksitlere ek olarak her ay ayrılan tutar.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    },
+                    "once": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Bugün bir kez ödenen tutar.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    }
+                },
+                "required": [
+                    "currency"
+                ],
+                "title": "PayoffRequest"
+            },
+            "PeriodReportResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "from": {
+                        "type": "string",
+                        "description": "Y-m-d."
+                    },
+                    "to": {
+                        "type": "string"
+                    },
+                    "compared_from": {
+                        "type": "string",
+                        "description": "Kıyaslanan, aynı sayıda günlük önceki dönem."
+                    },
+                    "compared_to": {
+                        "type": "string"
+                    },
+                    "income": {
+                        "type": "string"
+                    },
+                    "expense": {
+                        "type": "string"
+                    },
+                    "net": {
+                        "type": "string"
+                    },
+                    "previous_income": {
+                        "type": "string"
+                    },
+                    "previous_expense": {
+                        "type": "string"
+                    },
+                    "previous_net": {
+                        "type": "string"
+                    },
+                    "income_change": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Önceki döneme göre yüzde; o dönem sıfırsa null."
+                    },
+                    "expense_change": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "saving_rate": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yüzde; gelir yoksa null."
+                    },
+                    "categories": {
+                        "type": "array",
+                        "description": "Büyükten küçüğe; `share` ve `change` yüzde.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "share": {
+                                    "type": "integer"
+                                },
+                                "change": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "category_id",
+                                "name",
+                                "amount",
+                                "share",
+                                "change"
+                            ]
+                        }
+                    },
+                    "rising": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Gideri en çok artan kategori ve artış.",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "amount": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "amount"
+                        ]
+                    },
+                    "falling": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Gideri en çok azalan kategori ve azalış.",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "amount": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "amount"
+                        ]
+                    },
+                    "trend": {
+                        "type": "array",
+                        "description": "Dönemin son ayında biten 12 ay.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "month": {
+                                    "type": "string"
+                                },
+                                "income": {
+                                    "type": "string"
+                                },
+                                "expense": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "month",
+                                "income",
+                                "expense"
+                            ]
+                        }
+                    },
+                    "other_currency_count": {
+                        "type": "integer",
+                        "description": "Dönemde başka para birimindeki kayıt sayısı; bu rapora girmez."
+                    }
+                },
+                "required": [
+                    "currency",
+                    "from",
+                    "to",
+                    "compared_from",
+                    "compared_to",
+                    "income",
+                    "expense",
+                    "net",
+                    "previous_income",
+                    "previous_expense",
+                    "previous_net",
+                    "income_change",
+                    "expense_change",
+                    "saving_rate",
+                    "categories",
+                    "rising",
+                    "falling",
+                    "trend",
+                    "other_currency_count"
+                ],
+                "title": "PeriodReportResource"
+            },
             "PersonalDebtPaymentResource": {
                 "type": "object",
                 "properties": {
@@ -18913,6 +19717,41 @@
                         "items": {
                             "$ref": "#/components/schemas/PortfolioAssetResource"
                         }
+                    },
+                    "history": {
+                        "type": "object",
+                        "description": "İlk kayıttan sonraki ay sonları (en çok 12) ve bugün. `exact` false ise bazı günlerin kayıtlı\nfiyatı yoktur; o günlerde kullanıcının kendi işlem fiyatı kullanılmıştır.",
+                        "properties": {
+                            "exact": {
+                                "type": "boolean"
+                            },
+                            "points": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "date": {
+                                            "type": "string"
+                                        },
+                                        "value": {
+                                            "type": "string"
+                                        },
+                                        "cost": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "date",
+                                        "value",
+                                        "cost"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "exact",
+                            "points"
+                        ]
                     }
                 },
                 "required": [
@@ -18924,7 +19763,8 @@
                     "realised_gain",
                     "stale",
                     "exact",
-                    "assets"
+                    "assets",
+                    "history"
                 ],
                 "title": "PortfolioResource"
             },

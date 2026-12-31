@@ -57,6 +57,8 @@ class BudgetListTest extends TestCase
 
     public function test_query_count_does_not_grow_with_the_number_of_budgets(): void
     {
+        // Süren dönemin bütçesi ileri tarihli harcamayı da okur: ilk ölçümde de bulunmalı.
+        $this->travelTo('2026-03-15 10:00:00');
         $first = Category::factory()->create(['user_id' => $this->user->id]);
         $this->budget($first, '2026-03');
         $this->spend($first, '2026-03-05', '10');

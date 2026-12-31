@@ -29,18 +29,36 @@ class ExpenseClassificationController extends Controller
             /** Dönem: bu hafta, bu ay (varsayılan), bu yıl ya da son bir yıl (last_year); bugüne kadar. */
             'period' => ['nullable', 'in:week,month,year,last_year'],
         ]);
+        $chosen = $classes->chosen((int) $request->user()->id);
+
+        return response()->json(['data' => $this->summary($request, $input['period'] ?? 'month', $chosen, $profile, $categories)]);
+    }
+
+    /**
+     * Seçimleri kaydetmeden son bir yılın işlemlerine uygular; yanıt `GET` ile
+     * aynıdır. Gönderilmeyen kategori kayıtlı sınıfıyla kalır.
+     */
+    public function preview(SaveClassificationsRequest $request, SpendingProfile $profile, ExpenseClasses $classes, CategoryService $categories): JsonResponse
+    {
+        $draft = array_column($request->validated('classes'), 'expense_class', 'category_id') + $classes->chosen((int) $request->user()->id);
+
+        return response()->json(['data' => $this->summary($request, 'last_year', array_filter($draft, fn (?string $class) => $class !== null), $profile, $categories)]);
+    }
+
+    /** @param  array<int, string>  $chosen */
+    private function summary(Request $request, string $period, array $chosen, SpendingProfile $profile, CategoryService $categories): ExpenseClassificationResource
+    {
         $user = $request->user();
         $currency = (string) ($user->currency ?: 'TRY');
-        $window = PeriodReport::window($input['period'] ?? 'month', BusinessDate::today());
-        $chosen = $classes->chosen($user->id);
+        $window = PeriodReport::window($period, BusinessDate::today());
 
-        return response()->json(['data' => new ExpenseClassificationResource([
+        return new ExpenseClassificationResource([
             'currency' => $currency,
             'window' => $window,
             'compared' => $profile->compare($user->id, $currency, $window, $chosen),
             'chosen' => $chosen,
             'categories' => $categories->getUserCategories(),
-        ])]);
+        ]);
     }
 
     /**

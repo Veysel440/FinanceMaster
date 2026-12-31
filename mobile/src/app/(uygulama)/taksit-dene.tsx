@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { INSTALLMENT_COUNTS } from "@shared/utils/installments.ts";
@@ -156,12 +156,7 @@ function Load({ trial: { months, chosen, currency } }: { trial: InstallmentTrial
                     <Text font="strong">{money(fromMinor(minorOf(current.current) + minorOf(current.added)), currency)}</Text>
                 </Line>
             )}
-            {/* Uzun taksitte sütunlar sıkışmaz, yana kayar. */}
-            <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
-                <View style={{ flexGrow: 1, minWidth: months.length * 28 }}>
-                    <Columns columns={months.map((m) => ({ key: m.month, label: shortMonth(m.month), spoken: spoken(m), bars: [{ minor: minorOf(m.current), color: colors.ink }, { minor: minorOf(m.added), color: colors.accent }] }))} selected={selected} onSelect={setSelected} />
-                </View>
-            </ScrollView>
+            <Columns columns={months.map((m) => ({ key: m.month, label: shortMonth(m.month), spoken: spoken(m), bars: [{ minor: minorOf(m.current), color: colors.ink }, { minor: minorOf(m.added), color: colors.accent }] }))} selected={selected} onSelect={setSelected} />
             <Legend items={[{ color: colors.ink, label: t("current") }, { color: colors.accent, label: t("added") }]} />
         </Sheet>
     );

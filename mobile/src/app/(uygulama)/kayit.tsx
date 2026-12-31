@@ -17,6 +17,7 @@ import { SplitFields } from "@/ui/SplitFields";
 import { useFormData } from "@/ui/useFormData";
 import { useWrite } from "@/ui/useWrite";
 import { lockOf, refundable, shareBody, type Share } from "@/utils/entry";
+import { EXPENSE_CLASSES, type ExpenseClass } from "@/utils/expenses";
 import { amountText, isoDate } from "@/utils/format";
 import { useDebounced } from "@/utils/useDebounced";
 
@@ -27,7 +28,9 @@ type Preset = { project?: string; account?: string; type?: string };
 
 /** Kayıt fişi: yeni gelir/gider ya da `id` verilirse var olan kaydın düzeltilmesi. `project`, `account` ve `type` seçili gelir. */
 export default function EntryScreen() {
-    const { id, ...preset } = useLocalSearchParams<Preset & { id?: string }>();
+    const { id, ...params } = useLocalSearchParams<Preset & { id?: string }>();
+    // "Yaz ve yenisini aç" her seferinde boş bir form kurar: hesap, tür ve proje kalır, tekrar anahtarı yenilenir.
+    const [{ round, preset }, setRound] = useState<{ round: number; preset: Preset }>({ round: 0, preset: params });
     const t = useTranslations("transactions");
     const tRefund = useTranslations("web.refund");
     const form = useFormData(["entry", id ?? "new"], async (signal) => {
@@ -42,7 +45,7 @@ export default function EntryScreen() {
 
     return (
         <FormScreen title={form.data?.entry?.is_reversal ? tRefund("title") : id ? t("form.editTitle") : t("panel.title")}>
-            <Loaded query={form}>{(data) => (data.entry?.is_reversal ? <Reversal entry={data.entry} /> : <EntryForm key={data.entry?.id ?? "new"} {...data} preset={preset} />)}</Loaded>
+            <Loaded query={form}>{(data) => (data.entry?.is_reversal ? <Reversal entry={data.entry} /> : <EntryForm key={data.entry?.id ?? `new-${round}`} {...data} preset={preset} added={round > 0} onAnother={(next) => setRound({ round: round + 1, preset: next })} />)}</Loaded>
         </FormScreen>
     );
 }
@@ -77,11 +80,14 @@ function Reversal({ entry }: { entry: Transaction }) {
     );
 }
 
-function EntryForm({ accounts, categories, projects, entry, preset }: { accounts: Account[]; categories: Category[]; projects: Project[]; entry: Transaction | null; preset: Preset }) {
+type FormProps = { accounts: Account[]; categories: Category[]; projects: Project[]; entry: Transaction | null; preset: Preset; /** Az önce bir kayıt yazıldı, form sıradaki için açıldı. */ added: boolean; onAnother: (preset: Preset) => void };
+
+function EntryForm({ accounts, categories, projects, entry, preset, added, onAnother }: FormProps) {
     const t = useTranslations("transactions");
     const tMobile = useTranslations("mobile");
     const tProjects = useTranslations("projects");
     const tWeb = useTranslations("web");
+    const tExpenses = useTranslations("expenses");
     const { date } = useFormat();
     const { user } = useAuth();
     const { locale } = usePreferences();
@@ -96,6 +102,7 @@ function EntryForm({ accounts, categories, projects, entry, preset }: { accounts
     const [chosen, setChosen] = useState<number | null>(entry?.category_id ?? null);
     const [projectId, setProjectId] = useState(entry === null ? Number(preset.project) || NONE : (entry.project_id ?? NONE));
     const [shares, setShares] = useState<Share[]>(() => (entry?.splits ?? []).map((s) => ({ category_id: s.category_id, amount: amountText(s.amount, locale) })));
+    const [expenseClass, setExpenseClass] = useState((entry?.expense_class ?? null) as ExpenseClass | null);
     const lock = entry === null ? null : lockOf(entry);
 
     const typed = description.trim();
@@ -109,15 +116,16 @@ function EntryForm({ accounts, categories, projects, entry, preset }: { accounts
     const categoryId = chosen ?? suggested;
     const currency = accounts.find((a) => a.id === accountId)?.currency ?? entry?.currency ?? user?.currency ?? "TRY";
 
-    const submit = () => {
+    const submit = (another = false) => {
         if (amount.trim() === "") return setError(tMobile("form.amountRequired"));
         if (categoryId === null) return setError(tMobile("form.categoryRequired"));
         // Tutar metin olarak gider; kayan noktaya çevrilmez. Değişmeyen hesap gönderilmez: arşivlenmiş olabilir.
-        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined), project_id: projectId || null, splits: shareBody(shares) };
+        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined), project_id: projectId || null, expense_class: type === "expense" ? expenseClass : null, splits: shareBody(shares) };
         void save(
             entry
                 ? { name: "save", send: () => request("PUT", `/transactions/${entry.id}`, { body }), done: t("toast.updated"), failed: t("toast.updateFailed") }
                 : { name: "save", send: (idempotencyKey) => request("POST", "/transactions", { body, idempotencyKey }), done: t("toast.added"), failed: t("toast.addFailed") },
+            another ? () => onAnother({ account: String(accountId ?? ""), type, project: String(projectId || "") }) : undefined,
         );
     };
 
@@ -125,6 +133,7 @@ function EntryForm({ accounts, categories, projects, entry, preset }: { accounts
 
     return (
         <>
+            {added && <Notice tone="accent">{t("toast.added")}</Notice>}
             {entry && lock !== null ? (
                 <>
                     <Notice tone="accent">{tWeb(`transactions.${lock}`)}</Notice>
@@ -156,8 +165,20 @@ function EntryForm({ accounts, categories, projects, entry, preset }: { accounts
                     onChange={setProjectId}
                 />
             )}
+            {type === "expense" && (
+                <View style={{ gap: 6 }}>
+                    <Select
+                        label={tExpenses("formSummary")}
+                        options={[{ value: "", label: tExpenses("formDefault") }, ...EXPENSE_CLASSES.map((value) => ({ value, label: tExpenses(`classes.${value}`) }))]}
+                        value={expenseClass ?? ""}
+                        onChange={(value) => setExpenseClass(value === "" ? null : (value as ExpenseClass))}
+                    />
+                    <Text size="small" tone="ink3">{tExpenses("formHint")}</Text>
+                </View>
+            )}
             {error !== null && <Notice>{error}</Notice>}
-            <Button label={busy === "save" ? t("form.saving") : entry ? t("form.update") : t("form.submit")} busy={busy === "save"} disabled={busy !== null} onPress={submit} />
+            <Button label={busy === "save" ? t("form.saving") : entry ? t("form.update") : t("form.submit")} busy={busy === "save"} disabled={busy !== null} onPress={() => submit()} />
+            {entry === null && <Button variant="quiet" label={tWeb("transactions.saveAndNew")} disabled={busy !== null} onPress={() => submit(true)} />}
             {entry && refundable(entry) > 0 && <Button variant="quiet" label={tWeb("refund.title")} disabled={busy !== null} onPress={() => router.replace({ pathname: "/iade", params: { id: entry.id } })} />}
             {entry && lock === null && <Button variant="danger" label={t("ledger.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />}
         </>

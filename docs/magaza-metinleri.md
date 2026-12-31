@@ -62,7 +62,7 @@ BORÇ VE VARLIK
 • Net varlığının aylık geçmişini izle.
 
 ANLAMAK İÇİN
-• Aylık raporlar, kategori dağılımı ve yıl özeti.
+• Önceki dönemle kıyaslı raporlar, kategori dağılımı ve yıl özeti.
 • Finansal sağlık puanı ve kendi kayıtlarından çıkan içgörüler.
 • Kendi harcamalarına göre kişisel enflasyon.
 • Tatil ya da tadilat gibi projelerin toplam maliyeti.
@@ -104,7 +104,7 @@ DEBTS AND ASSETS
 • Follow the monthly history of your net worth.
 
 UNDERSTANDING
-• Monthly reports, category breakdowns and a year in review.
+• Reports compared with the previous period, category breakdowns and a year in review.
 • A financial health score and insights drawn from your own records.
 • Your personal inflation, based on what you actually buy.
 • The total cost of projects such as a holiday or a renovation.

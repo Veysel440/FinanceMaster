@@ -152,6 +152,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::delete('import-templates/{id}', [ImportTemplateController::class, 'destroy'])->whereNumber('id');
     Route::get('categories/suggest', [CategoryController::class, 'suggest']);
     Route::apiResource('categories', CategoryController::class)->names('api.categories');
+    // Tekrarı güvenlidir: bütçesi olan kategori atlanır.
+    Route::post('budgets/copy', [BudgetController::class, 'copy'])->middleware('throttle:20,1,budgets-copy');
     Route::apiResource('budgets', BudgetController::class)->names('api.budgets');
     Route::apiResource('goals', GoalController::class)->names('api.goals')->except('store');
     Route::get('goals/{goal}/contributions', [GoalController::class, 'contributions'])->name('api.goals.contributions.index');
@@ -205,6 +207,8 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,stock-create');
     // Taksit denemesi (ADR 0042): hesaplar, kaydetmez. Tutarlar adreste görünmesin diye POST.
     Route::post('installment-plans/trial', InstallmentTrialController::class)->middleware('throttle:30,1,installment-trial');
+    // "Fazladan ödersem?" (ADR 0043): bu da hesaplar, kaydetmez.
+    Route::post('loans/payoff', [LoanController::class, 'payoff'])->middleware('throttle:30,1,loans-payoff');
     // Borçlar, portföy, fiyatlar sonu
 
     // Net varlık, senaryo, mutabakat, bütçe kuralları (ADR 0035, 0036, 0037, 0039, 0041).
@@ -255,6 +259,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
         ->middleware('throttle:20,1,budget-rollover')->name('api.budgets.rollover.destroy');
 
     Route::get('expense-classifications', [ExpenseClassificationController::class, 'index'])->middleware('throttle:60,1,expense-classifications');
+    Route::post('expense-classifications/preview', [ExpenseClassificationController::class, 'preview'])->middleware('throttle:30,1,expense-classifications-preview');
     Route::put('expense-classifications', [ExpenseClassificationController::class, 'save'])->middleware('throttle:30,1,expense-classifications-save');
     Route::put('categories/{category}/classification', [ExpenseClassificationController::class, 'update'])->whereNumber('category')
         ->middleware('throttle:60,1,category-classification');
@@ -278,6 +283,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('spending-plan/settings', [SpendingPlanController::class, 'update'])->middleware('throttle:30,1,spending-plan-settings');
 
     Route::prefix('reports')->group(function () {
+        Route::get('period', [ReportController::class, 'period'])->middleware('throttle:60,1,reports-period');
         Route::get('summary', [ReportController::class, 'summary']);
         Route::get('category-breakdown', [ReportController::class, 'categoryBreakdown']);
         Route::get('trend', [ReportController::class, 'trend']);

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\AsMoney;
 use App\Domain\Money\Money;
+use App\Services\Insights\GoalForecast;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -103,6 +104,12 @@ class Goal extends Model
             : $this->contributions()->recent()->sum('amount_minor');
 
         return Money::ofMinor(intdiv((int) $sum, self::PACE_MONTHS), $this->current_amount->currency);
+    }
+
+    /** @return array{state: 'done'|'none'|'too_long'|'ok', months: int|null, finish: CarbonImmutable|null, slack: int|null} */
+    public function forecast(CarbonImmutable $today): array
+    {
+        return GoalForecast::of($this->remaining()->minor, $this->recentMonthly()->minor, $today, $this->end_date->toImmutable());
     }
 
     /** Bu hızla son tarihe yetişir mi? Tamamlanmış hedefte null. */
