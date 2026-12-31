@@ -9222,7 +9222,7 @@
             },
             "get": {
                 "operationId": "recurring-rules.index",
-                "summary": "Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre",
+                "summary": "Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre. `meta.outlook`: para birimi\nbaşına bu ay kalan, gelecek ay yazılacak ve ortalama aylık tutar; duran ve biten kurallar sayılmaz",
                 "tags": [
                     "RecurringRule"
                 ],
@@ -9239,10 +9239,25 @@
                                             "items": {
                                                 "$ref": "#/components/schemas/RecurringRuleResource"
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "outlook": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/RecurringOutlookResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "outlook"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -17719,6 +17734,33 @@
                             "value_of_1000"
                         ]
                     },
+                    "threshold": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Gelir eşiği: ilk 3 ayın ortalama geliri (`base`) kişisel enflasyonla bugün ne kadar etmeli (`needed`),\nson 3 ayın ortalaması (`current`) ve farkı (`gap`, eksiyse eşiğin altında). En az 6 ay ve iki uçta gelir gerekir.",
+                        "properties": {
+                            "base": {
+                                "type": "string"
+                            },
+                            "needed": {
+                                "type": "string"
+                            },
+                            "current": {
+                                "type": "string"
+                            },
+                            "gap": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "base",
+                            "needed",
+                            "current",
+                            "gap"
+                        ]
+                    },
                     "plans": {
                         "type": [
                             "object",
@@ -17762,6 +17804,7 @@
                     "series",
                     "groups",
                     "purchasing",
+                    "threshold",
                     "plans"
                 ],
                 "title": "InflationResource"
@@ -20391,6 +20434,82 @@
                     "waiting"
                 ],
                 "title": "ReconciliationStateResource"
+            },
+            "RecurringOutlookResource": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "this_month": {
+                        "type": "object",
+                        "description": "Bu ay henüz yazılmamış tekrarların toplamı ve sayısı.",
+                        "properties": {
+                            "income": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            },
+                            "count": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "income",
+                            "expense",
+                            "count"
+                        ]
+                    },
+                    "next_month": {
+                        "type": "object",
+                        "description": "Gelecek ayın tekrarları.",
+                        "properties": {
+                            "income": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            },
+                            "count": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "income",
+                            "expense",
+                            "count"
+                        ]
+                    },
+                    "monthly": {
+                        "type": "object",
+                        "description": "Ortalama aylık yük; aşağı yuvarlanır.",
+                        "properties": {
+                            "income": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "income",
+                            "expense"
+                        ]
+                    }
+                },
+                "required": [
+                    "currency",
+                    "this_month",
+                    "next_month",
+                    "monthly"
+                ],
+                "title": "RecurringOutlookResource"
             },
             "RecurringPendingResource": {
                 "type": "object",

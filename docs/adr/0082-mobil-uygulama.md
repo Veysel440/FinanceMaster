@@ -89,9 +89,9 @@ için Bearer belirteci ([ADR 0007](0007-sanctum-cerez-ve-token.md)) ve tekrar ko
 - Paket sürümlerini Expo SDK belirler; Dependabot `mobile/` için yalnızca güvenlik güncellemesi açar.
 - Hesap sunucudadır: telefon rapor kıyasını, bütçe gidişini, "Fazladan ödersem?" sonucunu ve hedef tahminini hesaplamaz, API'den
   hazır alır. Web ile aynı servisler çalışır, sayılar ayrışamaz.
-- Yalnızca web'de kalanlar: düzenli işlemlerin aylık yükü ve "gelecek ay" görünümü, özetin günlük harcama haritası ve ay sonu
-  beklenen bakiyesi, içe aktarmada aynı açıklamalı satırlara toplu kategori, enflasyonda gelir eşiği. Telefon önceki bütçeleri
-  yalnızca süren döneme kopyalar.
+- Yalnızca web'de kalan küçük farklar: işlem satırında bölünen payların dökümü, takvimin en yoğun haftası, başka bir ayın bütçe
+  dönemini taşımak, kategorinin kullanımda olduğu bilgisi. Telefon önceki bütçeleri yalnızca süren döneme kopyalar. Günün neti
+  telefonda yüklenen kayıtlardan tam sayıyla toplanır; gün sonraki sayfada sürüyorsa yazılmaz.
 - Yazılan aşamalar tarayıcı önizlemesinde denendi ve iki platformun JavaScript paketi derlendi. **Gerçek telefonda ya da
   benzeticide henüz çalıştırılmadı**; ilk benzetici denemesi `mobil-cihaz.yml` ilk kez çalışınca yapılır.
 

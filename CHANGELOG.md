@@ -58,6 +58,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   `/loans/{id}` aynı düzenli gideri (`meta.duplicate_rule`), `/budgets` gidişi (`pace`) ve devrin adımlarını, `/budget-periods`
   dönem toplamını, `/portfolio` geçmişi, `/cards` devreden borcu, `/calendar` ekstreden kalanı, `/cashflow/forecast` güvenli
   payı ve eksiye inilen ilk günü, `/goals` bitiş tahminini de verir.
+- Yeni: mobil özet sayfasında bugünkü hesap bakiyesi, 30 gün sonraki tahmin ve günlük harcama haritası; işlem listesinde günün
+  neti; düzenli işlemlerde bu ay kalan, gelecek ay ve aylık yük; enflasyonda gelir eşiği ve kategori grubunu tahmine döndürme.
+- API: `GET /recurring-rules` önümüzdeki günleri (`meta.outlook`), `GET /inflation` gelir eşiğini (`threshold`) de verir.
 - Düzeltildi: mobil uygulamada iadesi olan, taksitten ya da krediden gelen işlemin tutarı düzenlenebilir görünüyor, kaydedince
   hata veriyordu. Artık bu alanlar kilitli gösterilir ve nedeni yazar.
 - Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih

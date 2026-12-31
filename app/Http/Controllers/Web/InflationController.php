@@ -37,15 +37,10 @@ class InflationController extends Controller
         $currency = (string) ($user->currency ?: 'TRY');
         $profile = $calculator->profile((int) $user->id, $currency, BusinessDate::today());
 
-        $threshold = null;
-        if (($profile['status'] ?? null) === 'ok' && isset($profile['purchasing']['months'])) {
-            $threshold = IncomeThreshold::compute($profile['purchasing']['months'], (float) $profile['personal']['change']);
-        }
-
         return view('inflation.index', [
             'p' => $profile,
             'currency' => $currency,
-            'threshold' => $threshold,
+            'threshold' => IncomeThreshold::of($profile),
             'groups' => CpiGroup::values(),
         ]);
     }

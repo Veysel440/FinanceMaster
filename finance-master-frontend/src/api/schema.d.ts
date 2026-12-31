@@ -1785,7 +1785,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre */
+        /**
+         * Kullanıcının tüm kuralları: çalışanlar önce, sıradaki tarihe göre. `meta.outlook`: para birimi
+         *     başına bu ay kalan, gelecek ay yazılacak ve ortalama aylık tutar; duran ve biten kurallar sayılmaz
+         */
         get: operations["recurring-rules.index"];
         put?: never;
         /** Başlangıcı bugün ya da geçmişte olan tekrarlar hemen işlem olarak yazılır */
@@ -3673,6 +3676,16 @@ export interface components {
                 /** @description Pencere başındaki 1.000 birimin bugünkü alım gücü. */
                 value_of_1000: number;
             } | null;
+            /**
+             * @description Gelir eşiği: ilk 3 ayın ortalama geliri (`base`) kişisel enflasyonla bugün ne kadar etmeli (`needed`),
+             *     son 3 ayın ortalaması (`current`) ve farkı (`gap`, eksiyse eşiğin altında). En az 6 ay ve iki uçta gelir gerekir.
+             */
+            threshold: {
+                base: string;
+                needed: string;
+                current: string;
+                gap: string;
+            } | null;
             /** @description Enflasyonlu plan: hedeflerin vadedeki karşılığı ve gelecek ayın bütçe önerileri. */
             plans: {
                 /** @description Hesapta kullanılan yıllık enflasyon beklentisi, yüzde. */
@@ -4451,6 +4464,28 @@ export interface components {
             }[];
             /** @description Son mutabakatta "bankada yok" diye bekletilen hareketler. */
             waiting: components["schemas"]["MovementResource"][];
+        };
+        /** RecurringOutlookResource */
+        RecurringOutlookResource: {
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            /** @description Bu ay henüz yazılmamış tekrarların toplamı ve sayısı. */
+            this_month: {
+                income: string;
+                expense: string;
+                count: number;
+            };
+            /** @description Gelecek ayın tekrarları. */
+            next_month: {
+                income: string;
+                expense: string;
+                count: number;
+            };
+            /** @description Ortalama aylık yük; aşağı yuvarlanır. */
+            monthly: {
+                income: string;
+                expense: string;
+            };
         };
         /** RecurringPendingResource */
         RecurringPendingResource: {
@@ -11530,6 +11565,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["RecurringRuleResource"][];
+                        meta: {
+                            outlook: components["schemas"]["RecurringOutlookResource"][];
+                        };
                     };
                 };
             };
