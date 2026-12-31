@@ -420,6 +420,19 @@ Alpine.data('sharedSms', () => ({
     },
 }));
 
+// Yazdırılan sayfa: koyu temanın açık yazısı kâğıtta okunmaz, baskı süresince açık temaya geçilir.
+Alpine.data('printPage', () => ({
+    init() {
+        const root = document.documentElement;
+        const dark = root.classList.contains('dark');
+        window.addEventListener('beforeprint', () => root.classList.remove('dark'));
+        window.addEventListener('afterprint', () => root.classList.toggle('dark', dark));
+    },
+    print() {
+        window.print();
+    },
+}));
+
 // Seçim değişince formu gönderir (ör. rapor para birimi); JavaScript yoksa
 // formun kendi Göster düğmesi var.
 Alpine.data('submitOnChange', () => ({

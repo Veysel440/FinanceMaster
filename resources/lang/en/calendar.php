@@ -53,6 +53,8 @@ return [
         'exhaustEnd' => 'Emissions test due',
         'insuranceEnd' => 'Traffic insurance ends',
         'cascoEnd' => 'Casco insurance ends',
+        'rentTaxFiling' => 'Rental income return and first instalment due',
+        'rentTaxSecond' => 'Second rental tax instalment due',
         'remaining' => ':amount to go',
         'goalDone' => 'Goal reached',
         'manageRules' => 'Recurring items',

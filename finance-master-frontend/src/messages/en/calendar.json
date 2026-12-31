@@ -48,6 +48,8 @@
         "exhaust_end": "Emissions test due",
         "insurance_end": "Traffic insurance ends",
         "casco_end": "Casco insurance ends",
+        "rent_tax_filing": "Rental income return and first instalment due",
+        "rent_tax_second": "Second rental tax instalment due",
         "remaining": "{amount} to go",
         "goalDone": "Goal reached",
         "manageRules": "Recurring items",

@@ -2,11 +2,13 @@
 
 namespace App\Services\Rents;
 
+use App\Domain\Calendar\BusinessDays;
 use App\Domain\Money\IntegerMath;
 use App\Domain\Rent\RentTax;
 use App\Models\Category;
 use App\Models\RecurringRule;
 use App\Models\RentalHome;
+use App\Models\RentalHomeExpense;
 use App\Models\RentTaxAnswer;
 use App\Models\Transaction;
 use App\Services\Splits\SplitMoves;
@@ -15,12 +17,12 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Bir yılın konut kirası ve vergi tahmini (ADR 0091). Beyanname hazırlamaz, vergi dairesine bir şey göndermez.
+ * Bir yılın konut kirası ve vergi tahmini (ADR 0091, 0092). Beyanname hazırlamaz, vergi dairesine bir şey göndermez.
  *
  * @phpstan-import-type Estimate from RentTax
  *
  * @phpstan-type Home array{home: RentalHome, recorded: int, count: int, typed: int|null, mine: int, foreign: bool}
- * @phpstan-type Report array{year: int, homes: list<Home>, gross: int, answers: RentTaxAnswer|null, status: 'empty'|'unknown'|'ask'|'business'|'none'|'other'|'due', exempt: bool, estimate: Estimate|null}
+ * @phpstan-type Report array{year: int, homes: list<Home>, gross: int, answers: RentTaxAnswer|null, status: 'empty'|'unknown'|'ask'|'business'|'none'|'other'|'due', exempt: bool, expenses: Collection<int, RentalHomeExpense>, actual: int, estimate: Estimate|null, real: Estimate|null}
  */
 final class RentTaxReport
 {
@@ -54,6 +56,8 @@ final class RentTaxReport
             ];
         }
         $gross = (int) array_sum(array_column($items, 'mine'));
+        $expenses = RentalHomeExpense::with('home:id,name')->where('user_id', $userId)->whereBetween('spent_on', [$year.'-01-01', $year.'-12-31'])->orderBy('spent_on')->orderBy('id')->get();
+        $actual = self::deductible($expenses, $items);
         $answers = RentTaxAnswer::where('user_id', $userId)->where('year', $year)->first();
         $known = RentTax::knows($year);
         // Kira tek başına sınırı aşıyorsa yanıt "hayır" olsa da istisna yoktur.
@@ -71,8 +75,54 @@ final class RentTaxReport
 
         return [
             'year' => $year, 'homes' => $items, 'gross' => $gross, 'answers' => $answers, 'status' => $status, 'exempt' => $exempt,
+            'expenses' => $expenses, 'actual' => $actual,
             'estimate' => $status === 'due' ? RentTax::estimate($year, $gross, $exempt) : null,
+            'real' => $status === 'due' && $actual > 0 ? RentTax::estimate($year, $gross, $exempt, $actual) : null,
         ];
+    }
+
+    /**
+     * Gerçek giderlerin toplamı. Alış bedelinin %5'i kendi evinin kirasını aşan kısmıyla sayılmaz.
+     *
+     * @param  Collection<int, RentalHomeExpense>  $expenses
+     * @param  list<Home>  $items
+     */
+    private static function deductible(Collection $expenses, array $items): int
+    {
+        $rent = [];
+        foreach ($items as $item) {
+            $rent[$item['home']->id] = $item['mine'];
+        }
+
+        return (int) $expenses->sum(fn (RentalHomeExpense $e) => $e->kind === RentalHomeExpense::PRICE_SHARE ? min($e->amount_minor, $rent[$e->rental_home_id] ?? 0) : $e->amount_minor);
+    }
+
+    /**
+     * Beyannamenin ve ikinci taksidin son günü (ADR 0092). Beyan gerekmeyen, kapsamı bilinmeyen yılda yoktur.
+     *
+     * @return list<array{year: int, second: bool, date: CarbonImmutable}>
+     */
+    public static function deadlines(int $userId, CarbonImmutable $from, CarbonImmutable $to, CarbonImmutable $today): array
+    {
+        $found = [];
+        for ($filing = max(RentTax::FIRST_YEAR + 1, $from->year); $filing <= $to->year; $filing++) {
+            $dates = collect([self::FILING_MONTH => false, 7 => true])
+                ->map(fn (bool $second, int $month) => ['year' => $filing - 1, 'second' => $second, 'date' => BusinessDays::onOrAfter(CarbonImmutable::create($filing, $month, 31))])
+                ->filter(fn (array $d) => $d['date']->betweenIncluded($from, $to));
+            if ($dates->isEmpty() || RentalHome::where('user_id', $userId)->doesntExist()) {
+                continue;
+            }
+            $report = self::of($userId, $filing - 1, $today);
+            $files = match ($report['status']) {
+                'due', 'other', 'business' => true,
+                'ask' => $report['gross'] > RentTax::exemption($filing - 1),
+                default => false,
+            };
+            // İkinci taksit yalnızca vergisi burada hesaplanan yılda bilinir.
+            array_push($found, ...$dates->filter(fn (array $d) => $d['second'] ? $report['status'] === 'due' : $files)->values());
+        }
+
+        return $found;
     }
 
     /**

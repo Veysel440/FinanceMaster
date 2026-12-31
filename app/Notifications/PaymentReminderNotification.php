@@ -27,6 +27,8 @@ class PaymentReminderNotification extends Notification
         Deadlines::EXHAUST => 'Egzoz ölçümü: ',
         Deadlines::INSURANCE => 'Trafik sigortası bitiyor: ',
         Deadlines::CASCO => 'Kasko bitiyor: ',
+        Deadlines::RENT_TAX => 'Beyanname için son gün: ',
+        Deadlines::RENT_TAX_SECOND => 'İkinci taksit için son gün: ',
     ];
 
     /**
@@ -61,6 +63,8 @@ class PaymentReminderNotification extends Notification
                 $only === Deadlines::EXHAUST => 'Egzoz ölçümü yaklaşıyor',
                 $only === Deadlines::INSURANCE => 'Trafik sigortası bitiyor',
                 $only === Deadlines::CASCO => 'Kasko bitiyor',
+                $only === Deadlines::RENT_TAX => 'Kira beyannamesi yaklaşıyor',
+                $only === Deadlines::RENT_TAX_SECOND => 'Kira vergisinin ikinci taksidi yaklaşıyor',
                 default => 'Yaklaşan son günler',
             },
             // Bildirim sayfası gizlilik modunda da açıktır: kişi adı yalnızca e-postada yazılır.
@@ -128,6 +132,8 @@ class PaymentReminderNotification extends Notification
                 Deadlines::EXHAUST => ": egzoz ölçümünün son günü {$when}",
                 Deadlines::INSURANCE => ": trafik sigortasının son günü {$when}",
                 Deadlines::CASCO => ": kaskonun son günü {$when}",
+                Deadlines::RENT_TAX => ": beyannamenin ve ilk taksidin son günü {$when}",
+                Deadlines::RENT_TAX_SECOND => ": ikinci taksidin son günü {$when}",
                 default => ": garantinin son günü {$when}",
             };
         }

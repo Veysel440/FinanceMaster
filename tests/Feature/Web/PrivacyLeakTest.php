@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Web;
 
+use App\Domain\Rent\RentTax;
 use App\Models\Account;
 use App\Models\Budget;
 use App\Models\Category;
@@ -12,6 +13,8 @@ use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
 use App\Models\Project;
 use App\Models\RecurringRule;
+use App\Models\RentalHome;
+use App\Models\RentTaxAnswer;
 use App\Models\Scenario;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
@@ -19,6 +22,7 @@ use App\Models\User;
 use App\Services\Cards\TrackedPayoff;
 use App\Services\Demo\DemoData;
 use App\View\MarketRateText;
+use App\View\MoneyFormatter;
 use App\View\PrivateText;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -125,6 +129,9 @@ class PrivacyLeakTest extends TestCase
         $html = str_replace(array_map(e(...), [__('cards.payoff.methodMinimum'), ...(array) preg_split('/:(?:low|mid|high)/', __('cards.payoff.methodRate'))]), '', $html);
         // Piyasa fiyatı herkese açıktır; portföyde görünür kalır.
         $html = str_replace(array_map(fn (int $price) => MarketRateText::price($price, app()->getLocale()), self::MARKET), '', $html);
+        // Kira beyanının yasal tutarları herkese aynıdır: istisna, gelir sınırı, damga vergisi.
+        $legal = [RentTax::exemption(2026), RentTax::limit(2026), (int) RentTax::estimate(2026, 0, true)['stamp']];
+        $html = str_replace(array_map(fn (int $minor) => MoneyFormatter::format($minor, 'TRY', app()->getLocale(), false), $legal), '', $html);
         preg_match_all('/(?<![\d.,%\/-])\d{1,3}(?:(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d*[.,]\d{2})(?![\d%])|[₺$€]\s?\d[\d.,]*|\d[\d.,]*\s?(?:₺|€|TL\b|TRY\b)/u', $html, $formatted);
         preg_match_all('/(?<![\d#])(?:'.implode('|', $this->rawAmounts()).')(?!\d)/', $html, $raw);
         preg_match_all('/\b(?:Elif|Mert)\b/u', $html, $names);
@@ -173,6 +180,12 @@ class PrivacyLeakTest extends TestCase
         // Kartlar'da izlenen borçtan çıkış planı.
         $this->assertTrue(app(TrackedPayoff::class)->save($this->user->id, 98765400, [], 'rate', CarbonImmutable::today()));
         TransactionRule::where('user_id', $this->user->id)->update(['amount_min_minor' => 1234567]);
+
+        // Vergisi hesaplanan kira beyanı ve gerçek gideri.
+        $home = RentalHome::create(['user_id' => $this->user->id, 'name' => 'Daire', 'share_part' => 1, 'share_whole' => 2]);
+        $home->totals()->create(['year' => 2026, 'amount_minor' => 72_345_600]);
+        $home->expenses()->create(['user_id' => $this->user->id, 'kind' => 'repair', 'spent_on' => '2026-06-01', 'amount_minor' => 10_876_500]);
+        RentTaxAnswer::create(['user_id' => $this->user->id, 'year' => 2026, 'business' => false, 'over_limit' => false, 'other_income' => false]);
 
         // Eski ve yeni bütün cümle biçimleri.
         foreach (self::sentences() as [$sentence]) {

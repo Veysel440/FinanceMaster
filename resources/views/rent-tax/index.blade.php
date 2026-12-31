@@ -1,4 +1,5 @@
 {{-- Kira beyanı hazırlığı (ADR 0091): evler, sonuç, istisna soruları; yanda ev formu ve kurallar. Beyanname göndermez. --}}
+@use('App\Domain\Money\IntegerMath')
 @use('App\Domain\Rent\RentTax')
 @use('App\Models\RentTaxAnswer')
 @use('App\View\MoneyFormatter')
@@ -11,6 +12,10 @@
     // Yasal tutarlar kişisel değildir, gizlenmez.
     $public = fn (int $minor) => MoneyFormatter::format($minor, 'TRY', $locale, false);
     ['year' => $year, 'status' => $status, 'estimate' => $estimate, 'answers' => $answers] = $report;
+    // Vergisi az çıkan yöntem öne alınır; eşitse belge istemeyen götürü gider.
+    $lump = $estimate;
+    $isReal = $report['real'] !== null && $report['real']['tax'] < $estimate['tax'];
+    $estimate = $isReal ? $report['real'] : $estimate;
     $next = $year + 1;
     $source = OldInput::text('source', $editing?->source());
 @endphp
@@ -45,7 +50,7 @@
                                 @foreach ([
                                     [__('rentTax.result.gross'), $money($report['gross'])],
                                     ...($report['exempt'] ? [[__('rentTax.result.exemption'), '−'.$public($estimate['exemption'])]] : []),
-                                    [__('rentTax.result.expense', ['percent' => RentTax::LUMP_PERCENT]), '−'.$money($estimate['expense'])],
+                                    [$isReal ? __('rentTax.result.realExpense') : __('rentTax.result.expense', ['percent' => RentTax::LUMP_PERCENT]), '−'.$money($estimate['expense'])],
                                     [__('rentTax.result.base'), $money($estimate['base'])],
                                     [__('rentTax.result.tax'), $money($estimate['tax'])],
                                     [__('rentTax.result.first', ['next' => $next]), $money($estimate['first'])],
@@ -55,6 +60,14 @@
                                     <div class="flex flex-wrap items-baseline justify-between gap-x-4 py-2"><dt class="text-ink-2">{{ $label }}</dt><dd class="text-ink">{{ $value }}</dd></div>
                                 @endforeach
                             </dl>
+                            <div class="mt-4">
+                                <h3 class="text-sm font-medium text-ink">{{ __('rentTax.compare.title') }}</h3>
+                                @if ($report['real'])
+                                    @include('rent-tax.partials.compare')
+                                    <p class="figures mt-2 text-sm text-ink-2">{{ $report['real']['tax'] === $lump['tax'] ? __('rentTax.compare.same') : __($isReal ? 'rentTax.compare.realWins' : 'rentTax.compare.lumpWins', ['amount' => $money(abs($lump['tax'] - $report['real']['tax']))]) }}</p>
+                                @endif
+                                <p class="figures mt-1 text-sm text-ink-3">{{ __('rentTax.compare.threshold', ['amount' => $money(IntegerMath::mulDiv($report['gross'], RentTax::LUMP_PERCENT, 100)), 'percent' => RentTax::LUMP_PERCENT]) }} {{ __('rentTax.compare.lock') }}</p>
+                            </div>
                             @unless ($report['exempt'])
                                 <p class="mt-3 text-sm text-ink-2">{{ __('rentTax.result.noExemption') }}</p>
                             @endunless
@@ -75,6 +88,7 @@
                         @if ($year === $today->year)
                             <p class="mt-3 text-sm text-ink-3">{{ __('rentTax.openYear') }}</p>
                         @endif
+                        <p class="mt-3"><x-ui.button variant="link" :href="route('rent-tax.summary', ['yil' => $year])">{{ __('rentTax.summary.open') }}</x-ui.button></p>
                     </div>
                 </x-ui.sheet>
 
@@ -86,6 +100,8 @@
                         @endforeach
                     </ul>
                 </section>
+
+                @include('rent-tax.partials.expenses')
 
                 @if (RentTax::knows($year))
                     <x-ui.sheet id="sorular" :title="__('rentTax.answers.title')">
@@ -151,7 +167,7 @@
 
             <section aria-labelledby="kurallar-baslik" class="space-y-2 text-sm text-ink-2">
                 <h2 id="kurallar-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('rentTax.rules.title') }}</h2>
-                @foreach (['exemption', 'timing', 'lump', 'late', 'scope', 'advice'] as $key)
+                @foreach (['exemption', 'timing', 'lump', 'real', 'late', 'scope', 'advice'] as $key)
                     <p>{{ __('rentTax.rules.'.$key) }}</p>
                 @endforeach
                 @foreach (['guide' => 'https://www.gib.gov.tr/vergi-konulari/1_bireysel/9_kira_geliri/9', 'law' => 'https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=193&MevzuatTur=1&MevzuatTertip=4'] as $key => $url)

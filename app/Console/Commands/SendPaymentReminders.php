@@ -58,12 +58,14 @@ class SendPaymentReminders extends Command
         $cars = fn (QueryBuilder $q) => $q->selectRaw('1')->from('vehicles')
             ->whereColumn('vehicles.user_id', 'users.id')->whereNull('vehicles.closed_on');
 
+        $homes = fn (QueryBuilder $q) => $q->selectRaw('1')->from('rental_homes')->whereColumn('rental_homes.user_id', 'users.id');
+
         $count = 0;
         User::query()
             ->where('is_demo', false)
             ->whereNull('deletion_scheduled_at')
             ->where('payment_reminder_days', '>', 0)
-            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules)->orWhereExists($loans)->orWhereExists($people)->orWhereExists($rents)->orWhereExists($products)->orWhereExists($cars))
+            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules)->orWhereExists($loans)->orWhereExists($people)->orWhereExists($rents)->orWhereExists($products)->orWhereExists($cars)->orWhereExists($homes))
             // İş, kaynağı olmayan tarafın sorgusunu hiç çalıştırmaz.
             // Alt sorgu kayıt varsa 1, yoksa NULL döner.
             ->select('id')
@@ -75,12 +77,13 @@ class SendPaymentReminders extends Command
                 'has_rents' => fn (QueryBuilder $q) => $rents($q)->limit(1),
                 'has_products' => fn (QueryBuilder $q) => $products($q)->limit(1),
                 'has_cars' => fn (QueryBuilder $q) => $cars($q)->limit(1),
+                'has_homes' => fn (QueryBuilder $q) => $homes($q)->limit(1),
             ])
             // Model değil düz satır: has_* alanları User'a ait değildir.
             ->toBase()
             ->chunkById(500, function ($rows) use ($today, &$count) {
                 foreach ($rows as $row) {
-                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules, $row->has_loans || $row->has_people, $row->has_rents || $row->has_products || $row->has_cars);
+                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules, $row->has_loans || $row->has_people, $row->has_rents || $row->has_products || $row->has_cars || $row->has_homes);
                     $count++;
                 }
             });

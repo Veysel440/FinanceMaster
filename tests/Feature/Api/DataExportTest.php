@@ -82,6 +82,7 @@ class DataExportTest extends TestCase
         Rent::where('user_id', $id)->update(['raised_for' => '2026-12-15', 'raised_from_minor' => 18_500_00]);
         $home = RentalHome::create(['user_id' => $id, 'name' => 'Daire', 'share_part' => 1, 'share_whole' => 2]);
         $home->totals()->create(['year' => 2026, 'amount_minor' => 240_000_00]);
+        $home->expenses()->create(['user_id' => $id, 'kind' => 'repair', 'spent_on' => '2026-06-01', 'amount_minor' => 1250_50, 'note' => 'Kombi']);
         RentTaxAnswer::create(['user_id' => $id, 'year' => 2026, 'business' => false, 'over_limit' => true, 'other_income' => false]);
         $doc = $this->document($this->export());
 
@@ -137,7 +138,7 @@ class DataExportTest extends TestCase
         $this->assertSame(['currency' => 'TRY', 'monthly' => '10000.00', 'order' => 'rate', 'rates' => [7 => '3.58'], 'account_ids' => [7], 'start_month' => '2027-01', 'balances' => ['5000.00', '0.00']], $doc['card_payoff_plans'][0]);
         $this->assertSame(['Telefon', false, 24], [$doc['warranties'][0]['name'], $doc['warranties'][0]['online'], $doc['warranties'][0]['warranty_months']]);
         $this->assertNotNull($doc['warranties'][0]['transaction_id']);
-        $this->assertSame(['name' => 'Daire', 'recurring_rule_id' => null, 'category_id' => null, 'share' => '1/2', 'totals' => [['year' => 2026, 'amount' => '240000.00']]], $doc['rental_homes'][0]);
+        $this->assertSame(['name' => 'Daire', 'recurring_rule_id' => null, 'category_id' => null, 'share' => '1/2', 'totals' => [['year' => 2026, 'amount' => '240000.00']], 'expenses' => [['transaction_id' => null, 'kind' => 'repair', 'date' => '2026-06-01', 'amount' => '1250.50', 'note' => 'Kombi']]], $doc['rental_homes'][0]);
         $this->assertSame(['year' => 2026, 'business' => false, 'over_limit' => true, 'other_income' => false], $doc['rent_tax_answers'][0]);
         $this->assertSame(['Araba', true, '2850.00', null], [$doc['vehicles'][0]['name'], $doc['vehicles'][0]['mtv'], $doc['vehicles'][0]['mtv_amount'], $doc['vehicles'][0]['mtv_paid_due']]);
         $rent = Rent::where('user_id', $id)->sole();
@@ -175,7 +176,7 @@ class DataExportTest extends TestCase
         $tables = DB::table('information_schema.columns')->where('table_schema', DB::getDatabaseName())
             ->where('column_name', 'user_id')->selectRaw('table_name as t')->pluck('t')
             ->reject(fn (string $t) => str_starts_with($t, 'telescope_'))
-            ->map(fn (string $t) => ['audit_logs' => 'audit_log', 'transaction_splits' => 'transactions'][$t] ?? $t)->all();
+            ->map(fn (string $t) => ['audit_logs' => 'audit_log', 'transaction_splits' => 'transactions', 'rental_home_expenses' => 'rental_homes'][$t] ?? $t)->all();
 
         $this->assertSame([], array_values(array_diff($tables, $sections, $technical)));
     }

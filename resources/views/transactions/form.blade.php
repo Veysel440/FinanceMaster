@@ -117,6 +117,9 @@
                 @if ($tx?->type === 'expense')
                     <x-ui.button variant="link" :href="route('warranties.index', ['islem' => $tx->id]).'#urun-baslik'">{{ __('warranty.track') }}</x-ui.button>
                 @endif
+                @if ($landlord)
+                    <x-ui.button variant="link" :href="route('rent-tax.index', ['islem' => $tx->id]).'#gider-ekle'">{{ __('rentTax.expenses.track') }}</x-ui.button>
+                @endif
             </div>
         </form>
     @endif

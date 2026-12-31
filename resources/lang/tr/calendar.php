@@ -53,6 +53,8 @@ return [
         'exhaustEnd' => 'Egzoz ölçümü için son gün',
         'insuranceEnd' => 'Trafik sigortasının son günü',
         'cascoEnd' => 'Kaskonun son günü',
+        'rentTaxFiling' => 'Kira beyannamesi ve ilk taksit için son gün',
+        'rentTaxSecond' => 'Kira vergisinin ikinci taksidi için son gün',
         'remaining' => 'Kalan :amount',
         'goalDone' => 'Hedefe ulaşıldı',
         'manageRules' => 'Düzenli işlemler',
