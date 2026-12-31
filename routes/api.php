@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\Transfer\TransferController;
 use App\Http\Controllers\Api\User\AccountDataController;
 use App\Http\Controllers\Api\User\PushDeviceController;
 use App\Http\Controllers\Api\User\UserController;
+use App\Http\Controllers\Api\Vehicle\VehicleController;
 use App\Http\Controllers\Api\Warranty\WarrantyController;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\RequireIdempotencyKey;
@@ -229,6 +230,13 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('warranties/{warranty}', [WarrantyController::class, 'update'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-update');
     Route::put('warranties/{warranty}/closed', [WarrantyController::class, 'close'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-close');
     Route::delete('warranties/{warranty}', [WarrantyController::class, 'destroy'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-delete');
+    // Araç takibi (ADR 0089, 0090).
+    Route::get('vehicles', [VehicleController::class, 'index'])->middleware('throttle:60,1,vehicles-index');
+    Route::post('vehicles', [VehicleController::class, 'store'])->middleware(['throttle:30,1,vehicles-create', EnsureIdempotency::class])->name('api.vehicles.store');
+    Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->whereNumber('vehicle')->middleware('throttle:30,1,vehicles-update');
+    Route::put('vehicles/{vehicle}/mtv', [VehicleController::class, 'mtv'])->whereNumber('vehicle')->middleware('throttle:30,1,vehicles-mtv');
+    Route::put('vehicles/{vehicle}/closed', [VehicleController::class, 'close'])->whereNumber('vehicle')->middleware('throttle:30,1,vehicles-close');
+    Route::delete('vehicles/{vehicle}', [VehicleController::class, 'destroy'])->whereNumber('vehicle')->middleware('throttle:30,1,vehicles-delete');
     // "Fazladan ödersem?" (ADR 0043): bu da hesaplar, kaydetmez.
     Route::post('loans/payoff', [LoanController::class, 'payoff'])->middleware('throttle:30,1,loans-payoff');
     // Borçlar, portföy, fiyatlar sonu

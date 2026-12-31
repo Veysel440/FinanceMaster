@@ -17,6 +17,12 @@ export function shareLeft(amount: string, shares: Share[]): number | null {
     return total === null ? null : shares.reduce((left, s) => left - (parseMinor(normalizeAmountInput(s.amount)) ?? 0), total);
 }
 
+export type FuelInput = { /** 0: yakıt gideri değil. */ vehicle: number; km: string; litres: string; full: boolean };
+
+/** Yakıt alanlarının gövdesi; araç seçilmediyse yakıt bilgisi kaldırılır. Eksiği sunucu söyler. */
+export const fuelBody = (fuel: FuelInput) =>
+    fuel.vehicle === 0 ? { fuel_vehicle_id: null } : { fuel_vehicle_id: fuel.vehicle, fuel_km: normalizeAmountInput(fuel.km) || null, fuel_litres: normalizeAmountInput(fuel.litres) || null, fuel_full: fuel.full };
+
 type Entry = Pick<Transaction, "type" | "amount" | "refunded_amount" | "is_reversal" | "installment_plan_id" | "loan_id">;
 
 /** Tutarı, tarihi, türü ve hesabı neden değişmiyor; serbestse null. Sunucunun kuralıyla aynıdır (UpdateTransaction). */

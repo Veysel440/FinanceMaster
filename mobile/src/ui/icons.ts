@@ -12,6 +12,7 @@ export { default as ChevronDown } from "lucide-react-native/icons/chevron-down";
 export { default as ChevronLeft } from "lucide-react-native/icons/chevron-left";
 export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";
 export { default as Coins } from "lucide-react-native/icons/coins";
+export { default as Car } from "lucide-react-native/icons/car";
 export { default as CreditCard } from "lucide-react-native/icons/credit-card";
 export { default as Eye } from "lucide-react-native/icons/eye";
 export { default as EyeOff } from "lucide-react-native/icons/eye-off";

@@ -15015,6 +15015,441 @@
                 }
             }
         },
+        "/vehicles": {
+            "get": {
+                "operationId": "vehicle.index",
+                "summary": "Son günü en yakın (ya da geçmiş) olan önce; izlenmeyenler (`closed_on` dolu) sonda",
+                "tags": [
+                    "Vehicle"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/VehicleResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "vehicles.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "Vehicle"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveVehicleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/VehicleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/vehicles/{vehicle}": {
+            "put": {
+                "operationId": "vehicle.update",
+                "summary": "Gönderilmeyen tarih ve proje korunur, null siler. `mtv_amount` gönderilmezse silinir",
+                "tags": [
+                    "Vehicle"
+                ],
+                "parameters": [
+                    {
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveVehicleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/VehicleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "vehicle.destroy",
+                "summary": "Proje ve giderler durur; yakıt giderlerinin litre ve kilometre bilgisi silinir",
+                "tags": [
+                    "Vehicle"
+                ],
+                "parameters": [
+                    {
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/vehicles/{vehicle}/mtv": {
+            "put": {
+                "operationId": "vehicle.mtv",
+                "summary": "Günü gelen MTV taksitini (`mtv_current.due`) ödendi işaretler ya da işareti kaldırır; ödeme yapmaz, gider yazmaz",
+                "tags": [
+                    "Vehicle"
+                ],
+                "parameters": [
+                    {
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "due": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "paid": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "due",
+                                    "paid"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/VehicleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/vehicles/{vehicle}/closed": {
+            "put": {
+                "operationId": "vehicle.close",
+                "summary": "İzlemeyi bırakır ya da yeniden başlatır",
+                "tags": [
+                    "Vehicle"
+                ],
+                "parameters": [
+                    {
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "closed": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "closed"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/VehicleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/warranties": {
             "get": {
                 "operationId": "warranty.index",
@@ -22557,6 +22992,69 @@
                 ],
                 "title": "SaveScenarioChangeRequest"
             },
+            "SaveVehicleRequest": {
+                "type": "object",
+                "description": "Araç: ekleme ve düzeltme (ADR 0089).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Aracın giderlerini toplayan süren (`ongoing`) proje."
+                    },
+                    "mtv": {
+                        "type": "boolean",
+                        "description": "Bu araç için MTV ödeniyor."
+                    },
+                    "mtv_amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Bir MTV taksiti, TL.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "inspection_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "exhaust_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "insurance_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "casco_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "name",
+                    "mtv"
+                ],
+                "title": "SaveVehicleRequest"
+            },
             "SaveWarrantyForm": {
                 "type": "object",
                 "description": "Garantisi izlenen ürün: ekleme ve düzeltme (ADR 0086).",
@@ -24735,13 +25233,41 @@
                             ]
                         },
                         "maxItems": 10
+                    },
+                    "fuel_vehicle_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Gider yakıt alışıysa izlenen araç (ADR 0090). `project_id` verilmezse gider aracın projesine yazılır."
+                    },
+                    "fuel_km": {
+                        "type": "integer",
+                        "description": "Göstergedeki kilometre; önceki tarihli kayıttan az, sonrakinden çok olamaz.",
+                        "minimum": 0,
+                        "maximum": 2000000
+                    },
+                    "fuel_litres": {
+                        "type": "number",
+                        "description": "En çok iki ondalık basamak.",
+                        "minimum": 0.01,
+                        "maximum": 999.99
+                    },
+                    "fuel_full": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Depo tam doldu; gönderilmezse dolmadı sayılır."
                     }
                 },
                 "required": [
                     "category_id",
                     "type",
                     "amount",
-                    "date"
+                    "date",
+                    "fuel_km",
+                    "fuel_litres"
                 ],
                 "title": "StoreTransactionRequest"
             },
@@ -25600,6 +26126,33 @@
                         ],
                         "description": "İşlemin ait olduğu proje; yoksa null (ADR 0066)."
                     },
+                    "fuel": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Yakıt alışıysa aracı, göstergedeki kilometre ve litre; değilse null (ADR 0090).",
+                        "properties": {
+                            "vehicle_id": {
+                                "type": "integer"
+                            },
+                            "km": {
+                                "type": "integer"
+                            },
+                            "litres": {
+                                "type": "string"
+                            },
+                            "full": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "vehicle_id",
+                            "km",
+                            "litres",
+                            "full"
+                        ]
+                    },
                     "refunded_amount": {
                         "type": "string",
                         "description": "Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa \"0.00\"."
@@ -25633,6 +26186,7 @@
                     "installment_number",
                     "loan_id",
                     "project_id",
+                    "fuel",
                     "refunded_amount",
                     "is_reversal",
                     "reverses_transaction_id"
@@ -26746,13 +27300,41 @@
                             ]
                         },
                         "maxItems": 10
+                    },
+                    "fuel_vehicle_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Yakıt alışının aracı; null yakıt bilgisini kaldırır, gönderilmezse korunur."
+                    },
+                    "fuel_km": {
+                        "type": "integer",
+                        "description": "Göstergedeki kilometre; önceki tarihli kayıttan az, sonrakinden çok olamaz.",
+                        "minimum": 0,
+                        "maximum": 2000000
+                    },
+                    "fuel_litres": {
+                        "type": "number",
+                        "description": "En çok iki ondalık basamak.",
+                        "minimum": 0.01,
+                        "maximum": 999.99
+                    },
+                    "fuel_full": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Depo tam doldu; gönderilmezse dolmadı sayılır."
                     }
                 },
                 "required": [
                     "category_id",
                     "type",
                     "amount",
-                    "date"
+                    "date",
+                    "fuel_km",
+                    "fuel_litres"
                 ],
                 "title": "UpdateTransactionRequest"
             },
@@ -27009,6 +27591,295 @@
                     "created_at"
                 ],
                 "title": "UserResource"
+            },
+            "VehicleResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "project_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "project": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "mtv": {
+                        "type": "boolean",
+                        "description": "Bu araç için MTV ödeniyor."
+                    },
+                    "mtv_amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bir MTV taksiti, TL; kullanıcı yazar."
+                    },
+                    "mtv_current": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Günü gelen taksit ve ödendi işareti; MTV ödenmiyorsa null.",
+                        "properties": {
+                            "due": {
+                                "type": "string"
+                            },
+                            "paid": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "due",
+                            "paid"
+                        ]
+                    },
+                    "inspection_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "exhaust_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "insurance_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "casco_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "closed_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Artık izlenmiyorsa bırakıldığı gün."
+                    },
+                    "deadlines": {
+                        "type": "array",
+                        "description": "Son günler, gösterim sırasıyla; `mtv` ödenmemiş ilk taksittir ve MTV ödenmiyorsa yoktur.\n`left`: kalan gün, 0 bugün, eksi geçti. Tarihi yazılmamışsa ikisi de null.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "mtv",
+                                        "inspection_on",
+                                        "exhaust_on",
+                                        "insurance_on",
+                                        "casco_on"
+                                    ]
+                                },
+                                "until": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "left": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "until",
+                                "left"
+                            ]
+                        }
+                    },
+                    "costs": {
+                        "type": "array",
+                        "description": "Bağlı projenin maliyeti, para birimi başına: `net` gider eksi iade, `monthly` bitmiş ayların (`averaged_months`)\nortalaması; bitmiş ay yoksa null. Araç izlenmiyorsa boş.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                        "TRY",
+                                        "USD",
+                                        "EUR"
+                                    ]
+                                },
+                                "net": {
+                                    "type": "string"
+                                },
+                                "monthly": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "averaged_months": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "currency",
+                                "net",
+                                "monthly",
+                                "averaged_months"
+                            ]
+                        }
+                    },
+                    "fuel": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Tüketim ve kilometre başına maliyet; yakıt kaydı yoksa ya da araç izlenmiyorsa null. `average`, `latest`: 100 km'de litre (\"7.1\"), iki dolu depo yoksa null; `km` ortalamanın yolu. `per_km` yakıt,\n`total_per_km` projedeki bütün giderler; `from`, `to` ve `total_km` onun dönemi. `fills`: en yeni önce, en çok 10; `amount` iadeler düşülmüş.",
+                        "properties": {
+                            "average": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "latest": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "km": {
+                                "type": "integer"
+                            },
+                            "currency": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "enum": [
+                                    "TRY",
+                                    "USD",
+                                    "EUR",
+                                    null
+                                ]
+                            },
+                            "per_km": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "total_per_km": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "total_km": {
+                                "type": "integer"
+                            },
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            },
+                            "count": {
+                                "type": "integer"
+                            },
+                            "fills": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "transaction_id": {
+                                            "type": "integer"
+                                        },
+                                        "date": {
+                                            "type": "string"
+                                        },
+                                        "km": {
+                                            "type": "integer"
+                                        },
+                                        "litres": {
+                                            "type": "string"
+                                        },
+                                        "full": {
+                                            "type": "boolean"
+                                        },
+                                        "amount": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                                "TRY",
+                                                "USD",
+                                                "EUR"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "transaction_id",
+                                        "date",
+                                        "km",
+                                        "litres",
+                                        "full",
+                                        "amount",
+                                        "currency"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "average",
+                            "latest",
+                            "km",
+                            "currency",
+                            "per_km",
+                            "total_per_km",
+                            "total_km",
+                            "from",
+                            "to",
+                            "count",
+                            "fills"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "project_id",
+                    "project",
+                    "mtv",
+                    "mtv_amount",
+                    "mtv_current",
+                    "inspection_on",
+                    "exhaust_on",
+                    "insurance_on",
+                    "casco_on",
+                    "closed_on",
+                    "deadlines",
+                    "costs",
+                    "fuel"
+                ],
+                "title": "VehicleResource"
             },
             "WarrantyResource": {
                 "type": "object",

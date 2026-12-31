@@ -914,6 +914,7 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Krediler (ara ödeme, erken kapama ve "Fazladan ödersem?" dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
 - Kira artışı ve yeni kiraya onayla geçiş, garanti ve iade takibi.
+- Araç takibi: son günler, maliyet, yakıt tüketimi; gider formunda litre ve kilometre.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
 - Profil, şifre, fotoğraf ve iki adımlı doğrulama; para birimi ve bildirim tercihleri; yıl özeti, altın ve döviz kurları,
   BIST hisselerinde arama ve borsa kavramları (yalnızca izleme, [ADR 0081](docs/adr/0081-hisse-yalnizca-izleme.md)).
@@ -1413,6 +1414,8 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `PUT` | `/rents/{id}/amount` | Onaylanan kirayı düzenli ödemeye yazar; `DELETE /rents/{id}` listeden kaldırır |
 | `GET/POST` | `/warranties` | İade ve garanti süresi izlenen ürünler; ekleme **T** |
 | `PUT/DELETE` | `/warranties/{id}` | Ürünü düzelt, sil; `PUT /warranties/{id}/closed` izlemeyi bırakır ya da başlatır |
+| `GET/POST` | `/vehicles` | Araçlar: son günler, maliyet ve yakıt tüketimi; ekleme **T** |
+| `PUT/DELETE` | `/vehicles/{id}` | Aracı düzelt, sil; `PUT …/mtv` taksiti ödendi işaretler, `PUT …/closed` izlemeyi bırakır ya da başlatır |
 | `GET/POST` | `/personal-debts` | Kişilerle borç ve alacak; yeni kayıt **T** |
 | `GET/PUT/DELETE` | `/personal-debts/{id}` | Borç ve ödemeleri |
 | `POST` | `/personal-debts/{id}/payments` | Geri ödeme **T**; `DELETE /personal-debts/{id}/payments/{payment}` siler |

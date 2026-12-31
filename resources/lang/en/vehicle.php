@@ -63,7 +63,7 @@ return [
     'close' => 'Stop tracking',
     'reopen' => 'Track again',
     'delete' => 'Delete',
-    'confirmDelete' => 'Delete this vehicle? Your project and expenses do not change.',
+    'confirmDelete' => 'Delete this vehicle? The litres and odometer on your fuel expenses are deleted too; your project and expenses stay.',
     'closedTitle' => 'Not tracked (:count)',
     'closedOn' => 'stopped on :date',
     'form' => [

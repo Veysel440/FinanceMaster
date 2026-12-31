@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\ReverseTransaction;
-use App\Actions\Transactions\UpdateTransaction;
+use App\Actions\Transactions\SaveTransactionWithFuel;
 use App\Exceptions\DomainConflict;
 use App\Exceptions\ReversalConflict;
 use App\Http\Controllers\Controller;
@@ -26,7 +25,6 @@ use App\View\LedgerDays;
 use Collator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -68,17 +66,9 @@ class TransactionController extends Controller
         return view('transactions.form', $this->formData($request, null));
     }
 
-    public function store(StoreTransactionForm $request, CreateTransaction $create): RedirectResponse
+    public function store(StoreTransactionForm $request, SaveTransactionWithFuel $save): RedirectResponse
     {
-        DB::transaction(function () use ($request, $create) {
-            $data = $request->transactionData();
-            $fuel = $data['type'] === 'expense' ? $request->fuel() : null;
-            if ($fuel !== null) {
-                // Projesi seçilmeyen yakıt aracın projesine yazılır: aylık maliyet eksik kalmasın.
-                $data['project_id'] ??= Project::idFor(Vehicle::with('project')->findOrFail($fuel['vehicle_id'])->project, $data['date']);
-            }
-            FuelFill::sync($create->handle((int) $request->user()->id, $data), $fuel);
-        });
+        $save->create((int) $request->user()->id, $request->transactionData(), $request->fuel());
 
         // "Kaydet, yenisini yaz": aynı forma hesap, tür ve proje korunarak dönülür.
         if ($request->boolean('another')) {
@@ -105,18 +95,13 @@ class TransactionController extends Controller
         return view('transactions.form', $this->formData($request, $model));
     }
 
-    public function update(UpdateTransactionForm $request, int $transaction, UpdateTransaction $update): RedirectResponse
+    public function update(UpdateTransactionForm $request, int $transaction, SaveTransactionWithFuel $save): RedirectResponse
     {
         $model = $this->find($transaction);
         Gate::authorize('update', $model);
 
         try {
-            DB::transaction(function () use ($request, $model, $update) {
-                $update->handle($model, $request->transactionData());
-                if ($request->has('fuel_vehicle_id') && $model->managedBy() === null) {
-                    FuelFill::sync($model, $request->fuel());
-                }
-            });
+            $save->update($model, $request->transactionData(), $request->has('fuel_vehicle_id') ? $request->fuel() : false);
         } catch (DomainConflict $e) {
             return back()->withInput()->withErrors(['form' => $e->getMessage()]);
         }

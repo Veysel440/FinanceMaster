@@ -66,8 +66,8 @@ final class FuelReport
 
     /**
      * İlk kayıttan sonraki günden son kaydın gününe kadar projeye yazılan giderler eksi iadeler; iade
-     * sonradan gelse de asıl giderinden düşülür. Projeye
-     * bağlanmamış yakıt kaydı da sayılır; ilk alış, yakıtı önceki yolda harcandığı için sayılmaz.
+     * sonradan gelse de asıl giderinden düşülür. Projeye bağlanmamış yakıt kaydı da sayılır; ilk alış,
+     * yakıtı önceki yolda harcandığı için sayılmaz.
      *
      * @param  Collection<int, FuelFill>  $fills
      */

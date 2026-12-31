@@ -318,6 +318,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Telefonda araç takibi
+- Yeni: telefon uygulamasında araç takibi. Son günler, MTV taksitinin ödendi işareti, maliyet, tüketim ve son yakıt kayıtları;
+  gider formunda litre ve kilometre. Takvimdeki araç günleri bu sayfayı açar.
+- API: `/vehicles` uçları; `/transactions` `fuel_*` alanlarını alır ve `fuel` döndürür.
+
 ### Yakıt ve kilometre
 - Yeni: gider formunda "Yakıt aldım" bölümü. Araç, kilometre ve litre yazılınca `/vehicles` sayfası 100 km'deki tüketimi,
   kilometre başına yakıtı ve projedeki bütün giderlerle kilometre başına maliyeti gösterir. Daha önceki kayıttan düşük

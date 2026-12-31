@@ -89,6 +89,7 @@ export type DemoStatus = DataOf<"/demo">;
 export type RegistrationStatus = DataOf<"/registration">;
 export type PushDevice = DataOf<"/profile/push-device">;
 export type PageMeta = { current_page: number; last_page: number; per_page: number; total: number };
+export type Vehicle = Schemas["VehicleResource"];
 export type Warranty = Schemas["WarrantyResource"];
 export type YearReview = Schemas["YearReviewResource"];
 export type YearReviewPage = Body<"/year-review">;

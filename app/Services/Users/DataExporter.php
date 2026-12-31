@@ -478,7 +478,7 @@ class DataExporter
                 'fuel' => FuelFill::where('vehicle_id', $v->id)->orderBy('odometer_km')->get()->map(fn (FuelFill $f) => [
                     'transaction_id' => $f->transaction_id,
                     'odometer_km' => $f->odometer_km,
-                    'litres' => sprintf('%d.%02d', intdiv($f->centilitres, 100), $f->centilitres % 100),
+                    'litres' => $f->litres(),
                     'full' => $f->is_full,
                 ])->all(),
             ]),

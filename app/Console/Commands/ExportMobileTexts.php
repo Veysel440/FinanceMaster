@@ -16,7 +16,7 @@ use LogicException;
 class ExportMobileTexts extends Command
 {
     /** sms.php, Next.js dosyasının üstüne düzenli kayıt eşleşmelerinin metinlerini de içerir. */
-    public const FILES = ['categories', 'debts', 'expenses', 'fund', 'health', 'insights', 'networth', 'plan', 'portfolio', 'profile', 'projects', 'rates', 'reconcile', 'rent', 'rules', 'scenarios', 'settings', 'sms', 'stocks', 'subscriptions', 'warranty', 'year'];
+    public const FILES = ['categories', 'debts', 'expenses', 'fund', 'health', 'insights', 'networth', 'plan', 'portfolio', 'profile', 'projects', 'rates', 'reconcile', 'rent', 'rules', 'scenarios', 'settings', 'sms', 'stocks', 'subscriptions', 'vehicle', 'warranty', 'year'];
 
     /** Bu bölümleri aktarılmaz: içgörünün kendi metnini sunucu yazar (App\View\InsightText); hisse sayısı telefonda yazılmaz. */
     private const SKIP = ['insights' => ['type'], 'stocks' => ['list.count']];

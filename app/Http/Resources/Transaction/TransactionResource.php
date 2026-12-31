@@ -66,6 +66,12 @@ class TransactionResource extends JsonResource
              * @var int|null
              */
             'project_id' => $this->project_id,
+            /**
+             * Yakıt alışıysa aracı, göstergedeki kilometre ve litre; değilse null (ADR 0090).
+             *
+             * @var array{vehicle_id: int, km: int, litres: string, full: bool}|null
+             */
+            'fuel' => $this->fuel === null ? null : ['vehicle_id' => $this->fuel->vehicle_id, 'km' => $this->fuel->odometer_km, 'litres' => $this->fuel->litres(), 'full' => $this->fuel->is_full],
             /** Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa "0.00". */
             'refunded_amount' => Money::ofMinor($this->reversedMinor(), $this->amount->currency)->toDecimal(),
             /** İadenin ya da banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */

@@ -77,7 +77,7 @@ class WelcomeController extends Controller
 
     public function entry(StoreTransactionForm $request, CreateTransaction $create): RedirectResponse
     {
-        $create->handle((int) $request->user()->id, $request->validated());
+        $create->handle((int) $request->user()->id, $request->transactionData());
 
         return self::next('entry');
     }
