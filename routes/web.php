@@ -33,6 +33,7 @@ use App\Http\Controllers\Web\RateController;
 use App\Http\Controllers\Web\ReconciliationController;
 use App\Http\Controllers\Web\RecurringController;
 use App\Http\Controllers\Web\RentController;
+use App\Http\Controllers\Web\RentTaxController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
 use App\Http\Controllers\Web\ScenarioController;
@@ -55,6 +56,7 @@ use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
 use App\Models\Project;
+use App\Models\RentalHome;
 use App\Models\Vehicle;
 use App\Models\Warranty;
 use Illuminate\Support\Facades\Route;
@@ -198,6 +200,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('rent/{rent}/dene', [RentController::class, 'try'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-try')->name('rent.try');
     Route::put('rent/{rent}/tutar', [RentController::class, 'raise'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-raise')->name('rent.raise');
     Route::delete('rent/{rent}', [RentController::class, 'destroy'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-remove')->name('rent.destroy');
+
+    // Kira beyanı hazırlığı (ADR 0091).
+    Route::get('rent-tax', [RentTaxController::class, 'index'])->middleware('throttle:60,1,web-rent-tax')->name('rent-tax.index');
+    Route::put('rent-tax/sorular', [RentTaxController::class, 'answers'])->middleware('throttle:30,1,web-rent-tax-answers')->name('rent-tax.answers');
+    Route::post('rent-tax/evler', [RentTaxController::class, 'store'])->middleware(['throttle:30,1,web-rental-home-create', SubmitOnce::class])->name('rent-tax.homes.store');
+    Route::put('rent-tax/evler/{home}', [RentTaxController::class, 'update'])->whereNumber('home')->middleware('throttle:30,1,web-rental-home-edit')->name('rent-tax.homes.update');
+    Route::put('rent-tax/evler/{home}/toplam', [RentTaxController::class, 'total'])->whereNumber('home')->middleware('throttle:30,1,web-rental-home-total')->name('rent-tax.homes.total');
+    Route::delete('rent-tax/evler/{home}', [RentTaxController::class, 'destroy'])->whereNumber('home')->middleware(['throttle:30,1,web-rental-home-edit', ConfirmDeletion::class.':'.RentalHome::class])->name('rent-tax.homes.destroy');
 
     // Garanti ve iade takibi (ADR 0086).
     Route::get('warranties', [WarrantyController::class, 'index'])->middleware('throttle:60,1,web-warranties')->name('warranties.index');

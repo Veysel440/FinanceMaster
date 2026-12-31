@@ -77,6 +77,8 @@ class AccountEraserTest extends TestCase
         DB::table('planning_accounts')->insert(['user_id' => $user->id, 'purpose' => 'spending', 'account_id' => DB::table('accounts')->where('user_id', $user->id)->value('id')]);
         DB::table('inflation_notices')->insert(['user_id' => $user->id, 'period' => '2026-11-01', 'created_at' => now()]);
         DB::table('category_cpi_groups')->insert(['user_id' => $user->id, 'category_id' => DB::table('categories')->where('user_id', $user->id)->value('id'), 'cpi_group' => 'food']);
+        DB::table('rental_homes')->insert(['user_id' => $user->id, 'name' => 'Daire', 'share_part' => 1, 'share_whole' => 1]);
+        DB::table('rent_tax_answers')->insert(['user_id' => $user->id, 'year' => 2026, 'business' => false, 'over_limit' => false, 'other_income' => false]);
         // Otomatik birikim planı ve bir aylık çalışması (demo verisi hedefe plan kurmaz).
         $goalId = DB::table('goals')->where('user_id', $user->id)->value('id');
         $planId = DB::table('goal_autosaves')->insertGetId([

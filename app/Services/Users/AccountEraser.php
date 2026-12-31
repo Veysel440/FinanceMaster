@@ -72,6 +72,8 @@ class AccountEraser
             DB::table('spending_plan_settings')->where('user_id', $user->id)->delete();
             DB::table('vehicles')->where('user_id', $user->id)->delete();
             DB::table('warranties')->where('user_id', $user->id)->delete();
+            DB::table('rental_homes')->where('user_id', $user->id)->delete();
+            DB::table('rent_tax_answers')->where('user_id', $user->id)->delete();
             DB::table('rents')->where('user_id', $user->id)->delete();
             DB::table('subscription_details')->where('user_id', $user->id)->delete();
             DB::table('financial_insights')->where('user_id', $user->id)->delete();

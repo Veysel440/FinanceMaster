@@ -74,7 +74,12 @@ final class Rents
 
     public static function isNamedRent(RecurringRule $rule): bool
     {
-        return array_intersect(explode(' ', CategorySuggester::normalize($rule->description.' '.$rule->category?->name)), self::RENT_WORDS) !== [];
+        return self::isRentName($rule->description.' '.$rule->category?->name);
+    }
+
+    public static function isRentName(string $name): bool
+    {
+        return array_intersect(explode(' ', CategorySuggester::normalize($name)), self::RENT_WORDS) !== [];
     }
 
     /**
