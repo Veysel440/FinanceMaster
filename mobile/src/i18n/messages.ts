@@ -12,6 +12,7 @@ import trGoals from "@shared/messages/tr/goals.json";
 import trImport from "@shared/messages/tr/import.json";
 import trInflation from "@shared/messages/tr/inflation.json";
 import trNotifications from "@shared/messages/tr/notifications.json";
+import trOnboarding from "@shared/messages/tr/onboarding.json";
 import trPrivacy from "@shared/messages/tr/privacy.json";
 import trRecurring from "@shared/messages/tr/recurring.json";
 import trReports from "@shared/messages/tr/reports.json";
@@ -30,6 +31,7 @@ import enGoals from "@shared/messages/en/goals.json";
 import enImport from "@shared/messages/en/import.json";
 import enInflation from "@shared/messages/en/inflation.json";
 import enNotifications from "@shared/messages/en/notifications.json";
+import enOnboarding from "@shared/messages/en/onboarding.json";
 import enPrivacy from "@shared/messages/en/privacy.json";
 import enRecurring from "@shared/messages/en/recurring.json";
 import enReports from "@shared/messages/en/reports.json";
@@ -62,6 +64,7 @@ const tr = {
     inflation: trInflation,
     mobile: trMobile,
     notifications: trNotifications,
+    onboarding: trOnboarding,
     privacy: trPrivacy,
     recurring: trRecurring,
     reports: trReports,
@@ -85,6 +88,7 @@ const en: typeof tr = {
     inflation: enInflation,
     mobile: enMobile,
     notifications: enNotifications,
+    onboarding: enOnboarding,
     privacy: enPrivacy,
     recurring: enRecurring,
     reports: enReports,
