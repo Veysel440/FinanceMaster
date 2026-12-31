@@ -77,7 +77,8 @@ taksitleri planlanan gider sayar ve değişken harcama hızından çıkarır.
   Kategori ve açıklama serbesttir. Değiştirmek için plan iptal edilir ya
   da silinir; yoksa plan toplamı ve ekstre sessizce bozulurdu.
 - Bilinen sınırlar: asgari ödeme, faiz, gecikme cezası ve nakit avans
-  modellenmez. Ekstre tutarı dönem hareketlerinden hesaplanır; bankanın
+  modellenmez (asgari ödeme ve faiz yalnızca
+  [borçtan çıkış planında](0084-kart-borcu-plani.md) hesaplanır). Ekstre tutarı dönem hareketlerinden hesaplanır; bankanın
   ekstresiyle önceki dönemden devreden borç kadar farklı olabilir.
   Kesim günü hafta sonu/tatile göre kaydırılmaz; son ödeme günü isteğe
   bağlı kayar ([ADR 0073](0073-kart-dongusu.md)).

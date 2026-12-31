@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Auth\SessionController;
 use App\Http\Controllers\Web\BudgetController;
 use App\Http\Controllers\Web\CalendarController;
 use App\Http\Controllers\Web\CardController;
+use App\Http\Controllers\Web\CardPayoffController;
 use App\Http\Controllers\Web\CashflowController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\DashboardController;
@@ -329,6 +330,8 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::get('cards', [CardController::class, 'index'])->name('cards.index');
     Route::get('cards/dene', [InstallmentTrialController::class, 'show'])->middleware('throttle:60,1,web-installment-trial')->name('cards.trial');
     Route::post('cards/dene', [InstallmentTrialController::class, 'store'])->middleware('throttle:60,1,web-installment-trial-run')->name('cards.trial.run');
+    Route::get('cards/borc-plani', [CardPayoffController::class, 'show'])->middleware('throttle:60,1,web-card-payoff')->name('cards.payoff');
+    Route::post('cards/borc-plani', [CardPayoffController::class, 'store'])->middleware('throttle:60,1,web-card-payoff-run')->name('cards.payoff.run');
     Route::post('cards/taksit', [CardController::class, 'store'])->middleware(SubmitOnce::class)->name('cards.plans.store');
     Route::prefix('cards/taksit/{plan}')->whereNumber('plan')->group(function () {
         Route::post('kapat', [CardController::class, 'close'])->name('cards.plans.close');
