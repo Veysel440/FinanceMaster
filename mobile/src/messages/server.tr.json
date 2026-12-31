@@ -2131,6 +2131,10 @@
             "more": "Çok",
             "cashflow": "Nakit akışı"
         },
+        "calendar": {
+            "busiest": "En yoğun ödeme haftası",
+            "busiestNote": "Bu ay kalan planlı ödemelerin en yoğun olduğu hafta: {amount}"
+        },
         "inflation": {
             "threshold": "Gelir eşiği",
             "thresholdNote": "Dönem başındaki aylık gelirin ({base}) senin sepetinle bugün {needed} etmeli.",

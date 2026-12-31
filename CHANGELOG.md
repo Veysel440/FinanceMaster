@@ -60,6 +60,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   payı ve eksiye inilen ilk günü, `/goals` bitiş tahminini de verir.
 - Yeni: mobil özet sayfasında bugünkü hesap bakiyesi, 30 gün sonraki tahmin ve günlük harcama haritası; işlem listesinde günün
   neti; düzenli işlemlerde bu ay kalan, gelecek ay ve aylık yük; enflasyonda gelir eşiği ve kategori grubunu tahmine döndürme.
+- Yeni: mobil uygulamada bölünmüş işlemin payları satırda, takvimde en yoğun ödeme haftası, kategorilerde "Kullanımda; silinemez"
+  bilgisi; bütçe döneminde geçmiş ya da gelecek bir ayın başlangıcı da değiştirilebilir.
+- API: `GET /categories/usage` kayıtlarca kullanılan kategorileri verir.
 - API: `GET /recurring-rules` önümüzdeki günleri (`meta.outlook`), `GET /inflation` gelir eşiğini (`threshold`) de verir.
 - Düzeltildi: mobil uygulamada iadesi olan, taksitten ya da krediden gelen işlemin tutarı düzenlenebilir görünüyor, kaydedince
   hata veriyordu. Artık bu alanlar kilitli gösterilir ve nedeni yazar.

@@ -7,6 +7,7 @@ import { daysUntilNext, PERIOD_SHIFTS } from "../src/utils/budgetPeriod.ts";
 import { EXPENSE_CLASSES, EXPENSE_GROUPS } from "../src/utils/expenses.ts";
 import { notificationScreen } from "../src/utils/notificationScreen.ts";
 import { HEALTH_AMOUNTS, HEALTH_SCREENS, INSIGHT_GROUPS, insightText, incomeRules, MAX_PLAN_DAYS, planAccounts, PLAN_SOURCES } from "../src/utils/planning.ts";
+import { busiestWeek } from "@shared/utils/calendar.ts";
 import { customRange } from "../src/utils/report.ts";
 import { APPLY_LIMIT, MATCH_TYPES } from "../src/utils/rules.ts";
 import { IMPORTANCES, USAGES } from "../src/utils/subscriptions.ts";
@@ -130,4 +131,16 @@ test("ısı haritasının tonu sunucudakiyle aynı: tavan alınır", () => {
     // MonthOverview::days: intdiv(tutar * 4 + enYüksek - 1, enYüksek)
     assert.deepEqual([0, 1, 250, 251, 500, 751, 1000, -50].map((minor) => heatLevel(minor, 1000)), [0, 1, 1, 2, 2, 4, 4, 0]);
     assert.equal(heatLevel(0, 0), 0);
+});
+
+test("en yoğun hafta sunucudakiyle aynı bulunur", () => {
+    // Veri CalendarPageTest::test_grid_starts_on_monday_and_finds_busiest_week ile aynı.
+    const event = (date, amount, kind = "recurring", currency = "TRY", type = "expense") => ({ date, amount, kind, currency, type });
+    const events = [
+        event("2026-12-15", "10.00"), event("2026-12-22", "7.00", "installment"), event("2026-12-24", "7.00"),
+        event("2026-12-02", "999.99"), event("2026-12-16", "999.99", "card_due"), event("2026-12-17", "999.99", "goal_deadline", "TRY", null),
+        event("2026-12-18", "999.99", "recurring", "USD"), event("2026-12-30", "50.00", "recurring", "TRY", "income"),
+    ];
+    assert.deepEqual(busiestWeek(events, "2026-12", "TRY", "2026-12-10"), { week: 3, amount: 1400 });
+    assert.equal(busiestWeek(events, "2026-12", "EUR", "2026-12-10"), null);
 });

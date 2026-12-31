@@ -2131,6 +2131,10 @@
             "more": "More",
             "cashflow": "Cash flow"
         },
+        "calendar": {
+            "busiest": "Busiest payment week",
+            "busiestNote": "The week with most of this month’s remaining planned payments: {amount}"
+        },
         "inflation": {
             "threshold": "Income threshold",
             "thresholdNote": "Your monthly income at the start ({base}) should be {needed} today for your basket.",

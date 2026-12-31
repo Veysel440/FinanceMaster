@@ -13,6 +13,7 @@ use App\Http\Resources\Category\CategorySuggestionResource;
 use App\Models\Account;
 use App\Models\Project;
 use App\Services\Categorization\CategorySuggester;
+use App\Services\Categorization\CategoryUsage;
 use App\Services\CategoryService;
 use App\Services\Rules\TransactionRules;
 use App\Support\BusinessDate;
@@ -29,6 +30,17 @@ class CategoryController extends Controller
     {
         return response()->json([
             'data' => CategoryResource::collection($this->categoryService->getUserCategories()),
+        ]);
+    }
+
+    /** Kayıtlarca kullanılan, bu yüzden silinemeyen kendi kategorileri. Hazır kategoriler listelenmez. */
+    public function usage(CategoryUsage $usage): JsonResponse
+    {
+        $own = $this->categoryService->getUserCategories()->where('is_default', false)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return response()->json([
+            /** @var list<int> */
+            'data' => array_keys($usage->inUse($own)),
         ]);
     }
 

@@ -26,10 +26,22 @@ export function monthGrid(month: string): (string | null)[][] {
 /** Bakiyeyi değiştirecek plan türleri. Kart ödemesi ve beklenen alacak toplama girmez: harcamalar zaten sayılıyor, alacak kesin değil. */
 export const PLANNED_KINDS: CalendarEvent["kind"][] = ["recurring", "installment", "loan", "debt"];
 
+/** Bugünden sonra beklenen para hareketleri; yalnızca verilen para birimi. */
+const plannedFrom = (events: CalendarEvent[], currency: string, today: string) =>
+    events.filter((e) => PLANNED_KINDS.includes(e.kind) && e.currency === currency && e.date >= today);
+
+/** Kalan planlı giderin en yoğun olduğu hafta (monthGrid sırası, tutar kuruş); CalendarGrid::build ile aynı: eşitlikte ilk hafta, plan yoksa null. */
+export function busiestWeek(events: CalendarEvent[], month: string, currency: string, today: string): { week: number; amount: number } | null {
+    const expenses = plannedFrom(events, currency, today).filter((e) => e.type === "expense");
+    const loads = monthGrid(month).map((week) => sumMinor(expenses.filter((e) => week.includes(e.date)).map((e) => e.amount)));
+    const amount = Math.max(...loads);
+    return amount > 0 ? { week: loads.indexOf(amount), amount } : null;
+}
+
 /** Ayın gerçekleşen ve bugünden sonra beklenen toplamları, kuruşla; yalnızca verilen para birimi. */
 export function monthTotals(data: Pick<CalendarMonth, "days" | "events">, currency: string, today: string) {
     const days = data.days.filter((d) => d.currency === currency);
-    const planned = data.events.filter((e) => PLANNED_KINDS.includes(e.kind) && e.currency === currency && e.date >= today);
+    const planned = plannedFrom(data.events, currency, today);
     return {
         income: sumMinor(days.map((d) => d.income)),
         expense: sumMinor(days.map((d) => d.expense)),
