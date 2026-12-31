@@ -552,6 +552,11 @@ borçla karşılaştırılır ve Harcama Planım kart için o tutarı ayırır. 
 değişince elle güncellenir
 ([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
 
+**Kira artışı.** Düzenli ödemeden seçilen kiranın yenileme günü ve yasal tavanı,
+saklanan aylık TÜFE verisinden hesaplanır. İstenen kira tavanla karşılaştırılır;
+hiçbir tutar kendiliğinden değişmez
+([ADR 0085](docs/adr/0085-kira-artisi.md)).
+
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
 alış gider değil, karşı ucu boş bir transferdir
@@ -844,6 +849,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
   "Ekle" kuralı kurar, gizlenen öneri bir daha gelmez. Tutarı değişen faturalar burada
   gerçek tutarını bekler.
 - **Abonelikler:** `/subscriptions` aylık ve yıllık yükü, zamları ve iptal günlerini gösterir.
+- **Kira artışı:** `/rent` kiranın yenileme gününü ve yasal tavanını gösterir, istenen kirayı dener.
 
 **Varlıklar ve analiz**
 

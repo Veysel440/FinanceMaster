@@ -17,6 +17,7 @@ return [
         'scenarios' => 'Senaryolar',
         'recurring' => 'Düzenli',
         'subscriptions' => 'Abonelikler',
+        'rent' => 'Kira artışı',
         'yearReview' => 'Yıl özeti',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',

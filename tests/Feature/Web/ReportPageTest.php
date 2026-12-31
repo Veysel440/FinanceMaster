@@ -154,8 +154,8 @@ class ReportPageTest extends TestCase
         $this->add($this->market, '300', '2026-12-05');
         $this->add($this->rent, '77', '2026-12-05', 'expense', 'USD');
 
-        $this->actingAs($this->user)->get('/reports')->assertOk()->assertDontSee('Kira')->assertSee(trans_choice('web.reports.otherCurrency', 1, ['count' => 1]));
-        $this->actingAs($this->user)->get('/reports?birim=USD')->assertOk()->assertSee('Kira')->assertDontSee('>Market<', false);
+        $this->actingAs($this->user)->get('/reports')->assertOk()->assertDontSee('>Kira<', false)->assertSee(trans_choice('web.reports.otherCurrency', 1, ['count' => 1]));
+        $this->actingAs($this->user)->get('/reports?birim=USD')->assertOk()->assertSee('>Kira<', false)->assertDontSee('>Market<', false);
     }
 
     public function test_someone_elses_data_is_invisible(): void

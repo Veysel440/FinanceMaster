@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
+use App\Models\Rent;
 use App\Models\SavedCardPayoff;
 use App\Models\Transaction;
 use App\Models\User;
@@ -100,6 +101,7 @@ class DataExportTest extends TestCase
             'spending_plan_settings' => 1,
             'emergency_fund_settings' => 1,
             'financial_health_snapshots' => 6,
+            'rents' => 1,
             'subscription_details' => DB::table('subscription_details')->where('user_id', $id)->count(),
             'financial_insights' => DB::table('financial_insights')->where('user_id', $id)->count(),
             'planning_accounts' => DB::table('planning_accounts')->where('user_id', $id)->count(),
@@ -123,6 +125,8 @@ class DataExportTest extends TestCase
             $this->assertCount($count, $doc[$section], "{$section} sayısı tutmuyor.");
         }
         $this->assertSame(['currency' => 'TRY', 'monthly' => '10000.00', 'order' => 'rate', 'rates' => [7 => '3.58'], 'account_ids' => [7], 'start_month' => '2027-01', 'balances' => ['5000.00', '0.00']], $doc['card_payoff_plans'][0]);
+        $rent = Rent::where('user_id', $id)->sole();
+        $this->assertSame(['recurring_rule_id' => $rent->recurring_rule_id, 'started_on' => $rent->started_on->toDateString()], $doc['rents'][0]);
         $this->assertSame(15, $doc['profile']['budget_start_day']);
         foreach (['payment_reminder_days', 'spending_alerts', 'recurring_suggestions', 'inflation_notifications'] as $preference) {
             $this->assertSame($this->user->fresh()->{$preference}, $doc['profile'][$preference]);

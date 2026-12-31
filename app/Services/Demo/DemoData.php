@@ -24,6 +24,7 @@ use App\Models\Goal;
 use App\Models\PersonalDebt;
 use App\Models\Project;
 use App\Models\RecurringRule;
+use App\Models\Rent;
 use App\Models\SpendingPlanSetting;
 use App\Models\SubscriptionDetail;
 use App\Models\Transaction;
@@ -203,6 +204,8 @@ class DemoData
         };
         $rule('maas', 'income', 62000, 1, 'Aylık maaş');
         $rule('kira', 'expense', 18500, 2, 'Ev kirası');
+        // Üçüncü kira yılına 20 gün var (ADR 0085).
+        Rent::create(['user_id' => $user->id, 'recurring_rule_id' => RecurringRule::where('user_id', $user->id)->where('description', 'Ev kirası')->value('id'), 'started_on' => $today->copy()->addDays(20)->subYearsNoOverflow(2)->toDateString()]);
         $rule('fatura', 'expense', 449.90, 12, 'İnternet');
         $rule('ulasim', 'expense', 1300, 1, 'Aylık kart');
 

@@ -70,7 +70,7 @@ ortalamaya çeker.
 ### Kaynaklar
 
 1. **TCMB EVDS** (`finance:fetch-cpi`): `EVDS_API_KEY` tanımlıysa her gün
-   11:00'de (İstanbul) son 14 ayı çeker. Endeks düzeyleri çekilir, aylık
+   11:00'de (İstanbul) son 36 ayı çeker. Endeks düzeyleri çekilir, aylık
    değişim yalnızca aynı kodun art arda iki ayından hesaplanır; böylece baz
    değişiminde iki farklı bazın düzeyi hiçbir zaman bölünmez. Seri kodları
    `config/inflation.php`'dedir: EVDS'nin "Tüketici Fiyat Endeksi (2025=100)"

@@ -159,7 +159,7 @@ class InflationCommandsTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->hasHeader('key', 'gizli-anahtar')
             && ! str_contains($r->url(), 'gizli-anahtar')
             && str_starts_with($r->url(), 'https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.FG.J0-TP.YENI.GENEL-TP.FG.J01&')
-            && str_contains($r->url(), 'startDate=01-10-2025&endDate=01-12-2026'));
+            && str_contains($r->url(), 'startDate=01-12-2023&endDate=01-12-2026'));
     }
 
     public function test_fetch_fails_cleanly_on_errors_without_leaking_the_key(): void

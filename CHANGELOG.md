@@ -318,6 +318,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Kira artışı
+- Yeni: `/rent` düzenli bir ödemeyi kira olarak işaretler; yenileme gününü, yasal tavanı ve en yüksek yeni kirayı gösterir.
+  İstenen kira tavanla karşılaştırılır. Kiracı ve ev sahibi için çalışır. Oran saklanan TÜFE verisinden hesaplanır, veri yoksa
+  elle yazılır; düzenli ödeme değişmez ([ADR 0085](docs/adr/0085-kira-artisi.md)).
+- Resmî enflasyon verisi 14 yerine son 36 ay için çekilir. Veri dosyasının sürümü 5: kira sözleşmeleri eklendi.
+
 ### Kart borcundan çıkış planı
 - Yeni: Kartlar'daki "Borçtan çıkış planı" kart borcunun hangi ay biteceğini ve ne kadar faiz ve vergi tutacağını gösterir:
   yalnızca asgari ödenirse ve ayda belli bir tutar ödenirse. Birden çok kartta iki ödeme sırası karşılaştırılır, tutar
