@@ -318,6 +318,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Garanti ve iade takibi
+- Yeni: `/warranties` izlenen ürünlerin iade ve garanti sürelerinde kalan günü gösterir. İnternetten alışta 14 günlük yasal süre
+  kendiliğinden sayılır, tamirde geçen gün garantiye eklenir. Harcama sayfasındaki "Garantisini izle" formu dolu getirir
+  ([ADR 0086](docs/adr/0086-garanti-ve-iade-takibi.md)).
+- Veri dosyasının sürümü 6: garantisi izlenen ürünler eklendi.
+
 ### Kira artışı
 - Yeni: `/rent` düzenli bir ödemeyi kira olarak işaretler; yenileme gününü, yasal tavanı ve en yüksek yeni kirayı gösterir.
   İstenen kira tavanla karşılaştırılır. Kiracı ve ev sahibi için çalışır. Oran saklanan TÜFE verisinden hesaplanır, veri yoksa

@@ -18,6 +18,7 @@ return [
         'recurring' => 'Recurring',
         'subscriptions' => 'Subscriptions',
         'rent' => 'Rent increase',
+        'warranties' => 'Warranties',
         'yearReview' => 'Year in review',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',

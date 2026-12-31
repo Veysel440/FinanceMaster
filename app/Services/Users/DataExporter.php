@@ -44,6 +44,7 @@ use App\Models\SubscriptionDetail;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Models\Warranty;
 use App\Services\AccountService;
 use App\View\AssetText;
 use DateTimeInterface;
@@ -82,8 +83,9 @@ class DataExporter
      * 3: anlık bildirim alan telefonlar eklendi. Eski alanlar aynıdır.
      * 4: izlenen borçtan çıkış planı eklendi. Eski alanlar aynıdır.
      * 5: kira sözleşmeleri eklendi. Eski alanlar aynıdır.
+     * 6: garanti ve iade takibi eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 5;
+    public const VERSION = 6;
 
     private const CHUNK = 500;
 
@@ -453,6 +455,18 @@ class DataExporter
             'rents' => $this->map(Rent::where('user_id', $id), fn (Rent $r) => [
                 'recurring_rule_id' => $r->recurring_rule_id,
                 'started_on' => $r->started_on->toDateString(),
+            ]),
+            // Garantisi izlenen ürünler (ADR 0086).
+            'warranties' => $this->map(Warranty::where('user_id', $id), fn (Warranty $w) => [
+                'transaction_id' => $w->transaction_id,
+                'name' => $w->name,
+                'seller' => $w->seller,
+                'online' => $w->online,
+                'delivered_on' => $w->delivered_on->toDateString(),
+                'return_days' => $w->return_days,
+                'warranty_months' => $w->warranty_months,
+                'repair_days' => $w->repair_days,
+                'closed_on' => $w->closed_on?->toDateString(),
             ]),
             'subscription_details' => $this->map(SubscriptionDetail::where('user_id', $id), fn (SubscriptionDetail $d) => [
                 'recurring_rule_id' => $d->recurring_rule_id,

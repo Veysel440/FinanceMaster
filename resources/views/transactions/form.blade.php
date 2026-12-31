@@ -112,6 +112,9 @@
                     <x-ui.button variant="quiet" name="another" value="1">{{ __('web.transactions.saveAndNew') }}</x-ui.button>
                 @endunless
                 <x-ui.button variant="link" :href="$reconciling > 0 ? route('accounts.reconcile', $reconciling) : route('transactions.index')">{{ __('transactions.form.cancel') }}</x-ui.button>
+                @if ($tx?->type === 'expense')
+                    <x-ui.button variant="link" :href="route('warranties.index', ['islem' => $tx->id]).'#urun-baslik'">{{ __('warranty.track') }}</x-ui.button>
+                @endif
             </div>
         </form>
     @endif

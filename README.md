@@ -557,6 +557,10 @@ saklanan aylık TÜFE verisinden hesaplanır. İstenen kira tavanla karşılaşt
 hiçbir tutar kendiliğinden değişmez
 ([ADR 0085](docs/adr/0085-kira-artisi.md)).
 
+**Garanti ve iade takibi.** Ürünün teslim gününden iadenin ve garantinin son günü
+hesaplanır; tamirde geçen süre garantiye eklenir. Kayıtlı bir harcamadan da eklenir
+([ADR 0086](docs/adr/0086-garanti-ve-iade-takibi.md)).
+
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
 alış gider değil, karşı ucu boş bir transferdir
@@ -859,6 +863,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
   değerini ve kârını gösterir; istenirse alış ve satış bir hesaptan düşer.
 - **Hisseler:** `STOCKS_ENABLED=true` iken `/stocks` hisse arar ve fiyat grafiğini
   TradingView'de açar; `/stocks/kavramlar` borsa kavramlarını anlatır.
+- **Garanti ve iade:** `/warranties` ürünlerin iade ve garanti sürelerinde kalan günü gösterir.
 - **Raporlar, yıl özeti, enflasyon:** `/reports`, `/year-review`, `/inflation`.
 
 **Araçlar**

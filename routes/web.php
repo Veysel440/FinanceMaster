@@ -43,6 +43,7 @@ use App\Http\Controllers\Web\StockController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
+use App\Http\Controllers\Web\WarrantyController;
 use App\Http\Controllers\Web\WelcomeController;
 use App\Http\Controllers\Web\YearReviewController;
 use App\Http\Middleware\ConfirmDeletion;
@@ -53,6 +54,7 @@ use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
 use App\Models\Project;
+use App\Models\Warranty;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -193,6 +195,13 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('rent', [RentController::class, 'store'])->middleware('throttle:30,1,web-rent-save')->name('rent.store');
     Route::post('rent/{rent}/dene', [RentController::class, 'try'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-try')->name('rent.try');
     Route::delete('rent/{rent}', [RentController::class, 'destroy'])->whereNumber('rent')->middleware('throttle:30,1,web-rent-remove')->name('rent.destroy');
+
+    // Garanti ve iade takibi (ADR 0086).
+    Route::get('warranties', [WarrantyController::class, 'index'])->middleware('throttle:60,1,web-warranties')->name('warranties.index');
+    Route::post('warranties', [WarrantyController::class, 'store'])->middleware(['throttle:30,1,web-warranty-create', SubmitOnce::class])->name('warranties.store');
+    Route::put('warranties/{warranty}', [WarrantyController::class, 'update'])->whereNumber('warranty')->middleware('throttle:30,1,web-warranty-edit')->name('warranties.update');
+    Route::put('warranties/{warranty}/kapat', [WarrantyController::class, 'close'])->whereNumber('warranty')->middleware('throttle:30,1,web-warranty-close')->name('warranties.close');
+    Route::delete('warranties/{warranty}', [WarrantyController::class, 'destroy'])->whereNumber('warranty')->middleware(['throttle:30,1,web-warranty-edit', ConfirmDeletion::class.':'.Warranty::class])->name('warranties.destroy');
 
     Route::get('subscriptions', [SubscriptionController::class, 'index'])->middleware('throttle:60,1,web-subscriptions')->name('subscriptions.index');
     Route::put('subscriptions/{recurring_rule}/isaretler', [SubscriptionController::class, 'updateDetail'])->whereNumber('recurring_rule')->middleware('throttle:60,1,web-subscriptions-detail')->name('subscriptions.detail');
