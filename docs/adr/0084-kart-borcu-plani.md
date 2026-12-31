@@ -12,7 +12,8 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
 ## Karar
 
 1. `/cards/borc-plani` iki yolu yan yana koyar: yalnızca asgariyi ödemek ve ayda belli bir tutar ödemek. Birden çok
-   kartta artan para önce en yüksek faize ya da önce en küçük borca gider; iki sıra aynıysa bir kez gösterilir.
+   kartta artan para önce en yüksek faize ya da önce en küçük borca gider; iki sıra aynı sonucu
+   veriyorsa bir kez gösterilir. Bitiş ayı son ödemenin ayıdır; bekleyen taksitler de sayılır.
 2. Aylık hesap kuruşla, tam sayıyladır (`CardPayoffPlan`):
 
    ```text
@@ -34,7 +35,14 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
 
    Oranlar değişince elle güncellenir. Kullanıcı kartının kendi oranını yazabilir (en çok %10).
 6. Limiti girilmemiş kartın asgarisi bilinmez; hesaba girmez, limiti istenir. Yalnızca TL kartlar hesaplanır.
-7. Hiçbir şey veritabanına yazılmaz. Son deneme oturumda durur, tutar adreste görünmez.
+7. Sonucun altında borcun 12, 24, 36 ve 48 aya yapılandırılmış hâli durur (`Restructuring`): aylık taksit ve borcun
+   üstüne ödenen. Kurallar [BDDK 11619](https://www.bddk.org.tr/Mevzuat/DokumanGetir/1360) kararındandır (17.12.2026):
+   en çok 48 ay, bekleyen taksitler dahil, talep üç ay içinde, taksit asgari ödemeye eklenir, borcun yarısı bitene kadar
+   limit artmaz. Aylık akdi faiz en çok TCMB'nin Aralık 2026 referans oranıdır: %2,94.
+   - Birden çok kart varsa toplam ve kart kart gösterilir; yazılan tutara sığan taksitler işaretlenir.
+   - Bölüm 17 Mart 2027'den sonra kendiliğinden kalkar.
+   - Kartın bu haktan yararlanıp yararlanmadığını uygulama bilmez ve söylemez; koşulu yazar, karar bankanındır.
+8. Hiçbir şey veritabanına yazılmaz. Son deneme oturumda durur, tutar adreste görünmez.
 
 ## Notlar
 
@@ -46,9 +54,11 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
 ## Sonuçlar
 
 - Sonuç tahmindir: banka faizi gün gün işletir, nakit avansın faizi ayrıdır. Sayfa bunu yazar, öneride bulunmaz.
-- Kapsam dışı: borç yapılandırma karşılaştırması, API ve telefon ekranı, planı kaydedip izleme.
+- Yapılandırma, birinci taksitin bir ay sonra ödeneceğini varsayar. Aynı karardaki gecikmiş ihtiyaç kredileri hesaba
+  girmez: onlar için bir faiz tavanı yoktur.
+- Kapsam dışı: API ve telefon ekranı, planı kaydedip izleme.
 
 ## Kodda
 
-`app/Domain/Card/CardRules.php`, `CardPayoffPlan.php`; `app/Services/Cards/CardPayoff.php`; `CardPayoffController`;
-`tests/Unit/Card/CardPayoffPlanTest.php`, `tests/Feature/Web/CardPayoffTest.php`
+`app/Domain/Card/CardRules.php`, `CardPayoffPlan.php`, `Restructuring.php`; `app/Services/Cards/CardPayoff.php`; `CardPayoffController`;
+`tests/Unit/Card/CardPayoffPlanTest.php`, `RestructuringTest.php`, `tests/Feature/Web/CardPayoffTest.php`

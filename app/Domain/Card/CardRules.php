@@ -12,7 +12,8 @@ namespace App\Domain\Card;
  */
 final class CardRules
 {
-    private const TAX_PERCENT = 30;
+    /** Faize eklenen KKDF ve BSMV. */
+    public const TAX_PERCENT = 30;
 
     /** Elle yazılabilen en yüksek aylık oran: %10. Asgari ödeme bu oranda da borcu azaltır. */
     public const MAX_RATE = 1_000;

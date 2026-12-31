@@ -546,8 +546,9 @@ son ödeme gününde düşülür; vade farkı aylık faiz oranına çevrilir
 ([ADR 0042](docs/adr/0042-taksit-denemesi.md)).
 
 **Borçtan çıkış planı.** Kart borcu yalnızca asgari ödenirse ve ayda belli bir tutar
-ödenirse ay ay yürütülür; bitiş ayı, faiz ve vergi karşılaştırılır. Yasal oranlar
-`CardRules` sınıfındadır ve değişince elle güncellenir
+ödenirse ay ay yürütülür; bitiş ayı, faiz ve vergi karşılaştırılır. Yapılandırma
+vadeleri de gösterilir. Yasal oranlar `CardRules` ve `Restructuring` sınıflarındadır,
+değişince elle güncellenir
 ([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
 
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı

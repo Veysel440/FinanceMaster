@@ -19,7 +19,7 @@ namespace App\Domain\Card;
 final class CardPayoffPlan
 {
     /**
-     * `months`: faiz işleyen borcun bittiği ay (1 = ilk ödemede hepsi). `first`: ilk ay karta göre ödeme.
+     * `months`: son ödemenin ayı, bekleyen taksitler dahil (1 = ilk ödemede hepsi). `first`: ilk ay karta göre ödeme.
      * `short` doluysa para o ay asgariye yetmiyor demektir; hesap orada durur.
      *
      * @param  list<Card>  $cards  Artan paranın gideceği sırayla.
@@ -57,13 +57,11 @@ final class CardPayoffPlan
                 $id = $c['id'];
                 $rates[$id] = $c['rate'] ?? CardRules::maxRate($owed[$id]);
                 $left[$id] = $owed[$id] - $pay[$id];
-                if ($left[$id] > 0) {
+                if ($owed[$id] > 0) {
                     $finished[$id] = $month + 1;
                 }
             }
         }
-        // Kalan en son hangi ay varsa borç bir sonraki ay kapanır.
-        $finished = array_map(fn (int $m) => $m + 1, $finished);
 
         return ['months' => max($finished), 'interest' => $interest, 'first' => $first, 'finished' => $finished, 'short' => null];
     }

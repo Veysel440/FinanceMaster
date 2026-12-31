@@ -315,6 +315,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Yeni: Kartlar'daki "Borçtan çıkış planı" kart borcunun hangi ay biteceğini ve ne kadar faiz ve vergi tutacağını gösterir:
   yalnızca asgari ödenirse ve ayda belli bir tutar ödenirse. Birden çok kartta iki ödeme sırası karşılaştırılır, tutar
   asgarilere yetmiyorsa en az gereken yazılır. Hiçbir şey kaydedilmez ([ADR 0084](docs/adr/0084-kart-borcu-plani.md)).
+- Yeni: aynı sayfada borcun 12, 24, 36 ve 48 aya yapılandırılmış hâli. Aylık taksit ve borcun üstüne ödenen tutar
+  gösterilir; başvuru süresi 17 Mart 2027'de bitince bölüm kendiliğinden kalkar.
 
 ### Almadan önce dene
 - Eklendi: Taksitli alışveriş yapılmadan denenebilir. Aylara göre yük, kart limiti,
