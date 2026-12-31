@@ -10,7 +10,7 @@ const FORMS = [
     "harcama-plani-ayar", "acil-fon-ayar", "kategori", "kategori-kurali", "abonelik", "butce-donemi", "butce-devir",
     "iade", "disa-aktar",
     "mutabakat-bakiye", "taksit-dene", "borctan-cikis",
-    "sifre", "iki-adim", "tercihler",
+    "sifre", "iki-adim", "tercihler", "baslangic",
 ];
 
 /** Oturum isteyen bütün ekranlar bu klasördedir: kök yerleşim oturum yokken klasörü tümden kapatır. */

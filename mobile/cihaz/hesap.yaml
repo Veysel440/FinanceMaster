@@ -38,6 +38,10 @@ appId: io.github.veysel440.financemaster
 - scrollUntilVisible:
     element: { text: "${TRANSFER}", index: -1 }
 - tapOn: { text: "${TRANSFER}", index: -1 }
+# Liste yenilenmeden kaydırılırsa yeni satır yukarıda belirir ve geçilir: önce yeni hesabın bakiyesi beklenir.
+- extendedWaitUntil:
+    visible: "(.*[^0-9.,])?250[.,]00.*"
+    timeout: 60000
 # Ortaya kaydırılır: alt köşede silme düğmesinin üstüne "+" düğmesi gelir.
 - scrollUntilVisible:
     element: "Maaş hesabı → ${YENI}"
