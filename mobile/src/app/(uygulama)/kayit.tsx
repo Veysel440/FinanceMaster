@@ -88,6 +88,7 @@ function EntryForm({ accounts, categories, projects, entry, preset, added, onAno
     const tProjects = useTranslations("projects");
     const tWeb = useTranslations("web");
     const tExpenses = useTranslations("expenses");
+    const tWarranty = useTranslations("warranty");
     const { date } = useFormat();
     const { user } = useAuth();
     const { locale } = usePreferences();
@@ -180,6 +181,7 @@ function EntryForm({ accounts, categories, projects, entry, preset, added, onAno
             <Button label={busy === "save" ? t("form.saving") : entry ? t("form.update") : t("form.submit")} busy={busy === "save"} disabled={busy !== null} onPress={() => submit()} />
             {entry === null && <Button variant="quiet" label={tWeb("transactions.saveAndNew")} disabled={busy !== null} onPress={() => submit(true)} />}
             {entry && refundable(entry) > 0 && <Button variant="quiet" label={tWeb("refund.title")} disabled={busy !== null} onPress={() => router.replace({ pathname: "/iade", params: { id: entry.id } })} />}
+            {entry?.type === "expense" && <Button variant="quiet" label={tWarranty("track")} disabled={busy !== null} onPress={() => router.replace({ pathname: "/garanti", params: { transaction: entry.id } })} />}
             {entry && lock === null && <Button variant="danger" label={t("ledger.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />}
         </>
     );

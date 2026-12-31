@@ -38,6 +38,8 @@
     "Bekleyen bir silme isteği yok.": "There is no pending deletion request.",
     "Bildirim okundu olarak işaretlendi.": "Notification marked as read.",
     "Biriken tutar doğrudan değiştirilemez; hedefe katkı ekleyin.": "The saved amount cannot be changed directly; add a contribution to the goal.",
+    "Kira bulunamadı.": "Rent not found.",
+    "Ürün bulunamadı.": "Product not found.",
     "Borç kaydı bulunamadı.": "Debt not found.",
     "Borç kaydı eklendi.": "Debt added.",
     "Proje eklendi.": "Project added.",

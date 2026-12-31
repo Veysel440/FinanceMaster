@@ -49,7 +49,7 @@ class RentController extends Controller
     public function raise(RaiseRentForm $request, int $rent, Rents $rents, RaiseRent $raise): RedirectResponse
     {
         $found = $this->find($rent);
-        $item = collect($rents->of($found->user_id, TryRentForm::stored($request), BusinessDate::today()))->firstOrFail(fn (array $i) => $i['rent']->id === $rent);
+        $item = $rents->one($found, TryRentForm::stored($request)[$rent] ?? null, BusinessDate::today());
         $back = redirect()->to(route('rent.index').'#'.TryRentForm::bag($rent));
         try {
             $raise->handle($found, (string) $request->validated('amount'), $item['current'], $item['renews_on']);

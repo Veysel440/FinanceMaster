@@ -2,21 +2,19 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Domain\Money\Money;
-use App\Http\Requests\Concerns\MoneyRules;
 use App\Http\Requests\Concerns\NormalizesLocalAmounts;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Rent\TryRentRequest;
 use Illuminate\Http\Request;
 
 /**
- * İstenen kirayı dener (ADR 0085). Veritabanına yazılmaz; tutarlar adreste görünmesin diye
+ * İstenen kira formu: API kuralları, yerel tutar yazımıyla. Tutarlar adreste görünmesin diye
  * kira başına son deneme oturumda durur (ADR 0042 ile aynı yol).
  *
- * @phpstan-type Trial array{rent: int|null, asked: int|null, rate: int|null}
+ * @phpstan-import-type Trial from TryRentRequest
  */
-class TryRentForm extends FormRequest
+class TryRentForm extends TryRentRequest
 {
-    use MoneyRules, NormalizesLocalAmounts;
+    use NormalizesLocalAmounts;
 
     private const SESSION_KEY = 'rent_trials';
 
@@ -25,38 +23,18 @@ class TryRentForm extends FormRequest
         return 'kira-'.$rentId;
     }
 
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
-
     /** @return array<string, mixed> */
     public function rules(): array
     {
         // Sayfada her kiranın ayrı formu var: hata yalnızca gönderilende görünür.
         $this->errorBag = self::bag((int) $this->route('rent'));
-        $amount = ['nullable', ...array_slice($this->positiveAmount(), 1)];
 
-        return [
-            'rent' => $amount,
-            'asked' => $amount,
-            /** Resmî oran yüklü değilse elle yazılır, yüzde: "31,13". */
-            'rate' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:200'],
-        ];
-    }
-
-    public function attributes(): array
-    {
-        return ['rent' => __('rent.try.rent'), 'asked' => __('rent.try.asked'), 'rate' => __('rent.try.rate')];
+        return parent::rules();
     }
 
     public function remember(int $rentId): void
     {
-        // İki ondalıklı yüzde, kuruş gibi: "31,13" → 3113.
-        $this->session()->put(self::SESSION_KEY.'.'.$rentId, array_map(
-            fn (string $key) => $this->filled($key) ? Money::parseMinor((string) $this->validated($key)) : null,
-            ['rent' => 'rent', 'asked' => 'asked', 'rate' => 'rate'],
-        ));
+        $this->session()->put(self::SESSION_KEY.'.'.$rentId, $this->trial());
     }
 
     /** Onaylanan deneme kapanır; elle yazılan oran kalır. */

@@ -1963,6 +1963,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rent.index"];
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["rents.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rents/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kira olarak eklenebilecek düzenli ödemeler: her ay aynı tutarda ödenen TL kayıtlar. Adında kira geçenler önce */
+        get: operations["rent.candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rents/{rent}/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** İstenen kirayı tavanla karşılaştırır; hiçbir şey kaydetmez. Tutarlar adreste görünmesin diye POST */
+        post: operations["rent.trial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rents/{rent}/amount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Onaylanan kirayı düzenli ödemeye yazar; kaydedilmiş ödemeler değişmez. Eski dönemin ödemesi
+         *     bekliyorsa ya da ödeme değiştiyse 409 `rent_not_ready`
+         */
+        put: operations["rent.raise"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rents/{rent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Kirayı listeden kaldırır; düzenli ödeme durur */
+        delete: operations["rent.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/period": {
         parameters: {
             query?: never;
@@ -2757,6 +2845,59 @@ export interface paths {
         get: operations["user.settings"];
         /** Ayarları güncelle */
         put: operations["user.updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warranties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Son günü en yakın olan önce; izlenmeyenler (`closed_on` dolu) sonda */
+        get: operations["warranty.index"];
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["warranties.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warranties/{warranty}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Bağlı harcama değişmez */
+        put: operations["warranty.update"];
+        post?: never;
+        /** Harcama kaydı durur */
+        delete: operations["warranty.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/warranties/{warranty}/closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** İzlemeyi bırakır ya da yeniden başlatır */
+        put: operations["warranty.close"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4552,6 +4693,16 @@ export interface components {
                 transactions: number;
             }[];
         };
+        /**
+         * RaiseRentRequest
+         * @description Denenen kirayı onaylar (ADR 0088).
+         */
+        RaiseRentRequest: {
+            /** @description Kullanıcının ekranda görüp onayladığı yeni kira. */
+            amount: number;
+            /** @description Artıştan önceki kira denemede elle yazıldıysa. */
+            rent?: number | null;
+        };
         /** ReconciliationResource */
         ReconciliationResource: {
             id: number;
@@ -4701,6 +4852,58 @@ export interface components {
         RenameScenarioRequest: {
             name: string;
         };
+        /** RentCandidateResource */
+        RentCandidateResource: {
+            recurring_rule_id: number;
+            name: string;
+            /** @description Aylık tutar, TL. */
+            amount: string;
+        };
+        /** RentResource */
+        RentResource: {
+            id: number;
+            recurring_rule_id: number;
+            name: string;
+            /** @description true: kullanıcı kiracı, false: ev sahibi. */
+            tenant: string;
+            started_on: string;
+            /**
+             * @description Düzenli ödeme artık TL değilse null: dövizli kirada tavan hesaplanmaz. `past`: yenileme geçti ya da yeni kira onaylandı; `current` yenilemeden önceki kiradır.
+             *     `next_on`: yalnızca yenileme geçtiyse, sıradaki. `court`: beş yıl doluyor, hâkim emsale de bakabilir.
+             *     `rate_kind`: resmî, elle yazılan, son açıklanan orana göre tahmin ya da yok. `rate_month`: kullanılan ay,
+             *     `needed_month`: bu yenilemenin beklediği ay ("2026-12").
+             */
+            renewal: {
+                date: string;
+                past: boolean;
+                next_on: string | null;
+                years: number;
+                court: boolean;
+                notice_by: string | null;
+                current: string;
+                rate: string | null;
+                /** @enum {string} */
+                rate_kind: "official" | "typed" | "estimate" | "none";
+                rate_month: string;
+                needed_month: string;
+                cap: string | null;
+                max_increase: string | null;
+            } | null;
+            /**
+             * @description İstenen ya da yenilemeden sonra ödenen yeni kira; yoksa null. `over`: tavanı aşan kısım, aşmıyorsa "0.00", tavan bilinmiyorsa null. `state`: düzenli ödeme bu tutarda,
+             *     onayla geçilebilir (`from`: ilk ödeme), eski dönemin ödemesi bekleniyor (`wait_for`) ya da geçilemez.
+             */
+            asked: {
+                amount: string;
+                change: string;
+                yearly: string;
+                over: string | null;
+                /** @enum {string} */
+                state: "in_use" | "ready" | "waiting" | "unavailable";
+                from: string | null;
+                wait_for: string | null;
+            } | null;
+        };
         /** ReportSummaryResource */
         ReportSummaryResource: {
             income: string;
@@ -4834,6 +5037,23 @@ export interface components {
             starts_on: string;
             /** @description Kaç ay sürer; verilmezse dönem boyunca (once_* dışında). */
             months?: number | null;
+        };
+        /**
+         * SaveWarrantyForm
+         * @description Garantisi izlenen ürün: ekleme ve düzeltme (ADR 0086).
+         */
+        SaveWarrantyForm: {
+            name: string;
+            seller?: string | null;
+            online: boolean;
+            /** Format: date */
+            delivered_on: string;
+            return_days?: number | null;
+            warranty_months: number;
+            /** @description Yalnızca düzeltmede sorulur. */
+            repair_days?: string;
+            /** @description İşlem yalnızca eklerken bağlanır. */
+            transaction_id?: number | null;
         };
         /** ScenarioChangeResource */
         ScenarioChangeResource: {
@@ -5393,6 +5613,15 @@ export interface components {
             cancel_by?: string | null;
         };
         /**
+         * StoreRentForm
+         * @description Var olan düzenli ödemeyi kira olarak işaretler (ADR 0085).
+         */
+        StoreRentForm: {
+            recurring_rule_id: number;
+            /** Format: date */
+            started_on: string;
+        };
+        /**
          * StoreScenarioRequest
          * @description Yeni senaryo: ad boşsa şablonun adı kullanılır. Birim, açık hesaplardan birinin birimidir.
          */
@@ -5773,6 +6002,18 @@ export interface components {
             cash_price?: number | null;
         };
         /**
+         * TryRentRequest
+         * @description İstenen kirayı dener (ADR 0085). Veritabanına yazılmaz.
+         */
+        TryRentRequest: {
+            /** @description Artıştan önceki kira; verilmezse düzenli ödemeden okunur. */
+            rent?: number | null;
+            /** @description İstenen yeni kira. */
+            asked?: number | null;
+            /** @description Resmî oran yüklü değilse elle yazılır, yüzde: "31.13". */
+            rate?: number | null;
+        };
+        /**
          * UpdateAccountRequest
          * @description Para birimi değiştirilemez: geçmiş hareketler o birimde kayıtlı. Tür değişikliğini AccountService kilit altında denetler.
          */
@@ -6125,6 +6366,33 @@ export interface components {
             deletion_scheduled_for: string | null;
             /** Format: date-time */
             created_at: string | null;
+        };
+        /** WarrantyResource */
+        WarrantyResource: {
+            id: number;
+            name: string;
+            seller: string | null;
+            /** @description İnternetten, telefonla ya da kapıda alındı: 14 günlük yasal vazgeçme hakkı vardır. */
+            online: boolean;
+            delivered_on: string;
+            /** @description Satıcının iade süresi; 0 iadesi yok, null bilinmiyor. */
+            return_days: number | null;
+            /** @description 0 garantisi yok. */
+            warranty_months: number;
+            /** @description Tamirde geçen gün; garantiye eklenir. */
+            repair_days: number;
+            /** @description Ürünün alındığı harcama. */
+            transaction_id: number | null;
+            /** @description Artık izlenmiyorsa bırakıldığı gün. */
+            closed_on: string | null;
+            /** @description İadenin son günü; iadesi yoksa ya da bilinmiyorsa null. */
+            return_until: string | null;
+            /** @description Son güne kalan gün: 0 bugün, eksi geçti. */
+            return_left: number | null;
+            warranty_until: string | null;
+            warranty_left: number | null;
+            /** @description Bu güne kadar çıkan kusurda ispat satıcıdadır; geçtiyse null. */
+            seller_proves_until: string | null;
         };
         /** YearReviewResource */
         YearReviewResource: {
@@ -12252,6 +12520,245 @@ export interface operations {
             };
         };
     };
+    "rent.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RentResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rents.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreRentForm"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["RentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rent.candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RentCandidateResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rent.trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rent: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TryRentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rent.raise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rent: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RaiseRentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["RentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rent.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rent: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     "report.period": {
         parameters: {
             query?: {
@@ -14822,6 +15329,218 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "warranty.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WarrantyResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "warranties.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWarrantyForm"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["WarrantyResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "warranty.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warranty: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWarrantyForm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["WarrantyResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "warranty.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warranty: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "warranty.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warranty: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    closed: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["WarrantyResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

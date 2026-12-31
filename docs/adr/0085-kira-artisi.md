@@ -33,10 +33,10 @@ bilir, TÜFE'yi de kişisel enflasyon için indirir ([ADR 0028](0028-kisisel-enf
 7. Metinlerde duran kurallar: beş yıldan sonra hâkim emsal kiralara da bakabilir (m. 344), artış maddesi yoksa bildirim yeni
    dönemden en az 30 gün önce yapılır (m. 345), depozito üç aylık kirayı aşamaz (m. 342).
 8. Resmî veri 14 yerine 36 ay geriye çekilir: oran 24 ay ister, sayfa en çok dokuz ay önceki yenilemeyi gösterir.
+9. API ve telefon aynı hesabı kullanır (`/rents`). Telefonda elle yazılan oran ve deneme saklanmaz, ekran kapanınca unutulur.
 
 ## Kapsam dışı
 
 - Hukuki tavsiye, dilekçe, tahliye, emsal kira tahmini, işyeri stopajı ve dövizli kira.
 - Yenileme hatırlatması: [ADR 0087](0087-kira-ve-garanti-hatirlatmasi.md).
 - Onayla yeni tutara geçme: [ADR 0088](0088-yeni-kiraya-gecis.md).
-- API ve telefon ekranı: sonraki aşama.

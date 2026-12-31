@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -51,6 +52,22 @@ class Warranty extends Model
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);
+    }
+
+    /**
+     * İzlenenler son günü en yakın olandan, izlenmeyenler son bırakılandan başlar.
+     *
+     * @return array{open: Collection<int, self>, closed: Collection<int, self>}
+     */
+    public static function listOf(int $userId, CarbonImmutable $today): array
+    {
+        [$open, $closed] = self::with('transaction')->where('user_id', $userId)->orderByDesc('delivered_on')->orderByDesc('id')->get()
+            ->partition(fn (self $w) => $w->closed_on === null);
+
+        return [
+            'open' => $open->sortBy(fn (self $w) => $w->nextDeadline($today)?->toDateString() ?? '9999')->values(),
+            'closed' => $closed->sortByDesc('closed_on')->values(),
+        ];
     }
 
     /** İadenin son günü. İnternetten alışta satıcı yasal süreden kısasını yazamaz; iadesi yoksa ya da bilinmiyorsa null. */

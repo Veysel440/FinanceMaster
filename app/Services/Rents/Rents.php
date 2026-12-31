@@ -43,6 +43,17 @@ final class Rents
     }
 
     /**
+     * @param  Trial|null  $trial
+     * @return Item
+     */
+    public function one(Rent $rent, ?array $trial, CarbonImmutable $today): array
+    {
+        $cpi = $this->cpi->all();
+
+        return $this->item($rent->loadMissing('rule.category:id,name'), $trial, $cpi['rates'][CpiGroup::General->value] ?? [], $cpi['latest'], $today->startOfDay());
+    }
+
+    /**
      * Kira olarak seçilebilecek kurallar; adında kira geçenler önce.
      *
      * @return Collection<int, RecurringRule>
