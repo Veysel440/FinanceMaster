@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { useTranslations } from "use-intl";
-import { shiftMonth } from "@shared/utils/calendar.ts";
 import { budgetPeriod, budgetTotals, budgetUsage, periodProgress } from "@shared/utils/budget.ts";
 import { fromMinor, minorOf } from "@shared/utils/money.ts";
 import { getData, request } from "@/api/client";
@@ -13,7 +12,7 @@ import { useColors } from "@/theme";
 import { Amount, Button, Empty, Line, LinkButton, Loaded, Meter, Sheet, Tag, Text } from "@/ui";
 import { Page } from "@/ui/Page";
 import { useWrite } from "@/ui/useWrite";
-import { daysUntilNext } from "@/utils/budgetPeriod";
+import { copyableBudgets, daysUntilNext } from "@/utils/budgetPeriod";
 import { isoDate } from "@/utils/format";
 
 export default function Budgets() {
@@ -61,9 +60,7 @@ function CopyPrevious({ budgets, period }: { budgets: Budget[]; period: BudgetPe
     const tPeriod = useTranslations("budgetRules.period");
     const tError = useTranslations("mobile.error");
     const { busy, act } = useWrite();
-    const of = (month: string) => budgets.filter((b) => b.month.startsWith(month)).map((b) => b.category_id);
-    const existing = of(period.month);
-    const count = of(shiftMonth(period.month, -1)).filter((id) => !existing.includes(id)).length;
+    const count = copyableBudgets(budgets, period.month);
     if (count === 0) return null;
     const copy = () =>
         act({

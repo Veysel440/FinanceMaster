@@ -885,6 +885,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 
 - Giriş, iki adımlı doğrulama, demo, aylık özet, 30 günlük bakiye tahmini, günlük harcama haritası, işlem ekleme, düzeltme, silme ve arama, dil ve tutar gizleme.
+- Yeni kullanıcı için dört adımlık kurulum: para birimi, ilk hesap, ilk kayıt, ilk bütçe.
 - Hesap ve kart açma, düzeltme, kapatma ve geri açma; hesaplar arası transfer ve geri alma.
 - İade, işlemi kategorilere bölme, işlem filtreleri, Excel ve CSV olarak dışa aktarma, banka mutabakatı.
 - Bütçeler, hedefler ve otomatik birikim, düzenli ödemeler ve bekleyen faturalar, takvim, nakit akışı, kartlar ve

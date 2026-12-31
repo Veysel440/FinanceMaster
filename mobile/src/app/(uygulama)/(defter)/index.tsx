@@ -78,7 +78,7 @@ export default function Overview() {
             <Loaded query={overview}>
                 {(data) => (
                     <>
-                        {!data.hasAccount && <FirstAccount />}
+                        {data.recent.length === 0 ? <Welcome /> : !data.hasAccount && <FirstAccount />}
                         <Story summary={data.summary} breakdown={data.breakdown} budgets={data.budgets} range={`${day(range.start_date)} – ${day(range.end_date)}`} name={user?.name.split(" ")[0] ?? ""} />
                         {data.hasAccount && <Cash />}
                         {data.hasAccount && <TodaySheet today={today} />}
@@ -95,7 +95,21 @@ export default function Overview() {
     );
 }
 
-/** Hesabı olmayan kullanıcı ilk hesabını buradan açar. */
+/** Defteri boş olan kullanıcıyı kuruluma götürür. */
+function Welcome() {
+    const t = useTranslations("onboarding.banner");
+    return (
+        <Notice tone="accent">
+            <View style={{ gap: 10 }}>
+                <Text size="title" font="serif" accessibilityRole="header">{t("title")}</Text>
+                <Text size="small" tone="ink2">{t("body")}</Text>
+                <Button label={t("action")} onPress={() => router.push("/baslangic")} />
+            </View>
+        </Notice>
+    );
+}
+
+/** Kaydı olup hesabı olmayan kullanıcı hesabını buradan açar. */
 function FirstAccount() {
     const t = useTranslations("accounts");
     return (
