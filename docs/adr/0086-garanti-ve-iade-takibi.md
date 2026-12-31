@@ -37,4 +37,5 @@ Kullanıcı aldığı ürünü ne zamana kadar geri verebileceğini ve garantisi
 
 - Hukuki tavsiye, dilekçe ve ürünün iade edilip edilemeyeceğine karar vermek; istisnalar yalnızca yazılır.
 - Fiş ya da garanti belgesi fotoğrafı: kişisel veri ve depolama yükü getirir.
-- Hatırlatma, takvim, API ve telefon ekranı: sonraki aşamalar.
+- Hatırlatma ve takvim: [ADR 0087](0087-kira-ve-garanti-hatirlatmasi.md).
+- API ve telefon ekranı: sonraki aşama.

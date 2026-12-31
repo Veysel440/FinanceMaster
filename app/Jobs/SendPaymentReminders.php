@@ -29,7 +29,7 @@ class SendPaymentReminders implements ShouldQueue
     public int $tries = 3;
 
     /**
-     * $cards / $recurring / $debts: kullanıcının o kaynağı var mı (komut seçerken bilir).
+     * $cards / $recurring / $debts / $deadlines: kullanıcının o kaynağı var mı (komut seçerken bilir).
      * Yoksa o kaynağın sorgusu çalışmaz.
      */
     public function __construct(
@@ -38,6 +38,7 @@ class SendPaymentReminders implements ShouldQueue
         public bool $cards = true,
         public bool $recurring = true,
         public bool $debts = true,
+        public bool $deadlines = true,
     ) {}
 
     public function handle(PaymentReminders $reminders): void
@@ -48,7 +49,7 @@ class SendPaymentReminders implements ShouldQueue
             return;
         }
 
-        $items = $reminders->upcoming($user->id, $days, CarbonImmutable::parse($this->today, BusinessDate::timezone()), $this->cards, $this->recurring, $this->debts);
+        $items = $reminders->upcoming($user->id, $days, CarbonImmutable::parse($this->today, BusinessDate::timezone()), $this->cards, $this->recurring, $this->debts, $this->deadlines);
         $claimed = $this->claim($user->id, $items);
         if ($claimed === []) {
             return;
@@ -68,8 +69,8 @@ class SendPaymentReminders implements ShouldQueue
     /**
      * Daha önce hatırlatılmamış kalemleri alır.
      *
-     * @param  list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}>  $items
-     * @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}>
+     * @param  list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}>  $items
+     * @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}>
      */
     private function claim(int $userId, array $items): array
     {

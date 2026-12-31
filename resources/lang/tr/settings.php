@@ -22,7 +22,7 @@ return [
         'label' => 'Ödeme hatırlatması',
         'off' => 'Kapalı',
         'days' => ':count gün önce',
-        'note' => 'Kart son ödemeleri ve tekrarlayan giderler için e-posta ve bildirim; her ödeme bir kez.',
+        'note' => 'Kart son ödemeleri, tekrarlayan giderler ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi 30, kira yenilemesi 35 gün önce hatırlatılır.',
     ],
     'spending' => [
         'label' => 'Olağandışı harcama uyarısı',

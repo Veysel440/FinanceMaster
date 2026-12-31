@@ -8,9 +8,11 @@ use App\Jobs\SendPaymentReminders;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\RecurringRule;
+use App\Models\Rent;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Models\Warranty;
 use App\Notifications\PaymentReminderNotification;
 use App\Services\Planning\PaymentReminders;
 use Carbon\CarbonImmutable;
@@ -98,7 +100,7 @@ class PaymentRemindersTest extends TestCase
         $this->artisan('finance:send-payment-reminders')->assertSuccessful();
     }
 
-    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}> */
+    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}> */
     private function remindedItems(?User $user = null): array
     {
         $items = [];
@@ -168,6 +170,76 @@ class PaymentRemindersTest extends TestCase
         $this->assertSame(['cancel_by', 'recurring'], array_column($this->remindedItems(), 'kind'));
         Notification::assertSentTo($this->user, PaymentReminderNotification::class, fn (PaymentReminderNotification $n) => $n->toMail($this->user)->subject === 'Yaklaşan ödemeler (2)'
             && str_starts_with($n->toArray($this->user)['body'], '2 hatırlatman var. İlki: Kira: iptal için son gün yarın; iptal etmezsen 12.500,00 TRY ödenecek'));
+    }
+
+    /** @param  array<string, mixed>  $overrides */
+    private function product(array $overrides = []): Warranty
+    {
+        return Warranty::create(['user_id' => $this->user->id, 'name' => 'Kulaklık', 'online' => true, 'delivered_on' => '2026-03-13', 'warranty_months' => 24, ...$overrides]);
+    }
+
+    /** @return list<array{string, int, string}> */
+    private function deadlines(): array
+    {
+        return array_map(fn ($i) => [$i['kind'], $i['ref_id'], $i['due_on']], $this->remindedItems());
+    }
+
+    public function test_return_warranty_and_lease_days_are_reminded_once_each_with_its_own_lead(): void
+    {
+        // Seçilen süre 7 gün: iade 27 Mart'ta. Garanti 30, kira 35 gün önce; hepsi pencerenin son gününde.
+        $phone = $this->product();
+        $old = $this->product(['name' => 'Fırın', 'delivered_on' => '2024-04-09', 'repair_days' => 10]);
+        $rent = Rent::create(['user_id' => $this->user->id, 'recurring_rule_id' => $this->rule(['start_date' => '2026-04-24'])->id, 'started_on' => '2024-04-24']);
+        // Bir gün uzaktakiler, izlenmeyen ürün ve başkasının ürünü girmez.
+        $this->product(['delivered_on' => '2026-03-14']);
+        $this->product(['delivered_on' => '2024-04-20']);
+        $this->product(['closed_on' => '2026-03-15']);
+        Rent::create(['user_id' => $this->user->id, 'recurring_rule_id' => $this->rule(['start_date' => '2026-04-25'])->id, 'started_on' => '2024-04-25']);
+        $this->product(['user_id' => User::factory()->create(['payment_reminder_days' => 0])->id]);
+
+        $this->sendReminders();
+        $this->sendReminders();
+
+        Notification::assertSentToTimes($this->user, PaymentReminderNotification::class, 1);
+        $this->assertSame([['return_by', $phone->id, '2026-03-27'], ['warranty_end', $old->id, '2026-04-19'], ['rent_renewal', $rent->id, '2026-04-24']], $this->deadlines());
+        Notification::assertSentTo($this->user, PaymentReminderNotification::class, function (PaymentReminderNotification $n) {
+            $mail = $n->toMail($this->user);
+            $data = $n->toArray($this->user);
+            $this->assertSame('Yaklaşan son günler (3)', $mail->subject);
+            $this->assertSame('Yaklaşan son günler', $data['title']);
+            $this->assertSame('3 hatırlatman var. İlki: Kulaklık: iade süresinin son günü 27.03.2026 (7 gün sonra)', $data['body']);
+            $this->assertSame('/calendar?ay=2026-03&gun=2026-03-27', $data['url']);
+            $this->assertContains('• Fırın: garantinin son günü 19.04.2026 (30 gün sonra)', $mail->introLines);
+            $this->assertContains('• Kira: sözleşme 24.04.2026 (35 gün sonra) yenileniyor', $mail->introLines);
+
+            return true;
+        });
+    }
+
+    public function test_a_single_deadline_names_itself_and_mixes_with_payments(): void
+    {
+        $item = fn (string $kind, ?int $minor = null) => ['kind' => $kind, 'ref_id' => 1, 'due_on' => '2026-03-20', 'title' => 'Ev', 'amount_minor' => $minor, 'currency' => 'TRY', 'estimated' => false];
+        foreach (['rent_renewal' => ['Kira yenilemesi: Ev', 'Kira yenilemesi yaklaşıyor'], 'return_by' => ['İade için son gün: Ev', 'İade süresi bitiyor'], 'warranty_end' => ['Garantinin son günü: Ev', 'Garanti süresi bitiyor']] as $kind => $texts) {
+            $one = new PaymentReminderNotification([$item($kind)], '2026-03-20');
+            $this->assertSame($texts, [$one->toMail($this->user)->subject, $one->toArray($this->user)['title']]);
+        }
+
+        $mixed = new PaymentReminderNotification([$item('return_by'), $item('recurring', 5000)], '2026-03-20');
+        $this->assertSame(['Yaklaşan ödemeler (2)', 'Yaklaşan ödemeler'], [$mixed->toMail($this->user)->subject, $mixed->toArray($this->user)['title']]);
+        $this->assertSame(['• Ev: iade süresinin son günü bugün', '• Ev: 50,00 TRY, bugün'], array_slice($mixed->toMail($this->user)->introLines, 1));
+    }
+
+    public function test_a_lease_that_ends_or_stops_is_not_reminded(): void
+    {
+        $archived = Account::factory()->create(['user_id' => $this->user->id, 'archived_at' => now()]);
+        foreach ([['paused_at' => now()], ['end_date' => '2026-04-19'], ['account_id' => $archived->id]] as $other) {
+            Rent::create(['user_id' => $this->user->id, 'recurring_rule_id' => $this->rule(['start_date' => '2026-04-05', ...$other])->id, 'started_on' => '2024-04-20']);
+        }
+        // Bu yıl başlayan sözleşmenin ilk günü yenileme değildir.
+        Rent::create(['user_id' => $this->user->id, 'recurring_rule_id' => $this->rule(['start_date' => '2026-04-05'])->id, 'started_on' => '2026-03-25']);
+
+        $this->sendReminders();
+        Notification::assertNothingSent();
     }
 
     public function test_paid_statements_and_charges_inside_the_card_are_not_reminded(): void
@@ -270,16 +342,20 @@ class PaymentRemindersTest extends TestCase
         $this->userWithCardDebt(['payment_reminder_days' => 0]);
         $this->userWithCardDebt(['deletion_scheduled_at' => now()->addDays(7)]);
 
+        $owner = User::factory()->create(['payment_reminder_days' => 7]);
+        $this->product(['user_id' => $owner->id]);
+        $this->product(['user_id' => User::factory()->create(['payment_reminder_days' => 7])->id, 'closed_on' => '2026-03-15']);
+
         $this->sendReminders();
 
         $pushed = [];
         Queue::assertPushed(SendPaymentReminders::class, function (SendPaymentReminders $job) use (&$pushed) {
-            $pushed[$job->userId] = [$job->cards, $job->recurring];
+            $pushed[$job->userId] = [$job->cards, $job->recurring, $job->deadlines];
 
             return true;
         });
         ksort($pushed);
-        $this->assertSame([$this->user->id => [true, false], $renter->id => [false, true]], $pushed);
+        $this->assertSame([$this->user->id => [true, false, false], $renter->id => [false, true, false], $owner->id => [false, false, true]], $pushed);
     }
 
     public function test_job_itself_skips_disabled_demo_and_leaving_users(): void

@@ -559,7 +559,8 @@ hiçbir tutar kendiliğinden değişmez
 
 **Garanti ve iade takibi.** Ürünün teslim gününden iadenin ve garantinin son günü
 hesaplanır; tamirde geçen süre garantiye eklenir. Kayıtlı bir harcamadan da eklenir
-([ADR 0086](docs/adr/0086-garanti-ve-iade-takibi.md)).
+([ADR 0086](docs/adr/0086-garanti-ve-iade-takibi.md)). Bu günler ve kira yenilemesi takvimde görünür,
+önceden hatırlatılır ([ADR 0087](docs/adr/0087-kira-ve-garanti-hatirlatmasi.md)).
 
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan

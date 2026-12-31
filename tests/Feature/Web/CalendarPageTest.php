@@ -6,8 +6,10 @@ use App\Actions\Transfers\CreateTransfer;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\RecurringRule;
+use App\Models\Rent;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\Warranty;
 use App\View\CalendarGrid;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -187,5 +189,25 @@ class CalendarPageTest extends TestCase
         }
 
         $this->assertSame($few, $count());
+    }
+
+    public function test_lease_return_and_warranty_days_are_shown_without_an_amount(): void
+    {
+        $this->rule('Ev kirası', '20000', '2027-01-05');
+        $rent = Rent::create(['user_id' => $this->user->id, 'recurring_rule_id' => RecurringRule::value('id'), 'started_on' => '2024-02-29']);
+        $phone = Warranty::create(['user_id' => $this->user->id, 'name' => 'Telefon', 'online' => true, 'delivered_on' => '2026-12-06', 'warranty_months' => 24]);
+        // Bugünden önce geçen gün ve başkasının ürünü görünmez.
+        Warranty::create(['user_id' => $this->user->id, 'name' => 'Eski', 'online' => true, 'delivered_on' => '2026-11-20', 'warranty_months' => 0]);
+        Warranty::create(['user_id' => User::factory()->create()->id, 'name' => 'Başkasının', 'online' => true, 'delivered_on' => '2026-12-06', 'warranty_months' => 24]);
+
+        $events = fn (string $month) => collect($this->actingAs($this->user)->getJson('/api/v1/calendar?month='.$month)->assertOk()->json('data.events'))->where('kind', '!=', 'recurring')->values()->all();
+        $event = fn (string $date, string $kind, string $title, int $id) => ['date' => $date, 'kind' => $kind, 'title' => $title, 'type' => null, 'amount' => null, 'remaining' => null, 'currency' => 'TRY', 'ref_id' => $id];
+        $this->assertSame([$event('2026-12-20', 'return_by', 'Telefon', $phone->id)], $events('2026-12'));
+        $this->assertSame([$event('2028-12-06', 'warranty_end', 'Telefon', $phone->id)], $events('2028-12'));
+        // 29 Şubat'ta başlayan sözleşme artık olmayan yılda 28 Şubat'ta yenilenir.
+        $this->assertSame([$event('2027-02-28', 'rent_renewal', 'Ev kirası', $rent->id)], $events('2027-02'));
+
+        $this->get('/calendar?ay=2026-12&gun=2026-12-20')->assertOk()->assertSee('İade için son gün')->assertSee(route('warranties.index'), false);
+        $this->get('/calendar?ay=2027-02&gun=2027-02-28')->assertOk()->assertSee('#kira-'.$rent->id, false);
     }
 }

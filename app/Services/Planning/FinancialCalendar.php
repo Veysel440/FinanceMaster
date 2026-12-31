@@ -18,12 +18,14 @@ use Carbon\CarbonImmutable;
  * - Kredi kartı taksitleri ve ekstrelerin son ödeme günleri.
  * - Kredi taksitleri, günü belli elden borçlar ve alacaklar (ADR 0043).
  * - Hedeflerin son tarihleri ve aboneliklerin iptal için son günleri (ADR 0057).
+ * - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087).
  */
 class FinancialCalendar
 {
     public function __construct(
         private PlannedItems $planned,
         private CardOverview $cards,
+        private Deadlines $deadlines,
     ) {}
 
     /**
@@ -133,6 +135,19 @@ class FinancialCalendar
                 'amount_minor' => $rule->amount->minor,
                 'currency' => $rule->currency,
                 'ref_id' => $rule->id,
+                'planned' => false,
+            ];
+        }
+
+        foreach ($this->deadlines->between($userId, $start->max($today), $end) as $d) {
+            $events[] = [
+                'date' => $d['date']->toDateString(),
+                'kind' => $d['kind'],
+                'title' => $d['title'],
+                'type' => null,
+                'amount_minor' => null,
+                'currency' => 'TRY',
+                'ref_id' => $d['ref_id'],
                 'planned' => false,
             ];
         }

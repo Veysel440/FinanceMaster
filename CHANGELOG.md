@@ -318,6 +318,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Kira ve garanti hatırlatması
+- Yeni: kira yenilemesi, iadenin son günü ve garantinin bitişi takvimde görünür, e-posta ve bildirimle hatırlatılır. İade
+  Ayarlar'da seçilen gün kadar, garanti 30, kira 35 gün önce; her gün için bir kez. Bildirim takvimi o günde açar.
+- API: takvim olaylarına `rent_renewal`, `return_by` ve `warranty_end` türleri eklendi, tutarları null'dır
+  ([ADR 0087](docs/adr/0087-kira-ve-garanti-hatirlatmasi.md)).
+
 ### Garanti ve iade takibi
 - Yeni: `/warranties` izlenen ürünlerin iade ve garanti sürelerinde kalan günü gösterir. İnternetten alışta 14 günlük yasal süre
   kendiliğinden sayılır, tamirde geçen gün garantiye eklenir. Harcama sayfasındaki "Garantisini izle" formu dolu getirir
