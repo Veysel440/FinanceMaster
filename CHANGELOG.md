@@ -62,6 +62,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   neti; düzenli işlemlerde bu ay kalan, gelecek ay ve aylık yük; enflasyonda gelir eşiği ve kategori grubunu tahmine döndürme.
 - Yeni: mobil uygulamada bölünmüş işlemin payları satırda, takvimde en yoğun ödeme haftası, kategorilerde "Kullanımda; silinemez"
   bilgisi; bütçe döneminde geçmiş ya da gelecek bir ayın başlangıcı da değiştirilebilir.
+- Yeni: mobil uygulamada defteri boş olan kullanıcı için dört adımlık kurulum (para birimi, ilk hesap, ilk kayıt, ilk bütçe).
+  Her adım atlanabilir. Önceki dönemin bütçeleri artık seçilen her döneme kopyalanabilir.
 - API: `GET /categories/usage` kayıtlarca kullanılan kategorileri verir.
 - API: `GET /recurring-rules` önümüzdeki günleri (`meta.outlook`), `GET /inflation` gelir eşiğini (`threshold`) de verir.
 - Düzeltildi: mobil uygulamada iadesi olan, taksitten ya da krediden gelen işlemin tutarı düzenlenebilir görünüyor, kaydedince
@@ -69,6 +71,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Düzeltildi: mobil uygulamada sayfa kaydırılınca yazılar saat ve pil simgelerinin altına giriyordu; iPhone'da formdaki tarih
   diğer alanlardan içeride duruyordu.
 - Düzeltildi: kart alanlarının ve transferde geçen tutarın Türkçe doğrulama iletileri alanın İngilizce adını yazıyordu.
+- Düzeltildi: bütçe dönemi maaş gününde başlayan kullanıcıda mobil uygulamanın yeni bütçe formu süren dönem yerine takvim ayını
+  seçili getiriyordu.
 - Düzeltildi: iadesi giderinden çok olan bütçede harcanan tutar mobil uygulamada eksi işaretsiz görünüyordu.
 - Düzeltildi: SMS'ten kayıt sonrasındaki ileti iptalleri "silindi" diye anlatıyordu. İptal kaydı silmez, ters kayıt yazar.
 - Düzeltildi: mobil uygulamada tutarlar gizliyken takvim ve nakit akışı, borçlu kişinin adını gösteriyordu.

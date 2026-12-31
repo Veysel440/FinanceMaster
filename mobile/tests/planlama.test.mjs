@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dayChart, heatLevel } from "../src/utils/chart.ts";
-import { daysUntilNext, PERIOD_SHIFTS } from "../src/utils/budgetPeriod.ts";
+import { copyableBudgets, daysUntilNext, PERIOD_SHIFTS } from "../src/utils/budgetPeriod.ts";
 import { EXPENSE_CLASSES, EXPENSE_GROUPS } from "../src/utils/expenses.ts";
 import { notificationScreen } from "../src/utils/notificationScreen.ts";
 import { HEALTH_AMOUNTS, HEALTH_SCREENS, INSIGHT_GROUPS, insightText, incomeRules, MAX_PLAN_DAYS, planAccounts, PLAN_SOURCES } from "../src/utils/planning.ts";
@@ -11,6 +11,7 @@ import { busiestWeek } from "@shared/utils/calendar.ts";
 import { customRange } from "../src/utils/report.ts";
 import { APPLY_LIMIT, MATCH_TYPES } from "../src/utils/rules.ts";
 import { IMPORTANCES, USAGES } from "../src/utils/subscriptions.ts";
+import { nextStep, STEPS, stepsDone } from "../src/utils/welcome.ts";
 import { KIND_FIELDS, KINDS, monthlyRows, TEMPLATE_FIELDS, TEMPLATES } from "../src/utils/scenario.ts";
 
 const php = (path) => readFileSync(new URL(`../../app/${path}`, import.meta.url), "utf8");
@@ -28,6 +29,24 @@ test("senaryo değişikliğinin türleri ve alanları sunucuyla aynıdır", () =
     assert.deepEqual(having("percent"), named("needsPercent").sort());
     assert.deepEqual(having("amount"), [...signed, ...named("needsAmount")].sort());
     assert.deepEqual(having("months"), KINDS.filter((k) => !named("isOnce").includes(k)).sort());
+});
+
+test("ilk kullanımın adımları ve ne zaman tamam sayıldıkları sunucuyla aynıdır", () => {
+    assert.deepEqual([...STEPS], words(php("Http/Controllers/Web/WelcomeController.php").match(/const STEPS = \[(.*?)\];/)[1]));
+    assert.deepEqual(STEPS.map(nextStep), ["account", "entry", "budget", null]);
+    const empty = { saved: [], accounts: 0, hasEntry: false, hasBudget: false };
+    assert.deepEqual(stepsDone(empty), { currency: false, account: false, entry: false, budget: false });
+    assert.deepEqual(stepsDone({ ...empty, saved: ["currency", "account"] }), { currency: true, account: true, entry: false, budget: false });
+    // Hesabı olan, birimini de seçmiş sayılır.
+    assert.deepEqual(stepsDone({ ...empty, accounts: 1 }), { currency: true, account: true, entry: false, budget: false });
+});
+
+test("kopyalanacak bütçeler: önceki dönemde olup seçilen dönemde olmayan kategoriler", () => {
+    const budgets = [["2026-12-01", 1], ["2026-12-01", 2], ["2027-01-01", 2], ["2026-11-01", 9]].map(([month, category_id]) => ({ month, category_id }));
+    assert.equal(copyableBudgets(budgets, "2027-01"), 1);
+    assert.equal(copyableBudgets(budgets, "2026-12"), 1);
+    assert.equal(copyableBudgets(budgets, "2027-02"), 1);
+    assert.equal(copyableBudgets(budgets, "2027-03"), 0);
 });
 
 test("senaryo şablonları ve sordukları alanlar sunucuyla aynıdır", () => {
