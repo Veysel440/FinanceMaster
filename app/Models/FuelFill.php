@@ -32,6 +32,12 @@ class FuelFill extends Model
         return $this->belongsTo(Transaction::class);
     }
 
+    /** İki basamaklı ondalık metin ("38.45"). */
+    public function litres(): string
+    {
+        return sprintf('%d.%02d', intdiv($this->centilitres, 100), $this->centilitres % 100);
+    }
+
     /**
      * Formdan gelen yakıt bilgisini giderle eşitler; araç seçilmediyse ya da işlem gider değilse kaydı kaldırır.
      *

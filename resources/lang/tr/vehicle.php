@@ -63,7 +63,7 @@ return [
     'close' => 'İzlemeyi bırak',
     'reopen' => 'Yeniden izle',
     'delete' => 'Sil',
-    'confirmDelete' => 'Bu araç silinsin mi? Proje ve giderlerin değişmez.',
+    'confirmDelete' => 'Bu araç silinsin mi? Yakıt giderlerindeki litre ve kilometre de silinir; projen ve giderlerin değişmez.',
     'closedTitle' => 'İzlenmeyenler (:count)',
     'closedOn' => ':date günü bırakıldı',
     'form' => [

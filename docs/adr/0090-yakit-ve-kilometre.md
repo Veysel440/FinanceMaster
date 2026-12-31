@@ -28,6 +28,8 @@ kilometrenin kaça geldiğini göstermiyordu. Yakıt gideri zaten yazılıyor; e
 6. Yeni yakıt giderinde proje seçilmezse aracın projesi yazılır (projenin tarihleri uyuyorsa); formda söylenir. Düzeltmede
    proje kendiliğinden değişmez.
 7. İade edilen tutar düşülür; tümüyle iade edilen alış sayılmaz. Yakıtlar farklı para birimlerindeyse maliyet gösterilmez.
+8. API ve telefon aynı kaydı ve hesabı kullanır: araçlar `/vehicles`, yakıt alanları `/transactions` içindedir. Yakıt alanlarını
+   göndermeyen eski istemcinin düzeltmesi litreyi ve kilometreyi silmez.
 
 ## Sonuçlar
 
@@ -38,5 +40,4 @@ kilometrenin kaça geldiğini göstermiyordu. Yakıt gideri zaten yazılıyor; e
 ## Kapsam dışı
 
 - Elektrikli araçta kWh ve LPG ile benzinin ayrı izlenmesi.
-- API ve telefon ekranları: sonraki aşama.
 - Banka metninden ya da fiş fotoğrafından litre okuma.

@@ -12,7 +12,7 @@ class TransactionRepository implements TransactionRepositoryInterface
     public function getByUserId(int $userId, array $filters = []): LengthAwarePaginator
     {
         $query = TransactionFilters::apply(
-            Transaction::with('category', 'account', 'project', 'splits.category')->withReversed()->where('transactions.user_id', $userId),
+            Transaction::with('category', 'account', 'project', 'splits.category', 'fuel')->withReversed()->where('transactions.user_id', $userId),
             $userId,
             $filters,
         );
@@ -22,6 +22,6 @@ class TransactionRepository implements TransactionRepositoryInterface
 
     public function findForUser(int $userId, int $id): ?Transaction
     {
-        return Transaction::with('category', 'account', 'splits.category')->where('user_id', $userId)->find($id);
+        return Transaction::with('category', 'account', 'splits.category', 'fuel')->where('user_id', $userId)->find($id);
     }
 }

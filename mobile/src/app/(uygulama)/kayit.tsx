@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { getData, request } from "@/api/client";
-import type { Account, Category, CategorySuggestion, Project, Transaction } from "@/api/types";
+import type { Account, Category, CategorySuggestion, Project, Transaction, Vehicle } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { FONTS } from "@/theme";
@@ -13,10 +13,11 @@ import { Amount, Button, Field, Line, Loaded, Notice, Segments, Select, Sheet, T
 import { confirm } from "@/ui/confirm";
 import { DateField } from "@/ui/DateField";
 import { FormScreen } from "@/ui/FormScreen";
+import { FuelFields } from "@/ui/FuelFields";
 import { SplitFields } from "@/ui/SplitFields";
 import { useFormData } from "@/ui/useFormData";
 import { useWrite } from "@/ui/useWrite";
-import { lockOf, refundable, shareBody, type Share } from "@/utils/entry";
+import { fuelBody, lockOf, refundable, shareBody, type FuelInput, type Share } from "@/utils/entry";
 import { EXPENSE_CLASSES, type ExpenseClass } from "@/utils/expenses";
 import { amountText, isoDate } from "@/utils/format";
 import { useDebounced } from "@/utils/useDebounced";
@@ -24,9 +25,9 @@ import { useDebounced } from "@/utils/useDebounced";
 /** Listede "yok" seçeneğinin değeri. */
 const NONE = 0;
 
-type Preset = { project?: string; account?: string; type?: string };
+type Preset = { project?: string; account?: string; type?: string; vehicle?: string };
 
-/** Kayıt fişi: yeni gelir/gider ya da `id` verilirse var olan kaydın düzeltilmesi. `project`, `account` ve `type` seçili gelir. */
+/** Kayıt fişi: yeni gelir/gider ya da `id` verilirse var olan kaydın düzeltilmesi. `project`, `account`, `type` ve `vehicle` seçili gelir. */
 export default function EntryScreen() {
     const { id, ...params } = useLocalSearchParams<Preset & { id?: string }>();
     // "Yaz ve yenisini aç" her seferinde boş bir form kurar: hesap, tür ve proje kalır, tekrar anahtarı yenilenir.
@@ -34,13 +35,14 @@ export default function EntryScreen() {
     const t = useTranslations("transactions");
     const tRefund = useTranslations("web.refund");
     const form = useFormData(["entry", id ?? "new"], async (signal) => {
-        const [accounts, categories, projects, entry] = await Promise.all([
+        const [accounts, categories, projects, vehicles, entry] = await Promise.all([
             getData<Account[]>("/accounts", undefined, signal),
             getData<Category[]>("/categories", undefined, signal),
             getData<Project[]>("/projects", undefined, signal),
+            getData<Vehicle[]>("/vehicles", undefined, signal),
             id ? getData<Transaction>(`/transactions/${encodeURIComponent(id)}`, undefined, signal) : null,
         ]);
-        return { accounts, categories, projects, entry };
+        return { accounts, categories, projects, vehicles: vehicles.filter((v) => v.closed_on === null || v.id === entry?.fuel?.vehicle_id), entry };
     });
 
     return (
@@ -80,9 +82,9 @@ function Reversal({ entry }: { entry: Transaction }) {
     );
 }
 
-type FormProps = { accounts: Account[]; categories: Category[]; projects: Project[]; entry: Transaction | null; preset: Preset; /** Az önce bir kayıt yazıldı, form sıradaki için açıldı. */ added: boolean; onAnother: (preset: Preset) => void };
+type FormProps = { accounts: Account[]; categories: Category[]; projects: Project[]; vehicles: Vehicle[]; entry: Transaction | null; preset: Preset; /** Az önce bir kayıt yazıldı, form sıradaki için açıldı. */ added: boolean; onAnother: (preset: Preset) => void };
 
-function EntryForm({ accounts, categories, projects, entry, preset, added, onAnother }: FormProps) {
+function EntryForm({ accounts, categories, projects, vehicles, entry, preset, added, onAnother }: FormProps) {
     const t = useTranslations("transactions");
     const tMobile = useTranslations("mobile");
     const tProjects = useTranslations("projects");
@@ -104,7 +106,16 @@ function EntryForm({ accounts, categories, projects, entry, preset, added, onAno
     const [projectId, setProjectId] = useState(entry === null ? Number(preset.project) || NONE : (entry.project_id ?? NONE));
     const [shares, setShares] = useState<Share[]>(() => (entry?.splits ?? []).map((s) => ({ category_id: s.category_id, amount: amountText(s.amount, locale) })));
     const [expenseClass, setExpenseClass] = useState((entry?.expense_class ?? null) as ExpenseClass | null);
+    const [fuel, setFuel] = useState<FuelInput>(() => ({
+        vehicle: entry === null ? (vehicles.find((v) => v.id === Number(preset.vehicle))?.id ?? 0) : (entry.fuel?.vehicle_id ?? 0),
+        km: String(entry?.fuel?.km ?? ""),
+        litres: amountText(entry?.fuel?.litres, locale),
+        full: entry?.fuel?.full ?? true,
+    }));
     const lock = entry === null ? null : lockOf(entry);
+
+    // Taksitli alışa ve krediye yakıt bilgisi yazılmaz.
+    const fuelable = type === "expense" && vehicles.length > 0 && (entry === null || (entry.installment_plan_id === null && entry.loan_id === null));
 
     const typed = description.trim();
     const settled = useDebounced(typed);
@@ -121,12 +132,12 @@ function EntryForm({ accounts, categories, projects, entry, preset, added, onAno
         if (amount.trim() === "") return setError(tMobile("form.amountRequired"));
         if (categoryId === null) return setError(tMobile("form.categoryRequired"));
         // Tutar metin olarak gider; kayan noktaya çevrilmez. Değişmeyen hesap gönderilmez: arşivlenmiş olabilir.
-        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined), project_id: projectId || null, expense_class: type === "expense" ? expenseClass : null, splits: shareBody(shares) };
+        const body = { type, amount: normalizeAmountInput(amount), date: day, description: typed || null, category_id: categoryId, account_id: accountId === entry?.account_id ? undefined : (accountId ?? undefined), project_id: projectId || null, expense_class: type === "expense" ? expenseClass : null, splits: shareBody(shares), ...(fuelable ? fuelBody(fuel) : {}) };
         void save(
             entry
                 ? { name: "save", send: () => request("PUT", `/transactions/${entry.id}`, { body }), done: t("toast.updated"), failed: t("toast.updateFailed") }
                 : { name: "save", send: (idempotencyKey) => request("POST", "/transactions", { body, idempotencyKey }), done: t("toast.added"), failed: t("toast.addFailed") },
-            another ? () => onAnother({ account: String(accountId ?? ""), type, project: String(projectId || "") }) : undefined,
+            another ? () => onAnother({ account: String(accountId ?? ""), type, project: String(projectId || ""), vehicle: String(fuel.vehicle || "") }) : undefined,
         );
     };
 
@@ -177,6 +188,7 @@ function EntryForm({ accounts, categories, projects, entry, preset, added, onAno
                     <Text size="small" tone="ink3">{tExpenses("formHint")}</Text>
                 </View>
             )}
+            {fuelable && <FuelFields fuel={fuel} onChange={setFuel} vehicles={vehicles} projectHint={entry === null && projectId === NONE} />}
             {error !== null && <Notice>{error}</Notice>}
             <Button label={busy === "save" ? t("form.saving") : entry ? t("form.update") : t("form.submit")} busy={busy === "save"} disabled={busy !== null} onPress={() => submit()} />
             {entry === null && <Button variant="quiet" label={tWeb("transactions.saveAndNew")} disabled={busy !== null} onPress={() => submit(true)} />}

@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers\Api\Transaction;
 
-use App\Actions\Transactions\CreateTransaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\ReverseTransaction;
-use App\Actions\Transactions\UpdateTransaction;
+use App\Actions\Transactions\SaveTransactionWithFuel;
 use App\Exceptions\InstallmentManaged;
 use App\Exceptions\LoanManaged;
 use App\Exceptions\ReversalConflict;
@@ -47,13 +46,13 @@ class TransactionController extends Controller
      * `account_id` verilmezse işlem kullanıcının varsayılan (en eski aktif) hesabına yazılır.
      * Aynı isteğin tekrarına karşı isteğe bağlı `Idempotency-Key` başlığı desteklenir.
      */
-    public function store(StoreTransactionRequest $request, CreateTransaction $create): JsonResponse
+    public function store(StoreTransactionRequest $request, SaveTransactionWithFuel $save): JsonResponse
     {
-        $transaction = $create->handle($request->user()->id, $request->validated());
+        $transaction = $save->create($request->user()->id, $request->transactionData(), $request->fuel());
 
         return response()->json([
             'message' => __('İşlem başarıyla eklendi.'),
-            'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category')),
+            'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category', 'fuel')),
         ], 201);
     }
 
@@ -68,7 +67,7 @@ class TransactionController extends Controller
         return response()->json(['data' => new TransactionResource($transaction)]);
     }
 
-    public function update(UpdateTransactionRequest $request, int $id, UpdateTransaction $update): JsonResponse
+    public function update(UpdateTransactionRequest $request, int $id, SaveTransactionWithFuel $save): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);
         if (! $transaction) {
@@ -76,11 +75,11 @@ class TransactionController extends Controller
         }
         Gate::authorize('update', $transaction);
 
-        $update->handle($transaction, $request->validated());
+        $save->update($transaction, $request->transactionData(), $request->has('fuel_vehicle_id') ? $request->fuel() : false);
 
         return response()->json([
             'message' => __('İşlem güncellendi.'),
-            'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category')),
+            'data' => new TransactionResource($transaction->load('category', 'account', 'splits.category', 'fuel')),
         ]);
     }
 
@@ -102,7 +101,7 @@ class TransactionController extends Controller
 
         return response()->json([
             'message' => __('İade kaydedildi.'),
-            'data' => new TransactionResource($refund->load('category', 'account', 'splits.category')),
+            'data' => new TransactionResource($refund->load('category', 'account', 'splits.category', 'fuel')),
         ], 201);
     }
 

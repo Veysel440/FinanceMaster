@@ -2,11 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lockOf, MAX_SPLITS, refundable, shareBody, shareLeft } from "../src/utils/entry.ts";
+import { fuelBody, lockOf, MAX_SPLITS, refundable, shareBody, shareLeft } from "../src/utils/entry.ts";
 import { payoffCards, ratesBody } from "../src/utils/cardPayoff.ts";
 import { activeFilters, EXPORT_FORMATS, FILTER_KEYS, withFilter } from "../src/utils/entryFilters.ts";
 import { markedMinor, signedBalance } from "../src/utils/reconcile.ts";
 import { lastTrialDay } from "../src/utils/trial.ts";
+import * as vehicle from "../src/utils/vehicle.ts";
 import { LEGAL_MONTHS, MAX_NAME } from "../src/utils/warranty.ts";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -69,4 +70,16 @@ test("borçtan çıkış planı: borcu olan TL kartlar, limiti bilinmeyen ayrı;
     const { ready, withoutLimit } = payoffCards(cards);
     assert.deepEqual([ready.map((c) => c.account_id), withoutLimit.map((c) => c.account_id)], [[1, 5], [2]]);
     assert.deepEqual(ratesBody({ 1: "3,58", 2: " ", 5: "0" }), [{ account_id: 1, rate: "3.58" }, { account_id: 5, rate: "0" }]);
+});
+
+test("yakıt alanları yerel yazımdan çevrilir, araç seçilmezse yakıt bilgisi kaldırılır", () => {
+    assert.deepEqual(fuelBody({ vehicle: 3, km: "45.230", litres: "38,45", full: true }), { fuel_vehicle_id: 3, fuel_km: "45230", fuel_litres: "38.45", fuel_full: true });
+    assert.deepEqual(fuelBody({ vehicle: 3, km: " ", litres: "", full: false }), { fuel_vehicle_id: 3, fuel_km: null, fuel_litres: null, fuel_full: false });
+    assert.deepEqual(fuelBody({ vehicle: 0, km: "45230", litres: "38", full: true }), { fuel_vehicle_id: null });
+});
+
+test("araç formunun alanları ve vurguladığı günler sunucuyla aynıdır", () => {
+    assert.equal(vehicle.MAX_NAME, Number(read("app/Http/Requests/Vehicle/SaveVehicleRequest.php").match(/'name' => \[.*'max:(\d+)'/)[1]));
+    assert.equal(vehicle.SOON, Number(read("resources/views/vehicles/partials/item.blade.php").match(/\$left <= (\d+)/)[1]));
+    assert.deepEqual([...vehicle.DATES], [...read("app/Models/Vehicle.php").matchAll(/'(\w+_on)' => Deadlines::/g)].map((m) => m[1]));
 });

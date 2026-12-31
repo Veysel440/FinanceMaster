@@ -2852,6 +2852,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Son günü en yakın (ya da geçmiş) olan önce; izlenmeyenler (`closed_on` dolu) sonda */
+        get: operations["vehicle.index"];
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["vehicles.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{vehicle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Gönderilmeyen tarih ve proje korunur, null siler. `mtv_amount` gönderilmezse silinir */
+        put: operations["vehicle.update"];
+        post?: never;
+        /** Proje ve giderler durur; yakıt giderlerinin litre ve kilometre bilgisi silinir */
+        delete: operations["vehicle.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{vehicle}/mtv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Günü gelen MTV taksitini (`mtv_current.due`) ödendi işaretler ya da işareti kaldırır; ödeme yapmaz, gider yazmaz */
+        put: operations["vehicle.mtv"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{vehicle}/closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** İzlemeyi bırakır ya da yeniden başlatır */
+        put: operations["vehicle.close"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/warranties": {
         parameters: {
             query?: never;
@@ -5039,6 +5109,27 @@ export interface components {
             months?: number | null;
         };
         /**
+         * SaveVehicleRequest
+         * @description Araç: ekleme ve düzeltme (ADR 0089).
+         */
+        SaveVehicleRequest: {
+            name: string;
+            /** @description Aracın giderlerini toplayan süren (`ongoing`) proje. */
+            project_id?: number | null;
+            /** @description Bu araç için MTV ödeniyor. */
+            mtv: boolean;
+            /** @description Bir MTV taksiti, TL. */
+            mtv_amount?: number | null;
+            /** Format: date */
+            inspection_on?: string | null;
+            /** Format: date */
+            exhaust_on?: string | null;
+            /** Format: date */
+            insurance_on?: string | null;
+            /** Format: date */
+            casco_on?: string | null;
+        };
+        /**
          * SaveWarrantyForm
          * @description Garantisi izlenen ürün: ekleme ve düzeltme (ADR 0086).
          */
@@ -5671,6 +5762,14 @@ export interface components {
                 category_id: number;
                 amount: number;
             }[] | null;
+            /** @description Gider yakıt alışıysa izlenen araç (ADR 0090). `project_id` verilmezse gider aracın projesine yazılır. */
+            fuel_vehicle_id?: number | null;
+            /** @description Göstergedeki kilometre; önceki tarihli kayıttan az, sonrakinden çok olamaz. */
+            fuel_km: number;
+            /** @description En çok iki ondalık basamak. */
+            fuel_litres: number;
+            /** @description Depo tam doldu; gönderilmezse dolmadı sayılır. */
+            fuel_full?: boolean | null;
         };
         /** StoreTransactionRuleRequest */
         StoreTransactionRuleRequest: {
@@ -5911,6 +6010,13 @@ export interface components {
             loan_id: number | null;
             /** @description İşlemin ait olduğu proje; yoksa null (ADR 0066). */
             project_id: number | null;
+            /** @description Yakıt alışıysa aracı, göstergedeki kilometre ve litre; değilse null (ADR 0090). */
+            fuel: {
+                vehicle_id: number;
+                km: number;
+                litres: string;
+                full: boolean;
+            } | null;
             /** @description Bu harcamanın geri alınmış (iade ya da iptal) tutarı; yoksa "0.00". */
             refunded_amount: string;
             /** @description İadenin ya da banka iptalinin ters kaydı mı? Tutarı eksi bir giderdir; toplanınca asıl harcamayı götürür (ADR 0071). */
@@ -6283,6 +6389,14 @@ export interface components {
                 category_id: number;
                 amount: number;
             }[] | null;
+            /** @description Yakıt alışının aracı; null yakıt bilgisini kaldırır, gönderilmezse korunur. */
+            fuel_vehicle_id?: number | null;
+            /** @description Göstergedeki kilometre; önceki tarihli kayıttan az, sonrakinden çok olamaz. */
+            fuel_km: number;
+            /** @description En çok iki ondalık basamak. */
+            fuel_litres: number;
+            /** @description Depo tam doldu; gönderilmezse dolmadı sayılır. */
+            fuel_full?: boolean | null;
         };
         /** UpdateTransactionRuleRequest */
         UpdateTransactionRuleRequest: {
@@ -6366,6 +6480,76 @@ export interface components {
             deletion_scheduled_for: string | null;
             /** Format: date-time */
             created_at: string | null;
+        };
+        /** VehicleResource */
+        VehicleResource: {
+            id: number;
+            name: string;
+            project_id: number | null;
+            project: string | null;
+            /** @description Bu araç için MTV ödeniyor. */
+            mtv: boolean;
+            /** @description Bir MTV taksiti, TL; kullanıcı yazar. */
+            mtv_amount: string | null;
+            /** @description Günü gelen taksit ve ödendi işareti; MTV ödenmiyorsa null. */
+            mtv_current: {
+                due: string;
+                paid: boolean;
+            } | null;
+            inspection_on: string | null;
+            exhaust_on: string | null;
+            insurance_on: string | null;
+            casco_on: string | null;
+            /** @description Artık izlenmiyorsa bırakıldığı gün. */
+            closed_on: string | null;
+            /**
+             * @description Son günler, gösterim sırasıyla; `mtv` ödenmemiş ilk taksittir ve MTV ödenmiyorsa yoktur.
+             *     `left`: kalan gün, 0 bugün, eksi geçti. Tarihi yazılmamışsa ikisi de null.
+             */
+            deadlines: {
+                /** @enum {string} */
+                kind: "mtv" | "inspection_on" | "exhaust_on" | "insurance_on" | "casco_on";
+                until: string | null;
+                left: number | null;
+            }[];
+            /**
+             * @description Bağlı projenin maliyeti, para birimi başına: `net` gider eksi iade, `monthly` bitmiş ayların (`averaged_months`)
+             *     ortalaması; bitmiş ay yoksa null. Araç izlenmiyorsa boş.
+             */
+            costs: {
+                /** @enum {string} */
+                currency: "TRY" | "USD" | "EUR";
+                net: string;
+                monthly: string | null;
+                averaged_months: number;
+            }[];
+            /**
+             * @description Tüketim ve kilometre başına maliyet; yakıt kaydı yoksa ya da araç izlenmiyorsa null. `average`, `latest`: 100 km'de litre ("7.1"), iki dolu depo yoksa null; `km` ortalamanın yolu. `per_km` yakıt,
+             *     `total_per_km` projedeki bütün giderler; `from`, `to` ve `total_km` onun dönemi. `fills`: en yeni önce, en çok 10; `amount` iadeler düşülmüş.
+             */
+            fuel: {
+                average: string | null;
+                latest: string | null;
+                km: number;
+                /** @enum {string|null} */
+                currency: "TRY" | "USD" | "EUR" | null;
+                per_km: string | null;
+                total_per_km: string | null;
+                total_km: number;
+                from: string;
+                to: string;
+                count: number;
+                fills: {
+                    transaction_id: number;
+                    date: string;
+                    km: number;
+                    litres: string;
+                    full: boolean;
+                    amount: string;
+                    /** @enum {string} */
+                    currency: "TRY" | "USD" | "EUR";
+                }[];
+            } | null;
         };
         /** WarrantyResource */
         WarrantyResource: {
@@ -15329,6 +15513,271 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "vehicle.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VehicleResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "vehicles.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVehicleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["VehicleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "vehicle.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVehicleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["VehicleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "vehicle.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "vehicle.mtv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    due: string;
+                    paid: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["VehicleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "vehicle.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    closed: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["VehicleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

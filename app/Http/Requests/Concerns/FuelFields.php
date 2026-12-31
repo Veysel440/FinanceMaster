@@ -15,6 +15,7 @@ trait FuelFields
 {
     private const FUEL = ['fuel_vehicle_id', 'fuel_km', 'fuel_litres', 'fuel_full'];
 
+    /** Yerel yazımı ("45.230", "38,5") çevirir; yalnızca web formları çağırır. */
     protected function normalizeFuel(): void
     {
         foreach (['fuel_km', 'fuel_litres'] as $field) {
@@ -24,15 +25,10 @@ trait FuelFields
         }
     }
 
-    /** @return array<string, list<mixed>> */
-    protected function fuelRules(): array
+    /** @return list<mixed> */
+    protected function fuelVehicle(): array
     {
-        return [
-            'fuel_vehicle_id' => ['nullable', 'integer', Rule::exists('vehicles', 'id')->where('user_id', $this->user()->id)],
-            'fuel_km' => ['exclude_without:fuel_vehicle_id', 'required', 'integer', 'min:0', 'max:2000000'],
-            'fuel_litres' => ['exclude_without:fuel_vehicle_id', 'required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:999.99'],
-            'fuel_full' => ['exclude_without:fuel_vehicle_id', 'nullable', 'boolean'],
-        ];
+        return ['nullable', 'integer', Rule::exists('vehicles', 'id')->where('user_id', $this->user()->id)];
     }
 
     /** @return list<callable> */
@@ -58,12 +54,16 @@ trait FuelFields
     }
 
     /** @return array<string, string> */
-    public function attributes(): array
+    private function fuelAttributes(): array
     {
-        return [...parent::attributes(), ...collect(self::FUEL)->mapWithKeys(fn (string $f) => [$f => __('vehicle.fuel.fields.'.$f)])->all()];
+        return collect(self::FUEL)->mapWithKeys(fn (string $f) => [$f => __('vehicle.fuel.fields.'.$f)])->all();
     }
 
-    /** İşlemin kendi alanları, yakıt hariç. */
+    /**
+     * İşlemin kendi alanları, yakıt hariç.
+     *
+     * @return array<string, mixed>
+     */
     public function transactionData(): array
     {
         return Arr::except($this->validated(), self::FUEL);
