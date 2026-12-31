@@ -21,7 +21,12 @@ export async function launch() {
     const child = spawn(path, args);
     const url = await new Promise((resolve, reject) => {
         let text = '';
-        const timer = setTimeout(() => reject(new Error(`Tarayıcı açılmadı: ${text}`)), 20000);
+        const timer = setTimeout(() => {
+            reject(new Error(`Tarayıcı açılmadı: ${text}`));
+            // Açık kalan süreç ve boruları testi iş süresi dolana dek bekletir.
+            child.kill();
+            child.stdio.forEach((pipe) => pipe.destroy());
+        }, 20000);
         child.stderr.on('data', (d) => {
             text += d;
             const found = text.match(/DevTools listening on (ws:\S+)/);
