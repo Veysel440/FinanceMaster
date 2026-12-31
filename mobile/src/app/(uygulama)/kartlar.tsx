@@ -16,7 +16,6 @@ import { confirm } from "@/ui/confirm";
 import { Pencil } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 import { useWrite } from "@/ui/useWrite";
-import { payoffCards } from "@/utils/cardPayoff";
 import { isoDate } from "@/utils/format";
 
 const addCard = () => router.push({ pathname: "/hesap-duzenle", params: { type: "credit_card" } });
@@ -48,7 +47,7 @@ export default function Cards() {
                         <>
                             <Button label={t("form.title")} onPress={() => router.push("/taksit")} />
                             <Button variant="quiet" label={tTrial("title")} onPress={() => router.push("/taksit-dene")} />
-                            {Object.values(payoffCards(cards)).flat().length > 0 && <Button variant="quiet" label={tPayoff("title")} onPress={() => router.push("/borctan-cikis")} />}
+                            {cards.some((c) => c.currency === "TRY") && <Button variant="quiet" label={tPayoff("title")} onPress={() => router.push("/borctan-cikis")} />}
                             <Button variant="quiet" label={t("empty.action")} onPress={addCard} />
                             {cards.map((card) => <CardSheet key={card.account_id} card={card} plans={plans.filter((p) => p.account_id === card.account_id)} />)}
                             {(currencies.length > 0 ? currencies : [user?.currency ?? "TRY"]).map((currency) => <Schedule key={currency} schedule={schedule} currency={currency} named={currencies.length > 1} />)}

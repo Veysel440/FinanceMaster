@@ -44,7 +44,22 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
    - Kartın bu haktan yararlanıp yararlanmadığını uygulama bilmez ve söylemez; koşulu yazar, karar bankanındır.
 8. Telefon ekranı (`borctan-cikis.tsx`) hesabı yapmaz, sonucu `POST /cards/payoff` ucundan alır. Başvuru süresi bitince uç
    `restructuring` alanını boş gönderir, bölüm telefonda da uygulama güncellenmeden kalkar.
-9. Hiçbir şey veritabanına yazılmaz. Son deneme oturumda durur, tutar adreste görünmez.
+9. Deneme veritabanına yazılmaz; son deneme oturumda durur, tutar adreste görünmez.
+10. Seçilen plan izlenir (`card_payoff_plans`, kullanıcı başına bir plan; `TrackedPayoff`). Saklanan: aylık tutar, sıra, yazılan
+    oranlar, plandaki kartlar, başlangıç ayı ve planın her ay sonunda bıraktığı borç. Durum saklanmaz, her istekte bulunur:
+
+    ```text
+    beklenen = planın geçen ay sonunda bıraktığı borç
+    geride   = bugünkü borç + bekleyen taksitler − beklenen > 100 TL
+    ```
+
+    - İçinde bulunulan ay karşılaştırılmaz: ödemesi henüz yapılmamış olabilir.
+    - Yanında bugünkü borçla yeniden hesaplanan bitiş ayı ve sıradaki ödeme durur. Plan kendiliğinden değişmez; kullanıcı yeni bir
+      deneme kaydederse eskisinin yerine geçer.
+    - Kesimden sonra karta yapılan ödeme ilk ayın payından düşülür: ayın ödemesi ikinci kez istenmez. Bu, denemede de geçerlidir.
+11. Harcama Planım ([ADR 0059](0059-harcama-plani.md)) izlenen kartlar için bütün ekstreyi değil, planın o ayki ödemesini ayırır.
+    Tutar artık asgarilere yetmiyorsa ya da borç bittiyse eski kural geçerlidir. Nakit akışı ve taksit denemesi değişmez.
+12. Uygulama ödeme yapmaz, işlem yazmaz; planı bırakmak kartları ve kayıtları değiştirmez.
 
 ## Notlar
 
@@ -58,9 +73,10 @@ biteceğini ve toplam ne kadar faiz tutacağını göstermez.
 - Sonuç tahmindir: banka faizi gün gün işletir, nakit avansın faizi ayrıdır. Sayfa bunu yazar, öneride bulunmaz.
 - Yapılandırma, birinci taksitin bir ay sonra ödeneceğini varsayar. Aynı karardaki gecikmiş ihtiyaç kredileri hesaba
   girmez: onlar için bir faiz tavanı yoktur.
-- Kapsam dışı: planı kaydedip izleme.
+- Bankanın işlettiği faiz işlem olarak girilmezse gerçek borç olduğundan az görünür; durum da o kadar iyimserdir.
+- Birden çok kartta, o ay borcu tamamen kapanan kartın ödemesi ay dönene kadar diğer kartların payından düşülmez.
 
 ## Kodda
 
-`app/Domain/Card/CardRules.php`, `CardPayoffPlan.php`, `Restructuring.php`; `app/Services/Cards/CardPayoff.php`; `CardPayoffController`;
+`app/Domain/Card/CardRules.php`, `CardPayoffPlan.php`, `Restructuring.php`; `app/Services/Cards/CardPayoff.php`, `TrackedPayoff.php`; `CardPayoffController`, `TrackedPayoffController`;
 `tests/Unit/Card/CardPayoffPlanTest.php`, `RestructuringTest.php`, `tests/Feature/Web/CardPayoffTest.php`, `tests/Feature/Api/CardPayoffApiTest.php`

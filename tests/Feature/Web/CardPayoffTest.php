@@ -6,8 +6,10 @@ use App\Actions\Installments\SaveInstallmentPlan;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\Transfer;
 use App\Models\User;
 use App\Services\Cards\CardPayoff;
+use App\Services\Cards\TrackedPayoff;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -233,5 +235,77 @@ class CardPayoffTest extends TestCase
         $this->send('POST', ['monthly' => '6000']);
 
         $this->send('GET')->assertOk()->assertSee('Debt-free plan')->assertSee('Ends in February 2027')->assertSee('3.08%');
+    }
+
+    private function pay(Account $card, int $minor, string $day): void
+    {
+        $bank = Account::factory()->create(['user_id' => $this->user->id, 'currency' => 'TRY', 'opening_balance' => '1000000']);
+        Transfer::forceCreate(['user_id' => $this->user->id, 'from_account_id' => $bank->id, 'to_account_id' => $card->id, 'currency' => 'TRY', 'amount_minor' => $minor, 'date' => $day]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function tracked(string $day): ?array
+    {
+        $this->travelTo($day.' 10:00:00');
+        CarbonImmutable::setTestNow($day.' 10:00:00');
+
+        return app(TrackedPayoff::class)->for($this->user->id, CarbonImmutable::today());
+    }
+
+    public function test_a_tracked_plan_is_compared_with_the_real_debt(): void
+    {
+        $card = $this->card();
+        $this->spend($card, '40000', '2026-12-20');
+        $this->send('POST', ['monthly' => '20000']);
+        $this->actingAs($this->user)->post(self::URL.'/izle', ['order' => 'rate'])->assertRedirect(route('cards.payoff'))->assertSessionHas('status');
+        $this->get(self::URL)->assertOk()->assertSee('İzlediğin plan')->assertSee('Başladı')->assertSee('Mart 2027')->assertSee('Ocak ödemesi');
+
+        // Ocak ödemesinin yarısı, sonra tamamı: kalan istenir, yapılan ödeme ikinci kez istenmez.
+        $this->pay($card, 5_000_00, '2027-01-11');
+        $this->assertSame([15_000_00, '2027-01'], [$this->tracked('2027-01-11')['next'][0]['amount'], $this->tracked('2027-01-11')['next_month']->format('Y-m')]);
+        $this->pay($card, 15_000_00, '2027-01-12');
+        $paid = $this->tracked('2027-01-12');
+        $this->assertSame(['started', 20_000_00, 20_000_00, '2027-02'], [$paid['status'], $paid['owed'], $paid['next'][0]['amount'], $paid['next_month']->format('Y-m')]);
+        $this->assertSame($paid['planned_end']->format('Y-m'), $paid['current_end']?->format('Y-m'));
+
+        // Ocak bitti: ödenen plan yolunda; karta yeni harcama farkı açar.
+        $this->assertSame(['on_track', 20_000_00, 0], [$this->tracked('2027-02-01')['status'], $this->tracked('2027-02-01')['expected'], $this->tracked('2027-02-01')['behind']]);
+        $this->spend($card, '100', '2027-02-01');
+        $this->assertSame('on_track', $this->tracked('2027-02-01')['status']);
+        $this->spend($card, '3000', '2027-02-01');
+        $late = $this->tracked('2027-02-01');
+        $this->assertSame(['behind', 3_100_00], [$late['status'], $late['behind']]);
+        $this->get(self::URL)->assertOk()->assertSee('Geridesin')->assertSee('3.100,00');
+        $this->get('/cards')->assertOk()->assertSee(route('cards.payoff'));
+
+        $this->pay($card, 23_100_00, '2027-02-02');
+        $this->assertSame(['done', [], null], [$this->tracked('2027-02-02')['status'], $this->tracked('2027-02-02')['next'], $this->tracked('2027-02-02')['current_end']]);
+        // Borç bitince de sayfa açılır ve plan bırakılabilir.
+        $this->get('/cards')->assertOk()->assertSee(route('cards.payoff'));
+        $this->get(self::URL)->assertOk()->assertSee('Borç bitti');
+        $this->delete(self::URL.'/izle')->assertRedirect(route('cards.index'));
+        $this->assertDatabaseCount('card_payoff_plans', 0);
+    }
+
+    public function test_only_a_plan_that_works_can_be_tracked(): void
+    {
+        $this->card(['opening_balance' => '-40000']);
+        $this->actingAs($this->user)->post(self::URL.'/izle', ['order' => 'rate'])->assertSessionHasErrors('form');
+        $this->send('POST', ['monthly' => '1000']);
+        $this->post(self::URL.'/izle', ['order' => 'rate'])->assertSessionHasErrors('form');
+        $this->post(self::URL.'/izle', ['order' => 'x'])->assertSessionHasErrors('order');
+        $this->assertDatabaseCount('card_payoff_plans', 0);
+
+        // Yeni plan eskisinin yerine geçer; başkasınınki görünmez ve silinmez.
+        foreach (['20000', '30000'] as $monthly) {
+            $this->send('POST', ['monthly' => $monthly]);
+            $this->post(self::URL.'/izle', ['order' => 'rate'])->assertSessionHasNoErrors();
+        }
+        $this->assertDatabaseHas('card_payoff_plans', ['user_id' => $this->user->id, 'monthly_minor' => 30_000_00]);
+        $this->assertDatabaseCount('card_payoff_plans', 1);
+        $other = User::factory()->create();
+        $this->assertNull(app(TrackedPayoff::class)->for($other->id, CarbonImmutable::today()));
+        $this->actingAs($other)->delete(self::URL.'/izle')->assertRedirect();
+        $this->assertDatabaseCount('card_payoff_plans', 1);
     }
 }

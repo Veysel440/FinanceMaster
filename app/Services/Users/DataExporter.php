@@ -2,6 +2,7 @@
 
 namespace App\Services\Users;
 
+use App\Domain\Market\DecimalText;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
 use App\Models\Account;
@@ -32,6 +33,7 @@ use App\Models\PushDevice;
 use App\Models\Reconciliation;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
+use App\Models\SavedCardPayoff;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Models\SmsPattern;
@@ -77,8 +79,9 @@ class DataExporter
      * 2: otomatik birikim planları ve çalışmaları, bildirim tercihleri, hedefin
      * arşiv tarihi, kredi planının ayrıntısı eklendi.
      * 3: anlık bildirim alan telefonlar eklendi. Eski alanlar aynıdır.
+     * 4: izlenen borçtan çıkış planı eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 3;
+    public const VERSION = 4;
 
     private const CHUNK = 500;
 
@@ -422,6 +425,17 @@ class DataExporter
                 'currency' => $r->account->currency,
                 'pending' => $r->pending->map(fn ($p) => ['transaction_id' => $p->transaction_id, 'transfer_id' => $p->transfer_id])->all(),
                 'completed_at' => $this->time($r->completed_at),
+            ]),
+            // İzlenen borçtan çıkış planı (ADR 0084).
+            'card_payoff_plans' => $this->map(SavedCardPayoff::where('user_id', $id), fn (SavedCardPayoff $p) => [
+                'currency' => 'TRY',
+                'monthly' => Money::ofMinor($p->monthly_minor, Currency::TRY)->toDecimal(),
+                'order' => $p->sort,
+                // Kart → aylık oran, yüzde.
+                'rates' => (object) array_map(fn (int $basisPoints) => DecimalText::fromScaled($basisPoints, 2), $p->rates),
+                'account_ids' => $p->card_ids,
+                'start_month' => $p->start_month->format('Y-m'),
+                'balances' => array_map(fn (int $minor) => Money::ofMinor($minor, Currency::TRY)->toDecimal(), $p->balances),
             ]),
             // Harcama planı tercihleri ve plana giren hesaplar (ADR 0059).
             'spending_plan_settings' => $this->map(SpendingPlanSetting::where('user_id', $id), fn (SpendingPlanSetting $s) => [

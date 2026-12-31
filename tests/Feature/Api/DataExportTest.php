@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
+use App\Models\SavedCardPayoff;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\AccountSecurityNotification;
@@ -39,6 +40,7 @@ class DataExportTest extends TestCase
         $plan = GoalAutosave::create(['user_id' => $this->user->id, 'goal_id' => $goal->id, 'mode' => 'fixed', 'amount_minor' => 12345, 'day' => 5, 'moves_money' => false, 'next_run_on' => '2027-01-05']);
         GoalAutosaveRun::create(['goal_id' => $goal->id, 'goal_autosave_id' => $plan->id, 'period' => '2026-11', 'status' => 'saved', 'amount_minor' => 12345, 'ran_on' => '2026-11-05']);
         DB::table('budget_period_starts')->insert(['user_id' => $this->user->id, 'month' => '2026-12-01', 'starts_on' => '2026-12-11']);
+        SavedCardPayoff::create(['user_id' => $this->user->id, 'monthly_minor' => 1000000, 'sort' => 'rate', 'rates' => [7 => 358], 'card_ids' => [7], 'start_month' => '2027-01-01', 'balances' => [500000, 0]]);
     }
 
     private function export(?User $user = null, string $password = self::PASSWORD): TestResponse
@@ -94,6 +96,7 @@ class DataExportTest extends TestCase
             'sms_receipts' => DB::table('sms_receipts')->where('user_id', $id)->count(),
             'budgets' => DB::table('budgets')->where('user_id', $id)->count(),
             'category_expense_classes' => DB::table('category_expense_classes')->where('user_id', $id)->count(),
+            'card_payoff_plans' => 1,
             'spending_plan_settings' => 1,
             'emergency_fund_settings' => 1,
             'financial_health_snapshots' => 6,
@@ -119,6 +122,7 @@ class DataExportTest extends TestCase
         foreach ($expected as $section => $count) {
             $this->assertCount($count, $doc[$section], "{$section} sayısı tutmuyor.");
         }
+        $this->assertSame(['currency' => 'TRY', 'monthly' => '10000.00', 'order' => 'rate', 'rates' => [7 => '3.58'], 'account_ids' => [7], 'start_month' => '2027-01', 'balances' => ['5000.00', '0.00']], $doc['card_payoff_plans'][0]);
         $this->assertSame(15, $doc['profile']['budget_start_day']);
         foreach (['payment_reminder_days', 'spending_alerts', 'recurring_suggestions', 'inflation_notifications'] as $preference) {
             $this->assertSame($this->user->fresh()->{$preference}, $doc['profile'][$preference]);

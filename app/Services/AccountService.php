@@ -113,8 +113,8 @@ class AccountService
      * hareketler `upcoming` alanında ayrı toplanır: banka da vadesi gelmemiş
      * talimatı bakiyeden düşmez. Saklanmaz; her sorguda hareketlerden hesaplanır.
      *
-     * Her kaynak için tek sorgu: bugüne kadarki ve ileri tarihli toplam aynı
-     * taramada koşullu SUM ile çıkar.
+     * İşlemler ve transferler için birer sorgu: bugüne kadarki ve ileri tarihli toplam
+     * aynı taramada koşullu SUM ile çıkar; transferin iki ucu kendi hesap dizinini kullanır.
      *
      * @param  Collection<int, Account>  $accounts
      */
@@ -150,11 +150,12 @@ class AccountService
             ->groupBy('account_id')
             ->selectRaw("account_id, SUM(CASE WHEN date <= ? THEN {$signed} ELSE 0 END) as net, SUM(CASE WHEN date > ? THEN {$signed} ELSE 0 END) as upcoming", [$today, $today])
             ->toBase()->get()->keyBy('account_id');
-        $transfers = fn (string $column, string $amount) => Transfer::whereIn($column, $ids)->groupBy($column)
-            ->selectRaw("{$column} as account_id, SUM(CASE WHEN date <= ? THEN {$amount} ELSE 0 END) as net, SUM(CASE WHEN date > ? THEN {$amount} ELSE 0 END) as upcoming", [$today, $today])
-            ->toBase()->get()->keyBy('account_id');
-        $out = $transfers('from_account_id', 'amount_minor');
-        $in = $transfers('to_account_id', 'to_amount_minor');
+        $leg = fn (string $column, string $amount) => Transfer::whereIn($column, $ids)->groupBy($column)
+            ->selectRaw("'{$column}' as leg, {$column} as account_id, SUM(CASE WHEN date <= ? THEN {$amount} ELSE 0 END) as net, SUM(CASE WHEN date > ? THEN {$amount} ELSE 0 END) as upcoming", [$today, $today])
+            ->toBase();
+        $transfers = $leg('from_account_id', 'amount_minor')->unionAll($leg('to_account_id', 'to_amount_minor'))->get()->groupBy('leg');
+        $out = $transfers->get('from_account_id', collect())->keyBy('account_id');
+        $in = $transfers->get('to_account_id', collect())->keyBy('account_id');
 
         $part = fn ($rows, int $id, string $key): int => $rows->has($id) ? (int) $rows->get($id)->{$key} : 0;
         $sums = [];

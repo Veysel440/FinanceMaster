@@ -18,6 +18,7 @@ return [
     'over' => 'Günlük limiti :amount aştınız.',
     'extra' => 'Her zamanki harcamanız (günde :usual) sürerken bugün bir kereliğine :amount daha harcayabilirsiniz.',
     'extraNone' => 'Her zamanki harcamanız (günde :usual) sürerse bugün ek harcama için yer yok.',
+    'cardPlan' => 'Kart ödemeleri, izlediğiniz borçtan çıkış planındaki tutarla sayıldı.',
     'limitedBy' => 'Limiti, :date günündeki ödemeler belirliyor; sonrasında biraz rahatlıyor.',
     'estimated' => '{1} Bir faturanın tutarı henüz kesinleşmedi; tahmini tutarı kullanıldı.|[2,*] :count faturanın tutarı henüz kesinleşmedi; tahmini tutarları kullanıldı.',
     'critical' => 'Her zamanki harcamanız sürerse bakiyeniz :date güvenlik payının altına inebilir.',

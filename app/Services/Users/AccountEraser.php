@@ -68,6 +68,7 @@ class AccountEraser
             DB::table('recurring_suggestion_notices')->where('user_id', $user->id)->delete();
             DB::table('inflation_notices')->where('user_id', $user->id)->delete();
             DB::table('category_expense_classes')->where('user_id', $user->id)->delete();
+            DB::table('card_payoff_plans')->where('user_id', $user->id)->delete();
             DB::table('spending_plan_settings')->where('user_id', $user->id)->delete();
             DB::table('subscription_details')->where('user_id', $user->id)->delete();
             DB::table('financial_insights')->where('user_id', $user->id)->delete();

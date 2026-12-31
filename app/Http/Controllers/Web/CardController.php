@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\StoreInstallmentForm;
 use App\Http\Requests\Web\TryInstallmentForm;
 use App\Models\InstallmentPlan;
+use App\Models\SavedCardPayoff;
 use App\Services\Cards\CardOverview;
 use App\Services\CategoryService;
 use App\Services\Insights\CardUrgency;
@@ -55,6 +56,7 @@ class CardController extends Controller
                 ->sort(fn ($a, $b) => ((bool) $a->is_default <=> (bool) $b->is_default) ?: $collator->compare($a->name, $b->name))
                 ->values(),
             'today' => $today,
+            'tracksPayoff' => SavedCardPayoff::where('user_id', $userId)->exists(),
             // "Almadan önce dene" sayfasından gelindiyse form dolu açılır; tutar adreste taşınmaz.
             'trial' => $request->boolean('deneme') ? TryInstallmentForm::stored($request) : null,
         ]);

@@ -37,6 +37,8 @@ class SpendingPlanFiguresResource extends JsonResource
                 'debts' => $m($r['payments']['debts']),
                 'other' => $m($r['payments']['other']),
             ],
+            /** Kart ödemeleri izlenen borçtan çıkış planındaki tutarla mı sayıldı? */
+            'card_plan' => (bool) $r['card_plan'],
             'planned_savings' => $m($r['savings_minor']),
             'reserve' => $m($r['reserve_minor']),
             /** Serbest tutar: para + gelir − ödemeler − birikim − güvenlik payı. Eksi olabilir. */

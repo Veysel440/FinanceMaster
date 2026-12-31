@@ -124,4 +124,36 @@ class CardPayoffApiTest extends TestCase
         $writes = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q) => preg_match('/^(insert|update|delete)/i', $q) === 1);
         $this->assertSame([], array_values($writes));
     }
+
+    public function test_the_plan_is_tracked_replaced_and_dropped(): void
+    {
+        $this->getJson('/api/v1/cards/payoff-plan')->assertUnauthorized();
+        $card = $this->card();
+        Sanctum::actingAs($this->user, ['*']);
+        $url = '/api/v1/cards/payoff-plan';
+        $this->getJson($url)->assertOk()->assertExactJson(['data' => null]);
+
+        $this->putJson($url, ['monthly' => '1000', 'order' => 'rate'])->assertStatus(422)->assertJsonPath('errors.monthly.0', __('cards.payoff.cannotTrack'));
+        $this->putJson($url, ['monthly' => '25000'])->assertStatus(422)->assertJsonValidationErrorFor('order');
+        $this->putJson($url, ['monthly' => '25000', 'order' => 'x'])->assertStatus(422)->assertJsonValidationErrorFor('order');
+        $this->getJson($url)->assertExactJson(['data' => null]);
+
+        $this->putJson($url, ['monthly' => '25000', 'order' => 'rate', 'rates' => [['account_id' => $card->id, 'rate' => '3.5']]])->assertOk()
+            ->assertJsonPath('data.status', 'started')->assertJsonPath('data.expected', null);
+        $data = $this->getJson($url)->assertOk()->json('data');
+        $this->assertSame(['25000.00', 'rate', '100000.00', '0.00', '2027-01'], [$data['monthly'], $data['order'], $data['owed'], $data['behind_by'], $data['next_month']]);
+        $this->assertSame([['id' => $card->id, 'name' => 'Ana kart', 'amount' => '25000.00']], $data['next_payments']);
+        $this->assertSame($data['planned_end'], $data['current_end']);
+
+        // Ödeme yapılmadan ay döndü: geride.
+        $this->setDay('2027-02-02 10:00:00');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.status', 'behind')->assertJsonPath('data.expected', '75000.00')->assertJsonPath('data.behind_by', '25000.00');
+
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->deleteJson($url)->assertNoContent();
+        $this->getJson($url)->assertExactJson(['data' => null]);
+        Sanctum::actingAs($this->user, ['*']);
+        $this->deleteJson($url)->assertNoContent();
+        $this->getJson($url)->assertExactJson(['data' => null]);
+    }
 }

@@ -61,6 +61,9 @@
                         @if ($p['extra_minor'] !== null)
                             <li>{{ __($p['extra_minor'] > 0 ? 'plan.extra' : 'plan.extraNone', ['amount' => $money($p['extra_minor']), 'usual' => $money($p['usual_daily_minor'])]) }}</li>
                         @endif
+                        @if ($p['card_plan'])
+                            <li><a href="{{ route('cards.payoff') }}" class="font-medium text-accent underline underline-offset-2">{{ __('plan.cardPlan') }}</a></li>
+                        @endif
                         @if ($p['limited_by'] !== null)
                             <li>{{ __('plan.limitedBy', ['date' => $date($p['limited_by'])]) }}</li>
                         @endif

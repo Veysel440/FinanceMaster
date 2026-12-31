@@ -2386,6 +2386,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/payoff-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** İzlenen borçtan çıkış planı ve bugünkü durumu; plan yoksa `data` null */
+        get: operations["trackedPayoff.show"];
+        /** Planı izlemeye alır; varsa öncekinin yerine geçer. Ödeme yapmaz, işlem yazmaz */
+        put: operations["trackedPayoff.update"];
+        post?: never;
+        /** İzlemeyi bırakır; kartlara ve işlemlere dokunmaz */
+        delete: operations["trackedPayoff.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions": {
         parameters: {
             query?: never;
@@ -5038,6 +5057,8 @@ export interface components {
                 debts: string;
                 other: string;
             };
+            /** @description Kart ödemeleri izlenen borçtan çıkış planındaki tutarla mı sayıldı? */
+            card_plan: boolean;
             planned_savings: string;
             reserve: string;
             /** @description Serbest tutar: para + gelir − ödemeler − birikim − güvenlik payı. Eksi olabilir. */
@@ -5576,6 +5597,56 @@ export interface components {
             correct_amount: string | null;
             /** @description Yalnızca later. */
             bank_until: string | null;
+        };
+        /**
+         * TrackCardPayoffRequest
+         * @description İzlenecek borçtan çıkış planı (ADR 0084): denemenin alanları ve ödeme sırası.
+         */
+        TrackCardPayoffRequest: {
+            /** @description Bütün kartlara ayda ödenecek toplam tutar, TL. */
+            monthly: number;
+            /** @description Kartın bilinen faizi; verilmeyen kartta izin verilen en yüksek oran kullanılır. */
+            rates?: {
+                account_id: number;
+                /** @description Aylık akdi faiz, yüzde: "3.58". */
+                rate: number;
+            }[];
+            /**
+             * @description Artan para önce en yüksek faize (rate) ya da önce en küçük borca (small).
+             * @enum {string}
+             */
+            order: "rate" | "small";
+        };
+        /** TrackedPayoffResource */
+        TrackedPayoffResource: {
+            /** @constant */
+            currency: "TRY";
+            /**
+             * @description started: ilk ay bitmedi; on_track: borç plandaki kadar ya da az; behind: plandan fazla; done: borç kalmadı.
+             * @enum {string}
+             */
+            status: "started" | "on_track" | "behind" | "done";
+            monthly: string;
+            /** @enum {string} */
+            order: "rate" | "small";
+            /** @description Plandaki kartların bugünkü borcu, bekleyen taksitler dahil. */
+            owed: string;
+            /** @description Plana göre geçen ay sonunda kalması gereken borç; ilk ay bitmediyse null. */
+            expected: string | null;
+            behind_by: string;
+            planned_end: string;
+            /** @description Bugünkü borçla bittiği ay; tutar artık asgarilere yetmiyorsa ya da borç kalmadıysa null. */
+            current_end: string | null;
+            /** @description Bugünkü borçla asgarilere yeten en küçük aylık tutar. */
+            least: string | null;
+            /** @description Sıradaki ödemenin ayı; bu ayki yapıldıysa sonraki ay. */
+            next_month: string;
+            /** @description Sıradaki ayda karta göre ödeme. */
+            next_payments: {
+                id: number;
+                name: string;
+                amount: string;
+            }[];
         };
         /** TransactionResource */
         TransactionResource: {
@@ -13342,6 +13413,102 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "trackedPayoff.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrackedPayoffResource"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "trackedPayoff.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackCardPayoffRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrackedPayoffResource"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "trackedPayoff.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

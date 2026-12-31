@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * "Borçtan çıkış planı" (ADR 0084) sonucu. Tahmindir; tutarlar TL, aylar "2027-01" biçimindedir.
  *
- * @property array{monthly: int, start: CarbonImmutable, cards: list<array{id: int, name: string, debt: int, pending: int, ...}>, least: int, minimum: array{months: int, interest: int}, plans: array<string, array{months: int, interest: int, first: array<int, int>, finished: array<int, int>}>, best: string, restructured: array<int, Restructuring>, per_card: list<array{id: int, name: string, terms: array<int, Restructuring>}>} $resource
+ * @property array{monthly: int, start: CarbonImmutable, cards: list<array{id: int, name: string, debt: int, pending: int, ...}>, least: int, minimum: array{months: int, interest: int}, plans: array<string, array{months: int, interest: int, first: array<int, int>, finished: array<int, int>, ...}>, best: string, restructured: array<int, Restructuring>, per_card: list<array{id: int, name: string, terms: array<int, Restructuring>}>} $resource
  */
 class CardPayoffResource extends JsonResource
 {

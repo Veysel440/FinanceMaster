@@ -24,7 +24,7 @@
         @if ($cards !== [])
             <x-slot:action>
                 <div class="flex flex-wrap gap-2">
-                    @if (collect($cards)->contains(fn ($c) => $c['currency'] === 'TRY' && $c['debt_minor'] > 0))
+                    @if ($tracksPayoff || collect($cards)->contains(fn ($c) => $c['currency'] === 'TRY' && $c['debt_minor'] + $c['pending_installments_minor'] > 0))
                         <x-ui.button variant="quiet" :href="route('cards.payoff')">{{ __('cards.payoff.title') }}</x-ui.button>
                     @endif
                     <x-ui.button variant="quiet" :href="route('cards.trial')">{{ __('cards.trial.title') }}</x-ui.button>

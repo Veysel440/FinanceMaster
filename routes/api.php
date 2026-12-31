@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Budget\BudgetRuleController;
 use App\Http\Controllers\Api\Card\CardController;
 use App\Http\Controllers\Api\Card\CardPayoffController;
 use App\Http\Controllers\Api\Card\InstallmentTrialController;
+use App\Http\Controllers\Api\Card\TrackedPayoffController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Debt\LoanController;
 use App\Http\Controllers\Api\Debt\PersonalDebtController;
@@ -210,6 +211,9 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     // Taksit denemesi (ADR 0042): hesaplar, kaydetmez. Tutarlar adreste görünmesin diye POST.
     Route::post('installment-plans/trial', InstallmentTrialController::class)->middleware('throttle:30,1,installment-trial');
     Route::post('cards/payoff', CardPayoffController::class)->middleware('throttle:30,1,cards-payoff');
+    Route::get('cards/payoff-plan', [TrackedPayoffController::class, 'show'])->middleware('throttle:60,1,cards-payoff-plan');
+    Route::put('cards/payoff-plan', [TrackedPayoffController::class, 'update'])->middleware('throttle:30,1,cards-payoff-plan-save');
+    Route::delete('cards/payoff-plan', [TrackedPayoffController::class, 'destroy'])->middleware('throttle:30,1,cards-payoff-plan-delete');
     // "Fazladan ödersem?" (ADR 0043): bu da hesaplar, kaydetmez.
     Route::post('loans/payoff', [LoanController::class, 'payoff'])->middleware('throttle:30,1,loans-payoff');
     // Borçlar, portföy, fiyatlar sonu

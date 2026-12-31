@@ -14,6 +14,7 @@ use App\Models\SpendingPlanSetting;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Cards\TrackedPayoff;
 use App\Services\Debts\Loans;
 use App\Services\Planning\SpendingPlan;
 use App\Support\BusinessDate;
@@ -358,5 +359,44 @@ class SpendingPlanTest extends TestCase
         }
         $this->getJson('/api/v1/spending-plan?currency=GBP')->assertUnprocessable();
         $this->assertSame(1, SpendingPlanSetting::count());
+    }
+
+    /** İzlenen borçtan çıkış planı (ADR 0084): bütün ekstre değil, plandaki tutar ayrılır. */
+    public function test_a_tracked_card_plan_sets_the_payment(): void
+    {
+        $card = $this->account('0', ['type' => 'credit_card', 'statement_day' => 5, 'payment_due_days' => 10, 'credit_limit' => '50000', 'name' => 'Kart']);
+        $other = $this->account('0', ['type' => 'credit_card', 'statement_day' => 5, 'payment_due_days' => 10, 'name' => 'Limitsiz kart']);
+        $this->move('20000', '2026-04-02', 'expense', $card);
+        $this->move('1000', '2026-04-02', 'expense', $other);
+        $this->payday('2026-04-25');
+        $before = $this->plan();
+        $this->assertSame([2100000, false], [$before['payments']['cards'], $before['card_plan']]);
+
+        $payoff = app(TrackedPayoff::class);
+        $this->assertTrue($payoff->save($this->user->id, 800000, [], 'rate', BusinessDate::today()));
+        $p = $this->plan();
+        // 8.000 plandan, 1.000 plan dışındaki karttan; kalan 12.000 serbest kalır ve çizgi de o kadar yükselir.
+        $this->assertSame([900000, true, $before['free_minor'] + 1200000], [$p['payments']['cards'], $p['card_plan'], $p['free_minor']]);
+        $this->assertSame([['2026-04-15', 800000], ['2026-04-15', 100000]], array_map(fn (array $i) => [$i['date'], $i['amount_minor']], $p['items']));
+        $this->assertSame(intdiv($p['free_minor'], $p['days']), $p['daily_minor']);
+
+        $this->actingAs($this->user)->get(route('spending-plan.index'))->assertOk()->assertSee(__('plan.cardPlan'));
+
+        // Bu ayın ödemesi yapıldı: para hesaptan çıktı, ikinci kez ayrılmaz.
+        $this->travelTo('2026-04-11 10:00:00');
+        Transfer::forceCreate(['user_id' => $this->user->id, 'from_account_id' => $this->bank->id, 'to_account_id' => $card->id, 'currency' => 'TRY', 'amount_minor' => 800000, 'date' => '2026-04-11']);
+        $paid = $this->plan();
+        $this->assertSame([100000, $p['free_minor']], [$paid['payments']['cards'], $paid['free_minor']]);
+
+        // Uzun dönem: her ayın ödemesi kendi son ödeme gününde.
+        $this->payday('2026-06-20');
+        $this->assertSame([['2026-05-15', 800000], ['2026-06-15', true]], array_map(
+            fn (array $i) => [$i['date'], $i['date'] === '2026-05-15' ? $i['amount_minor'] : $i['amount_minor'] > 0 && $i['amount_minor'] <= 800000],
+            array_values(array_filter($this->plan()['items'], fn (array $i) => $i['kind'] === 'card' && $i['ref_id'] === $card->id)),
+        ));
+
+        // Tutar artık asgariye yetmiyorsa plan sayılmaz, ekstrenin tamamı ayrılır.
+        $this->move('400000', '2026-04-11', 'expense', $card);
+        $this->assertFalse($this->plan()['card_plan']);
     }
 }
