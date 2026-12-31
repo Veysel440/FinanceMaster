@@ -44,6 +44,7 @@ use App\Models\SubscriptionDetail;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\Warranty;
 use App\Services\AccountService;
 use App\View\AssetText;
@@ -85,8 +86,9 @@ class DataExporter
      * 5: kira sözleşmeleri eklendi. Eski alanlar aynıdır.
      * 6: garanti ve iade takibi eklendi. Eski alanlar aynıdır.
      * 7: kira sözleşmesine onaylanan son artış eklendi. Eski alanlar aynıdır.
+     * 8: araçlar ve son günleri eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 7;
+    public const VERSION = 8;
 
     private const CHUNK = 500;
 
@@ -458,6 +460,19 @@ class DataExporter
                 'started_on' => $r->started_on->toDateString(),
                 'raised_for' => $r->raised_for?->toDateString(),
                 'raised_from' => $r->raised_from_minor === null ? null : Money::ofMinor($r->raised_from_minor, Currency::TRY)->toDecimal(),
+            ]),
+            // Araçlar ve son günleri (ADR 0089).
+            'vehicles' => $this->map(Vehicle::where('user_id', $id), fn (Vehicle $v) => [
+                'project_id' => $v->project_id,
+                'name' => $v->name,
+                'mtv' => $v->mtv,
+                'mtv_amount' => $v->mtv_minor === null ? null : $this->decimal($v->mtv_minor, 'TRY'),
+                'mtv_paid_due' => $v->mtv_paid_due?->toDateString(),
+                'inspection_on' => $v->inspection_on?->toDateString(),
+                'exhaust_on' => $v->exhaust_on?->toDateString(),
+                'insurance_on' => $v->insurance_on?->toDateString(),
+                'casco_on' => $v->casco_on?->toDateString(),
+                'closed_on' => $v->closed_on?->toDateString(),
             ]),
             // Garantisi izlenen ürünler (ADR 0086).
             'warranties' => $this->map(Warranty::where('user_id', $id), fn (Warranty $w) => [

@@ -7,7 +7,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Takvimdeki olay: tekrarlayan kuralın planlanan tekrarı, kredi kartı
  * ya da kredi taksiti, elden borç ya da alacağın günü, kart ekstresinin son ödeme günü, hedefin son tarihi,
- * aboneliği iptal için son gün, kiranın yenilendiği gün, iadenin ya da garantinin son günü.
+ * aboneliği iptal için son gün, kiranın yenilendiği gün, iadenin ya da garantinin son günü,
+ * aracın MTV, muayene, egzoz, trafik sigortası ya da kasko günü.
  *
  * @property array{date: string, kind: string, title: string, type: string|null, amount_minor: int|null, currency: string, ref_id: int, planned: bool, remaining_minor?: int} $resource
  */
@@ -19,12 +20,12 @@ class CalendarEventResource extends JsonResource
 
         return [
             'date' => (string) $r['date'],
-            /** @var 'recurring'|'installment'|'loan'|'debt'|'receivable'|'card_due'|'goal_deadline'|'cancel_by'|'rent_renewal'|'return_by'|'warranty_end' */
+            /** @var 'recurring'|'installment'|'loan'|'debt'|'receivable'|'card_due'|'goal_deadline'|'cancel_by'|'rent_renewal'|'return_by'|'warranty_end'|'vehicle_tax'|'inspection_end'|'exhaust_end'|'insurance_end'|'casco_end' */
             'kind' => $r['kind'],
             'title' => (string) $r['title'],
             /** @var 'income'|'expense'|null */
             'type' => $r['type'],
-            /** Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade ve garanti gününde null. */
+            /** Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti ve araç gününde null. */
             'amount' => $r['amount_minor'] === null ? null : Money::decimal($r['amount_minor'], $r['currency']),
             /**
              * Kesilmiş kart ekstresinden ödenmeyen kısım ("0.00": ödendi); öbür olaylarda ve tahminde null.
@@ -34,7 +35,7 @@ class CalendarEventResource extends JsonResource
             'remaining' => ! isset($r['remaining_minor']) || $r['planned'] ? null : Money::decimal($r['remaining_minor'], $r['currency']),
             /** @var 'TRY'|'USD'|'EUR' */
             'currency' => $r['currency'],
-            /** Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira ya da garanti kaydı kimliği. */
+            /** Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti ya da araç kaydı kimliği. */
             'ref_id' => (int) $r['ref_id'],
         ];
     }

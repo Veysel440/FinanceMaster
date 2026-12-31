@@ -19,6 +19,7 @@ return [
         'subscriptions' => 'Abonelikler',
         'rent' => 'Kira artışı',
         'warranties' => 'Garanti ve iade',
+        'vehicles' => 'Araç takibi',
         'yearReview' => 'Yıl özeti',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',

@@ -43,6 +43,7 @@ use App\Http\Controllers\Web\StockController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
+use App\Http\Controllers\Web\VehicleController;
 use App\Http\Controllers\Web\WarrantyController;
 use App\Http\Controllers\Web\WelcomeController;
 use App\Http\Controllers\Web\YearReviewController;
@@ -54,6 +55,7 @@ use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
 use App\Models\Project;
+use App\Models\Vehicle;
 use App\Models\Warranty;
 use Illuminate\Support\Facades\Route;
 
@@ -203,6 +205,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::put('warranties/{warranty}', [WarrantyController::class, 'update'])->whereNumber('warranty')->middleware('throttle:30,1,web-warranty-edit')->name('warranties.update');
     Route::put('warranties/{warranty}/kapat', [WarrantyController::class, 'close'])->whereNumber('warranty')->middleware('throttle:30,1,web-warranty-close')->name('warranties.close');
     Route::delete('warranties/{warranty}', [WarrantyController::class, 'destroy'])->whereNumber('warranty')->middleware(['throttle:30,1,web-warranty-edit', ConfirmDeletion::class.':'.Warranty::class])->name('warranties.destroy');
+
+    // Araçlar ve son günleri (ADR 0089).
+    Route::get('vehicles', [VehicleController::class, 'index'])->middleware('throttle:60,1,web-vehicles')->name('vehicles.index');
+    Route::post('vehicles', [VehicleController::class, 'store'])->middleware(['throttle:30,1,web-vehicle-create', SubmitOnce::class])->name('vehicles.store');
+    Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->whereNumber('vehicle')->middleware('throttle:30,1,web-vehicle-edit')->name('vehicles.update');
+    Route::put('vehicles/{vehicle}/mtv', [VehicleController::class, 'mtv'])->whereNumber('vehicle')->middleware('throttle:30,1,web-vehicle-mtv')->name('vehicles.mtv');
+    Route::put('vehicles/{vehicle}/kapat', [VehicleController::class, 'close'])->whereNumber('vehicle')->middleware('throttle:30,1,web-vehicle-close')->name('vehicles.close');
+    Route::delete('vehicles/{vehicle}', [VehicleController::class, 'destroy'])->whereNumber('vehicle')->middleware(['throttle:30,1,web-vehicle-edit', ConfirmDeletion::class.':'.Vehicle::class])->name('vehicles.destroy');
 
     Route::get('subscriptions', [SubscriptionController::class, 'index'])->middleware('throttle:60,1,web-subscriptions')->name('subscriptions.index');
     Route::put('subscriptions/{recurring_rule}/isaretler', [SubscriptionController::class, 'updateDetail'])->whereNumber('recurring_rule')->middleware('throttle:60,1,web-subscriptions-detail')->name('subscriptions.detail');

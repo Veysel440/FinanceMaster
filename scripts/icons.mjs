@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ICONS = [
-    'alert-triangle', 'archive', 'archive-restore', 'arrow-right', 'bell', 'book-open', 'calculator', 'calendar-days', 'calendar-range', 'calendar-sync', 'copy', 'pause', 'play',
+    'alert-triangle', 'archive', 'archive-restore', 'arrow-right', 'bell', 'book-open', 'calculator', 'calendar-days', 'calendar-range', 'calendar-sync', 'car', 'copy', 'pause', 'play',
     'chart-candlestick', 'chart-column', 'chart-spline', 'check', 'check-check', 'chevron-left', 'chevron-right', 'coins', 'credit-card',
     'download', 'eye', 'eye-off', 'file-spreadsheet', 'file-text', 'chevron-down', 'file-clock', 'file-up', 'flask-conical', 'folder-open', 'gem', 'hand-coins', 'heart-pulse', 'history', 'house',
     'landmark', 'life-buoy', 'lightbulb', 'lock', 'log-out', 'menu', 'message-square-text', 'monitor', 'moon', 'pause', 'pencil',

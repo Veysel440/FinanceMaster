@@ -13,8 +13,8 @@
     $prev = $month->subMonth()->format('Y-m');
     $next = $month->addMonth()->format('Y-m');
     $monday = $month->startOfWeek(\Carbon\CarbonInterface::MONDAY);
-    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'loan' => 'bg-danger', 'debt' => 'bg-danger', 'receivable' => 'bg-income', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income', 'cancel_by' => 'bg-danger', 'rent_renewal' => 'bg-accent', 'return_by' => 'bg-danger', 'warranty_end' => 'bg-ink-2'];
-    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'loan' => __('calendar.day.loan'), 'debt' => __('calendar.day.debt'), 'receivable' => __('calendar.day.receivable'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline'), 'cancel_by' => __('calendar.day.cancelBy'), 'rent_renewal' => __('calendar.day.rentRenewal'), 'return_by' => __('calendar.day.returnBy'), 'warranty_end' => __('calendar.day.warrantyEnd')];
+    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'loan' => 'bg-danger', 'debt' => 'bg-danger', 'receivable' => 'bg-income', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income', 'cancel_by' => 'bg-danger', 'rent_renewal' => 'bg-accent', 'return_by' => 'bg-danger', 'warranty_end' => 'bg-ink-2', 'vehicle_tax' => 'bg-danger', 'inspection_end' => 'bg-accent', 'exhaust_end' => 'bg-accent', 'insurance_end' => 'bg-accent', 'casco_end' => 'bg-accent'];
+    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'loan' => __('calendar.day.loan'), 'debt' => __('calendar.day.debt'), 'receivable' => __('calendar.day.receivable'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline'), 'cancel_by' => __('calendar.day.cancelBy'), 'rent_renewal' => __('calendar.day.rentRenewal'), 'return_by' => __('calendar.day.returnBy'), 'warranty_end' => __('calendar.day.warrantyEnd'), 'vehicle_tax' => __('calendar.day.vehicleTax'), 'inspection_end' => __('calendar.day.inspectionEnd'), 'exhaust_end' => __('calendar.day.exhaustEnd'), 'insurance_end' => __('calendar.day.insuranceEnd'), 'casco_end' => __('calendar.day.cascoEnd')];
     $selectedCell = null;
     foreach ($grid['weeks'] as $week) {
         foreach ($week as $cell) {
@@ -91,7 +91,8 @@
             </table>
 
             <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2" aria-label="{{ __('calendar.legend.planned') }}">
-                @foreach ($kindLabel as $kind => $label)
+                {{-- Yalnızca bu ayda görünen türler. --}}
+                @foreach (array_intersect_key($kindLabel, collect($grid['weeks'])->collapse()->pluck('events')->collapse()->keyBy('kind')->all()) as $kind => $label)
                     <li class="flex items-center gap-1.5"><span class="h-1.5 w-3 rounded-full {{ $kindColor[$kind] }}" aria-hidden="true"></span>{{ $label }}</li>
                 @endforeach
                 @if ($busiest !== null)
@@ -149,6 +150,7 @@
                                         'cancel_by' => route('subscriptions.index'),
                                         'rent_renewal' => route('rent.index').'#kira-'.$e['ref_id'],
                                         'return_by', 'warranty_end' => route('warranties.index'),
+                                        'vehicle_tax', 'inspection_end', 'exhaust_end', 'insurance_end', 'casco_end' => route('vehicles.index').'#arac-'.$e['ref_id'],
                                         default => null,
                                     };
                                 @endphp

@@ -15,13 +15,18 @@ use Illuminate\Notifications\Notification;
  */
 class PaymentReminderNotification extends Notification
 {
-    /** Ödeme olmayan türler (ADR 0057, 0087, 0088): tek kalemde e-posta konusunun başı. */
+    /** Ödeme olmayan türler (ADR 0057, 0087, 0088) ve MTV (ADR 0089): tek kalemde e-posta konusunun başı. */
     private const DEADLINES = [
         PaymentReminders::KIND_CANCEL => 'İptal için son gün: ',
         Deadlines::RENT => 'Kira yenilemesi: ',
         PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla: ',
         Deadlines::RETURN => 'İade için son gün: ',
         Deadlines::WARRANTY => 'Garantinin son günü: ',
+        Deadlines::VEHICLE_TAX => 'MTV için son gün: ',
+        Deadlines::INSPECTION => 'Araç muayenesi: ',
+        Deadlines::EXHAUST => 'Egzoz ölçümü: ',
+        Deadlines::INSURANCE => 'Trafik sigortası bitiyor: ',
+        Deadlines::CASCO => 'Kasko bitiyor: ',
     ];
 
     /**
@@ -51,6 +56,11 @@ class PaymentReminderNotification extends Notification
                 $only === PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla',
                 $only === Deadlines::RETURN => 'İade süresi bitiyor',
                 $only === Deadlines::WARRANTY => 'Garanti süresi bitiyor',
+                $only === Deadlines::VEHICLE_TAX => 'MTV ödemesi yaklaşıyor',
+                $only === Deadlines::INSPECTION => 'Araç muayenesi yaklaşıyor',
+                $only === Deadlines::EXHAUST => 'Egzoz ölçümü yaklaşıyor',
+                $only === Deadlines::INSURANCE => 'Trafik sigortası bitiyor',
+                $only === Deadlines::CASCO => 'Kasko bitiyor',
                 default => 'Yaklaşan son günler',
             },
             // Bildirim sayfası gizlilik modunda da açıktır: kişi adı yalnızca e-postada yazılır.
@@ -113,6 +123,11 @@ class PaymentReminderNotification extends Notification
                 Deadlines::RENT => ": sözleşme {$when} yenileniyor",
                 PaymentReminders::KIND_RENT_CHANGE => ": sözleşme {$when} yenileniyor; yeni tutarı Kira artışı sayfasında onaylayabilirsin",
                 Deadlines::RETURN => ": iade süresinin son günü {$when}",
+                Deadlines::VEHICLE_TAX => ": MTV taksitinin son günü {$when}",
+                Deadlines::INSPECTION => ": muayenenin son günü {$when}",
+                Deadlines::EXHAUST => ": egzoz ölçümünün son günü {$when}",
+                Deadlines::INSURANCE => ": trafik sigortasının son günü {$when}",
+                Deadlines::CASCO => ": kaskonun son günü {$when}",
                 default => ": garantinin son günü {$when}",
             };
         }
@@ -120,6 +135,7 @@ class PaymentReminderNotification extends Notification
             PaymentReminders::KIND_CARD => $item['title'].' ekstresi',
             PaymentReminders::KIND_DEBT => $hidePerson ? 'Elden borcun' : $item['title'].' (geri ödeyeceğin borç)',
             PaymentReminders::KIND_RECEIVABLE => $hidePerson ? 'Elden alacağın' : $item['title'].' (senin alacağın)',
+            Deadlines::VEHICLE_TAX => $item['title'].' MTV taksiti',
             default => $item['title'],
         };
         $amount = number_format($item['amount_minor'] / 100, 2, ',', '.').' '.$item['currency'].($item['estimated'] ? ' (tahmini)' : '');

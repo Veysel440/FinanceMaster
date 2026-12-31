@@ -563,6 +563,10 @@ hesaplanır; tamirde geçen süre garantiye eklenir. Kayıtlı bir harcamadan da
 ([ADR 0086](docs/adr/0086-garanti-ve-iade-takibi.md)). Bu günler ve kira yenilemesi takvimde görünür,
 önceden hatırlatılır ([ADR 0087](docs/adr/0087-kira-ve-garanti-hatirlatmasi.md)).
 
+**Araçlar.** MTV, muayene, egzoz ölçümü, trafik sigortası ve kaskonun son günleri izlenir,
+takvimde görünür ve önceden hatırlatılır. Aracın gideri yeniden yazılmaz: aylık maliyet bağlanan
+sürekli projeden okunur ([ADR 0089](docs/adr/0089-araclar-ve-son-gunleri.md)).
+
 **Altın ve döviz portföyü.** Yalnızca alış ve satışlar saklanır; miktar, ağırlıklı
 ortalama maliyet, değer ve kâr kayıtlardan tam sayıyla hesaplanır. Hesaba bağlanan
 alış gider değil, karşı ucu boş bir transferdir
@@ -866,6 +870,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 - **Hisseler:** `STOCKS_ENABLED=true` iken `/stocks` hisse arar ve fiyat grafiğini
   TradingView'de açar; `/stocks/kavramlar` borsa kavramlarını anlatır.
 - **Garanti ve iade:** `/warranties` ürünlerin iade ve garanti sürelerinde kalan günü gösterir.
+- **Araç takibi:** `/vehicles` aracın vergi, muayene ve sigorta günlerini ve aylık maliyetini gösterir.
 - **Raporlar, yıl özeti, enflasyon:** `/reports`, `/year-review`, `/inflation`.
 
 **Araçlar**
