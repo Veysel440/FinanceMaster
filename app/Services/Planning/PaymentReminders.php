@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  *  - İptal için son gün (ADR 0057): karttan ödenen abonelik de girer.
  *  - Kredi taksiti, elden borç ve alacağın günü (ADR 0043). Yalnızca kullanıcıya
  *    yazılır; borçlu ya da alacaklı kişiye hiçbir şey gönderilmez.
+ *  - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087): ödeme değildir, tutarsızdır.
  *
  * Kesilmiş ekstrede kesimden sonra karta yapılan ödemeler düşülür: tamamı
  * ödenmiş ekstre hatırlatılmaz, kısmen ödenmişte kalan tutar bildirilir.
@@ -42,15 +43,24 @@ final class PaymentReminders
     /** Kullanıcının seçebileceği gün sayıları; 0 kapalı. */
     public const DAY_CHOICES = [0, 1, 2, 3, 5, 7];
 
-    public function __construct(private CardOverview $cards) {}
+    /**
+     * Seçilen günden bağımsız süreler: garantide servise gidecek, kirada m. 345'teki
+     * 30 günlük bildirimi yapacak vakit kalmalı.
+     */
+    public const RENT_DAYS = 35;
+
+    public const WARRANTY_DAYS = 30;
+
+    public function __construct(private CardOverview $cards, private Deadlines $deadlines) {}
 
     /**
      * $today dahil, $days gün sonrasına kadar (dahil) ödenecekler; tarihe göre sıralı.
      * $cards / $recurring / $debts false ise o kaynak hiç sorgulanmaz (kullanıcıda yoktur).
+     * $deadlines ödeme olmayan son günleri de ekler; onların penceresi türe göredir.
      *
-     * @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}>
+     * @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}>
      */
-    public function upcoming(int $userId, int $days, CarbonImmutable $today, bool $cards = true, bool $recurring = true, bool $debts = true): array
+    public function upcoming(int $userId, int $days, CarbonImmutable $today, bool $cards = true, bool $recurring = true, bool $debts = true, bool $deadlines = false): array
     {
         if ($days <= 0) {
             return [];
@@ -66,8 +76,23 @@ final class PaymentReminders
             ...($recurring ? $this->recurringExpenses($userId, $today, $until) : []),
             ...($recurring ? $this->cancellations($userId, $today, $until) : []),
             ...($debts ? $this->debts($userId, $today, $until) : []),
+            ...($deadlines ? $this->deadlines($userId, $days, $today) : []),
         ];
         usort($items, fn ($a, $b) => [$a['due_on'], $a['kind'], $a['ref_id']] <=> [$b['due_on'], $b['kind'], $b['ref_id']]);
+
+        return $items;
+    }
+
+    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: null, currency: string, estimated: bool}> */
+    private function deadlines(int $userId, int $days, CarbonImmutable $today): array
+    {
+        $lead = [Deadlines::RENT => self::RENT_DAYS, Deadlines::RETURN => $days, Deadlines::WARRANTY => self::WARRANTY_DAYS];
+        $items = [];
+        foreach ($this->deadlines->between($userId, $today, $today->addDays(max($lead))) as $d) {
+            if ($d['date']->lessThanOrEqualTo($today->addDays($lead[$d['kind']]))) {
+                $items[] = ['kind' => $d['kind'], 'ref_id' => $d['ref_id'], 'due_on' => $d['date']->toDateString(), 'title' => self::title($d['title']), 'amount_minor' => null, 'currency' => 'TRY', 'estimated' => false];
+            }
+        }
 
         return $items;
     }

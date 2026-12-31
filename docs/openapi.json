@@ -15288,7 +15288,10 @@
                             "receivable",
                             "card_due",
                             "goal_deadline",
-                            "cancel_by"
+                            "cancel_by",
+                            "rent_renewal",
+                            "return_by",
+                            "warranty_end"
                         ]
                     },
                     "title": {
@@ -15310,7 +15313,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar."
+                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade ve garanti gününde null."
                     },
                     "remaining": {
                         "type": [
@@ -15329,7 +15332,7 @@
                     },
                     "ref_id": {
                         "type": "integer",
-                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap) ya da hedef kimliği."
+                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira ya da garanti kaydı kimliği."
                     }
                 },
                 "required": [

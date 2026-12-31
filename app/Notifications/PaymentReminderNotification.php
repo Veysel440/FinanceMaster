@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Services\Planning\Deadlines;
 use App\Services\Planning\PaymentReminders;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,8 +15,16 @@ use Illuminate\Notifications\Notification;
  */
 class PaymentReminderNotification extends Notification
 {
+    /** Ödeme olmayan türler (ADR 0057, 0087): tek kalemde e-posta konusunun başı. */
+    private const DEADLINES = [
+        PaymentReminders::KIND_CANCEL => 'İptal için son gün: ',
+        Deadlines::RENT => 'Kira yenilemesi: ',
+        Deadlines::RETURN => 'İade için son gün: ',
+        Deadlines::WARRANTY => 'Garantinin son günü: ',
+    ];
+
     /**
-     * @param  list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}>  $items
+     * @param  list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}>  $items
      */
     public function __construct(public readonly array $items, public readonly string $today) {}
 
@@ -29,13 +38,22 @@ class PaymentReminderNotification extends Notification
     public function toArray(object $notifiable): array
     {
         $count = count($this->items);
-        $cancels = $this->cancels();
+        $kinds = array_unique(array_column($this->items, 'kind'));
+        $only = count($kinds) === 1 ? $kinds[0] : null;
+        $deadlines = $this->deadlines();
 
         return [
-            'title' => $cancels === $count ? 'İptal günü yaklaşıyor' : 'Yaklaşan ödemeler',
+            'title' => match (true) {
+                $deadlines < $count => 'Yaklaşan ödemeler',
+                $only === PaymentReminders::KIND_CANCEL => 'İptal günü yaklaşıyor',
+                $only === Deadlines::RENT => 'Kira yenilemesi yaklaşıyor',
+                $only === Deadlines::RETURN => 'İade süresi bitiyor',
+                $only === Deadlines::WARRANTY => 'Garanti süresi bitiyor',
+                default => 'Yaklaşan son günler',
+            },
             // Bildirim sayfası gizlilik modunda da açıktır: kişi adı yalnızca e-postada yazılır.
-            'body' => $count === 1 ? $this->line($this->items[0], hidePerson: true) : ($cancels > 0 ? "{$count} hatırlatman var. İlki: " : "{$count} ödemen yaklaşıyor. İlki: ").$this->line($this->items[0], hidePerson: true),
-            'url' => '/calendar',
+            'body' => $count === 1 ? $this->line($this->items[0], hidePerson: true) : ($deadlines > 0 ? "{$count} hatırlatman var. İlki: " : "{$count} ödemen yaklaşıyor. İlki: ").$this->line($this->items[0], hidePerson: true),
+            'url' => '/calendar'.$this->firstDay(),
             'items' => array_map(fn (array $i) => [
                 'kind' => $i['kind'],
                 'ref_id' => $i['ref_id'],
@@ -50,13 +68,19 @@ class PaymentReminderNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $count = count($this->items);
-        $cancels = $this->cancels();
+        $deadlines = $this->deadlines();
+        $cancels = count(array_keys(array_column($this->items, 'kind'), PaymentReminders::KIND_CANCEL, true));
         $mail = (new MailMessage)
-            ->subject($count === 1 ? ($cancels === 1 ? 'İptal için son gün: ' : 'Yaklaşan ödeme: ').$this->items[0]['title'] : ($cancels === $count ? 'İptal günü yaklaşanlar (' : 'Yaklaşan ödemeler (').$count.')')
+            ->subject($count === 1 ? (self::DEADLINES[$this->items[0]['kind']] ?? 'Yaklaşan ödeme: ').$this->items[0]['title'] : match (true) {
+                $cancels === $count => 'İptal günü yaklaşanlar (',
+                $deadlines === $count => 'Yaklaşan son günler (',
+                default => 'Yaklaşan ödemeler (',
+            }.$count.')')
             ->greeting('Merhaba '.$notifiable->name.',')
             ->line(match (true) {
                 $cancels === $count => 'Vazgeçmek istersen iptal için son günü yaklaşanlar:',
-                $cancels > 0 => 'Önümüzdeki günlerdeki ödemelerin ve iptal günlerin:',
+                $deadlines === $count => 'Önümüzdeki günlerde kaçırmak istemeyeceğin son günler:',
+                $deadlines > 0 => 'Önümüzdeki günlerdeki ödemelerin ve son günlerin:',
                 array_diff(array_column($this->items, 'kind'), [PaymentReminders::KIND_RECEIVABLE]) === [] => 'Önümüzdeki günlerde alacakların:',
                 default => 'Önümüzdeki günlerde ödenmesi gerekenler:',
             });
@@ -66,13 +90,29 @@ class PaymentReminderNotification extends Notification
         }
 
         return $mail
-            ->action('Takvimi aç', rtrim((string) config('app.frontend_url'), '/').'/calendar')
+            ->action('Takvimi aç', rtrim((string) config('app.frontend_url'), '/').'/calendar'.$this->firstDay())
             ->line('Hatırlatma gününü ya da hatırlatmayı kapatmayı Ayarlar sayfasından değiştirebilirsin.');
     }
 
-    /** @param  array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}  $item */
+    /** Takvim ilk kalemin gününde açılır: kira ve garanti günü sonraki ayda olabilir. */
+    private function firstDay(): string
+    {
+        $day = $this->items[0]['due_on'];
+
+        return '?ay='.substr($day, 0, 7).'&gun='.$day;
+    }
+
+    /** @param  array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}  $item */
     private function line(array $item, bool $hidePerson = false): string
     {
+        $when = $this->when($item['due_on']);
+        if ($item['amount_minor'] === null) {
+            return $item['title'].match ($item['kind']) {
+                Deadlines::RENT => ": sözleşme {$when} yenileniyor",
+                Deadlines::RETURN => ": iade süresinin son günü {$when}",
+                default => ": garantinin son günü {$when}",
+            };
+        }
         $what = match ($item['kind']) {
             PaymentReminders::KIND_CARD => $item['title'].' ekstresi',
             PaymentReminders::KIND_DEBT => $hidePerson ? 'Elden borcun' : $item['title'].' (geri ödeyeceğin borç)',
@@ -82,13 +122,13 @@ class PaymentReminderNotification extends Notification
         $amount = number_format($item['amount_minor'] / 100, 2, ',', '.').' '.$item['currency'].($item['estimated'] ? ' (tahmini)' : '');
 
         return $item['kind'] === PaymentReminders::KIND_CANCEL
-            ? sprintf('%s: iptal için son gün %s; iptal etmezsen %s ödenecek', $what, $this->when($item['due_on']), $amount)
-            : sprintf('%s: %s, %s', $what, $amount, $this->when($item['due_on']));
+            ? sprintf('%s: iptal için son gün %s; iptal etmezsen %s ödenecek', $what, $when, $amount)
+            : sprintf('%s: %s, %s', $what, $amount, $when);
     }
 
-    private function cancels(): int
+    private function deadlines(): int
     {
-        return count(array_keys(array_column($this->items, 'kind'), PaymentReminders::KIND_CANCEL, true));
+        return count(array_filter($this->items, fn (array $i) => isset(self::DEADLINES[$i['kind']])));
     }
 
     private function when(string $date): string

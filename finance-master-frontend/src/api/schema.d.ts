@@ -2951,17 +2951,17 @@ export interface components {
         CalendarEventResource: {
             date: string;
             /** @enum {string} */
-            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by";
+            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by" | "rent_renewal" | "return_by" | "warranty_end";
             title: string;
             /** @enum {string|null} */
             type: "income" | "expense" | null;
-            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. */
+            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade ve garanti gününde null. */
             amount: string | null;
             /** @description Kesilmiş kart ekstresinden ödenmeyen kısım ("0.00": ödendi); öbür olaylarda ve tahminde null. */
             remaining: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
-            /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap) ya da hedef kimliği. */
+            /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira ya da garanti kaydı kimliği. */
             ref_id: number;
         };
         /** CalendarResource */

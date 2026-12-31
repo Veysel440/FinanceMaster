@@ -295,8 +295,8 @@ function DayDetail({ title, days, events, locale }: { title: string; days: Calen
                                                 ? t("remaining", { amount: formatMoney(e.amount ?? 0, e.currency, locale) })
                                                 : t("goalDone")}
                                         </span>
-                                    ) : (
-                                        <Amount value={e.amount ?? 0} currency={e.currency} locale={locale} kind={e.type ?? undefined} className="shrink-0 text-ink-2" />
+                                    ) : e.amount !== null && (
+                                        <Amount value={e.amount} currency={e.currency} locale={locale} kind={e.type ?? undefined} className="shrink-0 text-ink-2" />
                                     )}
                                 </li>
                             ))}

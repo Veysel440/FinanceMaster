@@ -1553,7 +1553,7 @@
             "label": "Payment reminder",
             "off": "Off",
             "days": "{count, plural, =1 {{count} day before} other {{count} days before}}",
-            "note": "Email and notification for card due dates and recurring expenses; once per payment."
+            "note": "Email and notification for card due dates, recurring expenses and return deadlines; once each. Warranty ends are reminded 30 days ahead, lease renewals 35."
         },
         "spending": {
             "label": "Unusual spending alert",
