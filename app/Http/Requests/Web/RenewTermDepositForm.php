@@ -2,42 +2,18 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Domain\Money\Money;
+use App\Http\Requests\Concerns\NormalizesDepositFields;
+use App\Http\Requests\Deposit\RenewTermDepositRequest;
 use App\Http\Support\AmountInput;
-use App\Models\TermDeposit;
 
-/** Vadesi dolan hesabın yenilenmesi: eskisinden ele geçen tutar ve yeni hesap. Para birimi değişmez. */
-class RenewTermDepositForm extends SaveTermDepositForm
+/** Yenileme formu: API kuralları, yerel yazımla. */
+class RenewTermDepositForm extends RenewTermDepositRequest
 {
+    use NormalizesDepositFields;
+
     protected function prepareForValidation(): void
     {
-        parent::prepareForValidation();
-        $this->merge(['received' => AmountInput::normalize($this->input('received')), 'currency' => $this->renewed()?->currency]);
-    }
-
-    public function rules(): array
-    {
-        $rules = parent::rules();
-        if (($old = $this->renewed()) !== null) {
-            $rules['opened_on'][] = 'after_or_equal:'.$old->matures_on->toDateString();
-        }
-
-        return [...$rules, 'received' => $this->positiveAmount()];
-    }
-
-    public function received(): int
-    {
-        return Money::parseMinor((string) $this->validated('received'));
-    }
-
-    protected function adds(): bool
-    {
-        return true;
-    }
-
-    /** Başkasınınki yok sayılır; denetleyici 404 döner. */
-    private function renewed(): ?TermDeposit
-    {
-        return TermDeposit::where('user_id', $this->user()?->id)->find((int) $this->route('deposit'));
+        $this->normalizeDepositFields();
+        $this->merge(['received' => AmountInput::normalize($this->input('received'))]);
     }
 }

@@ -13636,6 +13636,539 @@
                 }
             }
         },
+        "/term-deposits": {
+            "get": {
+                "operationId": "termDeposit.index",
+                "summary": "Sürenler vadesi en yakın olandan, ardından kapananlar son kapanandan başlar",
+                "tags": [
+                    "TermDeposit"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/TermDepositResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "guarantee": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "year": {
+                                                            "type": "integer",
+                                                            "description": "Sınırın yılı; bu yılınki bilinmiyorsa bilinen son yıl."
+                                                        },
+                                                        "limit": {
+                                                            "type": "string",
+                                                            "description": "Kişi ve banka başına devlet güvencesi, TL."
+                                                        },
+                                                        "exceeded": {
+                                                            "type": "array",
+                                                            "description": "Aynı bankadaki TL hesapların vade sonu toplamı sınırı aşanlar.",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "bank": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "over": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "bank",
+                                                                    "total",
+                                                                    "over"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "year",
+                                                        "limit",
+                                                        "exceeded"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "guarantee"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "term-deposits.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "TermDeposit"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveTermDepositRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TermDepositResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/term-deposits/{deposit}": {
+            "put": {
+                "operationId": "termDeposit.update",
+                "summary": "Anapara, gün, banka ya da hesap değişirse hesaptaki karşılığı yeniden yazılır. Kapanan hesap düzeltilemez",
+                "tags": [
+                    "TermDeposit"
+                ],
+                "parameters": [
+                    {
+                        "name": "deposit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveTermDepositRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TermDepositResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "termDeposit.destroy",
+                "summary": "Hesaba yazılan transferler ve getiri de silinir",
+                "tags": [
+                    "TermDeposit"
+                ],
+                "parameters": [
+                    {
+                        "name": "deposit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/term-deposits/{deposit}/renew": {
+            "post": {
+                "operationId": "term-deposits.renew",
+                "summary": "Vadesi dolan hesabı kapatır, aynı gün yenisini açar; yanıt yeni hesaptır. `Idempotency-Key` desteklenir",
+                "tags": [
+                    "TermDeposit"
+                ],
+                "parameters": [
+                    {
+                        "name": "deposit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RenewTermDepositRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TermDepositResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/term-deposits/{deposit}/close": {
+            "put": {
+                "operationId": "termDeposit.close",
+                "summary": "Vade dolunca ya da erken bozunca kapatır; anaparanın üstü gelir yazılır",
+                "tags": [
+                    "TermDeposit"
+                ],
+                "parameters": [
+                    {
+                        "name": "deposit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CloseTermDepositRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TermDepositResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/term-deposits/{deposit}/reopen": {
+            "put": {
+                "operationId": "termDeposit.reopen",
+                "summary": "Yanlış kapatılan hesabı, kapanırken yazılan kayıtları silerek yeniden açar",
+                "tags": [
+                    "TermDeposit"
+                ],
+                "parameters": [
+                    {
+                        "name": "deposit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/TermDepositResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/cards/payoff-plan": {
             "get": {
                 "operationId": "trackedPayoff.show",
@@ -18148,6 +18681,34 @@
                     "spending"
                 ],
                 "title": "ChangeKind"
+            },
+            "CloseTermDepositRequest": {
+                "type": "object",
+                "description": "Vadeli hesabın kapanması: gün ve ele geçen toplam. Erken bozmada tutarı banka belirler (ADR 0095).",
+                "properties": {
+                    "closed_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "received": {
+                        "type": "number",
+                        "description": "Ele geçen toplam, anapara dâhil.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Paranın girdiği hesap; boşsa yalnızca kayıt."
+                    }
+                },
+                "required": [
+                    "closed_on",
+                    "received"
+                ],
+                "title": "CloseTermDepositRequest"
             },
             "CommitSmsRequest": {
                 "type": "object",
@@ -23604,6 +24165,66 @@
                 ],
                 "title": "RenameScenarioRequest"
             },
+            "RenewTermDepositRequest": {
+                "type": "object",
+                "description": "Vadesi dolan hesabın yenilenmesi: eskisinden ele geçen tutar ve yeni hesap. Para birimi değişmez.",
+                "properties": {
+                    "bank": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "principal": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "rate": {
+                        "type": "number",
+                        "description": "Yıllık brüt faiz ya da kâr payı, yüzde: \"42.50\".",
+                        "minimum": 0,
+                        "maximum": 200
+                    },
+                    "tax_rate": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Bankanın kestiği vergi, yüzde; boşsa açılış gününün yasal oranı.",
+                        "minimum": 0,
+                        "maximum": 50
+                    },
+                    "opened_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "matures_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Paranın geçtiği hesap; boşsa yalnızca kayıt. Düzeltirken gönderilmelidir: boş değer hesaptaki karşılığını siler.\nKimin olduğuna, birimine ve türüne servis bakar."
+                    },
+                    "received": {
+                        "type": "number",
+                        "description": "Eskisinden ele geçen toplam, anapara dâhil.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    }
+                },
+                "required": [
+                    "bank",
+                    "principal",
+                    "rate",
+                    "opened_on",
+                    "matures_on",
+                    "received"
+                ],
+                "title": "RenewTermDepositRequest"
+            },
             "RentCandidateResource": {
                 "type": "object",
                 "properties": {
@@ -24673,6 +25294,68 @@
                     "starts_on"
                 ],
                 "title": "SaveScenarioChangeRequest"
+            },
+            "SaveTermDepositRequest": {
+                "type": "object",
+                "description": "Vadeli hesap: ekleme ve düzeltme (ADR 0095).",
+                "properties": {
+                    "bank": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "principal": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "rate": {
+                        "type": "number",
+                        "description": "Yıllık brüt faiz ya da kâr payı, yüzde: \"42.50\".",
+                        "minimum": 0,
+                        "maximum": 200
+                    },
+                    "tax_rate": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Bankanın kestiği vergi, yüzde; boşsa açılış gününün yasal oranı.",
+                        "minimum": 0,
+                        "maximum": 50
+                    },
+                    "opened_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "matures_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Paranın geçtiği hesap; boşsa yalnızca kayıt. Düzeltirken gönderilmelidir: boş değer hesaptaki karşılığını siler.\nKimin olduğuna, birimine ve türüne servis bakar."
+                    }
+                },
+                "required": [
+                    "bank",
+                    "currency",
+                    "principal",
+                    "rate",
+                    "opened_on",
+                    "matures_on"
+                ],
+                "title": "SaveTermDepositRequest"
             },
             "SaveVehicleRequest": {
                 "type": "object",
@@ -27720,6 +28403,119 @@
                     "bank_until"
                 ],
                 "title": "SuggestionResource"
+            },
+            "TermDepositResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "bank": {
+                        "type": "string"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR"
+                        ]
+                    },
+                    "principal": {
+                        "type": "string"
+                    },
+                    "rate": {
+                        "type": "string",
+                        "description": "Yıllık brüt faiz ya da kâr payı."
+                    },
+                    "tax_rate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kullanıcının yazdığı kesinti; yasal oran kullanılıyorsa null."
+                    },
+                    "applied_tax_rate": {
+                        "type": "string",
+                        "description": "Hesapta kullanılan kesinti."
+                    },
+                    "opened_on": {
+                        "type": "string"
+                    },
+                    "matures_on": {
+                        "type": "string"
+                    },
+                    "days": {
+                        "type": "integer"
+                    },
+                    "left": {
+                        "type": "integer",
+                        "description": "Vadeye kalan gün; 0 bugün, eksi vadesi geçmiş."
+                    },
+                    "gross": {
+                        "type": "string",
+                        "description": "Vade sonuna kadar beklenirse: brüt getiri, vergi, net getiri ve anaparayla birlikte ele geçecek tutar."
+                    },
+                    "tax": {
+                        "type": "string"
+                    },
+                    "net": {
+                        "type": "string"
+                    },
+                    "total": {
+                        "type": "string"
+                    },
+                    "account_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Paranın çıktığı hesap; yalnızca kayıtsa null."
+                    },
+                    "closed_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kapandıysa günü; sürüyorsa null."
+                    },
+                    "received": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kapanınca ele geçen toplam, anapara dâhil."
+                    },
+                    "gain": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kapanınca ele geçen getiri; anaparadan azı döndüyse eksi."
+                    }
+                },
+                "required": [
+                    "id",
+                    "bank",
+                    "currency",
+                    "principal",
+                    "rate",
+                    "tax_rate",
+                    "applied_tax_rate",
+                    "opened_on",
+                    "matures_on",
+                    "days",
+                    "left",
+                    "gross",
+                    "tax",
+                    "net",
+                    "total",
+                    "account_id",
+                    "closed_on",
+                    "received",
+                    "gain"
+                ],
+                "title": "TermDepositResource"
             },
             "TrackCardPayoffRequest": {
                 "type": "object",

@@ -2700,6 +2700,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/term-deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sürenler vadesi en yakın olandan, ardından kapananlar son kapanandan başlar */
+        get: operations["termDeposit.index"];
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["term-deposits.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/term-deposits/{deposit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Anapara, gün, banka ya da hesap değişirse hesaptaki karşılığı yeniden yazılır. Kapanan hesap düzeltilemez */
+        put: operations["termDeposit.update"];
+        post?: never;
+        /** Hesaba yazılan transferler ve getiri de silinir */
+        delete: operations["termDeposit.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/term-deposits/{deposit}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vadesi dolan hesabı kapatır, aynı gün yenisini açar; yanıt yeni hesaptır. `Idempotency-Key` desteklenir */
+        post: operations["term-deposits.renew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/term-deposits/{deposit}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Vade dolunca ya da erken bozunca kapatır; anaparanın üstü gelir yazılır */
+        put: operations["termDeposit.close"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/term-deposits/{deposit}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Yanlış kapatılan hesabı, kapanırken yazılan kayıtları silerek yeniden açar */
+        put: operations["termDeposit.reopen"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cards/payoff-plan": {
         parameters: {
             query?: never;
@@ -3570,6 +3657,18 @@ export interface components {
          * @enum {string}
          */
         ChangeKind: "once_out" | "once_in" | "monthly_out" | "monthly_in" | "monthly_save" | "rule_amount" | "rule_percent" | "rule_stop" | "spending";
+        /**
+         * CloseTermDepositRequest
+         * @description Vadeli hesabın kapanması: gün ve ele geçen toplam. Erken bozmada tutarı banka belirler (ADR 0095).
+         */
+        CloseTermDepositRequest: {
+            /** Format: date */
+            closed_on: string;
+            /** @description Ele geçen toplam, anapara dâhil. */
+            received: number;
+            /** @description Paranın girdiği hesap; boşsa yalnızca kayıt. */
+            account_id?: number | null;
+        };
         /** CommitSmsRequest */
         CommitSmsRequest: {
             /** @description Önizlemenin `as_of` değeri; önizlemeden sonra eklenen aynı kayıtları yakalar. */
@@ -5165,6 +5264,29 @@ export interface components {
         RenameScenarioRequest: {
             name: string;
         };
+        /**
+         * RenewTermDepositRequest
+         * @description Vadesi dolan hesabın yenilenmesi: eskisinden ele geçen tutar ve yeni hesap. Para birimi değişmez.
+         */
+        RenewTermDepositRequest: {
+            bank: string;
+            principal: number;
+            /** @description Yıllık brüt faiz ya da kâr payı, yüzde: "42.50". */
+            rate: number;
+            /** @description Bankanın kestiği vergi, yüzde; boşsa açılış gününün yasal oranı. */
+            tax_rate?: number | null;
+            /** Format: date */
+            opened_on: string;
+            /** Format: date */
+            matures_on: string;
+            /**
+             * @description Paranın geçtiği hesap; boşsa yalnızca kayıt. Düzeltirken gönderilmelidir: boş değer hesaptaki karşılığını siler.
+             *     Kimin olduğuna, birimine ve türüne servis bakar.
+             */
+            account_id?: number | null;
+            /** @description Eskisinden ele geçen toplam, anapara dâhil. */
+            received: number;
+        };
         /** RentCandidateResource */
         RentCandidateResource: {
             recurring_rule_id: number;
@@ -5514,6 +5636,29 @@ export interface components {
             starts_on: string;
             /** @description Kaç ay sürer; verilmezse dönem boyunca (once_* dışında). */
             months?: number | null;
+        };
+        /**
+         * SaveTermDepositRequest
+         * @description Vadeli hesap: ekleme ve düzeltme (ADR 0095).
+         */
+        SaveTermDepositRequest: {
+            bank: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            principal: number;
+            /** @description Yıllık brüt faiz ya da kâr payı, yüzde: "42.50". */
+            rate: number;
+            /** @description Bankanın kestiği vergi, yüzde; boşsa açılış gününün yasal oranı. */
+            tax_rate?: number | null;
+            /** Format: date */
+            opened_on: string;
+            /** Format: date */
+            matures_on: string;
+            /**
+             * @description Paranın geçtiği hesap; boşsa yalnızca kayıt. Düzeltirken gönderilmelidir: boş değer hesaptaki karşılığını siler.
+             *     Kimin olduğuna, birimine ve türüne servis bakar.
+             */
+            account_id?: number | null;
         };
         /**
          * SaveVehicleRequest
@@ -6382,6 +6527,38 @@ export interface components {
             correct_amount: string | null;
             /** @description Yalnızca later. */
             bank_until: string | null;
+        };
+        /** TermDepositResource */
+        TermDepositResource: {
+            id: number;
+            bank: string;
+            /** @enum {string} */
+            currency: "TRY" | "USD" | "EUR";
+            principal: string;
+            /** @description Yıllık brüt faiz ya da kâr payı. */
+            rate: string;
+            /** @description Kullanıcının yazdığı kesinti; yasal oran kullanılıyorsa null. */
+            tax_rate: string | null;
+            /** @description Hesapta kullanılan kesinti. */
+            applied_tax_rate: string;
+            opened_on: string;
+            matures_on: string;
+            days: number;
+            /** @description Vadeye kalan gün; 0 bugün, eksi vadesi geçmiş. */
+            left: number;
+            /** @description Vade sonuna kadar beklenirse: brüt getiri, vergi, net getiri ve anaparayla birlikte ele geçecek tutar. */
+            gross: string;
+            tax: string;
+            net: string;
+            total: string;
+            /** @description Paranın çıktığı hesap; yalnızca kayıtsa null. */
+            account_id: number | null;
+            /** @description Kapandıysa günü; sürüyorsa null. */
+            closed_on: string | null;
+            /** @description Kapanınca ele geçen toplam, anapara dâhil. */
+            received: string | null;
+            /** @description Kapanınca ele geçen getiri; anaparadan azı döndüyse eksi. */
+            gain: string | null;
         };
         /**
          * TrackCardPayoffRequest
@@ -15240,6 +15417,323 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "termDeposit.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TermDepositResource"][];
+                        meta: {
+                            guarantee: {
+                                /** @description Sınırın yılı; bu yılınki bilinmiyorsa bilinen son yıl. */
+                                year: number;
+                                /** @description Kişi ve banka başına devlet güvencesi, TL. */
+                                limit: string;
+                                /** @description Aynı bankadaki TL hesapların vade sonu toplamı sınırı aşanlar. */
+                                exceeded: {
+                                    bank: string;
+                                    total: string;
+                                    over: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "term-deposits.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTermDepositRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["TermDepositResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "termDeposit.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTermDepositRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["TermDepositResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "termDeposit.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "term-deposits.renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewTermDepositRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["TermDepositResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "termDeposit.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseTermDepositRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["TermDepositResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "termDeposit.reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["TermDepositResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {

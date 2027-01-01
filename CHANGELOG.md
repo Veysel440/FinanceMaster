@@ -327,6 +327,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   hesaptan geçer, yeniden açınca ya da silince bu kayıtlar da geri alınır. Vadedeki anapara net varlığa, vade günü takvime ve
   hatırlatmalara girer. **Önceden eklenen vadeli hesaplar da net varlığa girer;** aynı parayı ayrıca varlık olarak tutuyorsan birini sil.
   Veri dışa aktarma biçimi 15 oldu ([ADR 0096](docs/adr/0096-vadeli-hesap-baglantilari.md)).
+- Yeni: telefonda Vadeli hesap sayfası; hesap eklenir, düzeltilir, yenilenir, kapatılır, yeniden açılır ve silinir. Takvim, net varlık
+  ve transferlerdeki satırlar bu sayfayı açar.
+- API: `/term-deposits` ile `renew`, `close` ve `reopen` uçları.
 - API: işlemlerde ve transferlerde `term_deposit_id`; 409 `deposit_managed` ve `deposit_linked`; takvimde ve net varlıkta `deposit` türü.
 
 ### Gün takibi

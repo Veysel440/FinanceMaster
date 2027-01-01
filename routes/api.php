@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Circle\SavingsCircleController;
 use App\Http\Controllers\Api\Debt\LoanController;
 use App\Http\Controllers\Api\Debt\PersonalDebtController;
+use App\Http\Controllers\Api\Deposit\TermDepositController;
 use App\Http\Controllers\Api\Expense\ExpenseClassificationController;
 use App\Http\Controllers\Api\Goal\GoalController;
 use App\Http\Controllers\Api\Health\FinancialHealthController;
@@ -242,7 +243,7 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('warranties/{warranty}', [WarrantyController::class, 'update'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-update');
     Route::put('warranties/{warranty}/closed', [WarrantyController::class, 'close'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-close');
     Route::delete('warranties/{warranty}', [WarrantyController::class, 'destroy'])->whereNumber('warranty')->middleware('throttle:30,1,warranties-delete');
-    // Araç takibi (ADR 0089, 0090).
+    // Gün takibi (ADR 0093, 0094).
     Route::get('savings-circles', [SavingsCircleController::class, 'index'])->middleware('throttle:60,1,circles-index');
     Route::post('savings-circles', [SavingsCircleController::class, 'store'])->middleware(['throttle:30,1,circles-create', EnsureIdempotency::class])->name('api.savings-circles.store');
     Route::put('savings-circles/{circle}', [SavingsCircleController::class, 'update'])->whereNumber('circle')->middleware('throttle:30,1,circles-update');
@@ -250,7 +251,15 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('savings-circles/{circle}/rounds/{number}', [SavingsCircleController::class, 'round'])->whereNumber(['circle', 'number'])->middleware('throttle:30,1,circles-round');
     Route::put('savings-circles/{circle}/rounds/{number}/done', [SavingsCircleController::class, 'mark'])->whereNumber(['circle', 'number'])->middleware('throttle:60,1,circles-mark');
     Route::delete('savings-circles/{circle}', [SavingsCircleController::class, 'destroy'])->whereNumber('circle')->middleware('throttle:30,1,circles-delete');
-
+    // Vadeli hesaplar (ADR 0095, 0096).
+    Route::get('term-deposits', [TermDepositController::class, 'index'])->middleware('throttle:60,1,deposits-index');
+    Route::post('term-deposits', [TermDepositController::class, 'store'])->middleware(['throttle:30,1,deposits-create', EnsureIdempotency::class])->name('api.term-deposits.store');
+    Route::put('term-deposits/{deposit}', [TermDepositController::class, 'update'])->whereNumber('deposit')->middleware('throttle:30,1,deposits-update');
+    Route::post('term-deposits/{deposit}/renew', [TermDepositController::class, 'renew'])->whereNumber('deposit')->middleware(['throttle:30,1,deposits-renew', EnsureIdempotency::class])->name('api.term-deposits.renew');
+    Route::put('term-deposits/{deposit}/close', [TermDepositController::class, 'close'])->whereNumber('deposit')->middleware('throttle:30,1,deposits-close');
+    Route::put('term-deposits/{deposit}/reopen', [TermDepositController::class, 'reopen'])->whereNumber('deposit')->middleware('throttle:30,1,deposits-reopen');
+    Route::delete('term-deposits/{deposit}', [TermDepositController::class, 'destroy'])->whereNumber('deposit')->middleware('throttle:30,1,deposits-delete');
+    // Araç takibi (ADR 0089, 0090).
     Route::get('vehicles', [VehicleController::class, 'index'])->middleware('throttle:60,1,vehicles-index');
     Route::post('vehicles', [VehicleController::class, 'store'])->middleware(['throttle:30,1,vehicles-create', EnsureIdempotency::class])->name('api.vehicles.store');
     Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->whereNumber('vehicle')->middleware('throttle:30,1,vehicles-update');
