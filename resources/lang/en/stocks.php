@@ -103,6 +103,7 @@ return [
         'title' => 'Stock calculators',
         'note' => 'Works with the numbers you enter. Nothing is saved, and it is neither a price forecast nor investment advice.',
         'submit' => 'Calculate',
+        'choose' => 'What to calculate?',
         'optional' => '(optional)',
         'fields' => [
             'own' => 'Your own money (₺)',

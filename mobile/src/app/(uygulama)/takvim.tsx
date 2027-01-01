@@ -163,7 +163,7 @@ const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurri
 
 function eventHref({ kind, ref_id: id }: CalendarEvent): Href {
     if (kind === "deposit") return "/vadeli-hesaplar";
-    if (kind === "stock_ipo" || kind === "stock_dividend" || kind === "stock_report") return "/hisseler";
+    if (kind === "stock_ipo" || kind === "stock_dividend" || kind === "stock_report") return "/borsa-gunleri";
     if (kind === "circle" || kind === "circle_turn") return "/gunler";
     if (kind === "rent_tax_filing" || kind === "rent_tax_second") return { pathname: "/kira-beyani", params: { year: id } };
     if (kind === "vehicle_tax" || kind === "inspection_end" || kind === "exhaust_end" || kind === "insurance_end" || kind === "casco_end") return "/araclar";
