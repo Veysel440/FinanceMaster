@@ -7,7 +7,7 @@
     // Bölüm => [adres, metin anahtarı, simge]. Etkin sayfanın bölümü açık gelir.
     $sections = [
         'general' => [['/', 'overview', 'book-open'], ['/financial-health', 'financialHealth', 'heart-pulse'], ['/insights', 'insights', 'lightbulb']],
-        'money' => [['/transactions', 'transactions', 'receipt-text'], ['/accounts', 'accounts', 'landmark'], ['/cards', 'cards', 'credit-card'], ['/debts', 'debts', 'hand-coins'], ['/calendar', 'calendar', 'calendar-days']],
+        'money' => [['/transactions', 'transactions', 'receipt-text'], ['/accounts', 'accounts', 'landmark'], ['/cards', 'cards', 'credit-card'], ['/debts', 'debts', 'hand-coins'], ['/savings-circles', 'circles', 'users-round'], ['/calendar', 'calendar', 'calendar-days']],
         'planning' => [['/spending-plan', 'spendingPlan', 'calculator'], ['/budgets', 'budgets', 'wallet'], ['/goals', 'goals', 'piggy-bank'], ['/projects', 'projects', 'folder-open'], ['/emergency-fund', 'emergencyFund', 'life-buoy'], ['/cashflow', 'cashflow', 'chart-spline'], ['/scenarios', 'scenarios', 'flask-conical']],
         'regular' => [['/recurring', 'recurring', 'repeat'], ['/subscriptions', 'subscriptions', 'calendar-sync'], ['/rent', 'rent', 'house'], ['/rent-tax', 'rentTax', 'file-text'], ['/recurring#bekleyenler', 'pendingBills', 'file-clock']],
         'assets' => [['/net-worth', 'netWorth', 'scale'], ['/portfolio', 'portfolio', 'gem'], ...(config('stocks.enabled') ? [['/stocks', 'stocks', 'chart-candlestick']] : []), ['/rates', 'rates', 'coins'], ['/vehicles', 'vehicles', 'car'], ['/warranties', 'warranties', 'shield-check']],

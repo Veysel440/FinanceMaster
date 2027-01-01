@@ -40,6 +40,8 @@ use App\Models\RentalHomeExpense;
 use App\Models\RentalHomeTotal;
 use App\Models\RentTaxAnswer;
 use App\Models\SavedCardPayoff;
+use App\Models\SavingsCircle;
+use App\Models\SavingsCircleRound;
 use App\Models\Scenario;
 use App\Models\ScenarioChange;
 use App\Models\SmsPattern;
@@ -94,8 +96,9 @@ class DataExporter
      * 8: araçlar ve son günleri eklendi. Eski alanlar aynıdır.
      * 9: aracın yakıt kayıtları eklendi. Eski alanlar aynıdır.
      * 10: kira beyanı hazırlığı (evler, yıllık toplamlar, istisna soruları) eklendi. Eski alanlar aynıdır.
+     * 12: gün takibi (günler ve dönemleri) eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 11;
+    public const VERSION = 12;
 
     private const CHUNK = 500;
 
@@ -498,6 +501,20 @@ class DataExporter
                     'odometer_km' => $f->odometer_km,
                     'litres' => $f->litres(),
                     'full' => $f->is_full,
+                ])->all(),
+            ]),
+            // Günler ve dönemleri (ADR 0093); miktar para, gram ya da adettir.
+            'savings_circles' => $this->map(SavingsCircle::with('rounds')->where('user_id', $id), fn (SavingsCircle $c) => [
+                'name' => $c->name,
+                'asset' => $c->asset,
+                'quantity' => DecimalText::fromScaled($c->quantity, 4),
+                'shares' => $c->shares,
+                'frequency' => $c->frequency,
+                'starts_on' => $c->starts_on->toDateString(),
+                'rounds' => $c->rounds->map(fn (SavingsCircleRound $r) => [
+                    'number' => $r->number, 'due_on' => $r->due_on->toDateString(), 'mine' => $r->mine, 'person' => $r->person,
+                    'done_on' => $r->done_on?->toDateString(),
+                    'quantity' => $r->quantity === null ? null : DecimalText::fromScaled($r->quantity, 4),
                 ])->all(),
             ]),
             // Garantisi izlenen ürünler (ADR 0086).

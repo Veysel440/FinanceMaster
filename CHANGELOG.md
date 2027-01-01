@@ -318,6 +318,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Gün takibi
+- Yeni: `/savings-circles` altın günü ve para gününü izler. Sıran, sıradaki toplanmada ne vereceğin, işaretlediğin dönemlere göre
+  alacağın ya da borcun ve bugünkü TL karşılığı görünür. Yalnızca kayıttır; hesap bakiyesi değişmez, kimseye ileti gitmez. Veri
+  dışa aktarma biçimi 12 oldu ([ADR 0093](docs/adr/0093-gun-takibi.md)).
+
 ### Kira beyanı hazırlığı
 - Yeni: telefon uygulamasında kira beyanı. Evler, yıllık toplam, üç soru, iki yöntemle tahmin ve giderler; gider işlem ekranından da
   eklenir. Takvimdeki beyan ve taksit günleri bu sayfayı açar. Yazdırılabilir özet web'dedir.

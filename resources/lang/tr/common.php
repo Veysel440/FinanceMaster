@@ -21,6 +21,7 @@ return [
         'rentTax' => 'Kira beyanı',
         'warranties' => 'Garanti ve iade',
         'vehicles' => 'Araç takibi',
+        'circles' => 'Gün takibi',
         'yearReview' => 'Yıl özeti',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',

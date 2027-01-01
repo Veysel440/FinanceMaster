@@ -20,6 +20,7 @@ use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\User;
 use App\Services\Cards\TrackedPayoff;
+use App\Services\Circles\SavingsCircles;
 use App\Services\Demo\DemoData;
 use App\View\MarketRateText;
 use App\View\MoneyFormatter;
@@ -186,6 +187,11 @@ class PrivacyLeakTest extends TestCase
         $home->totals()->create(['year' => 2026, 'amount_minor' => 72_345_600]);
         $home->expenses()->create(['user_id' => $this->user->id, 'kind' => 'repair', 'spent_on' => '2026-06-01', 'amount_minor' => 10_876_500]);
         RentTaxAnswer::create(['user_id' => $this->user->id, 'year' => 2026, 'business' => false, 'over_limit' => false, 'other_income' => false]);
+
+        // Para günü: hisse tutarı, alacak ve sıradaki kişinin adı.
+        $circle = app(SavingsCircles::class)->save($this->user->id, ['name' => 'Para günü', 'asset' => 'try', 'quantity' => 76_543_2100, 'shares' => 1, 'frequency' => 'monthly', 'starts_on' => CarbonImmutable::today()->subMonths(2)->toDateString()], 6, [5]);
+        $circle->rounds()->update(['person' => 'Elif']);
+        app(SavingsCircles::class)->markMissed($circle, CarbonImmutable::today());
 
         // Eski ve yeni bütün cümle biçimleri.
         foreach (self::sentences() as [$sentence]) {
