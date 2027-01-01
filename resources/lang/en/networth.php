@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Net worth',
-    'note' => 'What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or investments yourself. Loans come from the Debts page, and gold or cash circles from Savings circles.',
+    'note' => 'What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or investments yourself. Loans come from the Debts page, and gold or cash circles from Savings circles; money on deposit comes from Term deposits.',
     'back' => 'Net worth',
     'range' => ['label' => 'History', 'months' => ':count months'],
     'result' => [
@@ -63,6 +63,7 @@ return [
         'loan' => 'Loan', 'other_debt' => 'Other debt',
         'lent' => 'Owed to me', 'borrowed' => 'Debt',
         'circle' => 'Savings circle',
+        'deposit' => 'Term deposit',
     ],
     'form' => [
         'title' => 'Add an asset or a debt',

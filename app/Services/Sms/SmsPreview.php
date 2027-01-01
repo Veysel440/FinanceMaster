@@ -291,7 +291,7 @@ class SmsPreview
                 ->whereBetween('date', [$from, $to])
                 ->where(fn ($q) => $q->where('amount_minor', '<', 0)->orWhere(fn ($w) => Transaction::standing($w->getQuery())))
                 ->orderByDesc('date')->orderByDesc('id')
-                ->select(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id', 'source'])
+                ->select(['id', 'account_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'installment_plan_id', 'loan_id', 'term_deposit_id', 'source'])
                 ->withReversed()->get()
                 ->all();
         }

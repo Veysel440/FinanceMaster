@@ -61,6 +61,12 @@ class TransactionResource extends JsonResource
              */
             'loan_id' => $this->loan_id,
             /**
+             * Vadeli hesabın getirisiyse vadeli hesap; değilse null. Tutarı ve tarihi oradan yönetilir (ADR 0096).
+             *
+             * @var int|null
+             */
+            'term_deposit_id' => $this->term_deposit_id,
+            /**
              * İşlemin ait olduğu proje; yoksa null (ADR 0066).
              *
              * @var int|null

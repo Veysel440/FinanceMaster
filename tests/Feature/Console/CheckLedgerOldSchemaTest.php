@@ -42,8 +42,8 @@ class CheckLedgerOldSchemaTest extends TestCase
     public static function versions(): array
     {
         return [
-            'borçlar gelmeden' => ['2027_01_05', 4, true],
-            'bölünmüş işlem ve portföy gelmeden' => ['2027_01_01', 8, false],
+            'borçlar gelmeden' => ['2027_01_05', 5, true],
+            'bölünmüş işlem ve portföy gelmeden' => ['2027_01_01', 9, false],
         ];
     }
 
@@ -78,7 +78,16 @@ class CheckLedgerOldSchemaTest extends TestCase
         $this->assertTrue(Schema::hasTable('savings_circle_rounds'));
         [$code, $output] = $this->check();
         $this->assertSame(0, $code, $output);
-        $this->assertStringContainsString('Tablosu henüz olmayan 1 kural atlandı: circle.links', $output);
+        $this->assertStringContainsString('Tablosu henüz olmayan 2 kural atlandı: circle.links, deposit.links', $output);
+    }
+
+    public function test_it_runs_before_term_deposits_are_linked(): void
+    {
+        $this->rollBackTo('2027_02_09');
+        $this->assertTrue(Schema::hasTable('term_deposits'));
+        [$code, $output] = $this->check();
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('Tablosu henüz olmayan 1 kural atlandı: deposit.links', $output);
     }
 
     public function test_a_table_lost_after_its_migration_is_not_skipped(): void

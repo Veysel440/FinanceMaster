@@ -22,7 +22,7 @@ return [
         'label' => 'Payment reminder',
         'off' => 'Off',
         'days' => '{1} :count day before|[0,*] :count days before',
-        'note' => 'Email and notification for card due dates, recurring expenses, savings circles, vehicle tax and return deadlines; once each. Warranty ends and vehicle inspection and insurance dates are reminded 30 days ahead, lease renewals 35.',
+        'note' => 'Email and notification for card due dates, recurring expenses, savings circles, term deposits, vehicle tax and return deadlines; once each. Warranty ends and vehicle inspection and insurance dates are reminded 30 days ahead, lease renewals 35.',
     ],
     'spending' => [
         'label' => 'Unusual spending alert',

@@ -645,7 +645,7 @@
     },
     "networth": {
         "title": "Net varlık",
-        "note": "Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından, altın ve para günleri Gün takibinden gelir.",
+        "note": "Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından, altın ve para günleri Gün takibinden, vadedeki para Vadeli hesap sayfasından gelir.",
         "back": "Net varlık",
         "range": {
             "label": "Geçmiş",
@@ -721,7 +721,8 @@
             "other_debt": "Diğer borç",
             "lent": "Alacak",
             "borrowed": "Borç",
-            "circle": "Altın ya da para günü"
+            "circle": "Altın ya da para günü",
+            "deposit": "Vadeli hesap"
         },
         "form": {
             "title": "Varlık ya da borç ekle",
@@ -1931,7 +1932,7 @@
             "label": "Ödeme hatırlatması",
             "off": "Kapalı",
             "days": "{count} gün önce",
-            "note": "Kart son ödemeleri, tekrarlayan giderler, altın ve para günleri, MTV ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi ile aracın muayene ve sigorta günleri 30, kira yenilemesi 35 gün önce hatırlatılır."
+            "note": "Kart son ödemeleri, tekrarlayan giderler, altın ve para günleri, vadeli hesaplar, MTV ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi ile aracın muayene ve sigorta günleri 30, kira yenilemesi 35 gün önce hatırlatılır."
         },
         "spending": {
             "label": "Olağandışı harcama uyarısı",
@@ -2660,10 +2661,12 @@
             "dayNet": "Günün neti",
             "installment": "taksit",
             "loan": "kredi",
+            "deposit": "vadeli hesap",
             "reversal": "iade/iptal",
             "reversed": "iade/iptal edildi",
             "partlyReversed": "{amount} iade edildi",
             "loanLocked": "Bu kayıt bir kredinin faizi: tutar, tarih, tür ve hesap krediden yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
+            "depositLocked": "Bu kayıt bir vadeli hesabın getirisi: tutar, tarih, tür ve hesap oradan yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
             "reversedLocked": "Bu harcamanın iadesi ya da iptali var: tutar, tarih, tür ve hesap değişmez. Değiştirdiğin kategori, proje ve açıklama iade kaydına da işlenir.",
             "installmentLocked": "Bu kayıt bir taksit planına ait: tutar, tarih, tür ve hesap plandan yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
             "needAccount": "Kayıt yazmak için önce bir hesap aç.",

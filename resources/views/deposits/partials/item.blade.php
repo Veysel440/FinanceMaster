@@ -5,7 +5,7 @@
     $left = (int) $today->diffInDays($d->matures_on);
     $chosen = in_array($d->id, [$editing?->id, $closing?->id, $renewing?->id], true);
 @endphp
-<li @if ($chosen) aria-current="true" @endif @class(['rounded-[4px] border border-rule bg-sheet p-4', 'ring-2 ring-accent/50' => $chosen])>
+<li id="vade-{{ $d->id }}" @if ($chosen) aria-current="true" @endif @class(['scroll-mt-24 rounded-[4px] border border-rule bg-sheet p-4', 'ring-2 ring-accent/50' => $chosen])>
     <h2 class="font-serif text-lg font-semibold break-words text-ink">{{ $d->bank }}</h2>
     <p class="figures text-sm text-ink-2">{{ __('deposit.summary', ['rate' => PercentText::basisPoints($d->rate), 'days' => $d->days()]) }}</p>
 

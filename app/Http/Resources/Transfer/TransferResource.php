@@ -63,6 +63,12 @@ class TransferResource extends JsonResource
              * @var int|null
              */
             'savings_circle_id' => $this->getAttribute('savings_circle_id'),
+            /**
+             * Vadeli hesaba yatırılan ya da oradan dönen anaparaysa vadeli hesap: transfer silinmez, oradan yönetilir (ADR 0096).
+             *
+             * @var int|null
+             */
+            'term_deposit_id' => $this->getAttribute('term_deposit_id'),
         ];
     }
 }

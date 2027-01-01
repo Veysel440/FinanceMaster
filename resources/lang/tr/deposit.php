@@ -1,6 +1,6 @@
 <?php
 
-/* Vadeli hesaplar (ADR 0095). */
+/* Vadeli hesaplar (ADR 0095, 0096). */
 return [
     'title' => 'Vadeli hesap',
     'note' => 'Vade ne zaman doluyor, eline net ne geçecek?',
@@ -23,7 +23,7 @@ return [
     'edit' => 'Düzelt',
     'delete' => 'Sil',
     'reopen' => 'Yeniden aç',
-    'confirmDelete' => 'Bu vadeli hesap silinsin mi? Bu işlem geri alınamaz.',
+    'confirmDelete' => 'Bu vadeli hesap silinsin mi? Hesaplarına buradan yazılan transferler ve getiri de silinir; bakiyelerin buna göre değişir. Bu işlem geri alınamaz.',
     'over' => ':bank: TL hesapların vade sonunda :total olacak; :year güvence sınırını :over aşıyor.',
     'closedTitle' => 'Kapananlar (:count)',
     'closedOn' => ':date günü kapandı, :total aldın',
@@ -45,6 +45,7 @@ return [
             'matures_on' => 'Vade günü',
             'received' => 'Eline geçen toplam',
             'closed_on' => 'Kapanış günü',
+            'account_id' => 'Hesap',
         ],
         'newPrincipal' => 'Yeni anapara',
         'taxHint' => 'Boş bırakırsan yasal oran kullanılır.',
@@ -56,11 +57,27 @@ return [
         'close' => 'Kapat',
         'cancel' => 'Vazgeç',
     ],
+    'account' => [
+        'from' => 'Hangi hesaptan yatırdın?',
+        'fromHint' => 'Seçersen anapara o hesaptan çıkar; gider sayılmaz.',
+        'to' => 'Para hangi hesaba döndü?',
+        'toHint' => 'Anaparası transfer, üstü gelir olarak yazılır.',
+        'through' => 'Para hangi hesaptan geçti?',
+        'throughHint' => 'Eskisinin parası bu hesaba döner, yeni anapara buradan çıkar. Yalnızca getiri gelir sayılır.',
+        'none' => 'Hesaplara yazma',
+    ],
+    'entry' => [
+        'open' => ':bank: vadeye yatan',
+        'close' => ':bank: vadeden dönen',
+        'interest' => ':bank: vadeli hesap getirisi',
+        'category' => 'Vadeli hesap getirisi',
+    ],
     'rules' => [
         'title' => 'Nasıl hesaplanır?',
         'interest' => 'Brüt getiri = anapara × yıllık oran × gün ÷ 365. Banka kuruşu farklı yuvarlayabilir.',
         'tax' => 'TL hesapta getiriden 6 aya kadar %17,5, 1 yıla kadar %15, daha uzun vadede %10 vergi kesilir. Dövizde oran %25\'tir. Vergiyi banka keser.',
         'guarantee' => ':year yılında devlet güvencesi kişi ve banka başına :limit; faiz de bu sınıra dâhildir. Aynı bankadaki vadesiz ve döviz hesapların da sayılır, burada yalnızca vadeli TL hesapların toplanır.',
+        'worth' => 'Vadedeki anapara net varlığına girer; aynı parayı ayrıca hesap ya da varlık olarak ekleme. Getiri, eline geçene kadar sayılmaz.',
         'advice' => 'Bu sayfa yatırım tavsiyesi vermez. Oranları son olarak 1 Ocak 2027\'de kontrol ettik; değişmişse kesintiyi kendin yazabilirsin.',
         'law' => 'Vergi kararının metni',
     ],

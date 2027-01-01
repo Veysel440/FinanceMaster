@@ -159,9 +159,11 @@ function Marks({ busiest }: { busiest: boolean }) {
     );
 }
 
-const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurring: "recurring", installment: "installment", loan: "loan", debt: "debt", receivable: "receivable", cancel_by: "cancel_by", rent_renewal: "rent_renewal", return_by: "return_by", warranty_end: "warranty_end", vehicle_tax: "vehicle_tax", inspection_end: "inspection_end", exhaust_end: "exhaust_end", insurance_end: "insurance_end", casco_end: "casco_end", rent_tax_filing: "rent_tax_filing", rent_tax_second: "rent_tax_second", circle: "circle", circle_turn: "circle_turn" } as const;
+const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurring: "recurring", installment: "installment", loan: "loan", debt: "debt", receivable: "receivable", cancel_by: "cancel_by", rent_renewal: "rent_renewal", return_by: "return_by", warranty_end: "warranty_end", vehicle_tax: "vehicle_tax", inspection_end: "inspection_end", exhaust_end: "exhaust_end", insurance_end: "insurance_end", casco_end: "casco_end", rent_tax_filing: "rent_tax_filing", rent_tax_second: "rent_tax_second", circle: "circle", circle_turn: "circle_turn", deposit: "deposit" } as const;
 
-function eventHref({ kind, ref_id: id }: CalendarEvent): Href {
+/** Vadeli hesabın telefonda henüz sayfası yoktur: satır yalnızca bilgi verir. */
+function eventHref({ kind, ref_id: id }: CalendarEvent): Href | null {
+    if (kind === "deposit") return null;
     if (kind === "circle" || kind === "circle_turn") return "/gunler";
     if (kind === "rent_tax_filing" || kind === "rent_tax_second") return { pathname: "/kira-beyani", params: { year: id } };
     if (kind === "vehicle_tax" || kind === "inspection_end" || kind === "exhaust_end" || kind === "insurance_end" || kind === "casco_end") return "/araclar";
@@ -194,7 +196,7 @@ function DayDetail({ title, days, events }: { title: string; days: CalendarDay[]
             {events.map((e, i) => {
                 const href = eventHref(e);
                 return (
-                    <Pressable key={i} accessibilityRole="button" onPress={() => router.push(href)} style={({ pressed }) => [row, { backgroundColor: pressed ? colors.paper2 : "transparent" }]}>
+                    <Pressable key={i} accessibilityRole={href ? "button" : undefined} disabled={href === null} onPress={() => href && router.push(href)} style={({ pressed }) => [row, { backgroundColor: pressed ? colors.paper2 : "transparent" }]}>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text numberOfLines={2}>{e.kind === "debt" || e.kind === "receivable" ? person(e.title) : e.title}</Text>
                             <Text size="small" tone={e.kind === "card_due" || e.kind === "cancel_by" || e.kind === "return_by" ? "danger" : "ink3"}>{t(KIND_LABEL[e.kind])}</Text>

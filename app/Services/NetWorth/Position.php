@@ -26,6 +26,9 @@ final readonly class Position
     /** Gün takibi: verilen eksi alınan (ADR 0094). Sıra alınana kadar varlık, sonra borçtur. */
     public const CIRCLE = 'circle';
 
+    /** Vadedeki anapara (ADR 0096). */
+    public const DEPOSIT = 'deposit';
+
     /**
      * @param  self::*  $source
      * @param  non-empty-list<int|null>  $balances  İşaretli: borç eksi.

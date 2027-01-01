@@ -61,6 +61,7 @@ return [
         'portfolioLinked' => 'This transfer is linked to a gold or currency record. Edit or delete the record in your portfolio.',
         'debtLinked' => 'This transfer is linked to a debt or loan. Edit or delete the record on the Debts page.',
         'circleLinked' => 'This transfer is linked to a savings circle round. Undo it on the Savings circles page.',
+        'depositLinked' => 'This transfer is linked to a term deposit. Edit or delete it on the Term deposits page.',
     ],
     'profile' => [
         'photo' => 'The image file could not be read. Upload a JPEG or PNG.',

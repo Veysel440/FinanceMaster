@@ -20,6 +20,7 @@ class PaymentReminderNotification extends Notification
         PaymentReminders::KIND_CANCEL => 'İptal için son gün: ',
         PaymentReminders::KIND_CIRCLE => 'Gün toplanıyor: ',
         PaymentReminders::KIND_CIRCLE_TURN => 'Sıra sende: ',
+        PaymentReminders::KIND_DEPOSIT => 'Vadeli hesabın vadesi: ',
         Deadlines::RENT => 'Kira yenilemesi: ',
         PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla: ',
         Deadlines::RETURN => 'İade için son gün: ',
@@ -58,6 +59,7 @@ class PaymentReminderNotification extends Notification
                 $only === PaymentReminders::KIND_CANCEL => 'İptal günü yaklaşıyor',
                 $only === PaymentReminders::KIND_CIRCLE => 'Gün toplanıyor',
                 $only === PaymentReminders::KIND_CIRCLE_TURN => 'Günde sıra sende',
+                $only === PaymentReminders::KIND_DEPOSIT => 'Vadeli hesabın vadesi doluyor',
                 $only === Deadlines::RENT => 'Kira yenilemesi yaklaşıyor',
                 $only === PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla',
                 $only === Deadlines::RETURN => 'İade süresi bitiyor',
@@ -149,6 +151,7 @@ class PaymentReminderNotification extends Notification
             PaymentReminders::KIND_RECEIVABLE => $hidePerson ? 'Elden alacağın' : $item['title'].' (senin alacağın)',
             PaymentReminders::KIND_CIRCLE => $item['title'].' (günde vereceğin)',
             PaymentReminders::KIND_CIRCLE_TURN => $item['title'].' (günde alacağın)',
+            PaymentReminders::KIND_DEPOSIT => $item['title'].' (vadesi dolan hesap)',
             Deadlines::VEHICLE_TAX => $item['title'].' MTV taksiti',
             default => $item['title'],
         };

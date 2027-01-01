@@ -32,6 +32,7 @@ class CloseTermDepositForm extends FormRequest
         return [
             'closed_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$opened, 'before_or_equal:'.BusinessDate::todayString()],
             'received' => $this->positiveAmount(),
+            'account_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -40,8 +41,14 @@ class CloseTermDepositForm extends FormRequest
         return Money::parseMinor((string) $this->validated('received'));
     }
 
+    /** Paranın girdiği hesap; boşsa yalnızca kayıt. */
+    public function accountId(): ?int
+    {
+        return $this->filled('account_id') ? $this->integer('account_id') : null;
+    }
+
     public function attributes(): array
     {
-        return ['closed_on' => __('deposit.form.fields.closed_on'), 'received' => __('deposit.form.fields.received')];
+        return ['closed_on' => __('deposit.form.fields.closed_on'), 'received' => __('deposit.form.fields.received'), 'account_id' => __('deposit.form.fields.account_id')];
     }
 }

@@ -6,6 +6,7 @@ use App\Domain\Deposit\DepositRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Vadeli hesap (ADR 0095). Vade günü paranın ödendiği gündür, faiz o güne kadar işler.
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $matures_on
  * @property CarbonImmutable|null $closed_on
  * @property int|null $received_minor Kapanınca ele geçen toplam, anapara dâhil.
+ * @property int|null $open_transfer_id Anaparanın hesaptan çıkışı (ADR 0096); hesaba yazılmadıysa boş.
+ * @property int|null $close_transfer_id Anaparanın hesaba dönüşü.
  */
 class TermDeposit extends Model
 {
@@ -49,6 +52,22 @@ class TermDeposit extends Model
         [$open, $closed] = self::where('user_id', $userId)->orderBy('matures_on')->orderBy('id')->get()->partition(fn (self $d) => $d->closed_on === null);
 
         return ['open' => $open->values(), 'closed' => $closed->sortBy([['closed_on', 'desc'], ['id', 'desc']])->values()];
+    }
+
+    /** @return BelongsTo<Transfer, $this> */
+    public function openTransfer(): BelongsTo
+    {
+        return $this->belongsTo(Transfer::class, 'open_transfer_id');
+    }
+
+    /**
+     * Vadesi en geç o gün dolan ve kapatılmamış hesaplar; vadesi geçmiş olanlar dâhil.
+     *
+     * @return Collection<int, self>
+     */
+    public static function maturing(int $userId, CarbonImmutable $until): Collection
+    {
+        return self::where('user_id', $userId)->whereNull('closed_on')->where('matures_on', '<=', $until->toDateString())->orderBy('matures_on')->orderBy('id')->get();
     }
 
     public function days(): int

@@ -13,6 +13,7 @@ use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
 use App\Models\SavingsCircle;
 use App\Models\SavingsCircleRound;
+use App\Models\TermDeposit;
 use App\Services\Market\MarketRates;
 use App\Services\Market\RateHistory;
 use App\Services\Portfolio\Asset;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Net varlık ve geçmişi (ADR 0036): hesaplar, kalan taksitler, elle izlenen
- * kalemler, altın/döviz portföyü (ADR 0040), krediler ve elden borçlar (ADR 0043), altın ve para günleri (ADR 0094). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
+ * kalemler, altın/döviz portföyü (ADR 0040), krediler ve elden borçlar (ADR 0043), altın ve para günleri (ADR 0094), vadedeki para (ADR 0096). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
  * hareketlerden çıkar, sonradan düzeltilen kayıt geçmişi de düzeltir.
  */
 final class NetWorth
@@ -54,7 +55,7 @@ final class NetWorth
         $accounts = Account::where('user_id', $userId)->orderBy('id')->get();
         $assets = $this->portfolio->for($userId, $dates)['assets'];
         [$circles, $circlesExact] = $this->circles($userId, $dates);
-        $positions = [...$this->accounts($accounts, $today), ...$this->loans($userId, $today), ...$this->people($userId, $today), ...$circles, ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
+        $positions = [...$this->accounts($accounts, $today), ...$this->loans($userId, $today), ...$this->people($userId, $today), ...$this->deposits($userId, $dates), ...$circles, ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
 
         $converters = $this->rates->converters($dates, array_values(array_unique([$currency, ...array_map(fn (Position $p) => $p->currency, $positions)])));
         $timeline = NetWorthTimeline::build($positions, array_column($converters, 'converter'), $currency);
@@ -306,6 +307,26 @@ final class NetWorth
         }
 
         return $positions;
+    }
+
+    /**
+     * Vadedeki anapara (ADR 0096). Getirisi vade dolana kadar sayılmaz: erken bozulursa azalır.
+     * Hesaptan çıkan transferle aynı nedendedir; hesaba yazılan hesapta ikisi birbirini götürür.
+     *
+     * @param  non-empty-list<CarbonImmutable>  $dates
+     * @return list<Position>
+     */
+    private function deposits(int $userId, array $dates): array
+    {
+        $days = array_map(fn (CarbonImmutable $d) => $d->toDateString(), $dates);
+        $deposits = TermDeposit::where('user_id', $userId)->where('opened_on', '<=', end($days))
+            ->where(fn ($q) => $q->whereNull('closed_on')->orWhere('closed_on', '>', $days[0]))->orderBy('id')->get();
+
+        return $deposits->map(fn (TermDeposit $d) => new Position(Position::DEPOSIT, $d->currency, array_map(fn (string $day) => match (true) {
+            $d->opened_on->toDateString() > $day => null,
+            $d->closed_on !== null && $d->closed_on->toDateString() <= $day => 0,
+            default => $d->principal_minor,
+        }, $days), [], $d->bank, 'deposit', $d->id))->values()->all();
     }
 
     /**

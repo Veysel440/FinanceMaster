@@ -195,6 +195,7 @@
                                         $p->source === 'loan' => route('loans.show', $p->id),
                                         $p->source === 'people' => route('debts.index'),
                                         $p->source === 'circle' => route('circles.index').'#gun-'.$p->id,
+                                        $p->source === 'deposit' => route('deposits.index').'#vade-'.$p->id,
                                         $p->source === 'installments' || $p->type === 'credit_card' => url('/cards'),
                                         default => url('/accounts'),
                                     };

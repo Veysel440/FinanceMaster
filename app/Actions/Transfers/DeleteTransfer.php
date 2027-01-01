@@ -39,10 +39,14 @@ class DeleteTransfer
             if (PortfolioTrade::where('transfer_id', $transfer->id)->exists()) {
                 throw new DomainConflict('portfolio_linked', __('errors.transfer.portfolioLinked'));
             }
-            // Borç, kredi ve gün ödemesinin transferi de kaydıyla birlikte yönetilir (ADR 0043).
+            // Borç, kredi, gün ve vadeli hesabın transferi de kaydıyla birlikte yönetilir (ADR 0043).
             $owner = $this->debts->for([$transfer->id])[$transfer->id]['kind'] ?? null;
             if ($owner !== null) {
-                throw $owner === 'circle' ? new DomainConflict('circle_linked', __('errors.transfer.circleLinked')) : new DomainConflict('debt_linked', __('errors.transfer.debtLinked'));
+                throw match ($owner) {
+                    'circle' => new DomainConflict('circle_linked', __('errors.transfer.circleLinked')),
+                    'deposit' => new DomainConflict('deposit_linked', __('errors.transfer.depositLinked')),
+                    default => new DomainConflict('debt_linked', __('errors.transfer.debtLinked')),
+                };
             }
             // Aynı anda silinmiş (ya da geri alınmış) transfer için ikinci silme ve denetim kaydı yazılmaz.
             $locked = Transfer::whereKey($transfer->id)->lockForUpdate()->first()

@@ -61,6 +61,7 @@ return [
         'portfolioLinked' => 'Bu transfer bir altın ya da döviz kaydına bağlı. Portföydeki kaydı düzelt ya da sil.',
         'debtLinked' => 'Bu transfer bir borca ya da krediye bağlı. Borçlar sayfasındaki kaydı düzelt ya da sil.',
         'circleLinked' => 'Bu transfer gün takibindeki bir döneme bağlı. Gün takibinden geri al.',
+        'depositLinked' => 'Bu transfer bir vadeli hesaba bağlı. Vadeli hesap sayfasından düzelt ya da sil.',
     ],
     'profile' => [
         'photo' => 'Görüntü dosyası okunamadı. JPEG ya da PNG yükleyin.',

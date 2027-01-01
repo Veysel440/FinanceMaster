@@ -7,6 +7,7 @@ use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
 use App\Models\SavingsCircle;
+use App\Models\TermDeposit;
 use App\Models\Vehicle;
 use App\Services\Cards\CardOverview;
 use Carbon\CarbonImmutable;
@@ -23,6 +24,7 @@ use Illuminate\Support\Str;
  *  - Kredi taksiti, elden borç ve alacağın günü (ADR 0043). Yalnızca kullanıcıya
  *    yazılır; borçlu ya da alacaklı kişiye hiçbir şey gönderilmez.
  *  - Altın ya da para gününün toplanması ve kullanıcının sırası (ADR 0094); altında tutarsızdır.
+ *  - Vadeli hesabın vadesi (ADR 0096): ödeme değildir, ele geçecek tutarı yazar.
  *  - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087): ödeme değildir, tutarsızdır.
  *
  * Kesilmiş ekstrede kesimden sonra karta yapılan ödemeler düşülür: tamamı
@@ -47,6 +49,9 @@ final class PaymentReminders
     public const KIND_CIRCLE = 'circle';
 
     public const KIND_CIRCLE_TURN = 'circle_turn';
+
+    /** Vadeli hesabın vadesi (ADR 0096). */
+    public const KIND_DEPOSIT = 'deposit';
 
     /** Yeni kira artık onaylanabilir (ADR 0088): yenilemenin ikinci ve son hatırlatması. */
     public const KIND_RENT_CHANGE = 'rent_change';
@@ -186,6 +191,9 @@ final class PaymentReminders
         }
         foreach (SavingsCircle::upcoming($userId, $today, $until) as $c) {
             $add($c['kind'], $c['ref_id'], $c['date'], $c['title'], $c['amount_minor'], $c['currency']);
+        }
+        foreach (TermDeposit::maturing($userId, $until) as $d) {
+            $add(self::KIND_DEPOSIT, $d->id, $d->matures_on, $d->bank, $d->total(), $d->currency);
         }
 
         return $items;

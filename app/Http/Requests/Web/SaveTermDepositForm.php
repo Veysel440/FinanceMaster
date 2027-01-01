@@ -51,6 +51,8 @@ class SaveTermDepositForm extends FormRequest
             'tax_rate' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:50'],
             'opened_on' => ['required', 'date_format:Y-m-d', 'after:1999-12-31', 'before_or_equal:'.BusinessDate::todayString()],
             'matures_on' => ['required', 'date_format:Y-m-d', 'after:opened_on'],
+            // Kimin olduğuna, birimine ve türüne servis bakar.
+            'account_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -86,9 +88,15 @@ class SaveTermDepositForm extends FormRequest
         ];
     }
 
+    /** Paranın çıktığı hesap; boşsa yalnızca kayıt. */
+    public function accountId(): ?int
+    {
+        return $this->filled('account_id') ? $this->integer('account_id') : null;
+    }
+
     public function attributes(): array
     {
-        return collect(['bank', 'currency', 'principal', 'rate', 'tax_rate', 'opened_on', 'matures_on', 'received', 'closed_on'])
+        return collect(['bank', 'currency', 'principal', 'rate', 'tax_rate', 'opened_on', 'matures_on', 'received', 'closed_on', 'account_id'])
             ->mapWithKeys(fn (string $field) => [$field => __('deposit.form.fields.'.$field)])->all();
     }
 

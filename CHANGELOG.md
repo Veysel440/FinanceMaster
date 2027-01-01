@@ -321,8 +321,13 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 ### Vadeli hesap
 - Yeni: `/term-deposits` vadeli hesapları izler. Kalan gün, brüt getiri, vergi kesintisi ve eline geçecek net tutar görünür; vadesi
   dolan hesap yenilenir ya da kapatılır, erken bozulan hesapta bankanın ödediği tutar yazılır. Aynı bankadaki TL hesapların toplamı
-  devlet güvencesi sınırını aşarsa uyarır. Yalnızca kayıttır; hesap bakiyesi ve net varlık değişmez. Veri dışa aktarma biçimi 14
+  devlet güvencesi sınırını aşarsa uyarır. Veri dışa aktarma biçimi 14
   oldu ([ADR 0095](docs/adr/0095-vadeli-hesap.md)).
+- Yeni: hesap seçilirse anapara o hesaptan çıkar, vade dolunca getirisiyle döner; yalnızca getiri gelir sayılır. Yenilerken para aynı
+  hesaptan geçer, yeniden açınca ya da silince bu kayıtlar da geri alınır. Vadedeki anapara net varlığa, vade günü takvime ve
+  hatırlatmalara girer. **Önceden eklenen vadeli hesaplar da net varlığa girer;** aynı parayı ayrıca varlık olarak tutuyorsan birini sil.
+  Veri dışa aktarma biçimi 15 oldu ([ADR 0096](docs/adr/0096-vadeli-hesap-baglantilari.md)).
+- API: işlemlerde ve transferlerde `term_deposit_id`; 409 `deposit_managed` ve `deposit_linked`; takvimde ve net varlıkta `deposit` türü.
 
 ### Gün takibi
 - Yeni: telefonda Menü > Gün takibi. Gün eklenir, düzeltilir ve silinir; dönemler web'deki gibi hesaba ya da portföye işaretlenir.

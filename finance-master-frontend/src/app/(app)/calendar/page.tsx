@@ -210,7 +210,7 @@ function DayCell({
             <span className="flex justify-center gap-1 sm:hidden" aria-hidden>
                 {hasIncome && <i className="h-1.5 w-1.5 rounded-full bg-income" />}
                 {hasExpense && <i className="h-1.5 w-1.5 rounded-full bg-ink" />}
-                {events.some((e) => PLANNED_KINDS.includes(e.kind) || e.kind === "receivable") && <i className="h-1.5 w-1.5 rounded-full border border-accent" />}
+                {events.some((e) => PLANNED_KINDS.includes(e.kind) || ["receivable", "deposit"].includes(e.kind)) && <i className="h-1.5 w-1.5 rounded-full border border-accent" />}
                 {events.some((e) => e.kind === "goal_deadline") && <i className="h-1.5 w-1.5 rotate-45 bg-accent" />}
                 {events.some((e) => e.kind === "card_due") && <i className="h-1.5 w-1.5 rounded-[1px] border border-ink" />}
             </span>

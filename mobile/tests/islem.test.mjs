@@ -35,12 +35,13 @@ test("bölme: kalan kuruşu kuruşuna, boş satır gönderilmez", () => {
 });
 
 test("iade: kalan tutar, iade edilemeyen kayıtlar ve kilitler", () => {
-    const entry = { type: "expense", amount: "500.00", refunded_amount: "0.00", is_reversal: false, installment_plan_id: null, loan_id: null };
+    const entry = { type: "expense", amount: "500.00", refunded_amount: "0.00", is_reversal: false, installment_plan_id: null, loan_id: null, term_deposit_id: null };
     assert.deepEqual([refundable(entry), lockOf(entry)], [50000, null]);
     const partly = { ...entry, refunded_amount: "100.50" };
     assert.deepEqual([refundable(partly), lockOf(partly)], [39950, "reversedLocked"]);
     assert.equal(refundable({ ...entry, refunded_amount: "500.00" }), 0);
     for (const change of [{ type: "income" }, { is_reversal: true }, { loan_id: 1 }, { installment_plan_id: 1 }]) assert.equal(refundable({ ...entry, ...change }), 0);
+    assert.equal(lockOf({ ...entry, type: "income", term_deposit_id: 1 }), "depositLocked");
     assert.deepEqual([lockOf({ ...entry, loan_id: 1 }), lockOf({ ...entry, installment_plan_id: 1 })], ["loanLocked", "installmentLocked"]);
 });
 

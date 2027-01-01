@@ -6,6 +6,7 @@ use App\Casts\AsMoney;
 use App\Domain\Money\Currency;
 use App\Domain\Money\CurrencyMismatch;
 use App\Domain\Money\Money;
+use App\Exceptions\DepositManaged;
 use App\Exceptions\DomainConflict;
 use App\Exceptions\InstallmentManaged;
 use App\Exceptions\LoanManaged;
@@ -46,7 +47,9 @@ class Transaction extends Model
 
     public const SOURCE_LOAN = 'loan';
 
-    public const SOURCES = [self::SOURCE_MANUAL, self::SOURCE_IMPORT, self::SOURCE_SMS, self::SOURCE_RECURRING, self::SOURCE_INSTALLMENT, self::SOURCE_LOAN];
+    public const SOURCE_DEPOSIT = 'deposit';
+
+    public const SOURCES = [self::SOURCE_MANUAL, self::SOURCE_IMPORT, self::SOURCE_SMS, self::SOURCE_RECURRING, self::SOURCE_INSTALLMENT, self::SOURCE_LOAN, self::SOURCE_DEPOSIT];
 
     /**
      * Geri alınan tutar bu dizinden okunur. Dizin zorlanmazsa MySQL, hiç iade yokken (bütün değerler boş)
@@ -57,7 +60,7 @@ class Transaction extends Model
     protected $fillable = [
         'user_id', 'account_id', 'category_id', 'expense_class', 'type', 'amount', 'date', 'description', 'source',
         'recurring_rule_id', 'recurring_occurrence_on',
-        'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'reverses_transaction_id',
+        'installment_plan_id', 'installment_number', 'loan_id', 'term_deposit_id', 'project_id', 'reverses_transaction_id',
     ];
 
     protected $casts = [
@@ -78,6 +81,7 @@ class Transaction extends Model
                 $transaction->getAttribute('recurring_rule_id') !== null => self::SOURCE_RECURRING,
                 $transaction->getAttribute('installment_plan_id') !== null => self::SOURCE_INSTALLMENT,
                 $transaction->getAttribute('loan_id') !== null => self::SOURCE_LOAN,
+                $transaction->getAttribute('term_deposit_id') !== null => self::SOURCE_DEPOSIT,
                 default => self::SOURCE_MANUAL,
             };
         });
@@ -109,12 +113,13 @@ class Transaction extends Model
         });
     }
 
-    /** Taksit planından ya da krediden yazılan işlem oradan yönetilir; değilse null. */
+    /** Taksit planından, krediden ya da vadeli hesaptan yazılan işlem oradan yönetilir; değilse null. */
     public function managedBy(): ?DomainConflict
     {
         return match (true) {
             $this->installment_plan_id !== null => new InstallmentManaged,
             $this->loan_id !== null => new LoanManaged,
+            $this->term_deposit_id !== null => new DepositManaged,
             default => null,
         };
     }

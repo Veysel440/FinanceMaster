@@ -37,7 +37,8 @@ class TransferController extends Controller
         $transfers->each(fn (Transfer $t) => $t->setAttribute('autosave_goal_id', $runs[$t->id] ?? null)->setAttribute('portfolio_trade_id', $trades[$t->id] ?? null)
             ->setAttribute('loan_id', $owner($t, 'loan'))
             ->setAttribute('personal_debt_id', $owner($t, 'debt'))
-            ->setAttribute('savings_circle_id', $owner($t, 'circle')));
+            ->setAttribute('savings_circle_id', $owner($t, 'circle'))
+            ->setAttribute('term_deposit_id', $owner($t, 'deposit')));
 
         return response()->json([
             'data' => TransferResource::collection($transfers),
@@ -61,7 +62,7 @@ class TransferController extends Controller
         ], 201);
     }
 
-    /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `circle_linked` (ADR 0094). */
+    /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `circle_linked` (ADR 0094), `deposit_linked` (ADR 0096). */
     public function destroy(Request $request, int $id, DeleteTransfer $delete): JsonResponse
     {
         $transfer = Transfer::where('user_id', $request->user()->id)->find($id);

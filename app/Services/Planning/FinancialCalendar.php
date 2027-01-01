@@ -6,6 +6,7 @@ use App\Models\Goal;
 use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
 use App\Models\SavingsCircle;
+use App\Models\TermDeposit;
 use App\Models\Transaction;
 use App\Services\Cards\CardOverview;
 use App\Support\BusinessDate;
@@ -19,6 +20,7 @@ use Carbon\CarbonImmutable;
  * - Kredi kartı taksitleri ve ekstrelerin son ödeme günleri.
  * - Kredi taksitleri, günü belli elden borçlar ve alacaklar (ADR 0043).
  * - Gün takibinde verilecekler ve kullanıcının sırası (ADR 0094).
+ * - Vadeli hesabın vadesi; dolmuş ama kapatılmamış olan bugünde durur (ADR 0096).
  * - Hedeflerin son tarihleri ve aboneliklerin iptal için son günleri (ADR 0057).
  * - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087).
  */
@@ -101,6 +103,16 @@ class FinancialCalendar
                     'date' => $round['date']->toDateString(), 'kind' => $round['kind'], 'title' => $round['title'],
                     'type' => $round['amount_minor'] === null ? null : 'income',
                     'amount_minor' => $round['amount_minor'], 'currency' => $round['currency'], 'ref_id' => $round['ref_id'], 'planned' => true,
+                ];
+            }
+        }
+
+        foreach ($end->greaterThanOrEqualTo($today) ? TermDeposit::maturing($userId, $end) : [] as $deposit) {
+            $date = $deposit->matures_on->max($today);
+            if ($date->greaterThanOrEqualTo($start)) {
+                $events[] = [
+                    'date' => $date->toDateString(), 'kind' => 'deposit', 'title' => $deposit->bank, 'type' => 'income',
+                    'amount_minor' => $deposit->total(), 'currency' => $deposit->currency, 'ref_id' => $deposit->id, 'planned' => true,
                 ];
             }
         }

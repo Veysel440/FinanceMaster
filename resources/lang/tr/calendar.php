@@ -57,6 +57,7 @@ return [
         'rentTaxSecond' => 'Kira vergisinin ikinci taksidi için son gün',
         'circle' => 'Günde vereceğin',
         'circleTurn' => 'Günde sıra sende',
+        'deposit' => 'Vadeli hesabın vadesi',
         'remaining' => 'Kalan :amount',
         'goalDone' => 'Hedefe ulaşıldı',
         'manageRules' => 'Düzenli işlemler',

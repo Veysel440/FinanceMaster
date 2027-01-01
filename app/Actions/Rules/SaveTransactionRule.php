@@ -145,13 +145,13 @@ class SaveTransactionRule
             ->when($rule->account_id !== null, fn ($q) => $q->where('account_id', $rule->account_id))
             ->when($rule->hasAmountCondition(), fn ($q) => $q->where('currency', $rule->currency))
             ->orderByDesc('date')->orderByDesc('id')
-            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'project_id', 'date', 'installment_plan_id', 'recurring_rule_id', 'loan_id', 'reverses_transaction_id'])
+            ->select(['id', 'description', 'type', 'account_id', 'amount_minor', 'currency', 'category_id', 'project_id', 'date', 'installment_plan_id', 'recurring_rule_id', 'loan_id', 'term_deposit_id', 'reverses_transaction_id'])
             ->toBase()
             ->cursor();
 
         foreach ($rows as $row) {
             // Planlı kayda dokunulmaz; ters kayıt asıl işlemi izler. SQL'de "IS NULL" koşulu MySQL'e yanlış dizin seçtiriyor (bkz. RecurringDetector).
-            if ($row->installment_plan_id !== null || $row->recurring_rule_id !== null || $row->loan_id !== null || $row->reverses_transaction_id !== null) {
+            if ($row->installment_plan_id !== null || $row->recurring_rule_id !== null || $row->loan_id !== null || $row->term_deposit_id !== null || $row->reverses_transaction_id !== null) {
                 continue;
             }
             $amount = $byAmount ? Money::ofMinor((int) $row->amount_minor, Currency::from($row->currency)) : null;
