@@ -43,6 +43,7 @@ use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\SpendingPlanController;
 use App\Http\Controllers\Web\StockController;
 use App\Http\Controllers\Web\SubscriptionController;
+use App\Http\Controllers\Web\TermDepositController;
 use App\Http\Controllers\Web\TransactionController;
 use App\Http\Controllers\Web\TransferController;
 use App\Http\Controllers\Web\VehicleController;
@@ -60,6 +61,7 @@ use App\Models\Project;
 use App\Models\RentalHome;
 use App\Models\RentalHomeExpense;
 use App\Models\SavingsCircle;
+use App\Models\TermDeposit;
 use App\Models\Vehicle;
 use App\Models\Warranty;
 use Illuminate\Support\Facades\Route;
@@ -224,6 +226,14 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 
     // Araçlar ve son günleri (ADR 0089).
     // Gün takibi (ADR 0093).
+    Route::get('term-deposits', [TermDepositController::class, 'index'])->middleware('throttle:60,1,web-deposits')->name('deposits.index');
+    Route::post('term-deposits', [TermDepositController::class, 'store'])->middleware(['throttle:30,1,web-deposit-create', SubmitOnce::class])->name('deposits.store');
+    Route::put('term-deposits/{deposit}', [TermDepositController::class, 'update'])->whereNumber('deposit')->middleware('throttle:30,1,web-deposit-edit')->name('deposits.update');
+    Route::post('term-deposits/{deposit}/yenile', [TermDepositController::class, 'renew'])->whereNumber('deposit')->middleware(['throttle:30,1,web-deposit-renew', SubmitOnce::class])->name('deposits.renew');
+    Route::put('term-deposits/{deposit}/kapat', [TermDepositController::class, 'close'])->whereNumber('deposit')->middleware('throttle:30,1,web-deposit-close')->name('deposits.close');
+    Route::put('term-deposits/{deposit}/ac', [TermDepositController::class, 'reopen'])->whereNumber('deposit')->middleware('throttle:30,1,web-deposit-reopen')->name('deposits.reopen');
+    Route::delete('term-deposits/{deposit}', [TermDepositController::class, 'destroy'])->whereNumber('deposit')->middleware(['throttle:30,1,web-deposit-edit', ConfirmDeletion::class.':'.TermDeposit::class])->name('deposits.destroy');
+
     Route::get('savings-circles', [SavingsCircleController::class, 'index'])->middleware('throttle:60,1,web-circles')->name('circles.index');
     Route::post('savings-circles', [SavingsCircleController::class, 'store'])->middleware(['throttle:30,1,web-circle-create', SubmitOnce::class])->name('circles.store');
     Route::put('savings-circles/{circle}', [SavingsCircleController::class, 'update'])->whereNumber('circle')->middleware('throttle:30,1,web-circle-edit')->name('circles.update');

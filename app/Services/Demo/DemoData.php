@@ -27,6 +27,7 @@ use App\Models\RecurringRule;
 use App\Models\Rent;
 use App\Models\SpendingPlanSetting;
 use App\Models\SubscriptionDetail;
+use App\Models\TermDeposit;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
@@ -279,6 +280,8 @@ class DemoData
         Warranty::create(['user_id' => $user->id, 'name' => 'Kulaklık', 'online' => true, 'delivered_on' => $today->copy()->subDays(10)->toDateString(), 'warranty_months' => 24]);
         // Araç (ADR 0089): trafik sigortasına az kaldı.
         Vehicle::create(['user_id' => $user->id, 'name' => 'Araba', 'mtv_minor' => 285000, 'inspection_on' => $today->copy()->addMonths(9)->toDateString(), 'insurance_on' => $today->copy()->addDays(18)->toDateString(), 'casco_on' => $today->copy()->addMonths(5)->toDateString()]);
+        // Vadeli hesap (ADR 0095): vadesine on gün kaldı.
+        TermDeposit::create(['user_id' => $user->id, 'bank' => 'Birikim Bankası', 'currency' => 'TRY', 'principal_minor' => 150_000_00, 'rate' => 3800, 'opened_on' => $today->copy()->subDays(22)->toDateString(), 'matures_on' => $today->copy()->addDays(10)->toDateString()]);
         // Gün takibi (ADR 0093): on kişilik çeyrek günü, sıra iki ay sonra.
         $circles = app(SavingsCircles::class);
         $circle = $circles->save($user->id, ['name' => 'Komşular altın günü', 'asset' => 'quarter', 'quantity' => 10_000, 'shares' => 1, 'frequency' => 'monthly', 'starts_on' => $today->copy()->subMonthsNoOverflow(3)->addDays(6)->toDateString()], 10, [6]);
