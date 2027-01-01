@@ -277,13 +277,12 @@ export function Line({ label, hint, last = false, children }: { label: string; h
     );
 }
 
-/** Dokununca sayfası açılan satır (sayfası yoksa yalnızca bilgi): solda ad ve ayrıntı, sağda tutar. */
-export function LinkRow({ label, detail, below, onPress, children }: { label: string; detail?: string; /** Etiket ya da çubuk. */ below?: React.ReactNode; onPress?: () => void; children?: React.ReactNode }) {
+/** Dokununca sayfası açılan satır: solda ad ve ayrıntı, sağda tutar. */
+export function LinkRow({ label, detail, below, onPress, children }: { label: string; detail?: string; /** Etiket ya da çubuk. */ below?: React.ReactNode; onPress: () => void; children?: React.ReactNode }) {
     const colors = useColors();
     return (
         <Pressable
-            accessibilityRole={onPress ? "button" : undefined}
-            disabled={!onPress}
+            accessibilityRole="button"
             onPress={onPress}
             style={({ pressed }) => ({ minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, gap: 4, justifyContent: "center", borderBottomWidth: 1, borderColor: colors.rule, backgroundColor: pressed ? colors.paper2 : "transparent" })}
         >

@@ -32,6 +32,9 @@ class SavingsCircle extends Model
 
     public const TRY = 'try';
 
+    /** İşaretlerken hesap yerine portföyü seçen değer. */
+    public const PORTFOLIO = 'portfolio';
+
     public const ASSETS = [self::TRY, 'gold', 'quarter', 'half', 'full', 'usd', 'eur'];
 
     public const FREQUENCIES = ['weekly', 'biweekly', 'monthly'];
@@ -44,6 +47,31 @@ class SavingsCircle extends Model
     public function rounds(): HasMany
     {
         return $this->hasMany(SavingsCircleRound::class)->orderBy('number');
+    }
+
+    /**
+     * Sürenler günü en yakın (ya da geçmiş) olandan başlar.
+     *
+     * @return array{open: Collection<int, self>, finished: Collection<int, self>}
+     */
+    public static function listOf(int $userId): array
+    {
+        [$finished, $open] = self::with('rounds.transfer')->where('user_id', $userId)->orderBy('name')->orderBy('id')->get()
+            ->partition(fn (self $c) => $c->isFinished());
+
+        return ['open' => $open->sortBy(fn (self $c) => $c->rounds->whereNull('done_on')->min('due_on')?->toDateString())->values(), 'finished' => $finished->values()];
+    }
+
+    /** Son işaretlenen dönemin yazıldığı yer: hesap kimliği, "portfolio" ya da boş. Gün boyunca aynı yer kullanılır. */
+    public function lastTarget(): string
+    {
+        $round = $this->rounds->whereNotNull('done_on')->sortBy('updated_at')->last();
+
+        return match (true) {
+            $round?->portfolio_trade_id !== null => self::PORTFOLIO,
+            $round?->transfer_id !== null => (string) ($round->transfer->from_account_id ?? $round->transfer->to_account_id),
+            default => '',
+        };
     }
 
     /** Toplanan para birimi; altın gününde null. */

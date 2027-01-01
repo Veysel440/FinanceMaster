@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { Bell, CalendarDays, CalendarRange, Car, ChartCandlestick, ChartColumn, ChartLine, ChevronRight, Coins, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, House, Landmark, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, ShieldCheck, Tags, Target, Wallet } from "@/ui/icons";
+import { Bell, CalendarDays, CalendarRange, Car, ChartCandlestick, ChartColumn, ChartLine, ChevronRight, Coins, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, House, Landmark, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, ShieldCheck, Tags, Target, UsersRound, Wallet } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
@@ -22,6 +22,7 @@ const SECTIONS = [
     { href: "/acil-fon", title: "fund.title", Icon: LifeBuoy },
     { href: "/kartlar", title: "common.nav.cards", Icon: CreditCard },
     { href: "/borclar", title: "debts.title", Icon: HandCoins },
+    { href: "/gunler", title: "circle.title", Icon: UsersRound },
     { href: "/net-varlik", title: "networth.title", Icon: Scale },
     { href: "/portfoy", title: "portfolio.title", Icon: Gem },
     { href: "/hisseler", title: "stocks.title", Icon: ChartCandlestick },

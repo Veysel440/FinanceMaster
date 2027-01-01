@@ -38,6 +38,8 @@ varlıkta görünmüyor, toplanma günü hatırlatılmıyordu.
 
 ## Sonuçlar
 
+- `/savings-circles` uçları ve telefon ekranları web'le aynı servisi, aynı kuralları ve aynı metinleri kullanır. Miktarı,
+  kalanı ve TL karşılığını sunucu hesaplar; telefon yalnızca yazar.
 - Gün takibi sayfası borcun TL karşılığını satış fiyatıyla, net varlık alış fiyatıyla gösterir; aradaki fark makastır.
 - "Hepsini yapıldı say" hesaba ve portföye yazmaz: geçmiş ödemeler bakiyede zaten olabilir.
 - Sıra alındıktan sonra verilenler "ödediğin borç anaparası" satırına girmez.
@@ -45,5 +47,4 @@ varlıkta görünmüyor, toplanma günü hatırlatılmıyordu.
 
 ## Kapsam dışı
 
-- API'de gün uçları ve telefon ekranı (3. aşama). Telefon takvimde, net varlıkta ve transferlerde günü yalnızca gösterir.
 - Hesaptan ya da portföyden kısmen verme; bir dönem tek yerden yazılır.

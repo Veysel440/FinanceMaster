@@ -11550,6 +11550,494 @@
                 }
             }
         },
+        "/savings-circles": {
+            "get": {
+                "operationId": "savingsCircle.index",
+                "summary": "Günü en yakın (ya da geçmiş) olan önce; bitenler sonda",
+                "tags": [
+                    "SavingsCircle"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "savings-circles.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "SavingsCircle"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveSavingsCircleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/SavingsCircleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/savings-circles/{circle}": {
+            "put": {
+                "operationId": "savingsCircle.update",
+                "summary": "İşaretlenmiş dönemler değişmez; düzeltme kalan dönemlere uygulanır",
+                "tags": [
+                    "SavingsCircle"
+                ],
+                "parameters": [
+                    {
+                        "name": "circle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveSavingsCircleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/SavingsCircleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "savingsCircle.destroy",
+                "summary": "Dönemlerin hesaba ve portföye yazdığı kayıtlar da silinir",
+                "tags": [
+                    "SavingsCircle"
+                ],
+                "parameters": [
+                    {
+                        "name": "circle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/savings-circles/{circle}/missed": {
+            "put": {
+                "operationId": "savingsCircle.markMissed",
+                "summary": "Günü geçmiş bütün dönemleri işaretler; hesaba ve portföye yazmaz",
+                "tags": [
+                    "SavingsCircle"
+                ],
+                "parameters": [
+                    {
+                        "name": "circle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/SavingsCircleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/savings-circles/{circle}/rounds/{number}": {
+            "put": {
+                "operationId": "savingsCircle.round",
+                "summary": "Dönemin toplanma günü ve sırası gelen kişi",
+                "tags": [
+                    "SavingsCircle"
+                ],
+                "parameters": [
+                    {
+                        "name": "circle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "number",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveCircleRoundRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/SavingsCircleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/savings-circles/{circle}/rounds/{number}/done": {
+            "put": {
+                "operationId": "savingsCircle.mark",
+                "summary": "Dönemi verildi ya da alındı işaretler, istenirse karşılığını hesaba ya da portföye yazar; `done` false ise ikisini de geri alır.\nZaten işaretli dönemde hiçbir şey yazılmaz",
+                "tags": [
+                    "SavingsCircle"
+                ],
+                "parameters": [
+                    {
+                        "name": "circle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "number",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MarkCircleRoundRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/SavingsCircleResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/scenarios": {
             "post": {
                 "operationId": "scenarios.store",
@@ -20973,6 +21461,45 @@
                 ],
                 "title": "LoanTotalResource"
             },
+            "MarkCircleRoundRequest": {
+                "type": "object",
+                "description": "Dönemi verildi/alındı işaretleme (ADR 0094). Hesabın sahibi ve birimi hesap kilitliyken serviste denetlenir.",
+                "properties": {
+                    "done": {
+                        "type": "boolean",
+                        "description": "false: işaret ve onunla yazılan hesap ya da portföy kaydı geri alınır."
+                    },
+                    "done_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Paranın verildiği ya da alındığı gün; boşsa toplanma günü, henüz gelmediyse bugün."
+                    },
+                    "target": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Paranın çıktığı ya da girdiği hesabın kimliği (\"12\") ya da \"portfolio\"; boşsa yalnızca işaretlenir.",
+                        "pattern": "^(portfolio|[1-9]\\d{0,17})$"
+                    },
+                    "paid": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Altın gününde hesaptan kuyumcuya ödenen TL; yalnızca altın verilirken ve hesap seçildiyse.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    }
+                },
+                "required": [
+                    "done"
+                ],
+                "title": "MarkCircleRoundRequest"
+            },
             "MarketRateResource": {
                 "type": "object",
                 "properties": {
@@ -23670,6 +24197,28 @@
                 ],
                 "title": "SaveBudgetRolloverRequest"
             },
+            "SaveCircleRoundRequest": {
+                "type": "object",
+                "description": "Dönemin toplanma günü ve sırası gelen kişi.",
+                "properties": {
+                    "due_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "person": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Gönderilmezse korunur, null siler.",
+                        "maxLength": 60
+                    }
+                },
+                "required": [
+                    "due_on"
+                ],
+                "title": "SaveCircleRoundRequest"
+            },
             "SaveClassificationsRequest": {
                 "type": "object",
                 "properties": {
@@ -23990,6 +24539,79 @@
                 ],
                 "title": "SaveRentalHomeForm"
             },
+            "SaveSavingsCircleRequest": {
+                "type": "object",
+                "description": "Gün: ekleme ve düzeltme (ADR 0093).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "asset": {
+                        "type": "string",
+                        "enum": [
+                            "try",
+                            "gold",
+                            "quarter",
+                            "half",
+                            "full",
+                            "usd",
+                            "eur"
+                        ]
+                    },
+                    "quantity": {
+                        "type": "string",
+                        "description": "Bir hissenin her dönem koyduğu miktar (\"5000.00\", \"2.5\"); çeyrek, yarım ve tam altında tam sayı.",
+                        "pattern": "^\\d{1,7}(\\.\\d{1,2})?$"
+                    },
+                    "rounds": {
+                        "type": "integer",
+                        "description": "Toplam hisse, yani dönem sayısı.",
+                        "minimum": 2,
+                        "maximum": 60
+                    },
+                    "shares": {
+                        "type": "integer",
+                        "description": "Kullanıcının hisse sayısı.",
+                        "minimum": 1,
+                        "maximum": 5
+                    },
+                    "turns": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "Kullanıcının alacağı dönemler; kura çekilmediyse boş.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 5,
+                        "uniqueItems": true
+                    },
+                    "frequency": {
+                        "type": "string",
+                        "enum": [
+                            "weekly",
+                            "biweekly",
+                            "monthly"
+                        ]
+                    },
+                    "starts_on": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "name",
+                    "asset",
+                    "quantity",
+                    "rounds",
+                    "shares",
+                    "frequency",
+                    "starts_on"
+                ],
+                "title": "SaveSavingsCircleRequest"
+            },
             "SaveScenarioChangeRequest": {
                 "type": "object",
                 "description": "Senaryo değişikliği (ekleme ve düzeltme). Türün kullanmadığı alanlar\ndoğrulanmaz ve boş kaydedilir. Yön (artış/azalış) ayrı verilir: web formunda\ntelefonun sayı klavyesinde eksi işareti yoktur.",
@@ -24167,6 +24789,186 @@
                     "warranty_months"
                 ],
                 "title": "SaveWarrantyForm"
+            },
+            "SavingsCircleResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "asset": {
+                        "type": "string",
+                        "enum": [
+                            "try",
+                            "gold",
+                            "quarter",
+                            "half",
+                            "full",
+                            "usd",
+                            "eur"
+                        ]
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Para gününde birimi; altın gününde null.",
+                        "enum": [
+                            "TRY",
+                            "USD",
+                            "EUR",
+                            null
+                        ]
+                    },
+                    "quantity": {
+                        "type": "string",
+                        "description": "Hisse başına miktar."
+                    },
+                    "shares": {
+                        "type": "integer",
+                        "description": "Kullanıcının hisse sayısı."
+                    },
+                    "frequency": {
+                        "type": "string",
+                        "enum": [
+                            "weekly",
+                            "biweekly",
+                            "monthly"
+                        ]
+                    },
+                    "starts_on": {
+                        "type": "string"
+                    },
+                    "finished": {
+                        "type": "boolean",
+                        "description": "Bütün dönemler işaretlendi."
+                    },
+                    "balance": {
+                        "type": "string",
+                        "description": "İşaretlenen dönemlerden: artı alacak, eksi borç."
+                    },
+                    "worth": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Alacağın alış, borcun satış fiyatıyla TL karşılığı, işaretsiz; para TL ise ya da fiyat bilinmiyorsa null."
+                    },
+                    "worth_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Fiyat güncel değilse günü; güncelse null."
+                    },
+                    "next": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Günü gelmemiş ilk dönem; `left` kalan gün, 0 bugün.",
+                        "properties": {
+                            "number": {
+                                "type": "integer"
+                            },
+                            "left": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "number",
+                            "left"
+                        ]
+                    },
+                    "missed": {
+                        "type": "integer",
+                        "description": "Günü geçmiş ama işaretlenmemiş dönem sayısı; `balance` bunları saymaz.",
+                        "minimum": 0
+                    },
+                    "last_target": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Son işaretlenen dönemin yazıldığı yer: hesap kimliği ya da \"portfolio\"; yalnızca işaretlendiyse null."
+                    },
+                    "rounds": {
+                        "type": "array",
+                        "description": "Sırayla bütün dönemler. `mine`: sıra kullanıcıda; `amount` o zaman eline geçen, değilse vereceği.\n`recorded_in`: karşılığı hesaba ya da portföye de yazıldıysa.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "number": {
+                                    "type": "integer"
+                                },
+                                "due_on": {
+                                    "type": "string"
+                                },
+                                "done_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "mine": {
+                                    "type": "boolean"
+                                },
+                                "person": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "recorded_in": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "enum": [
+                                        "account",
+                                        "portfolio",
+                                        null
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "number",
+                                "due_on",
+                                "done_on",
+                                "mine",
+                                "person",
+                                "amount",
+                                "recorded_in"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "asset",
+                    "currency",
+                    "quantity",
+                    "shares",
+                    "frequency",
+                    "starts_on",
+                    "finished",
+                    "balance",
+                    "worth",
+                    "worth_date",
+                    "next",
+                    "missed",
+                    "last_target",
+                    "rounds"
+                ],
+                "title": "SavingsCircleResource"
             },
             "ScenarioChangeResource": {
                 "type": "object",

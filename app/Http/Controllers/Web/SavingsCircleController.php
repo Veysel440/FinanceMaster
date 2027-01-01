@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Circle\SaveCircleRoundRequest;
 use App\Http\Requests\Web\MarkCircleRoundForm;
 use App\Http\Requests\Web\SaveSavingsCircleForm;
 use App\Models\Account;
@@ -25,22 +26,20 @@ class SavingsCircleController extends Controller
     public function index(Request $request, MarketRates $rates): View
     {
         $today = BusinessDate::today()->startOfDay();
-        $all = SavingsCircle::with('rounds.transfer')->where('user_id', $request->user()->id)->orderBy('name')->orderBy('id')->get();
-        [$finished, $open] = $all->partition(fn (SavingsCircle $c) => $c->isFinished());
+        ['open' => $open, 'finished' => $finished] = SavingsCircle::listOf((int) $request->user()->id);
+        $all = $open->concat($finished);
 
         $marking = $request->filled('isaretle') ? $all->flatMap->rounds->whereNull('done_on')->firstWhere('id', $request->integer('isaretle')) : null;
         $owner = $marking === null ? null : $all->firstWhere('id', $marking->savings_circle_id);
 
         return view('circles.index', [
-            // Günü en yakın (ya da geçmiş) olan üstte.
-            'open' => $open->sortBy(fn (SavingsCircle $c) => $c->rounds->whereNull('done_on')->min('due_on')?->toDateString())->values(),
-            'finished' => $finished->values(),
+            'open' => $open,
+            'finished' => $finished,
             'editing' => $request->filled('duzenle') ? $all->firstWhere('id', $request->integer('duzenle')) : null,
             'editingRound' => $request->filled('donem') ? $all->flatMap->rounds->firstWhere('id', $request->integer('donem')) : null,
             'marking' => $marking,
             'accounts' => $owner === null ? [] : $this->accounts($owner, $marking),
-            // Gün boyunca aynı yer kullanılır: son seçilen hazır gelir.
-            'lastTarget' => $owner === null ? '' : $this->target($owner->rounds->whereNotNull('done_on')->sortBy('updated_at')->last()),
+            'lastTarget' => (string) $owner?->lastTarget(),
             'rates' => array_column($rates->latest(), null, 'symbol'),
             'today' => $today,
         ]);
@@ -62,13 +61,10 @@ class SavingsCircleController extends Controller
     }
 
     /** Dönemin gününü ve alacak kişiyi değiştirir. */
-    public function round(Request $request, int $circle, int $number): RedirectResponse
+    public function round(SaveCircleRoundRequest $request, int $circle, int $number): RedirectResponse
     {
         $round = $this->find($circle)->rounds->firstWhere('number', $number) ?? abort(404);
-        $round->update($request->validate([
-            'due_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'],
-            'person' => ['nullable', 'string', 'max:60'],
-        ], [], ['due_on' => __('circle.round.due_on'), 'person' => __('circle.round.person')]));
+        $round->update($request->validated());
 
         return redirect()->to(route('circles.index').'#gun-'.$circle)->with(['status' => __('circle.toast.roundUpdated'), 'circle' => $circle]);
     }
@@ -108,15 +104,6 @@ class SavingsCircleController extends Controller
         $currency = $circle->currency() ?? ($round->mine ? null : 'TRY');
 
         return $currency === null ? [] : Account::where('user_id', $circle->user_id)->orderBy('name')->get()->filter(fn (Account $a) => DebtCash::accepts($a, $currency))->values()->all();
-    }
-
-    private function target(?SavingsCircleRound $round): string
-    {
-        return match (true) {
-            $round?->portfolio_trade_id !== null => MarkCircleRoundForm::PORTFOLIO,
-            $round?->transfer_id !== null => (string) ($round->transfer->from_account_id ?? $round->transfer->to_account_id),
-            default => '',
-        };
     }
 
     /** Başkasının kaydı da "yok" görünür. */

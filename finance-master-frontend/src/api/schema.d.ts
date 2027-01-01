@@ -2283,6 +2283,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/savings-circles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Günü en yakın (ya da geçmiş) olan önce; bitenler sonda */
+        get: operations["savingsCircle.index"];
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["savings-circles.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/savings-circles/{circle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** İşaretlenmiş dönemler değişmez; düzeltme kalan dönemlere uygulanır */
+        put: operations["savingsCircle.update"];
+        post?: never;
+        /** Dönemlerin hesaba ve portföye yazdığı kayıtlar da silinir */
+        delete: operations["savingsCircle.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/savings-circles/{circle}/missed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Günü geçmiş bütün dönemleri işaretler; hesaba ve portföye yazmaz */
+        put: operations["savingsCircle.markMissed"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/savings-circles/{circle}/rounds/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Dönemin toplanma günü ve sırası gelen kişi */
+        put: operations["savingsCircle.round"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/savings-circles/{circle}/rounds/{number}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Dönemi verildi ya da alındı işaretler, istenirse karşılığını hesaba ya da portföye yazar; `done` false ise ikisini de geri alır.
+         *     Zaten işaretli dönemde hiçbir şey yazılmaz
+         */
+        put: operations["savingsCircle.mark"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scenarios": {
         parameters: {
             query?: never;
@@ -4446,6 +4536,23 @@ export interface components {
             /** @description Kalan taksitlerle ödenecek faiz ve vergi. */
             remaining_interest: string;
         };
+        /**
+         * MarkCircleRoundRequest
+         * @description Dönemi verildi/alındı işaretleme (ADR 0094). Hesabın sahibi ve birimi hesap kilitliyken serviste denetlenir.
+         */
+        MarkCircleRoundRequest: {
+            /** @description false: işaret ve onunla yazılan hesap ya da portföy kaydı geri alınır. */
+            done: boolean;
+            /**
+             * Format: date
+             * @description Paranın verildiği ya da alındığı gün; boşsa toplanma günü, henüz gelmediyse bugün.
+             */
+            done_on?: string | null;
+            /** @description Paranın çıktığı ya da girdiği hesabın kimliği ("12") ya da "portfolio"; boşsa yalnızca işaretlenir. */
+            target?: string | null;
+            /** @description Altın gününde hesaptan kuyumcuya ödenen TL; yalnızca altın verilirken ve hesap seçildiyse. */
+            paid?: number | null;
+        };
         /** MarketRateResource */
         MarketRateResource: {
             /** @enum {string} */
@@ -5230,6 +5337,16 @@ export interface components {
             /** @description Kalanı ilk kez devredilecek dönem (Y-m); bugünden en çok 24 ay önce ya da sonra. */
             starts: string;
         };
+        /**
+         * SaveCircleRoundRequest
+         * @description Dönemin toplanma günü ve sırası gelen kişi.
+         */
+        SaveCircleRoundRequest: {
+            /** Format: date */
+            due_on: string;
+            /** @description Gönderilmezse korunur, null siler. */
+            person?: string | null;
+        };
         /** SaveClassificationsRequest */
         SaveClassificationsRequest: {
             classes: {
@@ -5349,6 +5466,27 @@ export interface components {
             share_whole: number;
         };
         /**
+         * SaveSavingsCircleRequest
+         * @description Gün: ekleme ve düzeltme (ADR 0093).
+         */
+        SaveSavingsCircleRequest: {
+            name: string;
+            /** @enum {string} */
+            asset: "try" | "gold" | "quarter" | "half" | "full" | "usd" | "eur";
+            /** @description Bir hissenin her dönem koyduğu miktar ("5000.00", "2.5"); çeyrek, yarım ve tam altında tam sayı. */
+            quantity: string;
+            /** @description Toplam hisse, yani dönem sayısı. */
+            rounds: number;
+            /** @description Kullanıcının hisse sayısı. */
+            shares: number;
+            /** @description Kullanıcının alacağı dönemler; kura çekilmediyse boş. */
+            turns?: number[] | null;
+            /** @enum {string} */
+            frequency: "weekly" | "biweekly" | "monthly";
+            /** Format: date */
+            starts_on: string;
+        };
+        /**
          * SaveScenarioChangeRequest
          * @description Senaryo değişikliği (ekleme ve düzeltme). Türün kullanmadığı alanlar
          *     doğrulanmaz ve boş kaydedilir. Yön (artış/azalış) ayrı verilir: web formunda
@@ -5414,6 +5552,56 @@ export interface components {
             repair_days?: string;
             /** @description İşlem yalnızca eklerken bağlanır. */
             transaction_id?: number | null;
+        };
+        /** SavingsCircleResource */
+        SavingsCircleResource: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            asset: "try" | "gold" | "quarter" | "half" | "full" | "usd" | "eur";
+            /**
+             * @description Para gününde birimi; altın gününde null.
+             * @enum {string|null}
+             */
+            currency: "TRY" | "USD" | "EUR" | null;
+            /** @description Hisse başına miktar. */
+            quantity: string;
+            /** @description Kullanıcının hisse sayısı. */
+            shares: number;
+            /** @enum {string} */
+            frequency: "weekly" | "biweekly" | "monthly";
+            starts_on: string;
+            /** @description Bütün dönemler işaretlendi. */
+            finished: boolean;
+            /** @description İşaretlenen dönemlerden: artı alacak, eksi borç. */
+            balance: string;
+            /** @description Alacağın alış, borcun satış fiyatıyla TL karşılığı, işaretsiz; para TL ise ya da fiyat bilinmiyorsa null. */
+            worth: string | null;
+            /** @description Fiyat güncel değilse günü; güncelse null. */
+            worth_date: string | null;
+            /** @description Günü gelmemiş ilk dönem; `left` kalan gün, 0 bugün. */
+            next: {
+                number: number;
+                left: number;
+            } | null;
+            /** @description Günü geçmiş ama işaretlenmemiş dönem sayısı; `balance` bunları saymaz. */
+            missed: number;
+            /** @description Son işaretlenen dönemin yazıldığı yer: hesap kimliği ya da "portfolio"; yalnızca işaretlendiyse null. */
+            last_target: string | null;
+            /**
+             * @description Sırayla bütün dönemler. `mine`: sıra kullanıcıda; `amount` o zaman eline geçen, değilse vereceği.
+             *     `recorded_in`: karşılığı hesaba ya da portföye de yazıldıysa.
+             */
+            rounds: {
+                number: number;
+                due_on: string;
+                done_on: string | null;
+                mine: boolean;
+                person: string | null;
+                amount: string;
+                /** @enum {string|null} */
+                recorded_in: "account" | "portfolio" | null;
+            }[];
         };
         /** ScenarioChangeResource */
         ScenarioChangeResource: {
@@ -13789,6 +13977,309 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "savingsCircle.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "savings-circles.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSavingsCircleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SavingsCircleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "savingsCircle.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSavingsCircleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SavingsCircleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "savingsCircle.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "savingsCircle.markMissed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SavingsCircleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "savingsCircle.round": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCircleRoundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SavingsCircleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "savingsCircle.mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                circle: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkCircleRoundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["SavingsCircleResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

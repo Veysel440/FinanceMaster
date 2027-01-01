@@ -71,6 +71,7 @@ export type RentTax = Schemas["RentTaxResource"];
 export type RentTaxSource = DataOf<"/rent-tax/sources">[number];
 export type RentCandidate = Schemas["RentCandidateResource"];
 export type RuleApplyResult = Schemas["RuleApplyResultResource"];
+export type SavingsCircle = Schemas["SavingsCircleResource"];
 export type Scenario = Schemas["ScenarioResource"];
 export type ScenarioChange = Schemas["ScenarioChangeResource"];
 export type ScenarioTemplate = Schemas["StoreScenarioRequest"]["template"];
