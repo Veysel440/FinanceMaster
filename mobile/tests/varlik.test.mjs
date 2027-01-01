@@ -32,8 +32,8 @@ test("fiyat saati: bugünse yalnızca saat", () => {
 
 test("web'den aktarılan metinlerin yer tutucuları iki dilde de aynıdır ve doldurulur", () => {
     const flat = (o, prefix = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? flat(v, `${prefix}${k}.`) : [[prefix + k, v]]));
-    // Çoğulun kalıp sayısı dile göre değişir; doldurulacak adlar aynı olmalıdır.
-    const names = (text) => [...new Set([...text.matchAll(/\{(\w+)(?:\}|, plural)/g)].map((m) => m[1]))].sort();
+    // Çoğulun kalıp sayısı dile göre değişir; doldurulacak adlar aynı olmalıdır. Kalıbın kendi metni ("=0 {Today}") ad değildir.
+    const names = (text) => [...new Set([...text.matchAll(/(?<!(?:=\d+|other) )\{(\w+)(?:\}|, plural)/g)].map((m) => m[1]))].sort();
     const tr = json("../src/messages/server.tr.json");
     const en = json("../src/messages/server.en.json");
     const english = new Map(flat(en));

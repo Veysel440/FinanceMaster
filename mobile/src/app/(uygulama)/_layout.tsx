@@ -6,6 +6,7 @@ import { useColors } from "@/theme";
 const FORMS = [
     "kayit", "hesap-duzenle", "transfer", "butce", "hedef-duzenle", "katki", "birikim", "kural", "fatura", "taksit",
     "kredi-duzenle", "kredi-odeme", "fazladan", "kisi-borcu-duzenle", "borc-odeme", "portfoy-kaydi", "varlik-duzenle", "varlik-degeri",
+    "gun", "gun-isaret", "gun-donem",
     "proje-duzenle", "proje-bagla", "senaryo-duzenle", "senaryo-degisiklik",
     "harcama-plani-ayar", "acil-fon-ayar", "kategori", "kategori-kurali", "abonelik", "butce-donemi", "butce-devir",
     "iade", "disa-aktar",

@@ -319,6 +319,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Gün takibi
+- Yeni: telefonda Menü > Gün takibi. Gün eklenir, düzeltilir ve silinir; dönemler web'deki gibi hesaba ya da portföye işaretlenir.
+  Takvimden, net varlıktan ve transferlerden o sayfaya gidilir.
+- API: `/savings-circles` uçları (liste, ekleme, düzeltme, silme, dönem, işaret, geçmişi işaretleme); `Idempotency-Key` eklemede desteklenir.
 - Yeni: "Verdim" ve "Aldım" günü sorar ve istenirse parayı hesaba, altını portföye aynı anda yazar; gelir ve gider sayılmaz,
   geri alınca o kayıt da silinir. Kalan alacak ya da borç net varlığa, toplanma günleri takvime ve hatırlatmalara, TL ve dövizde
   verilecekler nakit akışına girer. Veri dışa aktarma biçimi 13 oldu ([ADR 0094](docs/adr/0094-gun-takibi-hesap-ve-net-varlik.md)).

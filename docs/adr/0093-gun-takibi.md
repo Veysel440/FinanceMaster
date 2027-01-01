@@ -34,5 +34,4 @@ aldıktan sonra borçludur; bunu çoğu kişi kâğıtta ya da aklında tutuyor.
 
 ## Kapsam dışı
 
-- API ve telefon (3. aşama).
 - Dönemden döneme değişen miktar: gün düzeltilerek girilir.

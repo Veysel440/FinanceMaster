@@ -42,5 +42,6 @@ export { default as Target } from "lucide-react-native/icons/target";
 export { default as Trash2 } from "lucide-react-native/icons/trash-2";
 export { default as TriangleAlert } from "lucide-react-native/icons/triangle-alert";
 export { default as Undo2 } from "lucide-react-native/icons/undo-2";
+export { default as UsersRound } from "lucide-react-native/icons/users-round";
 export { default as Wallet } from "lucide-react-native/icons/wallet";
 export { default as X } from "lucide-react-native/icons/x";
