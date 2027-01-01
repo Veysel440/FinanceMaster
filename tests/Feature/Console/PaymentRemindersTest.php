@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\RecurringRule;
 use App\Models\Rent;
+use App\Models\StockDay;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
@@ -233,6 +234,31 @@ class PaymentRemindersTest extends TestCase
         $this->assertSame([['vehicle_tax', $car->id, '2027-08-02'], ['inspection_end', $car->id, '2027-08-25']], $this->deadlines());
         Notification::assertSentTo($this->user, PaymentReminderNotification::class, function (PaymentReminderNotification $n) {
             $this->assertSame(['• Araba MTV taksiti: 2.850,00 TRY, 02.08.2027 (7 gün sonra)', '• Araba: muayenenin son günü 25.08.2027 (30 gün sonra)'], array_slice($n->toMail($this->user)->introLines, 1));
+
+            return true;
+        });
+    }
+
+    public function test_stock_days_are_reminded_only_while_the_section_is_open(): void
+    {
+        $add = fn (string $kind, string $date, array $with = []) => StockDay::create([...['user_id' => $this->user->id, 'kind' => $kind, 'name' => 'Yeni AŞ', 'on_date' => $date], ...$with]);
+        $last = $add(StockDay::IPO, '2026-03-27');
+        $add(StockDay::REPORT, '2026-03-28');
+        $add(StockDay::DIVIDEND, '2026-03-19');
+        $add(StockDay::DIVIDEND, '2026-03-21', ['user_id' => User::factory()->create(['payment_reminder_days' => 0])->id]);
+
+        config(['stocks.enabled' => false]);
+        $this->sendReminders();
+        Notification::assertNothingSent();
+
+        config(['stocks.enabled' => true]);
+        $this->sendReminders();
+        $this->sendReminders();
+        Notification::assertSentToTimes($this->user, PaymentReminderNotification::class, 1);
+        $this->assertSame([['stock_ipo', $last->id, '2026-03-27']], $this->deadlines());
+        Notification::assertSentTo($this->user, PaymentReminderNotification::class, function (PaymentReminderNotification $n) {
+            $this->assertSame('Talep toplamanın son günü: Yeni AŞ', $n->toMail($this->user)->subject);
+            $this->assertSame(['Halka arzda talep toplama bitiyor', 'Yeni AŞ: talep toplamanın son günü 27.03.2026 (7 gün sonra)'], [$n->toArray($this->user)['title'], $n->toArray($this->user)['body']]);
 
             return true;
         });

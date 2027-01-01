@@ -49,6 +49,14 @@ class StockController extends Controller
         return view('stocks.terms');
     }
 
+    /** Halka arz ve vergi rehberi (ADR 0098): sabit metin. */
+    public function guide(): View
+    {
+        abort_unless(config('stocks.enabled'), 404);
+
+        return view('stocks.guide');
+    }
+
     /** "Başlamadan önce": kullanıcının kendi kayıtlarından üç bilgi; tavsiye değildir. */
     public function start(Request $request, StockStart $start): View
     {

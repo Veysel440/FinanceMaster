@@ -319,6 +319,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Borsa
+- Yeni: `/stocks/gunler` halka arzda talep toplamanın son gününü, temettü ve bilanço gününü senin yazdığın tarihle izler; takvimde
+  görünür, hatırlatma açıksa önceden haber verilir.
+- Yeni: `/stocks/rehber` halka arzın adımlarını, hisse kazancı ve temettüdeki vergiyi kaynaklarıyla anlatır.
+- API: takvim olaylarına `stock_ipo`, `stock_dividend` ve `stock_report` türleri eklendi, tutarları null'dır. Veri dışa aktarma
+  biçimi 17 oldu ([ADR 0098](docs/adr/0098-borsa-gunleri-ve-rehber.md)).
 - Yeni: hisse takip listesi. Hisseler sayfasında "Takip et" ile eklenir, yanına not yazılır. Adet ve fiyat tutulmaz.
 - Yeni: `/stocks/hesapla` kaldıraç ve teminat çağrısını, zarar durdurdaki kaybı, F/K, PD/DD ve temettü verimini, bedelli ve bedelsizin
   sonucunu senin yazdığın sayılarla hesaplar; hiçbir şey kaydetmez.

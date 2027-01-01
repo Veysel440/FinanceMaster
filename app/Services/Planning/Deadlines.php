@@ -3,6 +3,7 @@
 namespace App\Services\Planning;
 
 use App\Models\Rent;
+use App\Models\StockDay;
 use App\Models\Vehicle;
 use App\Models\Warranty;
 use App\Services\Rents\RentTaxReport;
@@ -12,8 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Tutarı kesin olmayan son günler (ADR 0087, 0089, 0092): kira yenilemesi, iadenin ve garantinin son günü,
- * aracın MTV, muayene, egzoz, trafik sigortası ve kasko günü, kira beyannamesi ve vergisinin ikinci taksidi.
- * Saklanmaz, kayıtlardan hesaplanır; takvim ve hatırlatma aynı günleri buradan okur.
+ * aracın MTV, muayene, egzoz, trafik sigortası ve kasko günü, kira beyannamesi ve vergisinin ikinci taksidi,
+ * kullanıcının yazdığı borsa günleri (ADR 0098). Saklanmaz, kayıtlardan hesaplanır; takvim ve hatırlatma aynı günleri buradan okur.
  */
 final class Deadlines
 {
@@ -81,6 +82,12 @@ final class Deadlines
 
         foreach (RentTaxReport::deadlines($userId, $from, $to, BusinessDate::today()) as $d) {
             $found[] = ['kind' => $d['second'] ? self::RENT_TAX_SECOND : self::RENT_TAX, 'ref_id' => $d['year'], 'date' => $d['date'], 'title' => __('rentTax.reminder', ['year' => $d['year']])];
+        }
+
+        // Bölüm kapalıyken günler silinmez, yalnızca gösterilmez.
+        $days = config('stocks.enabled') ? StockDay::where('user_id', $userId)->whereBetween('on_date', [$from->toDateString(), $to->toDateString()])->orderBy('id')->get() : [];
+        foreach ($days as $day) {
+            $found[] = ['kind' => $day->kind, 'ref_id' => $day->id, 'date' => $day->on_date, 'title' => $day->name];
         }
 
         return $found;

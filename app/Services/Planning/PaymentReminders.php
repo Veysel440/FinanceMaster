@@ -7,6 +7,7 @@ use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
 use App\Models\SavingsCircle;
+use App\Models\StockDay;
 use App\Models\TermDeposit;
 use App\Models\Vehicle;
 use App\Services\Cards\CardOverview;
@@ -111,6 +112,7 @@ final class PaymentReminders
             Deadlines::RENT => self::RENT_DAYS, Deadlines::RETURN => $days, Deadlines::WARRANTY => self::WARRANTY_DAYS,
             Deadlines::RENT_TAX => self::RENT_TAX_DAYS, Deadlines::RENT_TAX_SECOND => $days,
             Deadlines::VEHICLE_TAX => $days, ...array_fill_keys(Vehicle::DATES, self::VEHICLE_DAYS),
+            ...array_fill_keys(StockDay::KINDS, $days),
         ];
         $items = [];
         foreach ($this->deadlines->between($userId, $today, $today->addDays(max($lead))) as $d) {

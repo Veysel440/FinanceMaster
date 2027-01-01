@@ -12,6 +12,7 @@ use App\Models\RentalHome;
 use App\Models\RentTaxAnswer;
 use App\Models\SavedCardPayoff;
 use App\Models\Stock;
+use App\Models\StockDay;
 use App\Models\StockWatch;
 use App\Models\Transaction;
 use App\Models\User;
@@ -87,6 +88,7 @@ class DataExportTest extends TestCase
         $home->expenses()->create(['user_id' => $id, 'kind' => 'repair', 'spent_on' => '2026-06-01', 'amount_minor' => 1250_50, 'note' => 'Kombi']);
         RentTaxAnswer::create(['user_id' => $id, 'year' => 2026, 'business' => false, 'over_limit' => true, 'other_income' => false]);
         $stock = Stock::create(['code' => 'THYAO', 'live_code' => 'THYAO']);
+        StockDay::create(['user_id' => $id, 'kind' => StockDay::IPO, 'name' => 'Yeni AŞ', 'on_date' => '2027-02-01']);
         StockWatch::create(['user_id' => $id, 'stock_id' => $stock->id, 'note' => 'Bilanço']);
         $doc = $this->document($this->export());
 
@@ -117,6 +119,7 @@ class DataExportTest extends TestCase
             'rent_tax_answers' => 1,
             'warranties' => 2,
             'stock_watches' => 1,
+            'stock_days' => 1,
             'vehicles' => 1,
             'savings_circles' => 1,
             'term_deposits' => 1,
@@ -144,6 +147,7 @@ class DataExportTest extends TestCase
         }
         $this->assertSame(['currency' => 'TRY', 'monthly' => '10000.00', 'order' => 'rate', 'rates' => [7 => '3.58'], 'account_ids' => [7], 'start_month' => '2027-01', 'balances' => ['5000.00', '0.00']], $doc['card_payoff_plans'][0]);
         $this->assertSame([['code' => 'THYAO', 'note' => 'Bilanço']], $doc['stock_watches']);
+        $this->assertSame([['kind' => 'stock_ipo', 'name' => 'Yeni AŞ', 'on_date' => '2027-02-01']], $doc['stock_days']);
         $this->assertSame(['Telefon', false, 24], [$doc['warranties'][0]['name'], $doc['warranties'][0]['online'], $doc['warranties'][0]['warranty_months']]);
         $this->assertNotNull($doc['warranties'][0]['transaction_id']);
         $this->assertSame(['name' => 'Daire', 'recurring_rule_id' => null, 'category_id' => null, 'share' => '1/2', 'totals' => [['year' => 2026, 'amount' => '240000.00']], 'expenses' => [['transaction_id' => null, 'kind' => 'repair', 'date' => '2026-06-01', 'amount' => '1250.50', 'note' => 'Kombi']]], $doc['rental_homes'][0]);

@@ -20,7 +20,7 @@ class CalendarEventResource extends JsonResource
 
         return [
             'date' => (string) $r['date'],
-            /** @var 'recurring'|'installment'|'loan'|'debt'|'receivable'|'card_due'|'goal_deadline'|'cancel_by'|'rent_renewal'|'return_by'|'warranty_end'|'vehicle_tax'|'inspection_end'|'exhaust_end'|'insurance_end'|'casco_end'|'rent_tax_filing'|'rent_tax_second'|'circle'|'circle_turn'|'deposit' */
+            /** @var 'recurring'|'installment'|'loan'|'debt'|'receivable'|'card_due'|'goal_deadline'|'cancel_by'|'rent_renewal'|'return_by'|'warranty_end'|'vehicle_tax'|'inspection_end'|'exhaust_end'|'insurance_end'|'casco_end'|'rent_tax_filing'|'rent_tax_second'|'stock_ipo'|'stock_dividend'|'stock_report'|'circle'|'circle_turn'|'deposit' */
             'kind' => $r['kind'],
             'title' => (string) $r['title'],
             /** @var 'income'|'expense'|null */
