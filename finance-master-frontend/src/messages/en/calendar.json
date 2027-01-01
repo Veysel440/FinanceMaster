@@ -52,6 +52,7 @@
         "rent_tax_second": "Second rental tax instalment due",
         "circle": "Savings circle payment",
         "circle_turn": "Your savings circle turn",
+        "deposit": "Term deposit matures",
         "remaining": "{amount} to go",
         "goalDone": "Goal reached",
         "manageRules": "Recurring items",

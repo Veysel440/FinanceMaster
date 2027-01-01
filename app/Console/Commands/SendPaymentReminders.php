@@ -18,13 +18,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * hatırlatmayı açmış, gerçek (demo olmayan, silinmeyi beklemeyen) ve kesim
  * günü tanımlı bir kartı ya da en uzun pencerede (7 gün) tekrarı gelen,
  * tekrarlayan gideri ya da iptal günü yaklaşan aboneliği, kredi taksiti, elden borcu ya da
- * alacağı, toplanma günü gelen altın ya da para günü olanlar. İzlenen kirası ya da ürünü olan da seçilir; günü iş hesaplar (ADR 0087).
+ * alacağı, toplanma günü gelen altın ya da para günü, vadesi dolan vadeli hesabı olanlar. İzlenen kirası ya da ürünü olan da seçilir; günü iş hesaplar (ADR 0087).
  */
 class SendPaymentReminders extends Command
 {
     protected $signature = 'finance:send-payment-reminders';
 
-    protected $description = 'Yaklaşan kart ödemeleri, tekrarlayan giderler, kredi taksitleri, borçlar, gün takibi, kira yenilemesi, iade ve garanti günleri için hatırlatma işlerini kuyruğa ekler';
+    protected $description = 'Yaklaşan kart ödemeleri, tekrarlayan giderler, kredi taksitleri, borçlar, gün takibi, vadeli hesaplar, kira yenilemesi, iade ve garanti günleri için hatırlatma işlerini kuyruğa ekler';
 
     public function handle(): int
     {
@@ -55,6 +55,9 @@ class SendPaymentReminders extends Command
             ->whereColumn('savings_circles.user_id', 'users.id')->whereNull('savings_circle_rounds.done_on')
             ->whereBetween('savings_circle_rounds.due_on', [$today->toDateString(), $horizon]);
 
+        $deposits = fn (QueryBuilder $q) => $q->selectRaw('1')->from('term_deposits')->whereColumn('term_deposits.user_id', 'users.id')
+            ->whereNull('term_deposits.closed_on')->whereBetween('term_deposits.matures_on', [$today->toDateString(), $horizon]);
+
         $rents = fn (QueryBuilder $q) => $q->selectRaw('1')->from('rents')->whereColumn('rents.user_id', 'users.id');
         $products = fn (QueryBuilder $q) => $q->selectRaw('1')->from('warranties')
             ->whereColumn('warranties.user_id', 'users.id')->whereNull('warranties.closed_on');
@@ -69,7 +72,7 @@ class SendPaymentReminders extends Command
             ->where('is_demo', false)
             ->whereNull('deletion_scheduled_at')
             ->where('payment_reminder_days', '>', 0)
-            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules)->orWhereExists($loans)->orWhereExists($people)->orWhereExists($circles)->orWhereExists($rents)->orWhereExists($products)->orWhereExists($cars)->orWhereExists($homes))
+            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules)->orWhereExists($loans)->orWhereExists($people)->orWhereExists($circles)->orWhereExists($deposits)->orWhereExists($rents)->orWhereExists($products)->orWhereExists($cars)->orWhereExists($homes))
             // İş, kaynağı olmayan tarafın sorgusunu hiç çalıştırmaz.
             // Alt sorgu kayıt varsa 1, yoksa NULL döner.
             ->select('id')
@@ -79,6 +82,7 @@ class SendPaymentReminders extends Command
                 'has_loans' => fn (QueryBuilder $q) => $loans($q)->limit(1),
                 'has_people' => fn (QueryBuilder $q) => $people($q)->limit(1),
                 'has_circles' => fn (QueryBuilder $q) => $circles($q)->limit(1),
+                'has_deposits' => fn (QueryBuilder $q) => $deposits($q)->limit(1),
                 'has_rents' => fn (QueryBuilder $q) => $rents($q)->limit(1),
                 'has_products' => fn (QueryBuilder $q) => $products($q)->limit(1),
                 'has_cars' => fn (QueryBuilder $q) => $cars($q)->limit(1),
@@ -88,7 +92,7 @@ class SendPaymentReminders extends Command
             ->toBase()
             ->chunkById(500, function ($rows) use ($today, &$count) {
                 foreach ($rows as $row) {
-                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules, $row->has_loans || $row->has_people || $row->has_circles, $row->has_rents || $row->has_products || $row->has_cars || $row->has_homes);
+                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules, $row->has_loans || $row->has_people || $row->has_circles || $row->has_deposits, $row->has_rents || $row->has_products || $row->has_cars || $row->has_homes);
                     $count++;
                 }
             });

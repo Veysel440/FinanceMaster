@@ -34,6 +34,7 @@ class TransferController extends Controller
                 'portfolio_linked' => 'portfolioHint',
                 'debt_linked' => 'debtHint',
                 'circle_linked' => 'circleHint',
+                'deposit_linked' => 'depositHint',
                 default => 'autosaveHint',
             })]);
         }

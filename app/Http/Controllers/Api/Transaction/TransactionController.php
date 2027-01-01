@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Transaction;
 use App\Actions\Transactions\DeleteTransaction;
 use App\Actions\Transactions\ReverseTransaction;
 use App\Actions\Transactions\SaveTransactionWithFuel;
+use App\Exceptions\DepositManaged;
 use App\Exceptions\InstallmentManaged;
 use App\Exceptions\LoanManaged;
 use App\Exceptions\ReversalConflict;
@@ -87,7 +88,7 @@ class TransactionController extends Controller
      * Harcamanın tümünü ya da bir bölümünü iade eder: harcama değişmez, iade gününe eksi tutarlı
      * bir gider yazılır (ADR 0071). İade gelir olarak kayıtlıysa `income_transaction_id` verilir ve o kayıt çevrilir.
      *
-     * @throws InstallmentManaged|LoanManaged|ReversalConflict
+     * @throws InstallmentManaged|LoanManaged|DepositManaged|ReversalConflict
      */
     public function refund(RefundTransactionRequest $request, int $id, ReverseTransaction $reverse): JsonResponse
     {
@@ -129,7 +130,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    /** @throws InstallmentManaged|LoanManaged|ReversalConflict */
+    /** @throws InstallmentManaged|LoanManaged|DepositManaged|ReversalConflict */
     public function destroy(int $id, DeleteTransaction $delete): JsonResponse
     {
         $transaction = $this->transactionService->getTransaction($id);

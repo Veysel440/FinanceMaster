@@ -111,5 +111,6 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0093](0093-gun-takibi.md) | Gün takibi | Kabul edildi |
 | [0094](0094-gun-takibi-hesap-ve-net-varlik.md) | Gün takibinin hesaba, portföye ve net varlığa bağlanması | Kabul edildi |
 | [0095](0095-vadeli-hesap.md) | Vadeli hesap | Kabul edildi |
+| [0096](0096-vadeli-hesap-baglantilari.md) | Vadeli hesabın hesaba ve net varlığa bağlanması | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

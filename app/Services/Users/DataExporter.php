@@ -99,8 +99,9 @@ class DataExporter
      * 10: kira beyanı hazırlığı (evler, yıllık toplamlar, istisna soruları) eklendi. Eski alanlar aynıdır.
      * 12: gün takibi (günler ve dönemleri) eklendi. Eski alanlar aynıdır.
      * 14: vadeli hesaplar eklendi. Eski alanlar aynıdır.
+     * 15: vadeli hesabın transferleri ve getiri işleminin bağı eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 14;
+    public const VERSION = 15;
 
     private const CHUNK = 500;
 
@@ -520,7 +521,7 @@ class DataExporter
                     'transfer_id' => $r->transfer_id, 'portfolio_trade_id' => $r->portfolio_trade_id,
                 ])->all(),
             ]),
-            // Vadeli hesaplar (ADR 0095); oranlar yüzdedir, tax_rate boşsa yasal oran kullanılır.
+            // Vadeli hesaplar (ADR 0095, 0096); oranlar yüzdedir, tax_rate boşsa yasal oran kullanılır.
             'term_deposits' => $this->map(TermDeposit::where('user_id', $id), fn (TermDeposit $d) => [
                 'bank' => $d->bank,
                 'currency' => $d->currency,
@@ -531,6 +532,8 @@ class DataExporter
                 'matures_on' => $d->matures_on->toDateString(),
                 'closed_on' => $d->closed_on?->toDateString(),
                 'received' => $d->received_minor === null ? null : DecimalText::fromScaled($d->received_minor, 2),
+                'open_transfer_id' => $d->open_transfer_id,
+                'close_transfer_id' => $d->close_transfer_id,
             ]),
             // Garantisi izlenen ürünler (ADR 0086).
             'warranties' => $this->map(Warranty::where('user_id', $id), fn (Warranty $w) => [
@@ -720,7 +723,7 @@ class DataExporter
     private function transactionRows(int $userId): iterable
     {
         $chunks = DB::table('transactions')->where('user_id', $userId)
-            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'project_id', 'reverses_transaction_id', 'created_at'])
+            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'term_deposit_id', 'project_id', 'reverses_transaction_id', 'created_at'])
             ->lazyById(self::CHUNK)->chunk(self::CHUNK);
         foreach ($chunks as $chunk) {
             $splits = DB::table('transaction_splits')->whereIn('transaction_id', $chunk->pluck('id'))->orderBy('id')
@@ -749,6 +752,7 @@ class DataExporter
                     'installment_plan_id' => $t->installment_plan_id,
                     'installment_number' => $t->installment_number,
                     'loan_id' => $t->loan_id,
+                    'term_deposit_id' => $t->term_deposit_id,
                     'project_id' => $t->project_id,
                     'reverses_transaction_id' => $t->reverses_transaction_id,
                     'created_at' => $t->created_at === null ? null : str_replace(' ', 'T', $t->created_at).'+00:00',

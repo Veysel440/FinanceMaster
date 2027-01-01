@@ -645,7 +645,7 @@
     },
     "networth": {
         "title": "Net worth",
-        "note": "What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or investments yourself. Loans come from the Debts page, and gold or cash circles from Savings circles.",
+        "note": "What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or investments yourself. Loans come from the Debts page, and gold or cash circles from Savings circles; money on deposit comes from Term deposits.",
         "back": "Net worth",
         "range": {
             "label": "History",
@@ -721,7 +721,8 @@
             "other_debt": "Other debt",
             "lent": "Owed to me",
             "borrowed": "Debt",
-            "circle": "Savings circle"
+            "circle": "Savings circle",
+            "deposit": "Term deposit"
         },
         "form": {
             "title": "Add an asset or a debt",
@@ -1931,7 +1932,7 @@
             "label": "Payment reminder",
             "off": "Off",
             "days": "{count, plural, =1 {{count} day before} other {{count} days before}}",
-            "note": "Email and notification for card due dates, recurring expenses, savings circles, vehicle tax and return deadlines; once each. Warranty ends and vehicle inspection and insurance dates are reminded 30 days ahead, lease renewals 35."
+            "note": "Email and notification for card due dates, recurring expenses, savings circles, term deposits, vehicle tax and return deadlines; once each. Warranty ends and vehicle inspection and insurance dates are reminded 30 days ahead, lease renewals 35."
         },
         "spending": {
             "label": "Unusual spending alert",
@@ -2660,10 +2661,12 @@
             "dayNet": "Net for the day",
             "installment": "instalment",
             "loan": "loan",
+            "deposit": "term deposit",
             "reversal": "refund/cancellation",
             "reversed": "refunded/cancelled",
             "partlyReversed": "{amount} refunded",
             "loanLocked": "This entry is the interest on a loan: amount, date, type and account are managed by the loan. You can change the category and description.",
+            "depositLocked": "This entry is the return on a term deposit: amount, date, type and account are managed there. You can change the category and description.",
             "reversedLocked": "This expense has a refund or cancellation: its amount, date, type and account cannot change. Changes to the category, project and description also apply to the refund.",
             "installmentLocked": "This entry belongs to an instalment plan: amount, date, type and account are managed by the plan. You can change the category and description.",
             "needAccount": "Open an account before recording entries.",

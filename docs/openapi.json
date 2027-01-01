@@ -15165,7 +15165,7 @@
         "/transfers/{id}": {
             "delete": {
                 "operationId": "transfers.destroy",
-                "summary": "Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `circle_linked` (ADR 0094)",
+                "summary": "Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `circle_linked` (ADR 0094), `deposit_linked` (ADR 0096)",
                 "tags": [
                     "Transfer"
                 ],
@@ -17534,7 +17534,8 @@
                             "rent_tax_filing",
                             "rent_tax_second",
                             "circle",
-                            "circle_turn"
+                            "circle_turn",
+                            "deposit"
                         ]
                     },
                     "title": {
@@ -17556,7 +17557,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti, araç, kira beyanı ve altın gününde null."
+                        "description": "Planlanan tutar; vadeli hesapta anapara dâhil ele geçecek; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti, araç, kira beyanı ve altın gününde null."
                     },
                     "remaining": {
                         "type": [
@@ -17575,7 +17576,7 @@
                     },
                     "ref_id": {
                         "type": "integer",
-                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti, araç ya da gün takibi kaydı kimliği; kira beyanında gelirin yılı."
+                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti, araç, gün takibi ya da vadeli hesap kaydı kimliği; kira beyanında gelirin yılı."
                     }
                 },
                 "required": [
@@ -21804,7 +21805,8 @@
                             "portfolio",
                             "loan",
                             "people",
-                            "circle"
+                            "circle",
+                            "deposit"
                         ]
                     },
                     "ref_id": {
@@ -21812,7 +21814,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Hesap, taksit planı, elle izlenen kalem, kredi ya da gün kimliği; portföyde ve elden borçlarda null."
+                        "description": "Hesap, taksit planı, elle izlenen kalem, kredi, gün ya da vadeli hesap kimliği; portföyde ve elden borçlarda null."
                     },
                     "name": {
                         "type": "string",
@@ -21820,7 +21822,7 @@
                     },
                     "type": {
                         "type": "string",
-                        "description": "Hesap türü, kalem türü (\"home\", \"loan\"…), \"portfolio\" ya da elden borcun yönü (\"lent\", \"borrowed\"); günde toplanan (\"try\", \"quarter\"…)."
+                        "description": "Hesap türü, kalem türü (\"home\", \"loan\"…), \"portfolio\" ya da elden borcun yönü (\"lent\", \"borrowed\"); günde toplanan (\"try\", \"quarter\"…), vadeli hesapta \"deposit\"."
                     },
                     "is_debt": {
                         "type": "boolean"
@@ -27979,6 +27981,13 @@
                         ],
                         "description": "Kredi faiziyse kredi; değilse null. Tutarı ve tarihi krediden yönetilir (ADR 0043)."
                     },
+                    "term_deposit_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Vadeli hesabın getirisiyse vadeli hesap; değilse null. Tutarı ve tarihi oradan yönetilir (ADR 0096)."
+                    },
                     "project_id": {
                         "type": [
                             "integer",
@@ -28045,6 +28054,7 @@
                     "installment_plan_id",
                     "installment_number",
                     "loan_id",
+                    "term_deposit_id",
                     "project_id",
                     "fuel",
                     "refunded_amount",
@@ -28278,6 +28288,13 @@
                             "null"
                         ],
                         "description": "Altın ya da para gününde verilen veya alınansa gün: transfer silinmez, gün takibinden geri alınır (ADR 0094)."
+                    },
+                    "term_deposit_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Vadeli hesaba yatırılan ya da oradan dönen anaparaysa vadeli hesap: transfer silinmez, oradan yönetilir (ADR 0096)."
                     }
                 },
                 "required": [
@@ -28296,7 +28313,8 @@
                     "portfolio_trade_id",
                     "loan_id",
                     "personal_debt_id",
-                    "savings_circle_id"
+                    "savings_circle_id",
+                    "term_deposit_id"
                 ],
                 "title": "TransferResource"
             },

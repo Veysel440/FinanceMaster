@@ -52,6 +52,7 @@
         "rent_tax_second": "Kira vergisinin ikinci taksidi için son gün",
         "circle": "Günde vereceğin",
         "circle_turn": "Günde sıra sende",
+        "deposit": "Vadeli hesabın vadesi",
         "remaining": "Kalan {amount}",
         "goalDone": "Hedefe ulaşıldı",
         "manageRules": "Düzenli işlemler",

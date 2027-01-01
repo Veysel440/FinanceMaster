@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Muhasebe değişmezlerini bütün kayıtlarda denetler (ADR 0070): tek satır
@@ -28,7 +29,7 @@ class CheckLedger extends Command
     /** Kural başına gösterilen örnek kimlik. */
     private const EXAMPLES = 10;
 
-    /** Karşı ucu boş transferin sahibi: tablo → tutarın karşılığı olan sütun. Gün takibinin kuralı ayrıdır (circle.links). */
+    /** Karşı ucu boş transferin sahibi: tablo → tutarın karşılığı olan sütun. Gün takibinin ve vadeli hesabın kuralı ayrıdır (circle.links, deposit.links). */
     private const OWNERS = [
         'personal_debts' => 'amount_minor',
         'personal_debt_payments' => 'amount_minor',
@@ -45,7 +46,11 @@ class CheckLedger extends Command
         'loans' => '2027_01_05_090000_create_debts_tables',
         'loan_payments' => '2027_01_05_090000_create_debts_tables',
         'savings_circle_rounds' => '2027_02_07_090000_link_savings_circle_rounds',
+        'term_deposits' => '2027_02_09_090000_link_term_deposits',
     ];
+
+    /** Bağ sütunlarından önce de var olan tablolar ve o göçün getirdiği sütun. */
+    private const LINKED_LATER = ['savings_circle_rounds' => 'transfer_id', 'term_deposits' => 'open_transfer_id'];
 
     /** Kural → okuduğu, sonradan gelen tablolar. */
     private const NEEDS = [
@@ -57,6 +62,7 @@ class CheckLedger extends Command
         'loan.principal' => ['loans', 'loan_payments'],
         'debt.payments' => ['personal_debts', 'personal_debt_payments'],
         'circle.links' => ['savings_circle_rounds', 'portfolio_trades'],
+        'deposit.links' => ['term_deposits'],
     ];
 
     public function handle(): int
@@ -110,8 +116,7 @@ class CheckLedger extends Command
         $ran = DB::table('migrations')->whereIn('migration', self::TABLES)->pluck('migration')->all();
 
         return array_keys(array_filter(self::TABLES, fn (string $migration, string $table) => ! in_array($migration, $ran, true)
-            // Gün tablosu, bağ sütunlarından önce de vardı.
-            && ! ($table === 'savings_circle_rounds' ? Schema::hasColumn($table, 'transfer_id') : Schema::hasTable($table)), ARRAY_FILTER_USE_BOTH));
+            && ! (isset(self::LINKED_LATER[$table]) ? Schema::hasColumn($table, self::LINKED_LATER[$table]) : Schema::hasTable($table)), ARRAY_FILTER_USE_BOTH));
     }
 
     /**
@@ -121,7 +126,10 @@ class CheckLedger extends Command
     private function rules(array $pending): array
     {
         $owners = array_diff_key(self::OWNERS, array_flip($pending));
-        $owning = array_diff([...array_keys(self::OWNERS), 'portfolio_trades', 'savings_circle_rounds'], $pending);
+        $owning = array_map(fn (string $table) => $table.'.transfer_id', array_diff([...array_keys(self::OWNERS), 'portfolio_trades', 'savings_circle_rounds'], $pending));
+        if (! in_array('term_deposits', $pending, true)) {
+            $owning = [...$owning, 'term_deposits.open_transfer_id', 'term_deposits.close_transfer_id'];
+        }
         // Kirli veri ters kayıt göçünü durdurduysa komut sütun eklenmeden önce de çalışmalı.
         $reversible = Schema::hasColumn('transactions', 'reverses_transaction_id');
         // Döviz bozdurma göçünden önce giren birim çıkanınkidir.
@@ -134,10 +142,10 @@ class CheckLedger extends Command
             'transfer.account_match' => ['Transferin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->join('accounts as a', fn ($j) => $j->on('a.id', '=', 'transfers.from_account_id')->orOn('a.id', '=', 'transfers.to_account_id'))
                 ->whereRaw("a.user_id <> transfers.user_id OR a.currency <> CASE WHEN a.id = transfers.from_account_id THEN transfers.currency ELSE transfers.{$received} END"))],
-            'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi, portföy ya da gün kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
+            'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi, portföy, gün ya da vadeli hesap kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->whereNull('from_account_id')->orWhereNull('to_account_id'))
                 ->whereRaw('('.implode(' + ', array_map(
-                    fn (string $table) => "(SELECT COUNT(*) FROM {$table} WHERE {$table}.transfer_id = transfers.id)", $owning,
+                    fn (string $link) => '(SELECT COUNT(*) FROM '.Str::before($link, '.')." WHERE {$link} = transfers.id)", $owning,
                 ) ?: ['0']).') <> 1'))],
             'transfer.owner_amount' => ['Bağlı transferin tutarı kaydınkiyle aynı olmalı', $this->ownerAmounts($owners)],
             'portfolio.transfer' => ['Portföy transferinin tutarı ve yönü alış ya da satışınki olmalı', $this->portfolioTransfers()],
@@ -178,6 +186,16 @@ class CheckLedger extends Command
                     .' OR t.user_id <> c.user_id OR p.user_id <> c.user_id OR (t.id IS NOT NULL AND (t.to_account_id IS NOT NULL) <> savings_circle_rounds.mine)'
                     ." OR (c.asset IN ('try', 'usd', 'eur') AND t.amount_minor * 100 <> savings_circle_rounds.quantity)"
                     ." OR p.symbol <> c.asset OR (p.side = 'buy') <> savings_circle_rounds.mine OR p.quantity <> savings_circle_rounds.quantity)"))],
+            // Dönen paranın anaparası transfer, üstü gelir işlemidir; anaparadan azı döndüyse işlem yoktur.
+            'deposit.links' => ['Vadeli hesabın transferleri ve getiri işlemi kayıttaki tutarla aynı olmalı', $this->rows('term_deposits', fn (Builder $q) => $q
+                ->leftJoin('transfers as o', 'o.id', '=', 'term_deposits.open_transfer_id')
+                ->leftJoin('transfers as c', 'c.id', '=', 'term_deposits.close_transfer_id')
+                ->leftJoin('transactions as i', 'i.term_deposit_id', '=', 'term_deposits.id')
+                ->whereRaw('(o.from_account_id IS NULL AND o.id IS NOT NULL OR o.user_id <> term_deposits.user_id OR o.currency <> term_deposits.currency OR o.amount_minor <> term_deposits.principal_minor'
+                    .' OR c.id IS NOT NULL AND (c.to_account_id IS NULL OR term_deposits.closed_on IS NULL OR c.user_id <> term_deposits.user_id OR c.currency <> term_deposits.currency'
+                    .' OR c.amount_minor <> LEAST(term_deposits.principal_minor, term_deposits.received_minor)'
+                    .' OR term_deposits.principal_minor + COALESCE(i.amount_minor, 0) <> GREATEST(term_deposits.principal_minor, term_deposits.received_minor))'
+                    ." OR i.id IS NOT NULL AND (c.id IS NULL OR i.type <> 'income' OR i.account_id <> c.to_account_id))"))],
             'goal.total' => ['Hedefte biriken, katkıların toplamı olmalı', $this->rows('goals', fn (Builder $q) => $q
                 ->leftJoinSub($this->total('goal_contributions', 'goal_id', 'amount_minor'), 's', 's.owner_id', '=', 'goals.id')
                 ->whereRaw('goals.current_amount_minor <> COALESCE(s.total, 0)'))],

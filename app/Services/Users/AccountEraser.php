@@ -72,6 +72,7 @@ class AccountEraser
             DB::table('spending_plan_settings')->where('user_id', $user->id)->delete();
             // Dönemler birlikte gider; portföy kaydına ve transfere RESTRICT ile bağlıdır (ADR 0094), onlardan önce silinir.
             DB::table('savings_circles')->where('user_id', $user->id)->delete();
+            // Vadeli hesap da transfere RESTRICT ile bağlıdır (ADR 0096).
             DB::table('term_deposits')->where('user_id', $user->id)->delete();
             DB::table('vehicles')->where('user_id', $user->id)->delete();
             DB::table('warranties')->where('user_id', $user->id)->delete();

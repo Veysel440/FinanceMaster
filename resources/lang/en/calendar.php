@@ -57,6 +57,7 @@ return [
         'rentTaxSecond' => 'Second rental tax instalment due',
         'circle' => 'Savings circle payment',
         'circleTurn' => 'Your savings circle turn',
+        'deposit' => 'Term deposit matures',
         'remaining' => ':amount to go',
         'goalDone' => 'Goal reached',
         'manageRules' => 'Recurring items',

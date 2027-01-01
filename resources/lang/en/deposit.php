@@ -1,6 +1,6 @@
 <?php
 
-/* Term deposits (ADR 0095). */
+/* Term deposits (ADR 0095, 0096). */
 return [
     'title' => 'Term deposits',
     'note' => 'When does the term end, and what will you actually receive?',
@@ -23,7 +23,7 @@ return [
     'edit' => 'Edit',
     'delete' => 'Delete',
     'reopen' => 'Reopen',
-    'confirmDelete' => 'Delete this term deposit? This cannot be undone.',
+    'confirmDelete' => 'Delete this term deposit? The transfers and the return recorded in your accounts from here are deleted too, and your balances change accordingly. This cannot be undone.',
     'over' => ':bank: your lira deposits will reach :total at maturity, :over over the :year guarantee limit.',
     'closedTitle' => 'Closed (:count)',
     'closedOn' => 'closed on :date, you received :total',
@@ -45,6 +45,7 @@ return [
             'matures_on' => 'Maturity date',
             'received' => 'Total received',
             'closed_on' => 'Closing date',
+            'account_id' => 'Account',
         ],
         'newPrincipal' => 'New principal',
         'taxHint' => 'Leave empty to use the legal rate.',
@@ -56,11 +57,27 @@ return [
         'close' => 'Close',
         'cancel' => 'Cancel',
     ],
+    'account' => [
+        'from' => 'Which account did you pay it from?',
+        'fromHint' => 'If you choose one, the principal leaves that account; it does not count as an expense.',
+        'to' => 'Which account did the money return to?',
+        'toHint' => 'The principal is recorded as a transfer, anything above it as income.',
+        'through' => 'Which account did the money pass through?',
+        'throughHint' => 'The old deposit pays back into this account and the new principal leaves it. Only the return counts as income.',
+        'none' => 'Do not record in accounts',
+    ],
+    'entry' => [
+        'open' => ':bank: put on deposit',
+        'close' => ':bank: back from deposit',
+        'interest' => ':bank: term deposit return',
+        'category' => 'Term deposit return',
+    ],
     'rules' => [
         'title' => 'How it is calculated',
         'interest' => 'Gross return = principal × yearly rate × days ÷ 365. The bank may round the last kuruş differently.',
         'tax' => 'In Türkiye, tax on a lira deposit is 17.5% up to 6 months, 15% up to 1 year and 10% for longer terms. Foreign currency deposits pay 25%. The bank withholds it.',
         'guarantee' => 'In :year the state guarantee is :limit per person per bank, interest included. Your demand and foreign currency accounts at that bank also count; only lira term deposits are added up here.',
+        'worth' => 'The principal counts towards your net worth; do not add the same money again as an account or asset. The return counts only once you receive it.',
         'advice' => 'This page is not investment advice. We last checked the rates on 1 January 2027; if they have changed, enter the tax yourself.',
         'law' => 'Text of the tax decision (Turkish)',
     ],

@@ -13,8 +13,8 @@
     $prev = $month->subMonth()->format('Y-m');
     $next = $month->addMonth()->format('Y-m');
     $monday = $month->startOfWeek(\Carbon\CarbonInterface::MONDAY);
-    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'loan' => 'bg-danger', 'debt' => 'bg-danger', 'receivable' => 'bg-income', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income', 'cancel_by' => 'bg-danger', 'rent_renewal' => 'bg-accent', 'return_by' => 'bg-danger', 'warranty_end' => 'bg-ink-2', 'vehicle_tax' => 'bg-danger', 'inspection_end' => 'bg-accent', 'exhaust_end' => 'bg-accent', 'insurance_end' => 'bg-accent', 'casco_end' => 'bg-accent', 'rent_tax_filing' => 'bg-danger', 'rent_tax_second' => 'bg-danger', 'circle' => 'bg-danger', 'circle_turn' => 'bg-income'];
-    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'loan' => __('calendar.day.loan'), 'debt' => __('calendar.day.debt'), 'receivable' => __('calendar.day.receivable'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline'), 'cancel_by' => __('calendar.day.cancelBy'), 'rent_renewal' => __('calendar.day.rentRenewal'), 'return_by' => __('calendar.day.returnBy'), 'warranty_end' => __('calendar.day.warrantyEnd'), 'vehicle_tax' => __('calendar.day.vehicleTax'), 'inspection_end' => __('calendar.day.inspectionEnd'), 'exhaust_end' => __('calendar.day.exhaustEnd'), 'insurance_end' => __('calendar.day.insuranceEnd'), 'casco_end' => __('calendar.day.cascoEnd'), 'rent_tax_filing' => __('calendar.day.rentTaxFiling'), 'rent_tax_second' => __('calendar.day.rentTaxSecond'), 'circle' => __('calendar.day.circle'), 'circle_turn' => __('calendar.day.circleTurn')];
+    $kindColor = ['recurring' => 'bg-accent', 'installment' => 'bg-ink-2', 'loan' => 'bg-danger', 'debt' => 'bg-danger', 'receivable' => 'bg-income', 'card_due' => 'bg-danger', 'goal_deadline' => 'bg-income', 'cancel_by' => 'bg-danger', 'rent_renewal' => 'bg-accent', 'return_by' => 'bg-danger', 'warranty_end' => 'bg-ink-2', 'vehicle_tax' => 'bg-danger', 'inspection_end' => 'bg-accent', 'exhaust_end' => 'bg-accent', 'insurance_end' => 'bg-accent', 'casco_end' => 'bg-accent', 'rent_tax_filing' => 'bg-danger', 'rent_tax_second' => 'bg-danger', 'circle' => 'bg-danger', 'circle_turn' => 'bg-income', 'deposit' => 'bg-income'];
+    $kindLabel = ['recurring' => __('calendar.day.recurring'), 'installment' => __('calendar.day.installment'), 'loan' => __('calendar.day.loan'), 'debt' => __('calendar.day.debt'), 'receivable' => __('calendar.day.receivable'), 'card_due' => __('calendar.day.cardDue'), 'goal_deadline' => __('calendar.day.goalDeadline'), 'cancel_by' => __('calendar.day.cancelBy'), 'rent_renewal' => __('calendar.day.rentRenewal'), 'return_by' => __('calendar.day.returnBy'), 'warranty_end' => __('calendar.day.warrantyEnd'), 'vehicle_tax' => __('calendar.day.vehicleTax'), 'inspection_end' => __('calendar.day.inspectionEnd'), 'exhaust_end' => __('calendar.day.exhaustEnd'), 'insurance_end' => __('calendar.day.insuranceEnd'), 'casco_end' => __('calendar.day.cascoEnd'), 'rent_tax_filing' => __('calendar.day.rentTaxFiling'), 'rent_tax_second' => __('calendar.day.rentTaxSecond'), 'circle' => __('calendar.day.circle'), 'circle_turn' => __('calendar.day.circleTurn'), 'deposit' => __('calendar.day.deposit')];
     $selectedCell = null;
     foreach ($grid['weeks'] as $week) {
         foreach ($week as $cell) {
@@ -153,6 +153,7 @@
                                         'vehicle_tax', 'inspection_end', 'exhaust_end', 'insurance_end', 'casco_end' => route('vehicles.index').'#arac-'.$e['ref_id'],
                                         'rent_tax_filing', 'rent_tax_second' => route('rent-tax.index', ['yil' => $e['ref_id']]),
                                         'circle', 'circle_turn' => route('circles.index').'#gun-'.$e['ref_id'],
+                                        'deposit' => route('deposits.index').'#vade-'.$e['ref_id'],
                                         default => null,
                                     };
                                 @endphp
@@ -168,7 +169,7 @@
                                         @elseif ($e['kind'] === 'card_due' && ! $e['planned'] && $e['remaining_minor'] === 0 && $e['amount_minor'] > 0)
                                             <span class="text-xs text-ink-2">{{ __('calendar.day.cardPaid') }}</span>
                                         @else
-                                            <x-ui.amount :minor="$e['remaining_minor'] ?? $e['amount_minor']" :currency="$e['currency']" :kind="in_array($e['kind'], ['receivable', 'circle_turn'], true) ? null : $e['type']" class="text-sm" />
+                                            <x-ui.amount :minor="$e['remaining_minor'] ?? $e['amount_minor']" :currency="$e['currency']" :kind="in_array($e['kind'], ['receivable', 'circle_turn', 'deposit'], true) ? null : $e['type']" class="text-sm" />
                                         @endif
                                     @endif
                                 </li>

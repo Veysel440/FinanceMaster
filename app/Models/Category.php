@@ -16,6 +16,9 @@ class Category extends Model
     /** Kredi faizinin yazıldığı kategori; adı ve dili değişse de bulunur. */
     public const LOAN_INTEREST = 'loan_interest';
 
+    /** Vadeli hesabın getirisinin yazıldığı kategori (ADR 0096). */
+    public const DEPOSIT_INTEREST = 'deposit_interest';
+
     protected $fillable = [
         'user_id', 'name', 'is_default', 'system_key',
     ];

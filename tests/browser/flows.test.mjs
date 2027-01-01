@@ -210,7 +210,7 @@ test('kritik akışlar', { timeout: 300000 }, async (t) => {
             const r = await fetch(form.action, { method: 'POST', body });
             return r.json();
         }, user.password);
-        assert.equal(data.version, 14);
+        assert.equal(data.version, 15);
         assert.equal(JSON.stringify(data).includes(user.password), false);
     });
 

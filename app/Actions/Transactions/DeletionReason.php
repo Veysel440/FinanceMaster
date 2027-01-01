@@ -13,4 +13,7 @@ enum DeletionReason: string
 
     /** Kredi ya da kredi ödemesi silindi. */
     case Loan = 'loan';
+
+    /** Vadeli hesap silindi ya da kapanışı geri alındı. */
+    case Deposit = 'deposit';
 }

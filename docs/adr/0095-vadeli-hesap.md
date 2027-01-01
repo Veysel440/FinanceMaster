@@ -11,7 +11,7 @@ Uygulamada vadeli paranın yeri yoktur; hesap açılırsa faizi, elle izlenen va
 ## Karar
 
 1. `/term-deposits` vadeli hesapları izler (`term_deposits`): banka, para birimi, anapara, yıllık oran, açılış ve vade günü.
-   Yalnızca kayıttır: hesap bakiyesi ve net varlık değişmez.
+   Bu aşamada yalnızca kayıttır; hesap bakiyesi ve net varlık değişmez.
 2. Getiri saklanmaz, hesaplanır (`DepositRules`). Faiz ve vergi ayrı ayrı kuruşa, yarım yukarı yuvarlanır:
 
    ```text
@@ -46,4 +46,4 @@ Uygulamada vadeli paranın yeri yoktur; hesap açılırsa faizi, elle izlenen va
 - Banka faizlerini karşılaştırmak ve nereye yatırılacağını önermek.
 - Altın hesabı, ara ödemeli ve değişken faizli hesap.
 - Aynı bankadaki vadesiz ve döviz hesaplarını güvence sınırına katmak; sayfa bunların da sayıldığını söyler.
-- Hesap bakiyesine, net varlığa, takvime ve hatırlatmalara bağlamak ile API ve telefon: sonraki aşamalar.
+- API ve telefon: sonraki aşama. Hesaba, net varlığa, takvime ve hatırlatmalara bağı [ADR 0096](0096-vadeli-hesap-baglantilari.md) kurdu.

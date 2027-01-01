@@ -30,22 +30,33 @@ class CategoryService
      */
     public function loanInterest(int $userId): Category
     {
+        return $this->system($userId, Category::LOAN_INTEREST, 'debts.loan.interestCategory');
+    }
+
+    /** Vadeli hesap getirisinin kategorisi (ADR 0096). */
+    public function depositInterest(int $userId): Category
+    {
+        return $this->system($userId, Category::DEPOSIT_INTEREST, 'deposit.entry.category');
+    }
+
+    private function system(int $userId, string $key, string $name): Category
+    {
         $own = Category::where('user_id', $userId);
-        $category = (clone $own)->where('system_key', Category::LOAN_INTEREST)->first();
+        $category = (clone $own)->where('system_key', $key)->first();
         if ($category !== null) {
             return $category;
         }
 
-        $names = [__('debts.loan.interestCategory', locale: 'tr'), __('debts.loan.interestCategory', locale: 'en')];
+        $names = [__($name, locale: 'tr'), __($name, locale: 'en')];
         $named = (clone $own)->whereNull('system_key')->whereIn('name', $names)
             ->withExists('loans')->orderByDesc('loans_exists')->orderBy('id')->first();
         if ($named !== null) {
-            $named->update(['system_key' => Category::LOAN_INTEREST]);
+            $named->update(['system_key' => $key]);
 
             return $named;
         }
 
-        return Category::createOrFirst(['user_id' => $userId, 'system_key' => Category::LOAN_INTEREST], ['name' => __('debts.loan.interestCategory')]);
+        return Category::createOrFirst(['user_id' => $userId, 'system_key' => $key], ['name' => __($name)]);
     }
 
     /** Kullanıcının kendi kategorisi veya varsayılan kategori. */

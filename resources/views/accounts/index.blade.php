@@ -116,7 +116,7 @@
                     <ul class="margin-rule pl-3">
                         @foreach ($transfers as $transfer)
                             @php($debt = $debts[$transfer->id] ?? null)
-                            @php($outside = __(match ($debt['kind'] ?? null) { null => 'portfolio.title', 'circle' => 'circle.title', default => 'debts.title' }))
+                            @php($outside = __(match ($debt['kind'] ?? null) { null => 'portfolio.title', 'circle' => 'circle.title', 'deposit' => 'deposit.title', default => 'debts.title' }))
                             <li class="flex items-center gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
                                 <time datetime="{{ $transfer->date->toDateString() }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $transfer->date->translatedFormat('j M') }}</time>
                                 <span class="min-w-0 flex-1">
@@ -141,6 +141,10 @@
                                 @elseif (($debt['kind'] ?? null) === 'circle')
                                     <a href="{{ route('circles.index') }}#gun-{{ $debt['id'] }}" title="{{ __('accounts.transfers.circleHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.circleHint') }}</span>
+                                    </a>
+                                @elseif (($debt['kind'] ?? null) === 'deposit')
+                                    <a href="{{ route('deposits.index') }}#vade-{{ $debt['id'] }}" title="{{ __('accounts.transfers.depositHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
+                                        <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.depositHint') }}</span>
                                     </a>
                                 @elseif ($debt !== null)
                                     <a href="{{ route($debt['kind'] === 'loan' ? 'loans.show' : 'debts.show', $debt['id']) }}" title="{{ __('accounts.transfers.debtHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">

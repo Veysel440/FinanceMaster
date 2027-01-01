@@ -2901,7 +2901,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `circle_linked` (ADR 0094) */
+        /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `circle_linked` (ADR 0094), `deposit_linked` (ADR 0096) */
         delete: operations["transfers.destroy"];
         options?: never;
         head?: never;
@@ -3388,17 +3388,17 @@ export interface components {
         CalendarEventResource: {
             date: string;
             /** @enum {string} */
-            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by" | "rent_renewal" | "return_by" | "warranty_end" | "vehicle_tax" | "inspection_end" | "exhaust_end" | "insurance_end" | "casco_end" | "rent_tax_filing" | "rent_tax_second" | "circle" | "circle_turn";
+            kind: "recurring" | "installment" | "loan" | "debt" | "receivable" | "card_due" | "goal_deadline" | "cancel_by" | "rent_renewal" | "return_by" | "warranty_end" | "vehicle_tax" | "inspection_end" | "exhaust_end" | "insurance_end" | "casco_end" | "rent_tax_filing" | "rent_tax_second" | "circle" | "circle_turn" | "deposit";
             title: string;
             /** @enum {string|null} */
             type: "income" | "expense" | null;
-            /** @description Planlanan tutar; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti, araç, kira beyanı ve altın gününde null. */
+            /** @description Planlanan tutar; vadeli hesapta anapara dâhil ele geçecek; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti, araç, kira beyanı ve altın gününde null. */
             amount: string | null;
             /** @description Kesilmiş kart ekstresinden ödenmeyen kısım ("0.00": ödendi); öbür olaylarda ve tahminde null. */
             remaining: string | null;
             /** @enum {string} */
             currency: "TRY" | "USD" | "EUR";
-            /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti, araç ya da gün takibi kaydı kimliği; kira beyanında gelirin yılı. */
+            /** @description Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti, araç, gün takibi ya da vadeli hesap kaydı kimliği; kira beyanında gelirin yılı. */
             ref_id: number;
         };
         /** CalendarResource */
@@ -4647,12 +4647,12 @@ export interface components {
         /** NetWorthPositionResource */
         NetWorthPositionResource: {
             /** @enum {string} */
-            source: "account" | "installments" | "item" | "portfolio" | "loan" | "people" | "circle";
-            /** @description Hesap, taksit planı, elle izlenen kalem, kredi ya da gün kimliği; portföyde ve elden borçlarda null. */
+            source: "account" | "installments" | "item" | "portfolio" | "loan" | "people" | "circle" | "deposit";
+            /** @description Hesap, taksit planı, elle izlenen kalem, kredi, gün ya da vadeli hesap kimliği; portföyde ve elden borçlarda null. */
             ref_id: number | null;
             /** @description Portföyde varlığın sembolü; elden borçlarda boş (kişiler tek kalemde toplanır). */
             name: string;
-            /** @description Hesap türü, kalem türü ("home", "loan"…), "portfolio" ya da elden borcun yönü ("lent", "borrowed"); günde toplanan ("try", "quarter"…). */
+            /** @description Hesap türü, kalem türü ("home", "loan"…), "portfolio" ya da elden borcun yönü ("lent", "borrowed"); günde toplanan ("try", "quarter"…), vadeli hesapta "deposit". */
             type: string;
             is_debt: boolean;
             /** @description Kalemin kendi birimindeki değeri. */
@@ -6465,6 +6465,8 @@ export interface components {
             installment_number: number | null;
             /** @description Kredi faiziyse kredi; değilse null. Tutarı ve tarihi krediden yönetilir (ADR 0043). */
             loan_id: number | null;
+            /** @description Vadeli hesabın getirisiyse vadeli hesap; değilse null. Tutarı ve tarihi oradan yönetilir (ADR 0096). */
+            term_deposit_id: number | null;
             /** @description İşlemin ait olduğu proje; yoksa null (ADR 0066). */
             project_id: number | null;
             /** @description Yakıt alışıysa aracı, göstergedeki kilometre ve litre; değilse null (ADR 0090). */
@@ -6547,6 +6549,8 @@ export interface components {
             personal_debt_id: number | null;
             /** @description Altın ya da para gününde verilen veya alınansa gün: transfer silinmez, gün takibinden geri alınır (ADR 0094). */
             savings_circle_id: number | null;
+            /** @description Vadeli hesaba yatırılan ya da oradan dönen anaparaysa vadeli hesap: transfer silinmez, oradan yönetilir (ADR 0096). */
+            term_deposit_id: number | null;
         };
         /**
          * TryInstallmentRequest
