@@ -881,6 +881,8 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
   halka arzı ve hisse vergisini anlatır. `/stocks/hesapla` kaldıraç, zarar durdur, F/K ve bedelli gibi hesapları yazdığın
   sayılarla yapar, `/stocks/baslangic` başlamadan önce kendi durumunu gösterir, `/stocks/kavramlar` kavramları anlatır.
 - **Garanti ve iade:** `/warranties` ürünlerin iade ve garanti sürelerinde kalan günü gösterir.
+- **Maaş ve vergi dilimi:** `/salary` brüt maaştan her ayın netini ve hangi ay üst vergi dilimine geçildiğini gösterir; zam,
+  ikramiye ve iş değişikliğini hesaba katar (2027 kuralları).
 - **Vadeli hesap:** `/term-deposits` vade gününü, vergi kesildikten sonra eline geçecek tutarı ve aynı bankadaki toplamın güvence
   sınırını aşıp aşmadığını gösterir. Hesap seçilirse anapara o hesaptan çıkar ve getirisiyle döner; vadedeki para net varlığa girer.
 - **Gün takibi:** `/savings-circles` altın ya da para gününde sıranı, kime ne zaman ne vereceğini ve kalan alacağını ya da borcunu gösterir.

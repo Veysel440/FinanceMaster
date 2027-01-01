@@ -102,11 +102,11 @@ class TransactionPagesTest extends TestCase
     public function test_filters_live_in_the_address_and_are_applied(): void
     {
         $this->entry(['description' => 'Market alışverişi', 'date' => '2026-12-02']);
-        $this->entry(['description' => 'Maaş', 'type' => 'income', 'date' => '2026-12-03']);
+        $this->entry(['description' => 'Aralık maaşı', 'type' => 'income', 'date' => '2026-12-03']);
         $this->entry(['description' => 'Eski market', 'date' => '2026-10-01']);
 
         $this->actingAs($this->user)->get('/transactions?q=market&type=expense&from=2026-12-01')->assertOk()
-            ->assertSee('Market alışverişi')->assertDontSee('Maaş')->assertDontSee('Eski market')
+            ->assertSee('Market alışverişi')->assertDontSee('Aralık maaşı')->assertDontSee('Eski market')
             ->assertSee('value="market"', false)
             ->assertSee(__('transactions.note.found', ['total' => 1]));
     }

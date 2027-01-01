@@ -25,6 +25,7 @@ return [
         'yearReview' => 'Yıl özeti',
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',
+        'salary' => 'Maaş ve vergi',
         'deposits' => 'Vadeli hesap',
         'portfolio' => 'Portföy',
         'stocks' => 'Hisseler',

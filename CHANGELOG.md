@@ -318,6 +318,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Maaş ve vergi dilimi
+- Yeni: `/salary` brüt maaştan yılın aylık netini, kesintileri ve üst vergi dilimine geçilen ayı gösterir. Zam, ikramiye ve iş
+  değişikliği yazılabilir; iş değiştirene martta çıkabilecek fark vergiyi söyler. Yalnızca hesaptır, gelir kaydı açmaz. Veri dışa
+  aktarma biçimi 18 oldu ([ADR 0100](docs/adr/0100-maas-ve-vergi-dilimi.md)).
+
 ### Borsa
 - Yeni: telefonda takip listesi ve notu, borsa günleri, hesaplayıcılar, "Borsaya başlamadan önce" ve halka arz ile vergi
   rehberi. Takvimdeki borsa günü artık "Borsa günleri"ni açar ([ADR 0099](docs/adr/0099-borsa-telefon.md)).

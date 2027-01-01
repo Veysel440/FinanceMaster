@@ -39,6 +39,7 @@ use App\Models\RentalHome;
 use App\Models\RentalHomeExpense;
 use App\Models\RentalHomeTotal;
 use App\Models\RentTaxAnswer;
+use App\Models\SalaryEntry;
 use App\Models\SavedCardPayoff;
 use App\Models\SavingsCircle;
 use App\Models\SavingsCircleRound;
@@ -104,8 +105,9 @@ class DataExporter
      * 15: vadeli hesabın transferleri ve getiri işleminin bağı eklendi. Eski alanlar aynıdır.
      * 16: takip edilen hisseler eklendi. Eski alanlar aynıdır.
      * 17: borsa günleri eklendi. Eski alanlar aynıdır.
+     * 18: brüt maaş kayıtları eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 17;
+    public const VERSION = 18;
 
     private const CHUNK = 500;
 
@@ -557,6 +559,13 @@ class DataExporter
                 'note' => $w->note,
             ]),
             // Kullanıcının yazdığı borsa günleri (ADR 0098).
+            // Brüt maaş kayıtları (ADR 0100); net saklanmaz, hesaplanır.
+            'salary_entries' => $this->map(SalaryEntry::where('user_id', $id), fn (SalaryEntry $e) => [
+                'month' => $e->month->format('Y-m'),
+                'kind' => $e->kind,
+                'gross' => DecimalText::fromScaled($e->gross_minor, 2),
+                'new_job' => $e->new_job,
+            ]),
             'stock_days' => $this->map(StockDay::where('user_id', $id), fn (StockDay $d) => [
                 'kind' => $d->kind,
                 'name' => $d->name,

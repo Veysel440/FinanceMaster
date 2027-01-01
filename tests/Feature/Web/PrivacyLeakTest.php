@@ -16,6 +16,7 @@ use App\Models\Project;
 use App\Models\RecurringRule;
 use App\Models\RentalHome;
 use App\Models\RentTaxAnswer;
+use App\Models\SalaryEntry;
 use App\Models\Scenario;
 use App\Models\TermDeposit;
 use App\Models\Transaction;
@@ -197,6 +198,11 @@ class PrivacyLeakTest extends TestCase
         $circle = app(SavingsCircles::class)->save($this->user->id, ['name' => 'Para günü', 'asset' => 'try', 'quantity' => 76_543_2100, 'shares' => 1, 'frequency' => 'monthly', 'starts_on' => CarbonImmutable::today()->subMonths(2)->toDateString()], 6, [5]);
         $circle->rounds()->update(['person' => 'Elif']);
         app(SavingsCircles::class)->markMissed($circle, CarbonImmutable::today());
+
+        // Maaş: zam, ikramiye ve iş değişikliği.
+        foreach ([[1, 'salary', 9_876_543, false], [6, 'extra', 8_765_432, false], [8, 'salary', 40_987_654, true]] as [$month, $kind, $gross, $newJob]) {
+            SalaryEntry::updateOrCreate(['user_id' => $this->user->id, 'month' => CarbonImmutable::create(CarbonImmutable::today()->year, $month)->toDateString(), 'kind' => $kind], ['gross_minor' => $gross, 'new_job' => $newJob]);
+        }
 
         // Vadeli hesaplar: biri güvence sınırını aşıyor, biri kapanmış.
         foreach ([[], ['closed_on' => CarbonImmutable::today()->toDateString(), 'received_minor' => 198_765_432]] as $state) {
