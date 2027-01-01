@@ -47,6 +47,7 @@ use App\Models\ScenarioChange;
 use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\SpendingPlanSetting;
+use App\Models\StockDay;
 use App\Models\StockWatch;
 use App\Models\SubscriptionDetail;
 use App\Models\TermDeposit;
@@ -102,8 +103,9 @@ class DataExporter
      * 14: vadeli hesaplar eklendi. Eski alanlar aynıdır.
      * 15: vadeli hesabın transferleri ve getiri işleminin bağı eklendi. Eski alanlar aynıdır.
      * 16: takip edilen hisseler eklendi. Eski alanlar aynıdır.
+     * 17: borsa günleri eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 16;
+    public const VERSION = 17;
 
     private const CHUNK = 500;
 
@@ -553,6 +555,12 @@ class DataExporter
             'stock_watches' => $this->map(StockWatch::with('stock')->where('user_id', $id), fn (StockWatch $w) => [
                 'code' => $w->stock->code,
                 'note' => $w->note,
+            ]),
+            // Kullanıcının yazdığı borsa günleri (ADR 0098).
+            'stock_days' => $this->map(StockDay::where('user_id', $id), fn (StockDay $d) => [
+                'kind' => $d->kind,
+                'name' => $d->name,
+                'on_date' => $d->on_date->toDateString(),
             ]),
             'subscription_details' => $this->map(SubscriptionDetail::where('user_id', $id), fn (SubscriptionDetail $d) => [
                 'recurring_rule_id' => $d->recurring_rule_id,

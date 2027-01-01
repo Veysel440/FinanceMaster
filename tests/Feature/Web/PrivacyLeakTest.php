@@ -135,6 +135,9 @@ class PrivacyLeakTest extends TestCase
         // Kira beyanının yasal tutarları ve mevduat güvencesi herkese aynıdır.
         $legal = [DepositRules::guarantee(2026)['limit'], DepositRules::guarantee(2027)['limit'], RentTax::exemption(2026), RentTax::limit(2026), (int) RentTax::estimate(2026, 0, true)['stamp']];
         $html = str_replace(array_map(fn (int $minor) => MoneyFormatter::format($minor, 'TRY', app()->getLocale(), false), $legal), '', $html);
+        // Borsa rehberindeki temettü beyan sınırı da yasaldır; tutar değil cümle çıkarılır.
+        $public = fn (int $minor) => MoneyFormatter::format($minor, 'TRY', app()->getLocale(), false);
+        $html = str_replace(array_map(fn (int $year) => e(__('stocks.guide.limit.year', ['year' => $year, 'limit' => $public(RentTax::secondBracket($year)), 'gross' => $public(RentTax::secondBracket($year) * 2)])), RentTax::years()), '', $html);
         preg_match_all('/(?<![\d.,%\/-])\d{1,3}(?:(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d*[.,]\d{2})(?![\d%])|[₺$€]\s?\d[\d.,]*|\d[\d.,]*\s?(?:₺|€|TL\b|TRY\b)/u', $html, $formatted);
         preg_match_all('/(?<![\d#])(?:'.implode('|', $this->rawAmounts()).')(?!\d)/', $html, $raw);
         preg_match_all('/\b(?:Elif|Mert)\b/u', $html, $names);

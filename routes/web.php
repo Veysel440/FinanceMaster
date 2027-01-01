@@ -42,6 +42,7 @@ use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\SpendingPlanController;
 use App\Http\Controllers\Web\StockController;
+use App\Http\Controllers\Web\StockDayController;
 use App\Http\Controllers\Web\StockWatchController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TermDepositController;
@@ -62,6 +63,7 @@ use App\Models\Project;
 use App\Models\RentalHome;
 use App\Models\RentalHomeExpense;
 use App\Models\SavingsCircle;
+use App\Models\StockDay;
 use App\Models\StockWatch;
 use App\Models\TermDeposit;
 use App\Models\Vehicle;
@@ -353,6 +355,10 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::post('stocks/hesapla', [StockController::class, 'runCalc'])->middleware('throttle:60,1,web-stock-calc-run')->name('stocks.calc.run');
     Route::post('stocks/takip', [StockWatchController::class, 'store'])->middleware('throttle:60,1,web-stock-watch')->name('stocks.watch');
     Route::delete('stocks/takip/{watch}', [StockWatchController::class, 'destroy'])->whereNumber('watch')->middleware(['throttle:60,1,web-stock-unwatch', ConfirmDeletion::class.':'.StockWatch::class])->name('stocks.unwatch');
+    Route::get('stocks/rehber', [StockController::class, 'guide'])->middleware('throttle:60,1,web-stock-guide')->name('stocks.guide');
+    Route::get('stocks/gunler', [StockDayController::class, 'index'])->middleware('throttle:60,1,web-stock-days')->name('stocks.days');
+    Route::post('stocks/gunler', [StockDayController::class, 'store'])->middleware('throttle:60,1,web-stock-day-create')->name('stocks.days.store');
+    Route::delete('stocks/gunler/{day}', [StockDayController::class, 'destroy'])->whereNumber('day')->middleware(['throttle:60,1,web-stock-day-delete', ConfirmDeletion::class.':'.StockDay::class])->name('stocks.days.destroy');
     Route::get('stocks/kavramlar', [StockController::class, 'terms'])->middleware('throttle:60,1,web-stock-terms')->name('stocks.terms');
 
     Route::get('rates', [RateController::class, 'index'])->name('rates.index');

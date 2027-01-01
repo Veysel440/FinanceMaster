@@ -18066,6 +18066,9 @@
                             "casco_end",
                             "rent_tax_filing",
                             "rent_tax_second",
+                            "stock_ipo",
+                            "stock_dividend",
+                            "stock_report",
                             "circle",
                             "circle_turn",
                             "deposit"

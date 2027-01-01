@@ -34,6 +34,18 @@ final class RentTax
         return isset(self::YEARS[$year]);
     }
 
+    /** @return list<int> Tutarları bilinen yıllar. */
+    public static function years(): array
+    {
+        return array_keys(self::YEARS);
+    }
+
+    /** Tarifenin ikinci diliminin üst sınırı, kuruş: GVK 86/1-c'deki beyan sınırı (temettü, ADR 0098). */
+    public static function secondBracket(int $year): int
+    {
+        return array_keys(self::YEARS[$year]['brackets'])[1] * 100;
+    }
+
     public static function exemption(int $year): int
     {
         return self::YEARS[$year]['exemption'] * 100;

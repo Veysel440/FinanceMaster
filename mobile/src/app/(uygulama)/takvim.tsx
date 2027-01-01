@@ -159,10 +159,11 @@ function Marks({ busiest }: { busiest: boolean }) {
     );
 }
 
-const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurring: "recurring", installment: "installment", loan: "loan", debt: "debt", receivable: "receivable", cancel_by: "cancel_by", rent_renewal: "rent_renewal", return_by: "return_by", warranty_end: "warranty_end", vehicle_tax: "vehicle_tax", inspection_end: "inspection_end", exhaust_end: "exhaust_end", insurance_end: "insurance_end", casco_end: "casco_end", rent_tax_filing: "rent_tax_filing", rent_tax_second: "rent_tax_second", circle: "circle", circle_turn: "circle_turn", deposit: "deposit" } as const;
+const KIND_LABEL = { goal_deadline: "goalDeadline", card_due: "cardDue", recurring: "recurring", installment: "installment", loan: "loan", debt: "debt", receivable: "receivable", cancel_by: "cancel_by", rent_renewal: "rent_renewal", return_by: "return_by", warranty_end: "warranty_end", vehicle_tax: "vehicle_tax", inspection_end: "inspection_end", exhaust_end: "exhaust_end", insurance_end: "insurance_end", casco_end: "casco_end", rent_tax_filing: "rent_tax_filing", rent_tax_second: "rent_tax_second", stock_ipo: "stock_ipo", stock_dividend: "stock_dividend", stock_report: "stock_report", circle: "circle", circle_turn: "circle_turn", deposit: "deposit" } as const;
 
 function eventHref({ kind, ref_id: id }: CalendarEvent): Href {
     if (kind === "deposit") return "/vadeli-hesaplar";
+    if (kind === "stock_ipo" || kind === "stock_dividend" || kind === "stock_report") return "/hisseler";
     if (kind === "circle" || kind === "circle_turn") return "/gunler";
     if (kind === "rent_tax_filing" || kind === "rent_tax_second") return { pathname: "/kira-beyani", params: { year: id } };
     if (kind === "vehicle_tax" || kind === "inspection_end" || kind === "exhaust_end" || kind === "insurance_end" || kind === "casco_end") return "/araclar";

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\StockDay;
 use App\Services\Planning\Deadlines;
 use App\Services\Planning\PaymentReminders;
 use Carbon\CarbonImmutable;
@@ -32,6 +33,9 @@ class PaymentReminderNotification extends Notification
         Deadlines::CASCO => 'Kasko bitiyor: ',
         Deadlines::RENT_TAX => 'Beyanname için son gün: ',
         Deadlines::RENT_TAX_SECOND => 'İkinci taksit için son gün: ',
+        StockDay::IPO => 'Talep toplamanın son günü: ',
+        StockDay::DIVIDEND => 'Temettü günü: ',
+        StockDay::REPORT => 'Bilanço günü: ',
     ];
 
     /**
@@ -71,6 +75,9 @@ class PaymentReminderNotification extends Notification
                 $only === Deadlines::CASCO => 'Kasko bitiyor',
                 $only === Deadlines::RENT_TAX => 'Kira beyannamesi yaklaşıyor',
                 $only === Deadlines::RENT_TAX_SECOND => 'Kira vergisinin ikinci taksidi yaklaşıyor',
+                $only === StockDay::IPO => 'Halka arzda talep toplama bitiyor',
+                $only === StockDay::DIVIDEND => 'Temettü günü yaklaşıyor',
+                $only === StockDay::REPORT => 'Bilanço günü yaklaşıyor',
                 default => 'Yaklaşan son günler',
             },
             // Bildirim sayfası gizlilik modunda da açıktır: kişi adı yalnızca e-postada yazılır.
@@ -142,6 +149,9 @@ class PaymentReminderNotification extends Notification
                 Deadlines::CASCO => ": kaskonun son günü {$when}",
                 Deadlines::RENT_TAX => ": beyannamenin ve ilk taksidin son günü {$when}",
                 Deadlines::RENT_TAX_SECOND => ": ikinci taksidin son günü {$when}",
+                StockDay::IPO => ": talep toplamanın son günü {$when}",
+                StockDay::DIVIDEND => ": temettü günü {$when}",
+                StockDay::REPORT => ": bilanço günü {$when}",
                 default => ": garantinin son günü {$when}",
             };
         }
