@@ -30,6 +30,8 @@
    Beyan gerekmiyorsa ya da yılın tutarı bilinmiyorsa hatırlatılmaz. Sorular yanıtlanmadıysa ve kira istisnayı aşıyorsa
    beyan günü yine hatırlatılır. API türleri: `rent_tax_filing` ve `rent_tax_second`.
 6. `/rent-tax/ozet` mali müşavir için yazdırılabilir özettir; tarayıcının yazdırma penceresi PDF de üretir. Beyanname değildir.
+7. API ve telefon aynı kaydı ve hesabı kullanır: `/rent-tax` yılın sonucunu verir, evler, yıllık toplam, yanıtlar ve giderler onun
+   altındaki uçlardan yazılır. Telefon takviminde iki gün bu ekranı gelirin yılıyla açar.
 
 ## Sonuçlar
 
@@ -39,4 +41,4 @@
 ## Kapsam dışı
 
 - Amortisman hesabı, gider fazlasının sonraki yıllara devri, belge yükleme.
-- API'de gider kaydı ve telefon ekranı: sonraki aşama. Telefon takvimi iki günü gösterir, dokununca sayfa açılmaz.
+- Telefonda yazdırılabilir özet: web sayfasındadır.

@@ -28,6 +28,7 @@ class SaveRentalHomeForm extends FormRequest
                     $fail(__('rentTax.form.limit', ['max' => RentalHome::MAX_PER_USER]));
                 }
             }],
+            /** Kiranın okunacağı kaynak: `rule:12` ya da `category:5`; null: toplam elle yazılır. */
             'source' => ['bail', 'nullable', 'string', 'regex:/^(rule|category):[1-9]\d{0,17}$/', function (string $attribute, mixed $value, Closure $fail) use ($userId) {
                 [$kind, $id] = explode(':', (string) $value);
                 $found = $kind === 'rule'
@@ -44,6 +45,7 @@ class SaveRentalHomeForm extends FormRequest
                     $fail(__('rentTax.form.sourceTaken'));
                 }
             }],
+            /** Kaydedilen kiranın kullanıcıya ait payı: `share_part` / `share_whole`. */
             'share_part' => ['required', 'integer', 'min:1', 'lte:share_whole'],
             'share_whole' => ['required', 'integer', 'min:1', 'max:10000'],
         ];

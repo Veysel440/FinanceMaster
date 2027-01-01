@@ -36,6 +36,12 @@ class RentalHome extends Model
         return $this->hasMany(RentalHomeExpense::class)->orderBy('spent_on')->orderBy('id');
     }
 
+    /** Yılın toplamını elle yazar; null silinir ve kayıtlara dönülür. */
+    public function setTotal(int $year, ?int $minor): void
+    {
+        $minor === null ? $this->totals()->where('year', $year)->delete() : $this->totals()->updateOrCreate(['year' => $year], ['amount_minor' => $minor]);
+    }
+
     /** Formdaki kaynak seçimi: "rule:12", "category:5" ya da boş. */
     public function source(): string
     {

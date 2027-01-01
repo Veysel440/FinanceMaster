@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\Reconciliation\ReconciliationController;
 use App\Http\Controllers\Api\Recurring\RecurringRuleController;
 use App\Http\Controllers\Api\Recurring\SubscriptionController;
 use App\Http\Controllers\Api\Rent\RentController;
+use App\Http\Controllers\Api\Rent\RentTaxController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Report\YearReviewController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
@@ -224,6 +225,16 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::post('rents/{rent}/trial', [RentController::class, 'trial'])->whereNumber('rent')->middleware('throttle:60,1,rents-trial');
     Route::put('rents/{rent}/amount', [RentController::class, 'raise'])->whereNumber('rent')->middleware('throttle:30,1,rents-raise');
     Route::delete('rents/{rent}', [RentController::class, 'destroy'])->whereNumber('rent')->middleware('throttle:30,1,rents-delete');
+    // Kira beyanı hazırlığı (ADR 0091, 0092).
+    Route::get('rent-tax', [RentTaxController::class, 'show'])->middleware('throttle:60,1,rent-tax');
+    Route::get('rent-tax/sources', [RentTaxController::class, 'sources'])->middleware('throttle:60,1,rent-tax-sources');
+    Route::put('rent-tax/answers', [RentTaxController::class, 'answers'])->middleware('throttle:30,1,rent-tax-answers');
+    Route::post('rent-tax/homes', [RentTaxController::class, 'storeHome'])->middleware(['throttle:30,1,rent-tax-homes-create', EnsureIdempotency::class])->name('api.rent-tax.homes.store');
+    Route::put('rent-tax/homes/{home}', [RentTaxController::class, 'updateHome'])->whereNumber('home')->middleware('throttle:30,1,rent-tax-homes-update');
+    Route::put('rent-tax/homes/{home}/total', [RentTaxController::class, 'total'])->whereNumber('home')->middleware('throttle:30,1,rent-tax-homes-total');
+    Route::delete('rent-tax/homes/{home}', [RentTaxController::class, 'destroyHome'])->whereNumber('home')->middleware('throttle:30,1,rent-tax-homes-delete');
+    Route::post('rent-tax/expenses', [RentTaxController::class, 'storeExpense'])->middleware(['throttle:30,1,rent-tax-expenses-create', EnsureIdempotency::class])->name('api.rent-tax.expenses.store');
+    Route::delete('rent-tax/expenses/{expense}', [RentTaxController::class, 'destroyExpense'])->whereNumber('expense')->middleware('throttle:30,1,rent-tax-expenses-delete');
     // Garanti ve iade takibi (ADR 0086).
     Route::get('warranties', [WarrantyController::class, 'index'])->middleware('throttle:60,1,warranties-index');
     Route::post('warranties', [WarrantyController::class, 'store'])->middleware(['throttle:30,1,warranties-create', EnsureIdempotency::class])->name('api.warranties.store');

@@ -84,9 +84,8 @@ class RentTaxController extends Controller
     {
         $model = $this->find($home);
         Gate::authorize('update', $model);
-        $year = ['year' => (int) $request->validated('year')];
         $minor = $request->minor();
-        $minor === null ? $model->totals()->where($year)->delete() : $model->totals()->updateOrCreate($year, ['amount_minor' => $minor]);
+        $model->setTotal((int) $request->validated('year'), $minor);
 
         return $this->back($request, $minor === null ? 'totalCleared' : 'totalSaved');
     }

@@ -85,7 +85,7 @@ class YearReviewTest extends TestCase
 
         $this->actingAs($this->user)->getJson('/api/v1/year-review')->assertOk()->assertJsonPath('data.expense', '0.00')->assertJsonPath('data.other_currency_count', 1)->assertJsonPath('data.best_month', null);
         $this->actingAs($this->user)->getJson('/api/v1/year-review?currency=USD')->assertOk()->assertJsonPath('data.expense', '20.00');
-        $this->actingAs($this->user)->getJson('/api/v1/year-review?year=2027')->assertUnprocessable();
+        $this->actingAs($this->user)->getJson('/api/v1/year-review?year=2027')->assertUnprocessable()->assertJsonValidationErrors(['year' => '2026']);
         $this->actingAs($this->user)->get('/year-review')->assertOk()->assertSee(__('year.empty', ['year' => 2026, 'currency' => 'TRY']));
         $this->actingAs($this->user)->get('/year-review?yil=abc&birim=XXX')->assertOk();
         $this->actingAs($this->user)->get('/year-review?yil[]=1&birim=USD')->assertOk()->assertSee('20,00');

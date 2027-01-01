@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Report;
 
 use App\Domain\Money\Currency;
-use App\Support\BusinessDate;
+use App\Rules\NotAfterThisYear;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +19,7 @@ class YearReviewRequest extends FormRequest
     {
         return [
             /** Verilmezse bu yıl. */
-            'year' => ['sometimes', 'integer', 'min:2000', 'max:'.BusinessDate::today()->year],
+            'year' => ['sometimes', 'integer', 'min:2000', new NotAfterThisYear],
             /** Verilmezse kullanıcının ana para birimi. */
             'currency' => ['sometimes', Rule::in(Currency::codes())],
         ];

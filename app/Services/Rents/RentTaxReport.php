@@ -11,6 +11,7 @@ use App\Models\RentalHome;
 use App\Models\RentalHomeExpense;
 use App\Models\RentTaxAnswer;
 use App\Models\Transaction;
+use App\Rules\NotAfterThisYear;
 use App\Services\Splits\SplitMoves;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -33,6 +34,12 @@ final class RentTaxReport
     public static function years(CarbonImmutable $today): array
     {
         return range(max(RentTax::FIRST_YEAR, $today->year), RentTax::FIRST_YEAR);
+    }
+
+    /** @return list<string|NotAfterThisYear> İsteklerdeki yıl alanı: yalnızca seçilebilen yıllar. */
+    public static function yearRules(): array
+    {
+        return ['integer', 'min:'.RentTax::FIRST_YEAR, new NotAfterThisYear];
     }
 
     public static function defaultYear(CarbonImmutable $today): int
