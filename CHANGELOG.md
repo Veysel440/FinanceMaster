@@ -319,6 +319,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Gün takibi
+- Yeni: "Verdim" ve "Aldım" günü sorar ve istenirse parayı hesaba, altını portföye aynı anda yazar; gelir ve gider sayılmaz,
+  geri alınca o kayıt da silinir. Kalan alacak ya da borç net varlığa, toplanma günleri takvime ve hatırlatmalara, TL ve dövizde
+  verilecekler nakit akışına girer. Veri dışa aktarma biçimi 13 oldu ([ADR 0094](docs/adr/0094-gun-takibi-hesap-ve-net-varlik.md)).
+- API: transferlerde `savings_circle_id` ve 409 `circle_linked`; takvimde `circle`, `circle_turn`, tahminde ve net varlıkta `circle` türü.
 - Yeni: `/savings-circles` altın günü ve para gününü izler. Sıran, sıradaki toplanmada ne vereceğin, işaretlediğin dönemlere göre
   alacağın ya da borcun ve bugünkü TL karşılığı görünür. Yalnızca kayıttır; hesap bakiyesi değişmez, kimseye ileti gitmez. Veri
   dışa aktarma biçimi 12 oldu ([ADR 0093](docs/adr/0093-gun-takibi.md)).

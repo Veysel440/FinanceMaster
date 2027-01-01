@@ -1,6 +1,7 @@
 {{-- Gün takibi (ADR 0093): süren günler, yanda ekleme/düzeltme formu ve hesabın açıklaması. --}}
 @use('App\Models\SavingsCircle')
 @use('App\View\AssetText')
+@use('App\View\CircleText')
 @use('App\View\OldInput')
 @use('App\View\Privacy')
 @php
@@ -12,6 +13,10 @@
 @endphp
 <x-layouts.app :title="__('circle.title')">
     <x-ui.page-header :title="__('circle.title')" :note="__('circle.note')" />
+
+    @error('form')
+        <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
+    @enderror
 
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
@@ -43,7 +48,33 @@
         </div>
 
         <aside class="space-y-8">
-            @if ($editingRound)
+            @if ($marking)
+                @php($owner = $open->concat($finished)->firstWhere('id', $marking->savings_circle_id))
+                @php($target = OldInput::text('target', $lastTarget))
+                <form method="POST" action="{{ route('circles.mark', [$owner->id, $marking->number]) }}" class="space-y-4" aria-labelledby="gun-baslik">
+                    @csrf @method('PUT')
+                    <input type="hidden" name="done" value="1">
+                    <h2 id="gun-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold break-words text-ink">{{ __('circle.round.title', ['name' => $owner->name, 'number' => $marking->number]) }}</h2>
+                    <p class="figures text-sm text-ink-2">{{ __($marking->mine ? 'circle.mark.taking' : 'circle.mark.giving', ['amount' => CircleText::amount($owner->amountOf($marking), $owner, $locale, $masked)]) }}</p>
+                    <x-ui.field name="done_on" type="date" :label="__('circle.mark.day')" :value="$marking->due_on->min($today)->toDateString()" min="2000-01-01" :max="$today->toDateString()" required autofocus />
+                    <x-ui.select name="target" :label="__($marking->mine ? 'circle.mark.to' : 'circle.mark.from')" :hint="__('circle.mark.targetHint')">
+                        <option value="">{{ __('circle.mark.none') }}</option>
+                        @if ($owner->symbol() !== null)
+                            <option value="portfolio" @selected($target === 'portfolio')>{{ __($marking->mine ? 'circle.mark.toPortfolio' : 'circle.mark.fromPortfolio') }}</option>
+                        @endif
+                        @foreach ($accounts as $a)
+                            <option value="{{ $a->id }}" @selected($target === (string) $a->id)>{{ $a->name }}</option>
+                        @endforeach
+                    </x-ui.select>
+                    @if ($owner->currency() === null && ! $marking->mine && $accounts !== [])
+                        <x-ui.field name="paid" :label="__('circle.mark.paid')" :hint="__('circle.mark.paidHint')" inputmode="decimal" maxlength="20" autocomplete="off" />
+                    @endif
+                    <div class="flex items-center gap-3">
+                        <x-ui.button>{{ __($marking->mine ? 'circle.round.markTaken' : 'circle.round.markGiven') }}</x-ui.button>
+                        <x-ui.button variant="link" :href="route('circles.index').'#gun-'.$owner->id">{{ __('circle.form.cancel') }}</x-ui.button>
+                    </div>
+                </form>
+            @elseif ($editingRound)
                 @php($owner = $open->concat($finished)->firstWhere('id', $editingRound->savings_circle_id))
                 <form method="POST" action="{{ route('circles.round', [$owner->id, $editingRound->number]) }}" class="space-y-4" aria-labelledby="gun-baslik">
                     @csrf @method('PUT')
@@ -97,7 +128,7 @@
 
             <section aria-labelledby="nasil-baslik" class="space-y-2 text-sm text-ink-2">
                 <h2 id="nasil-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('circle.info.title') }}</h2>
-                @foreach (['state', 'own', 'price', 'record'] as $key)
+                @foreach (['state', 'own', 'price', 'record', 'undo'] as $key)
                     <p>{{ __('circle.info.'.$key) }}</p>
                 @endforeach
             </section>

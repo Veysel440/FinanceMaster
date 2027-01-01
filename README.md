@@ -564,8 +564,9 @@ hesaplanır; tamirde geçen süre garantiye eklenir. Kayıtlı bir harcamadan da
 önceden hatırlatılır ([ADR 0087](docs/adr/0087-kira-ve-garanti-hatirlatmasi.md)).
 
 **Gün takibi.** Altın ya da para gününün dönemleri işaretlenir; kullanıcının alacağı ya da borcu bu
-işaretlerden tam sayıyla hesaplanır, saklanmaz. Hesap bakiyesi değişmez
-([ADR 0093](docs/adr/0093-gun-takibi.md)).
+işaretlerden tam sayıyla hesaplanır, saklanmaz ([ADR 0093](docs/adr/0093-gun-takibi.md)). İstenirse verilen
+para hesaptan düşer, alınan altın portföye girer; kalan alacak ya da borç net varlığa, toplanma günleri takvime ve
+hatırlatmalara girer ([ADR 0094](docs/adr/0094-gun-takibi-hesap-ve-net-varlik.md)).
 
 **Araçlar.** MTV, muayene, egzoz ölçümü, trafik sigortası ve kaskonun son günleri izlenir,
 takvimde görünür ve önceden hatırlatılır. Aracın gideri yeniden yazılmaz: aylık maliyet bağlanan

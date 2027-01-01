@@ -11,7 +11,7 @@
     $balance = $c->balance();
     $rate = $rates[$c->asset] ?? null;
     // Dönem işaretlenince liste açık kalsın.
-    $isOpen = in_array($c->id, [$editingRound?->savings_circle_id, session('circle')], true);
+    $isOpen = in_array($c->id, [$marking?->savings_circle_id, $editingRound?->savings_circle_id, session('circle')], true);
 @endphp
 <li id="gun-{{ $c->id }}" @if ($editing?->id === $c->id) aria-current="true" @endif @class(['scroll-mt-6 rounded-[4px] border border-rule bg-sheet p-4', 'ring-2 ring-accent/50' => $editing?->id === $c->id])>
     <h2 class="font-serif text-lg font-semibold break-words text-ink">{{ $c->name }}</h2>
@@ -62,13 +62,18 @@
                 <li @class(['flex flex-wrap items-center gap-x-3 gap-y-1 py-2', 'font-semibold' => $r->mine])>
                     <span class="min-w-0 flex-1 basis-44 break-words text-ink">{{ $label }}<span class="figures text-xs font-normal text-ink-3"> · {{ $day($r->due_on) }}</span>
                         @if ($r->mine || $r->person !== null)<span class="block text-xs font-normal text-ink-2">{{ $r->mine ? __('circle.round.mine') : DebtText::person($r->person) }}</span>@endif</span>
-                    <span class="figures text-ink">{{ $r->mine ? '+' : '−' }}{{ $amount($c->amountOf($r)) }}@if ($r->done_on)<span class="text-xs font-normal text-ink-3"> · {{ __($r->mine ? 'circle.round.taken' : 'circle.round.given') }}</span>@endif</span>
+                    <span class="figures text-ink">{{ $r->mine ? '+' : '−' }}{{ $amount($c->amountOf($r)) }}@if ($r->done_on)<span class="text-xs font-normal text-ink-3"> · {{ __($r->mine ? 'circle.round.taken' : 'circle.round.given') }}</span>@endif
+                        @if ($r->portfolio_trade_id || $r->transfer_id)<span class="block text-right text-xs font-normal text-ink-3">{{ __($r->transfer_id ? 'circle.round.inAccount' : 'circle.round.inPortfolio') }}</span>@endif</span>
                     <span class="flex items-center gap-3 font-normal">
-                        <form method="POST" action="{{ route('circles.mark', [$c->id, $r->number]) }}">
-                            @csrf @method('PUT')
-                            <input type="hidden" name="done" value="{{ $r->done_on ? 0 : 1 }}">
-                            <x-ui.button variant="link">{{ __($r->done_on ? 'circle.round.undo' : ($r->mine ? 'circle.round.markTaken' : 'circle.round.markGiven')) }}<span class="sr-only">: {{ $label }}</span></x-ui.button>
-                        </form>
+                        @if ($r->done_on)
+                            <form method="POST" action="{{ route('circles.mark', [$c->id, $r->number]) }}">
+                                @csrf @method('PUT')
+                                <input type="hidden" name="done" value="0">
+                                <x-ui.button variant="link">{{ __('circle.round.undo') }}<span class="sr-only">: {{ $label }}</span></x-ui.button>
+                            </form>
+                        @else
+                            <x-ui.button variant="link" :href="route('circles.index', ['isaretle' => $r->id]).'#gun-baslik'">{{ __($r->mine ? 'circle.round.markTaken' : 'circle.round.markGiven') }}<span class="sr-only">: {{ $label }}</span></x-ui.button>
+                        @endif
                         <x-ui.button variant="link" :href="route('circles.index', ['donem' => $r->id]).'#gun-baslik'">{{ __('circle.round.edit') }}<span class="sr-only">: {{ $label }}</span></x-ui.button>
                     </span>
                 </li>

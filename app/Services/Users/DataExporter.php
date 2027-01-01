@@ -98,7 +98,7 @@ class DataExporter
      * 10: kira beyanı hazırlığı (evler, yıllık toplamlar, istisna soruları) eklendi. Eski alanlar aynıdır.
      * 12: gün takibi (günler ve dönemleri) eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 12;
+    public const VERSION = 13;
 
     private const CHUNK = 500;
 
@@ -503,7 +503,7 @@ class DataExporter
                     'full' => $f->is_full,
                 ])->all(),
             ]),
-            // Günler ve dönemleri (ADR 0093); miktar para, gram ya da adettir.
+            // Günler ve dönemleri (ADR 0093, 0094); miktar para, gram ya da adettir.
             'savings_circles' => $this->map(SavingsCircle::with('rounds')->where('user_id', $id), fn (SavingsCircle $c) => [
                 'name' => $c->name,
                 'asset' => $c->asset,
@@ -515,6 +515,7 @@ class DataExporter
                     'number' => $r->number, 'due_on' => $r->due_on->toDateString(), 'mine' => $r->mine, 'person' => $r->person,
                     'done_on' => $r->done_on?->toDateString(),
                     'quantity' => $r->quantity === null ? null : DecimalText::fromScaled($r->quantity, 4),
+                    'transfer_id' => $r->transfer_id, 'portfolio_trade_id' => $r->portfolio_trade_id,
                 ])->all(),
             ]),
             // Garantisi izlenen ürünler (ADR 0086).

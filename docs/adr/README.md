@@ -109,5 +109,6 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0091](0091-kira-beyani.md) | Kira beyanı hazırlığı | Kabul edildi |
 | [0092](0092-kira-gercek-gider.md) | Kira beyanında gerçek gider, hatırlatma ve özet | Kabul edildi |
 | [0093](0093-gun-takibi.md) | Gün takibi | Kabul edildi |
+| [0094](0094-gun-takibi-hesap-ve-net-varlik.md) | Gün takibinin hesaba, portföye ve net varlığa bağlanması | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

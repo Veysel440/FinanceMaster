@@ -1,6 +1,6 @@
 <?php
 
-/* Savings circles (ADR 0093). */
+/* Savings circles (ADR 0093, 0094). */
 return [
     'title' => 'Savings circles',
     'note' => 'Gold or cash circles: when is it your turn, and how much do you have in?',
@@ -36,6 +36,21 @@ return [
     'missed' => '{1} :count past round is not marked and is not counted here.|[2,*] :count past rounds are not marked and are not counted here.',
     'markMissed' => 'Mark them all as done',
     'rounds' => 'Rounds (:done of :total marked)',
+    'entry' => ':name, round :number',
+    'mark' => [
+        'giving' => 'You give: :amount',
+        'taking' => 'You receive: :amount',
+        'day' => 'Which day?',
+        'target' => 'Account or portfolio',
+        'from' => 'Where did it come from?',
+        'to' => 'Where did you put it?',
+        'targetHint' => 'If you choose one, its balance changes too; it does not count as income or an expense.',
+        'none' => 'Just mark it',
+        'fromPortfolio' => 'From my portfolio',
+        'toPortfolio' => 'Add to my portfolio',
+        'paid' => 'What you paid for the gold (TRY)',
+        'paidHint' => 'Needed if you chose an account: the total price of the gold.',
+    ],
     'round' => [
         'label' => 'Round :number',
         'mine' => 'Your turn',
@@ -43,6 +58,8 @@ return [
         'taken' => 'received',
         'markGiven' => 'I gave it',
         'markTaken' => 'I received it',
+        'inAccount' => 'recorded in an account',
+        'inPortfolio' => 'recorded in the portfolio',
         'undo' => 'Undo',
         'edit' => 'Change',
         'title' => ':name, round :number',
@@ -52,7 +69,7 @@ return [
     ],
     'edit' => 'Edit',
     'delete' => 'Delete',
-    'confirmDelete' => 'Delete this circle and all its rounds? Your account balances do not change.',
+    'confirmDelete' => 'Delete this circle and all its rounds? What it recorded in your accounts and portfolio is deleted too, and your balances change accordingly.',
     'form' => [
         'titleNew' => 'New circle',
         'titleEdit' => 'Edit circle',
@@ -74,13 +91,17 @@ return [
         'state' => 'What you owe or are owed comes from the rounds you marked: given minus received. You are owed before your turn and owe after it.',
         'own' => 'Putting in your own share on your turn and taking it back changes nothing, so only what comes from the other shares is shown.',
         'price' => 'The lira value uses the price on the rates page: the buying price for what you are owed, the selling price for what you owe.',
-        'record' => 'This is your own record only. Account balances and net worth do not change, and nobody is messaged.',
+        'record' => 'What you are owed or owe counts in your net worth. If you choose an account or the portfolio when marking, that is updated too; do not add the gold to the portfolio again yourself. Nobody is messaged.',
+        'undo' => 'Undo removes the mark together with the account or portfolio record made with it.',
     ],
     'toast' => [
         'added' => 'Circle added.', 'updated' => 'Circle updated.', 'deleted' => 'Circle deleted.', 'roundUpdated' => 'Round updated.',
         'marked' => 'Marked.', 'unmarked' => 'Mark removed.',
     ],
     'error' => [
+        'target' => 'That place cannot be used for this round.',
+        'paid' => 'If you bought the gold from an account, enter what you paid.',
+        'noPrice' => 'The price for that day is not known, so it could not be added to the portfolio. You can just mark it and add it to the portfolio yourself.',
         'limit' => 'You can add up to :max circles.',
         'number' => 'Enter a number with at most two decimals.',
         'shares' => 'Your shares must be fewer than the total number of shares.',

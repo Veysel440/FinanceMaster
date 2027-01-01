@@ -57,6 +57,12 @@ class TransferResource extends JsonResource
              * @var int|null
              */
             'personal_debt_id' => $this->getAttribute('personal_debt_id'),
+            /**
+             * Altın ya da para gününde verilen veya alınansa gün: transfer silinmez, gün takibinden geri alınır (ADR 0094).
+             *
+             * @var int|null
+             */
+            'savings_circle_id' => $this->getAttribute('savings_circle_id'),
         ];
     }
 }

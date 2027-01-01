@@ -30,10 +30,9 @@ aldıktan sonra borçludur; bunu çoğu kişi kâğıtta ya da aklında tutuyor.
 
 ## Sonuçlar
 
-- Hesap bakiyesi, net varlık, takvim ve hatırlatma bu kaydı henüz bilmez; ikinci aşamanın işidir.
-- Geç verilen ödemenin gerçek günü sorulmaz, toplanma günü yazılır.
+- Hesap bakiyesi, portföy, net varlık, takvim ve hatırlatma bağı ile gerçek ödeme günü: [ADR 0094](0094-gun-takibi-hesap-ve-net-varlik.md).
 
 ## Kapsam dışı
 
-- Hesaba bağlama, hatırlatma ve net varlık (2. aşama); API ve telefon (3. aşama).
+- API ve telefon (3. aşama).
 - Dönemden döneme değişen miktar: gün düzeltilerek girilir.

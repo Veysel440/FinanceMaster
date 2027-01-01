@@ -145,6 +145,7 @@ class DataExportTest extends TestCase
         $circle = $doc['savings_circles'][0];
         $this->assertSame(['quarter', '1.0000', 10], [$circle['asset'], $circle['quantity'], count($circle['rounds'])]);
         $this->assertSame([1, false, null, '1.0000'], [$circle['rounds'][0]['number'], $circle['rounds'][0]['mine'], $circle['rounds'][0]['person'], $circle['rounds'][0]['quantity']]);
+        $this->assertSame([null, null], [$circle['rounds'][0]['transfer_id'], $circle['rounds'][0]['portfolio_trade_id']]);
         $rent = Rent::where('user_id', $id)->sole();
         $this->assertSame(['recurring_rule_id' => $rent->recurring_rule_id, 'started_on' => $rent->started_on->toDateString(), 'raised_for' => '2026-12-15', 'raised_from' => '18500.00'], $doc['rents'][0]);
         $this->assertSame(15, $doc['profile']['budget_start_day']);

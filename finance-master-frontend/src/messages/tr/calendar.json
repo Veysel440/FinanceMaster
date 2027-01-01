@@ -50,6 +50,8 @@
         "casco_end": "Kaskonun son günü",
         "rent_tax_filing": "Kira beyannamesi ve ilk taksit için son gün",
         "rent_tax_second": "Kira vergisinin ikinci taksidi için son gün",
+        "circle": "Günde vereceğin",
+        "circle_turn": "Günde sıra sende",
         "remaining": "Kalan {amount}",
         "goalDone": "Hedefe ulaşıldı",
         "manageRules": "Düzenli işlemler",

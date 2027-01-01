@@ -1,6 +1,6 @@
 <?php
 
-/* Gün takibi (ADR 0093). */
+/* Gün takibi (ADR 0093, 0094). */
 return [
     'title' => 'Gün takibi',
     'note' => 'Altın günü ya da para günü: sıra sana ne zaman geliyor, içeride ne kadarın var?',
@@ -36,6 +36,21 @@ return [
     'missed' => 'Günü geçen :count dönemi işaretlemedin; durum bunları saymıyor.',
     'markMissed' => 'Hepsini yapıldı say',
     'rounds' => 'Dönemler (:done/:total işaretli)',
+    'entry' => ':name, :number. dönem',
+    'mark' => [
+        'giving' => 'Vereceğin: :amount',
+        'taking' => 'Eline geçecek: :amount',
+        'day' => 'Hangi gün?',
+        'target' => 'Hesap ya da portföy',
+        'from' => 'Nereden verdin?',
+        'to' => 'Nereye koydun?',
+        'targetHint' => 'Seçersen bakiyen de değişir; gelir ya da gider sayılmaz.',
+        'none' => 'Yalnızca işaretle',
+        'fromPortfolio' => 'Portföyümden',
+        'toPortfolio' => 'Portföyüme ekle',
+        'paid' => 'Altına ödediğin tutar (TL)',
+        'paidHint' => 'Hesap seçtiysen yaz: altını aldığın toplam fiyat.',
+    ],
     'round' => [
         'label' => ':number. dönem',
         'mine' => 'Sıra sende',
@@ -43,6 +58,8 @@ return [
         'taken' => 'aldın',
         'markGiven' => 'Verdim',
         'markTaken' => 'Aldım',
+        'inAccount' => 'hesaba yazıldı',
+        'inPortfolio' => 'portföye yazıldı',
         'undo' => 'Geri al',
         'edit' => 'Değiştir',
         'title' => ':name, :number. dönem',
@@ -52,7 +69,7 @@ return [
     ],
     'edit' => 'Düzelt',
     'delete' => 'Sil',
-    'confirmDelete' => 'Bu gün ve bütün dönemleri silinsin mi? Hesap bakiyelerin değişmez.',
+    'confirmDelete' => 'Bu gün ve bütün dönemleri silinsin mi? Hesaplarına ve portföyüne buradan yazılanlar da silinir; bakiyelerin buna göre değişir.',
     'form' => [
         'titleNew' => 'Yeni gün',
         'titleEdit' => 'Günü düzelt',
@@ -74,13 +91,17 @@ return [
         'state' => 'Alacak ve borç, işaretlediğin dönemlerden çıkar: verdiğin eksi aldığın. Sıranı almadan önce alacaklı, aldıktan sonra borçlusun.',
         'own' => 'Kendi sıranda kendi payını koyup geri alman sonucu değiştirmez; bu yüzden yalnızca diğer hisselerden gelen yazılır.',
         'price' => 'TL karşılığı kurlar sayfasındaki fiyatla bulunur: alacakta alış, borçta satış fiyatı.',
-        'record' => 'Burası yalnızca senin kaydındır. Hesap bakiyen ve net varlığın değişmez, kimseye ileti gitmez.',
+        'record' => 'Alacağın ya da borcun net varlığına girer. İşaretlerken hesap ya da portföy seçersen o da güncellenir; aldığın altını portföye ayrıca elle ekleme. Kimseye ileti gitmez.',
+        'undo' => 'Geri al, işareti ve onunla yazılan hesap ya da portföy kaydını birlikte siler.',
     ],
     'toast' => [
         'added' => 'Gün eklendi.', 'updated' => 'Gün güncellendi.', 'deleted' => 'Gün silindi.', 'roundUpdated' => 'Dönem güncellendi.',
         'marked' => 'İşaretlendi.', 'unmarked' => 'İşaret kaldırıldı.',
     ],
     'error' => [
+        'target' => 'Bu dönem için o yer seçilemez.',
+        'paid' => 'Altını hesaptan aldıysan ödediğin tutarı yaz.',
+        'noPrice' => 'O günün fiyatı bilinmediği için portföye yazılamadı. Yalnızca işaretleyip portföye elle ekleyebilirsin.',
         'limit' => 'En fazla :max gün ekleyebilirsin.',
         'number' => 'Sayı olarak yaz; virgülden sonra en fazla iki basamak.',
         'shares' => 'Senin hissen toplam hisse sayısından az olmalı.',

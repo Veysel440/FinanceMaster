@@ -55,6 +55,8 @@ return [
         'cascoEnd' => 'Casco insurance ends',
         'rentTaxFiling' => 'Rental income return and first instalment due',
         'rentTaxSecond' => 'Second rental tax instalment due',
+        'circle' => 'Savings circle payment',
+        'circleTurn' => 'Your savings circle turn',
         'remaining' => ':amount to go',
         'goalDone' => 'Goal reached',
         'manageRules' => 'Recurring items',

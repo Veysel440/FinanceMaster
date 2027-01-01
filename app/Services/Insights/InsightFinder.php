@@ -243,7 +243,7 @@ final class InsightFinder
         if (count($base) < self::BASE_MONTHS) {
             return [];
         }
-        $due = array_filter($this->payments->upcoming($userId, 6, $today), fn (array $p) => $p['currency'] === $currency && ! in_array($p['kind'], [PaymentReminders::KIND_CANCEL, PaymentReminders::KIND_RECEIVABLE], true));
+        $due = array_filter($this->payments->upcoming($userId, 6, $today), fn (array $p) => $p['currency'] === $currency && ! in_array($p['kind'], [PaymentReminders::KIND_CANCEL, PaymentReminders::KIND_RECEIVABLE, PaymentReminders::KIND_CIRCLE_TURN], true) && $p['amount_minor'] !== null);
         $sum = array_sum(array_column($due, 'amount_minor'));
         $weekly = intdiv(array_sum(array_column($base, 'expense')) * 7, self::BASE_MONTHS * 30);
 

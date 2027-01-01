@@ -18,6 +18,8 @@ class PaymentReminderNotification extends Notification
     /** Ödeme olmayan türler (ADR 0057, 0087, 0088) ve MTV (ADR 0089): tek kalemde e-posta konusunun başı. */
     private const DEADLINES = [
         PaymentReminders::KIND_CANCEL => 'İptal için son gün: ',
+        PaymentReminders::KIND_CIRCLE => 'Gün toplanıyor: ',
+        PaymentReminders::KIND_CIRCLE_TURN => 'Sıra sende: ',
         Deadlines::RENT => 'Kira yenilemesi: ',
         PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla: ',
         Deadlines::RETURN => 'İade için son gün: ',
@@ -54,6 +56,8 @@ class PaymentReminderNotification extends Notification
             'title' => match (true) {
                 $deadlines < $count => 'Yaklaşan ödemeler',
                 $only === PaymentReminders::KIND_CANCEL => 'İptal günü yaklaşıyor',
+                $only === PaymentReminders::KIND_CIRCLE => 'Gün toplanıyor',
+                $only === PaymentReminders::KIND_CIRCLE_TURN => 'Günde sıra sende',
                 $only === Deadlines::RENT => 'Kira yenilemesi yaklaşıyor',
                 $only === PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla',
                 $only === Deadlines::RETURN => 'İade süresi bitiyor',
@@ -124,6 +128,8 @@ class PaymentReminderNotification extends Notification
         $when = $this->when($item['due_on']);
         if ($item['amount_minor'] === null) {
             return $item['title'].match ($item['kind']) {
+                PaymentReminders::KIND_CIRCLE => ": toplanma günü {$when}",
+                PaymentReminders::KIND_CIRCLE_TURN => ": sıra sende, toplanma günü {$when}",
                 Deadlines::RENT => ": sözleşme {$when} yenileniyor",
                 PaymentReminders::KIND_RENT_CHANGE => ": sözleşme {$when} yenileniyor; yeni tutarı Kira artışı sayfasında onaylayabilirsin",
                 Deadlines::RETURN => ": iade süresinin son günü {$when}",
@@ -141,6 +147,8 @@ class PaymentReminderNotification extends Notification
             PaymentReminders::KIND_CARD => $item['title'].' ekstresi',
             PaymentReminders::KIND_DEBT => $hidePerson ? 'Elden borcun' : $item['title'].' (geri ödeyeceğin borç)',
             PaymentReminders::KIND_RECEIVABLE => $hidePerson ? 'Elden alacağın' : $item['title'].' (senin alacağın)',
+            PaymentReminders::KIND_CIRCLE => $item['title'].' (günde vereceğin)',
+            PaymentReminders::KIND_CIRCLE_TURN => $item['title'].' (günde alacağın)',
             Deadlines::VEHICLE_TAX => $item['title'].' MTV taksiti',
             default => $item['title'],
         };

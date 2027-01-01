@@ -4,11 +4,15 @@ namespace App\Services\NetWorth;
 
 use App\Domain\Money\Currency;
 use App\Domain\Money\CurrencyConverter;
+use App\Domain\Money\IntegerMath;
+use App\Domain\Portfolio\Trade;
 use App\Models\Account;
 use App\Models\InstallmentPlan;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
 use App\Models\PersonalDebt;
+use App\Models\SavingsCircle;
+use App\Models\SavingsCircleRound;
 use App\Services\Market\MarketRates;
 use App\Services\Market\RateHistory;
 use App\Services\Portfolio\Asset;
@@ -21,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Net varlık ve geçmişi (ADR 0036): hesaplar, kalan taksitler, elle izlenen
- * kalemler, altın/döviz portföyü (ADR 0040), krediler ve elden borçlar (ADR 0043). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
+ * kalemler, altın/döviz portföyü (ADR 0040), krediler ve elden borçlar (ADR 0043), altın ve para günleri (ADR 0094). Ölçümler ay sonları ve bugündür. Geçmiş saklanmaz; her açılışta
  * hareketlerden çıkar, sonradan düzeltilen kayıt geçmişi de düzeltir.
  */
 final class NetWorth
@@ -49,7 +53,8 @@ final class NetWorth
 
         $accounts = Account::where('user_id', $userId)->orderBy('id')->get();
         $assets = $this->portfolio->for($userId, $dates)['assets'];
-        $positions = [...$this->accounts($accounts, $today), ...$this->loans($userId, $today), ...$this->people($userId, $today), ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
+        [$circles, $circlesExact] = $this->circles($userId, $dates);
+        $positions = [...$this->accounts($accounts, $today), ...$this->loans($userId, $today), ...$this->people($userId, $today), ...$circles, ...$this->items($userId, $dates), ...array_map($this->asset(...), $assets)];
 
         $converters = $this->rates->converters($dates, array_values(array_unique([$currency, ...array_map(fn (Position $p) => $p->currency, $positions)])));
         $timeline = NetWorthTimeline::build($positions, array_column($converters, 'converter'), $currency);
@@ -67,7 +72,7 @@ final class NetWorth
             // Değişimle aynı sırada; toplama girmeyen bilgi (ADR 0075).
             'repaid' => array_slice($timeline['repaid'], $start),
             'missing' => $timeline['missing'],
-            'exact' => ! in_array(false, [...array_column(array_slice($converters, $start), 'exact'), ...array_column($assets, 'exact')], true),
+            'exact' => ! in_array(false, [...array_column(array_slice($converters, $start), 'exact'), ...array_column($assets, 'exact'), $circlesExact], true),
             'positions' => array_values(array_filter($positions, fn (Position $p) => ($p->current() ?? 0) !== 0 || ($p->source === Position::ITEM && $p->current() !== null))),
             'converter' => end($converters)['converter'],
         ];
@@ -82,7 +87,11 @@ final class NetWorth
     {
         $used = [strtolower($currency)];
         foreach ($positions as $p) {
-            $used[] = $p->source === Position::PORTFOLIO ? $p->name : strtolower($p->currency);
+            $used[] = match ($p->source) {
+                Position::PORTFOLIO => $p->name,
+                Position::CIRCLE => $p->type,
+                default => strtolower($p->currency),
+            };
         }
 
         return array_diff($used, ['try'], array_keys($this->current->current())) !== [];
@@ -297,6 +306,103 @@ final class NetWorth
         }
 
         return $positions;
+    }
+
+    /**
+     * Altın ve para günleri (ADR 0094): gün başına verilen eksi alınan. Altın, portföydeki gibi o günün alış fiyatıyladır.
+     *
+     * @param  non-empty-list<CarbonImmutable>  $dates
+     * @return array{0: list<Position>, 1: bool} Kalemler ve hepsinin yakın tarihli fiyatı olup olmadığı.
+     */
+    private function circles(int $userId, array $dates): array
+    {
+        $days = array_map(fn (CarbonImmutable $d) => $d->toDateString(), $dates);
+        $circles = SavingsCircle::with('rounds.transfer:id,amount_minor,currency', 'rounds.trade')->where('user_id', $userId)
+            ->whereHas('rounds', fn ($q) => $q->where('done_on', '<=', end($days)))->orderBy('id')->get();
+        $metals = array_values(array_unique($circles->filter(fn (SavingsCircle $c) => $c->currency() === null)->pluck('asset')->all()));
+        $prices = $metals === [] ? [] : $this->rates->closing($metals, $days);
+
+        $positions = [];
+        $exact = true;
+        foreach ($circles as $circle) {
+            $done = $circle->rounds->filter(fn (SavingsCircleRound $r) => $r->done_on !== null && $r->done_on->toDateString() <= $days[$this->last])
+                ->sortBy(fn (SavingsCircleRound $r) => $r->done_on?->toDateString())->values();
+            $moves = [];
+            foreach ($done as $round) {
+                $moves[] = [$this->bucket($this->month($round->done_on)), $circle->amountOf($round) * ($round->mine ? -1 : 1), $round];
+            }
+            // Biten günde miktar yolda değiştiği için kalan fark artık alacak ya da borç değildir.
+            if ($circle->isSettled() && $done->count() === $circle->rounds->count()) {
+                $moves[] = [$moves[array_key_last($moves)][0], -array_sum(array_column($moves, 1)), null];
+            }
+
+            $own = $circle->currency() === null ? $this->unitPrices($prices[$circle->asset] ?? [], $done->all(), $days) : null;
+            if ($own !== null && $own['prices'] === null) {
+                $exact = false;
+
+                continue;
+            }
+            $worth = fn (int $quantity, int $k): int => $own === null ? SavingsCircle::minor($quantity) : self::worth($quantity, $own['prices'][$k]);
+            $quantities = $flows = [];
+            foreach ($moves as [$k, $quantity, $round]) {
+                $quantities[$k] = ($quantities[$k] ?? 0) + $quantity;
+                // Hesaptan ödenen ya da portföyden çıkan tutarın kendisi: iki taraf birbirini tam götürür.
+                $flows[$k] = ($flows[$k] ?? 0) + match (true) {
+                    $round?->transfer !== null => $round->mine ? -$round->transfer->amount->minor : $round->transfer->amount->minor,
+                    $round?->trade !== null => self::worth($quantity, $round->trade->price),
+                    default => $worth($quantity, $k),
+                };
+            }
+
+            $balances = [];
+            $held = 0;
+            for ($k = 0; $k <= $this->last; $k++) {
+                $held += $quantities[$k] ?? 0;
+                $balances[] = $k >= $moves[0][0] ? $worth($held, $k) : null;
+                $exact = $exact && ($held === 0 || $own === null || $own['near'][$k]);
+            }
+            $positions[] = new Position(Position::CIRCLE, $circle->currency() ?? Currency::TRY->value, $balances, $flows, $circle->name, $circle->asset, $circle->id);
+        }
+
+        return [$positions, $exact];
+    }
+
+    /**
+     * Ölçüm günlerinin birim fiyatı: o güne kadarki son piyasa fiyatı. Fiyat geçmişi daha yeni başladıysa
+     * bilinen ilk fiyat, hiç yoksa kullanıcının ödediği ya da portföye yazılan fiyat geçerlidir.
+     *
+     * @param  list<array{day: string, price: int}>  $known  Artan sırada.
+     * @param  array<int, SavingsCircleRound>  $rounds
+     * @param  non-empty-list<string>  $days
+     * @return array{prices: list<int>|null, near: list<bool>}
+     */
+    private function unitPrices(array $known, array $rounds, array $days): array
+    {
+        $price = $known[0]['price'] ?? null;
+        foreach ($price === null ? $rounds : [] as $round) {
+            $price = $round->trade->price ?? ($round->transfer === null || ! $round->quantity ? $price : IntegerMath::mulDiv($round->transfer->amount->minor, intdiv(Trade::UNIT * Trade::UNIT, 100), $round->quantity));
+        }
+        if ($price === null) {
+            return ['prices' => null, 'near' => []];
+        }
+        $prices = $near = [];
+        $i = 0;
+        $day = '';
+        foreach ($days as $limit) {
+            for (; isset($known[$i]) && $known[$i]['day'] <= $limit; $i++) {
+                ['day' => $day, 'price' => $price] = $known[$i];
+            }
+            $prices[] = $price;
+            $near[] = RateHistory::isNear($day, $limit);
+        }
+
+        return ['prices' => $prices, 'near' => $near];
+    }
+
+    /** İşaretli miktarın değeri; yuvarlama iki yönde aynıdır. */
+    private static function worth(int $quantity, int $price): int
+    {
+        return $quantity < 0 ? -Trade::worth(-$quantity, $price) : Trade::worth($quantity, $price);
     }
 
     /**

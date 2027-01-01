@@ -509,7 +509,7 @@
     },
     "networth": {
         "title": "Net varlık",
-        "note": "Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından gelir.",
+        "note": "Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından, altın ve para günleri Gün takibinden gelir.",
         "back": "Net varlık",
         "range": {
             "label": "Geçmiş",
@@ -584,7 +584,8 @@
             "loan": "Kredi",
             "other_debt": "Diğer borç",
             "lent": "Alacak",
-            "borrowed": "Borç"
+            "borrowed": "Borç",
+            "circle": "Altın ya da para günü"
         },
         "form": {
             "title": "Varlık ya da borç ekle",
@@ -846,6 +847,7 @@
             "sell": "{asset} satışı"
         },
         "error": {
+            "circle": "Bu kayıt gün takibinden geldi. Değiştirmek için oradaki işareti geri al.",
             "oversold": "{date} günü {sold} satılmış görünüyor ama o gün elinde {held} var.",
             "stalePrice": "Fiyat şu an yenilenemiyor; birim fiyatı yaz.",
             "noPrice": "O gün için kayıtlı fiyat yok; birim fiyatı yaz.",
@@ -1793,7 +1795,7 @@
             "label": "Ödeme hatırlatması",
             "off": "Kapalı",
             "days": "{count} gün önce",
-            "note": "Kart son ödemeleri, tekrarlayan giderler, MTV ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi ile aracın muayene ve sigorta günleri 30, kira yenilemesi 35 gün önce hatırlatılır."
+            "note": "Kart son ödemeleri, tekrarlayan giderler, altın ve para günleri, MTV ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi ile aracın muayene ve sigorta günleri 30, kira yenilemesi 35 gün önce hatırlatılır."
         },
         "spending": {
             "label": "Olağandışı harcama uyarısı",

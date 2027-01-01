@@ -24,7 +24,7 @@ export function monthGrid(month: string): (string | null)[][] {
 }
 
 /** Bakiyeyi değiştirecek plan türleri. Kart ödemesi ve beklenen alacak toplama girmez: harcamalar zaten sayılıyor, alacak kesin değil. */
-export const PLANNED_KINDS: CalendarEvent["kind"][] = ["recurring", "installment", "loan", "debt"];
+export const PLANNED_KINDS: CalendarEvent["kind"][] = ["recurring", "installment", "loan", "debt", "circle"];
 
 /** Bugünden sonra beklenen para hareketleri; yalnızca verilen para birimi. */
 const plannedFrom = (events: CalendarEvent[], currency: string, today: string) =>

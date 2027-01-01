@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Net varlık',
-    'note' => 'Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından gelir.',
+    'note' => 'Sahip oldukların eksi borçların. Hesapların, kartların ve portföyün kendiliğinden gelir; ev, araç, yatırım gibi kalemleri sen eklersin. Krediler Borçlar sayfasından, altın ve para günleri Gün takibinden gelir.',
     'back' => 'Net varlık',
     'range' => ['label' => 'Geçmiş', 'months' => ':count ay'],
     'result' => [
@@ -62,6 +62,7 @@ return [
         'home' => 'Ev, arsa', 'vehicle' => 'Araç', 'investment' => 'Yatırım', 'other_asset' => 'Diğer varlık',
         'loan' => 'Kredi', 'other_debt' => 'Diğer borç',
         'lent' => 'Alacak', 'borrowed' => 'Borç',
+        'circle' => 'Altın ya da para günü',
     ],
     'form' => [
         'title' => 'Varlık ya da borç ekle',

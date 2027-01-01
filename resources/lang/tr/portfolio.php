@@ -95,6 +95,7 @@ return [
     ],
     'transfer' => ['buy' => ':asset alışı', 'sell' => ':asset satışı'],
     'error' => [
+        'circle' => 'Bu kayıt gün takibinden geldi. Değiştirmek için oradaki işareti geri al.',
         'oversold' => ':date günü :sold satılmış görünüyor ama o gün elinde :held var.',
         'stalePrice' => 'Fiyat şu an yenilenemiyor; birim fiyatı yaz.',
         'noPrice' => 'O gün için kayıtlı fiyat yok; birim fiyatı yaz.',

@@ -54,7 +54,7 @@ final class PaymentRegularity
         $debts = PersonalDebt::datedOf($userId, PersonalDebt::BORROWED)->where('currency', $currency)
             ->filter(fn (PersonalDebt $d) => $d->dueDay() >= $from->toDateString() && $d->dueDay() <= $until->toDateString());
         foreach ($debts as $debt) {
-            $add($debt->remaining() <= 0 && (string) $debt->payments->max('paid_on')?->toDateString() <= $late($debt->dueDay()));
+            $add($debt->remaining() <= 0 && substr((string) $debt->getAttribute('last_paid_on'), 0, 10) <= $late($debt->dueDay()));
         }
 
         foreach ($this->statements($userId, $currency, $from, $until, $today) as [$card, $ledger, $closing, $due]) {
