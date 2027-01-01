@@ -25,6 +25,7 @@ return [
         'yearReview' => 'Year in review',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',
+        'deposits' => 'Term deposits',
         'portfolio' => 'Portfolio',
         'stocks' => 'Stocks',
         'budgets' => 'Budgets',

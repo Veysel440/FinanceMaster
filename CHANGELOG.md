@@ -318,6 +318,12 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Vadeli hesap
+- Yeni: `/term-deposits` vadeli hesapları izler. Kalan gün, brüt getiri, vergi kesintisi ve eline geçecek net tutar görünür; vadesi
+  dolan hesap yenilenir ya da kapatılır, erken bozulan hesapta bankanın ödediği tutar yazılır. Aynı bankadaki TL hesapların toplamı
+  devlet güvencesi sınırını aşarsa uyarır. Yalnızca kayıttır; hesap bakiyesi ve net varlık değişmez. Veri dışa aktarma biçimi 14
+  oldu ([ADR 0095](docs/adr/0095-vadeli-hesap.md)).
+
 ### Gün takibi
 - Yeni: telefonda Menü > Gün takibi. Gün eklenir, düzeltilir ve silinir; dönemler web'deki gibi hesaba ya da portföye işaretlenir.
   Takvimden, net varlıktan ve transferlerden o sayfaya gidilir.

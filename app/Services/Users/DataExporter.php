@@ -48,6 +48,7 @@ use App\Models\SmsPattern;
 use App\Models\SmsReceipt;
 use App\Models\SpendingPlanSetting;
 use App\Models\SubscriptionDetail;
+use App\Models\TermDeposit;
 use App\Models\TransactionRule;
 use App\Models\Transfer;
 use App\Models\User;
@@ -97,8 +98,9 @@ class DataExporter
      * 9: aracın yakıt kayıtları eklendi. Eski alanlar aynıdır.
      * 10: kira beyanı hazırlığı (evler, yıllık toplamlar, istisna soruları) eklendi. Eski alanlar aynıdır.
      * 12: gün takibi (günler ve dönemleri) eklendi. Eski alanlar aynıdır.
+     * 14: vadeli hesaplar eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 13;
+    public const VERSION = 14;
 
     private const CHUNK = 500;
 
@@ -517,6 +519,18 @@ class DataExporter
                     'quantity' => $r->quantity === null ? null : DecimalText::fromScaled($r->quantity, 4),
                     'transfer_id' => $r->transfer_id, 'portfolio_trade_id' => $r->portfolio_trade_id,
                 ])->all(),
+            ]),
+            // Vadeli hesaplar (ADR 0095); oranlar yüzdedir, tax_rate boşsa yasal oran kullanılır.
+            'term_deposits' => $this->map(TermDeposit::where('user_id', $id), fn (TermDeposit $d) => [
+                'bank' => $d->bank,
+                'currency' => $d->currency,
+                'principal' => DecimalText::fromScaled($d->principal_minor, 2),
+                'rate' => DecimalText::fromScaled($d->rate, 2),
+                'tax_rate' => $d->tax_rate === null ? null : DecimalText::fromScaled($d->tax_rate, 2),
+                'opened_on' => $d->opened_on->toDateString(),
+                'matures_on' => $d->matures_on->toDateString(),
+                'closed_on' => $d->closed_on?->toDateString(),
+                'received' => $d->received_minor === null ? null : DecimalText::fromScaled($d->received_minor, 2),
             ]),
             // Garantisi izlenen ürünler (ADR 0086).
             'warranties' => $this->map(Warranty::where('user_id', $id), fn (Warranty $w) => [
