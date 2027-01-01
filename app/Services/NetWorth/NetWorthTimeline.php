@@ -70,10 +70,12 @@ final class NetWorthTimeline
                 }
                 $delta = ($now ?? 0) - ($before ?? 0);
                 // Portföye konan para, hesaptan çıkan transferle aynı nedendedir: hesaptan alışta ikisi birbirini götürür.
-                $flowReason = $p->source === Position::PORTFOLIO ? 'scope' : 'savings';
+                // Günde verilen de öyledir; altın gününde kalan değişim fiyattandır (ADR 0094).
+                $traded = in_array($p->source, [Position::PORTFOLIO, Position::CIRCLE], true);
+                $flowReason = $traded ? 'scope' : 'savings';
                 $rest = match (true) {
                     $p->source === Position::INSTALLMENTS && $now !== null => 'installments',
-                    $p->source === Position::PORTFOLIO => 'market',
+                    $traded => 'market',
                     $p->source === Position::ITEM && $now !== null && $before !== null => 'valuation',
                     // Hesapta kalan: açılış tutarı, kapanan bakiye ve transferler
                     // (iki ucu da sayılan transferlerin toplamı sıfırdır).

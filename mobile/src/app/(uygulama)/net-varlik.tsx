@@ -176,7 +176,9 @@ function Changes({ worth }: { worth: NetWorth }) {
     );
 }
 
-function hrefOf({ source, type, ref_id: id }: NetWorthPosition): Href {
+function hrefOf({ source, type, ref_id: id }: NetWorthPosition): Href | null {
+    // Gün takibinin telefonda sayfası yoktur.
+    if (source === "circle") return null;
     if (source === "item") return { pathname: "/varlik", params: { id: id ?? "" } };
     if (source === "loan") return { pathname: "/kredi", params: { id: id ?? "" } };
     if (source === "portfolio") return "/portfoy";
@@ -204,21 +206,22 @@ function Positions({ worth, side }: { worth: NetWorth; side: "assets" | "debts" 
     return (
         <Sheet title={t(`result.${side}`)} aside={<Text font="strong">{money(worth[side], worth.currency)}</Text>}>
             {rows.length === 0 && <Text tone="ink2" style={{ padding: 16 }}>{t(side === "assets" ? "list.noAssets" : "list.noDebts")}</Text>}
-            {rows.map((p) => (
-                <LinkRow
+            {rows.map((p) => {
+                const href = hrefOf(p);
+                return <LinkRow
                     key={`${p.source}-${p.type}-${p.ref_id ?? p.name}`}
                     label={nameOf(p)}
                     detail={[
-                        tType(p.type as Parameters<typeof tType>[0]),
+                        tType((p.source === "circle" ? "circle" : p.type) as Parameters<typeof tType>[0]),
                         p.valued_on && t("list.valuedOn", { date: date(p.valued_on) }),
                         p.currency !== worth.currency && money(p.amount, p.currency),
                     ].filter(Boolean).join(" · ")}
                     below={p.valued_on && p.valued_on < staleBefore && <Tag tone="accent">{t("list.stale")}</Tag>}
-                    onPress={() => router.push(hrefOf(p))}
+                    onPress={href ? () => router.push(href) : undefined}
                 >
                     <Text>{p.value === null ? t("list.noRate") : money(p.value, worth.currency)}</Text>
-                </LinkRow>
-            ))}
+                </LinkRow>;
+            })}
         </Sheet>
     );
 }

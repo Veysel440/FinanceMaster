@@ -8,13 +8,14 @@ use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
+use App\Models\SavingsCircle;
 use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 
 /**
  * Henüz yazılmamış (planlanan) gelir/giderler: tekrarlayan kuralların
  * tekrarları ve tutarı beklenen faturalar, kredi kartı ve kredi taksitleri, günü belli elden borçlar
- * (ADR 0043). Takvim ve nakit akışı tahmini aynı
+ * (ADR 0043), para gününde verilecekler (ADR 0094). Takvim ve nakit akışı tahmini aynı
  * listeyi kullanır. Durdurulmuş kurallar, bitmiş ya da iptal edilmiş
  * taksitler ve arşivlenmiş hesapların kuralları ile kart taksitleri plana girmez.
  */
@@ -23,7 +24,7 @@ class PlannedItems
     private const SHARED_DAYS = 31;
 
     /**
-     * @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null, estimated: bool}>
+     * @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt'|'circle', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null, estimated: bool}>
      */
     public function until(int $userId, CarbonImmutable $to, CarbonImmutable $today): array
     {
@@ -37,7 +38,7 @@ class PlannedItems
         return array_values(array_filter($items, fn (array $i) => $i['date']->toDateString() <= $to->toDateString()));
     }
 
-    /** @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null, estimated: bool}> */
+    /** @return list<array{date: CarbonImmutable, source: 'recurring'|'installment'|'loan'|'debt'|'circle', ref_id: int, rule_id: int|null, title: string, type: string, amount_minor: int, currency: string, account_id: int|null, estimated: bool}> */
     private function build(int $userId, CarbonImmutable $to, CarbonImmutable $today): array
     {
         $activeAccounts = Account::activeOf($userId)->modelKeys();
@@ -101,6 +102,16 @@ class PlannedItems
                 'account_id' => null,
                 'estimated' => false,
             ];
+        }
+
+        // Kendi sırasında eline geçecek para, kişiden alacak gibi yoktur. Altın gününün tutarı fiyata bağlıdır; o da girmez.
+        foreach (SavingsCircle::upcoming($userId, $today, $to) as $round) {
+            if ($round['kind'] === 'circle' && $round['amount_minor'] !== null) {
+                $items[] = [
+                    'date' => $round['date'], 'source' => 'circle', 'ref_id' => $round['ref_id'], 'rule_id' => null, 'title' => $round['title'], 'type' => 'expense',
+                    'amount_minor' => $round['amount_minor'], 'currency' => $round['currency'], 'account_id' => null, 'estimated' => false,
+                ];
+            }
         }
 
         usort($items, fn ($a, $b) => [$a['date'], $a['source'], $a['ref_id']] <=> [$b['date'], $b['source'], $b['ref_id']]);

@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
+use App\Models\SavingsCircle;
 use App\Models\Vehicle;
 use App\Services\Cards\CardOverview;
 use Carbon\CarbonImmutable;
@@ -21,6 +22,7 @@ use Illuminate\Support\Str;
  *  - İptal için son gün (ADR 0057): karttan ödenen abonelik de girer.
  *  - Kredi taksiti, elden borç ve alacağın günü (ADR 0043). Yalnızca kullanıcıya
  *    yazılır; borçlu ya da alacaklı kişiye hiçbir şey gönderilmez.
+ *  - Altın ya da para gününün toplanması ve kullanıcının sırası (ADR 0094); altında tutarsızdır.
  *  - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087): ödeme değildir, tutarsızdır.
  *
  * Kesilmiş ekstrede kesimden sonra karta yapılan ödemeler düşülür: tamamı
@@ -40,6 +42,11 @@ final class PaymentReminders
     public const KIND_DEBT = 'debt';
 
     public const KIND_RECEIVABLE = 'receivable';
+
+    /** Gün takibi (ADR 0094): verilecek dönem ve kullanıcının sırası. */
+    public const KIND_CIRCLE = 'circle';
+
+    public const KIND_CIRCLE_TURN = 'circle_turn';
 
     /** Yeni kira artık onaylanabilir (ADR 0088): yenilemenin ikinci ve son hatırlatması. */
     public const KIND_RENT_CHANGE = 'rent_change';
@@ -155,11 +162,11 @@ final class PaymentReminders
         return $items;
     }
 
-    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}> */
+    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int|null, currency: string, estimated: bool}> */
     private function debts(int $userId, CarbonImmutable $today, CarbonImmutable $until): array
     {
         $items = [];
-        $add = function (string $kind, int $id, CarbonImmutable $date, string $title, int $minor, string $currency) use (&$items, $today) {
+        $add = function (string $kind, int $id, CarbonImmutable $date, string $title, ?int $minor, string $currency) use (&$items, $today) {
             if ($date->greaterThanOrEqualTo($today)) {
                 $items[] = ['kind' => $kind, 'ref_id' => $id, 'due_on' => $date->toDateString(), 'title' => self::title($title), 'amount_minor' => $minor, 'currency' => $currency, 'estimated' => false];
             }
@@ -176,6 +183,9 @@ final class PaymentReminders
             foreach (PersonalDebt::unpaid($userId, $until, $direction) as $d) {
                 $add($kind, $d['id'], $d['due_on'], $d['person'], $d['remaining'], $d['currency']);
             }
+        }
+        foreach (SavingsCircle::upcoming($userId, $today, $until) as $c) {
+            $add($c['kind'], $c['ref_id'], $c['date'], $c['title'], $c['amount_minor'], $c['currency']);
         }
 
         return $items;

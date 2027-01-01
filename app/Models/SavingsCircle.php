@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Domain\Market\MarketSymbol;
+use App\Domain\Portfolio\Trade;
+use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +46,18 @@ class SavingsCircle extends Model
         return $this->hasMany(SavingsCircleRound::class)->orderBy('number');
     }
 
+    /** Toplanan para birimi; altın gününde null. */
+    public function currency(): ?string
+    {
+        return $this->asset === self::TRY || $this->symbol()?->isCurrency() ? strtoupper($this->asset) : null;
+    }
+
+    /** Para gününde miktarın kuruşu. */
+    public static function minor(int $quantity): int
+    {
+        return intdiv($quantity, intdiv(Trade::UNIT, 100));
+    }
+
     /** TL'de null. */
     public function symbol(): ?MarketSymbol
     {
@@ -66,18 +80,63 @@ class SavingsCircle extends Model
      */
     public function amountOf(SavingsCircleRound $round): int
     {
-        return $round->quantity ?? $this->quantity * ($round->mine ? $this->rounds->count() - $this->shares : $this->shares);
+        return $round->quantity ?? $this->share($round->mine, $this->rounds->count());
     }
 
-    /** İşaretlenen dönemlere göre verilen eksi alınan: artıysa alacak, eksiyse borç. */
+    private function share(bool $mine, int $rounds): int
+    {
+        return $this->quantity * ($mine ? $rounds - $this->shares : $this->shares);
+    }
+
+    /**
+     * İşaretlenen dönemlere göre verilen eksi alınan: artıysa alacak, eksiyse borç.
+     * Bütün sıralar alınıp gün bittiyse geriye alacak kalmaz; miktar yolda değiştiyse fark kazanç ya da kayıptır.
+     */
     public function balance(): int
     {
-        return $this->rounds->whereNotNull('done_on')->sum(fn (SavingsCircleRound $r) => $r->mine ? -$this->amountOf($r) : $this->amountOf($r));
+        return $this->isSettled() ? 0 : $this->rounds->whereNotNull('done_on')->sum(fn (SavingsCircleRound $r) => $r->mine ? -$this->amountOf($r) : $this->amountOf($r));
     }
 
     public function isFinished(): bool
     {
         return $this->rounds->every(fn (SavingsCircleRound $r) => $r->done_on !== null);
+    }
+
+    /** Gün bitti ve kullanıcı bütün sıralarını aldı. */
+    public function isSettled(): bool
+    {
+        return $this->isFinished() && $this->rounds->where('mine', true)->count() === $this->shares;
+    }
+
+    /**
+     * Toplanma günü bu aralıkta olan işaretlenmemiş dönemler (ADR 0094). Günü geçmiş dönem çoğunlukla
+     * verilmiş ama işaretlenmemiştir; plana bugünün ödemesi diye girmez.
+     *
+     * @return list<array{kind: 'circle'|'circle_turn', ref_id: int, date: CarbonImmutable, title: string, amount_minor: int|null, currency: string}> Altın gününde tutar yoktur.
+     */
+    public static function upcoming(int $userId, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        // Dönem başına bir satır, tek sorgu; ortak okumada bir kez okunur.
+        $rows = SharedReads::get('circles:'.$userId, fn () => self::query()->where('user_id', $userId)
+            ->join('savings_circle_rounds as r', 'r.savings_circle_id', '=', 'savings_circles.id')->whereNull('r.done_on')
+            ->select('savings_circles.*', 'r.due_on', 'r.mine')
+            ->selectSub(SavingsCircleRound::query()->selectRaw('COUNT(*)')->whereColumn('savings_circle_id', 'savings_circles.id'), 'total')
+            ->orderBy('savings_circles.id')->orderBy('r.number')->get());
+
+        $found = [];
+        foreach ($rows as $circle) {
+            $day = substr((string) $circle->getAttribute('due_on'), 0, 10);
+            if ($day >= $from->toDateString() && $day <= $to->toDateString()) {
+                $mine = (bool) $circle->getAttribute('mine');
+                $currency = $circle->currency();
+                $found[] = [
+                    'kind' => $mine ? 'circle_turn' : 'circle', 'ref_id' => $circle->id, 'date' => CarbonImmutable::parse($day), 'title' => $circle->name,
+                    'amount_minor' => $currency === null ? null : self::minor($circle->share($mine, (int) $circle->getAttribute('total'))), 'currency' => $currency ?? 'TRY',
+                ];
+            }
+        }
+
+        return $found;
     }
 
     /** Günü gelmemiş ilk dönem. */

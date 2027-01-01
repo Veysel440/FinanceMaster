@@ -509,7 +509,7 @@
     },
     "networth": {
         "title": "Net worth",
-        "note": "What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or investments yourself. Loans come from the Debts page.",
+        "note": "What you own minus what you owe. Your accounts, cards and portfolio are included automatically; add things like a home, a car or investments yourself. Loans come from the Debts page, and gold or cash circles from Savings circles.",
         "back": "Net worth",
         "range": {
             "label": "History",
@@ -584,7 +584,8 @@
             "loan": "Loan",
             "other_debt": "Other debt",
             "lent": "Owed to me",
-            "borrowed": "Debt"
+            "borrowed": "Debt",
+            "circle": "Savings circle"
         },
         "form": {
             "title": "Add an asset or a debt",
@@ -846,6 +847,7 @@
             "sell": "{asset} sale"
         },
         "error": {
+            "circle": "This record came from a savings circle. Undo the round there to change it.",
             "oversold": "On {date} you would have sold {sold}, but you held only {held} that day.",
             "stalePrice": "The price can't be refreshed right now; enter the unit price.",
             "noPrice": "No price is recorded for that day; enter the unit price.",
@@ -1793,7 +1795,7 @@
             "label": "Payment reminder",
             "off": "Off",
             "days": "{count, plural, =1 {{count} day before} other {{count} days before}}",
-            "note": "Email and notification for card due dates, recurring expenses, vehicle tax and return deadlines; once each. Warranty ends and vehicle inspection and insurance dates are reminded 30 days ahead, lease renewals 35."
+            "note": "Email and notification for card due dates, recurring expenses, savings circles, vehicle tax and return deadlines; once each. Warranty ends and vehicle inspection and insurance dates are reminded 30 days ahead, lease renewals 35."
         },
         "spending": {
             "label": "Unusual spending alert",

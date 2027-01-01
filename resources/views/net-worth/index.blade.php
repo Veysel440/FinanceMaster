@@ -194,10 +194,11 @@
                                         $p->source === 'portfolio' => route('portfolio.index'),
                                         $p->source === 'loan' => route('loans.show', $p->id),
                                         $p->source === 'people' => route('debts.index'),
+                                        $p->source === 'circle' => route('circles.index').'#gun-'.$p->id,
                                         $p->source === 'installments' || $p->type === 'credit_card' => url('/cards'),
                                         default => url('/accounts'),
                                     };
-                                    $details = array_filter([__('networth.types.'.$p->type), $p->valuedOn ? __('networth.list.valuedOn', ['date' => $date($p->valuedOn, 'j M Y')]) : null]);
+                                    $details = array_filter([__('networth.types.'.($p->source === 'circle' ? 'circle' : $p->type)), $p->valuedOn ? __('networth.list.valuedOn', ['date' => $date($p->valuedOn, 'j M Y')]) : null]);
                                 @endphp
                                 <li class="flex items-baseline justify-between gap-3 px-4 py-2.5">
                                     <div class="min-w-0">

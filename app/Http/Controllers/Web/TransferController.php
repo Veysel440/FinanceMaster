@@ -33,6 +33,7 @@ class TransferController extends Controller
             return redirect()->to(route('accounts.index').'#transferler')->withErrors(['transfer' => __('accounts.transfers.'.match ($e->errorCode) {
                 'portfolio_linked' => 'portfolioHint',
                 'debt_linked' => 'debtHint',
+                'circle_linked' => 'circleHint',
                 default => 'autosaveHint',
             })]);
         }

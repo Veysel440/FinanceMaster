@@ -95,6 +95,7 @@ return [
     ],
     'transfer' => ['buy' => ':asset purchase', 'sell' => ':asset sale'],
     'error' => [
+        'circle' => 'This record came from a savings circle. Undo the round there to change it.',
         'oversold' => 'On :date you would have sold :sold, but you held only :held that day.',
         'stalePrice' => 'The price can\'t be refreshed right now; enter the unit price.',
         'noPrice' => 'No price is recorded for that day; enter the unit price.',

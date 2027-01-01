@@ -33,9 +33,11 @@ class TransferController extends Controller
         $trades = PortfolioTrade::whereIn('transfer_id', $transfers->pluck('id'))->pluck('id', 'transfer_id');
         // Borç ve kredi ödemelerinin transferi de (ADR 0043).
         $links = $debts->for($transfers->pluck('id')->all());
+        $owner = fn (Transfer $t, string $kind): ?int => ($links[$t->id]['kind'] ?? null) === $kind ? $links[$t->id]['id'] : null;
         $transfers->each(fn (Transfer $t) => $t->setAttribute('autosave_goal_id', $runs[$t->id] ?? null)->setAttribute('portfolio_trade_id', $trades[$t->id] ?? null)
-            ->setAttribute('loan_id', ($links[$t->id]['loan'] ?? false) ? $links[$t->id]['id'] : null)
-            ->setAttribute('personal_debt_id', ($links[$t->id]['loan'] ?? true) ? null : $links[$t->id]['id']));
+            ->setAttribute('loan_id', $owner($t, 'loan'))
+            ->setAttribute('personal_debt_id', $owner($t, 'debt'))
+            ->setAttribute('savings_circle_id', $owner($t, 'circle')));
 
         return response()->json([
             'data' => TransferResource::collection($transfers),
@@ -59,7 +61,7 @@ class TransferController extends Controller
         ], 201);
     }
 
-    /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040). */
+    /** Otomatik birikimin ve portföyün transferi tek başına silinmez: 409 `autosave_linked` (ADR 0032), `portfolio_linked` (ADR 0040), `circle_linked` (ADR 0094). */
     public function destroy(Request $request, int $id, DeleteTransfer $delete): JsonResponse
     {
         $transfer = Transfer::where('user_id', $request->user()->id)->find($id);

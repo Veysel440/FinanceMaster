@@ -9,6 +9,7 @@ use App\Domain\Portfolio\Ledger;
 use App\Domain\Portfolio\Oversold;
 use App\Models\Account;
 use App\Models\PortfolioTrade;
+use App\Models\SavingsCircleRound;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -111,10 +112,11 @@ final class PortfolioTrades
         }, self::ATTEMPTS);
     }
 
-    public function delete(PortfolioTrade $trade): void
+    /** @param  bool  $unlinked  Gün takibi kendi kaydını sildiriyor; bağını önceden çözmüştür (ADR 0094). */
+    public function delete(PortfolioTrade $trade, bool $unlinked = false): void
     {
-        DB::transaction(function () use ($trade) {
-            [$locked, $accounts] = $this->lockTrade($trade, null);
+        DB::transaction(function () use ($trade, $unlinked) {
+            [$locked, $accounts] = $this->lockTrade($trade, null, $unlinked);
             $before = $this->audit->snapshot($locked);
             $transfer = $locked->transfer;
             $locked->delete();
@@ -151,7 +153,7 @@ final class PortfolioTrades
     }
 
     /** @return array{0: PortfolioTrade, 1: array<int, Account>} */
-    private function lockTrade(PortfolioTrade $trade, ?int $accountId): array
+    private function lockTrade(PortfolioTrade $trade, ?int $accountId, bool $unlinked = false): array
     {
         // Hesaplar kayıttan önce kilitlendiği için bağ kilitsiz okunur, kilit altında doğrulanır.
         $linked = PortfolioTrade::with('transfer')->whereKey($trade->id)->firstOrFail();
@@ -159,6 +161,11 @@ final class PortfolioTrades
         $locked = PortfolioTrade::whereKey($trade->id)->lockForUpdate()->firstOrFail();
         if ($locked->transfer_id !== $linked->transfer_id) {
             throw ValidationException::withMessages(['form' => __('portfolio.error.changed')]);
+        }
+
+        // Günden gelen kayıt gündeki işaretle birlikte değişir; tek başına değişse iki taraf ayrışır.
+        if (! $unlinked && SavingsCircleRound::where('portfolio_trade_id', $locked->id)->exists()) {
+            throw ValidationException::withMessages(['form' => __('portfolio.error.circle')]);
         }
 
         return [$locked, $accounts];

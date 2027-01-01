@@ -50,6 +50,8 @@
         "casco_end": "Casco insurance ends",
         "rent_tax_filing": "Rental income return and first instalment due",
         "rent_tax_second": "Second rental tax instalment due",
+        "circle": "Savings circle payment",
+        "circle_turn": "Your savings circle turn",
         "remaining": "{amount} to go",
         "goalDone": "Goal reached",
         "manageRules": "Recurring items",

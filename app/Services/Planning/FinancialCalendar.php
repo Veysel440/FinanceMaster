@@ -5,6 +5,7 @@ namespace App\Services\Planning;
 use App\Models\Goal;
 use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
+use App\Models\SavingsCircle;
 use App\Models\Transaction;
 use App\Services\Cards\CardOverview;
 use App\Support\BusinessDate;
@@ -17,6 +18,7 @@ use Carbon\CarbonImmutable;
  *   Bugünden önce olup henüz yazılmamış tekrarlar bugüne düşer.
  * - Kredi kartı taksitleri ve ekstrelerin son ödeme günleri.
  * - Kredi taksitleri, günü belli elden borçlar ve alacaklar (ADR 0043).
+ * - Gün takibinde verilecekler ve kullanıcının sırası (ADR 0094).
  * - Hedeflerin son tarihleri ve aboneliklerin iptal için son günleri (ADR 0057).
  * - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087).
  */
@@ -88,6 +90,17 @@ class FinancialCalendar
                     'currency' => $debt['currency'],
                     'ref_id' => $debt['id'],
                     'planned' => true,
+                ];
+            }
+        }
+
+        // Planlananlarda olmayanlar: kullanıcının sırası ve tutarı belli olmayan altın günü.
+        foreach ($end->greaterThanOrEqualTo($today) ? SavingsCircle::upcoming($userId, $start->max($today), $end) : [] as $round) {
+            if ($round['kind'] === 'circle_turn' || $round['amount_minor'] === null) {
+                $events[] = [
+                    'date' => $round['date']->toDateString(), 'kind' => $round['kind'], 'title' => $round['title'],
+                    'type' => $round['amount_minor'] === null ? null : 'income',
+                    'amount_minor' => $round['amount_minor'], 'currency' => $round['currency'], 'ref_id' => $round['ref_id'], 'planned' => true,
                 ];
             }
         }

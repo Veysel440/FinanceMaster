@@ -23,10 +23,13 @@ final readonly class Position
     /** Elden borç ve alacaklar; kişi adı taşımaz, yön ve birim başına tek kalemdir. */
     public const PEOPLE = 'people';
 
+    /** Gün takibi: verilen eksi alınan (ADR 0094). Sıra alınana kadar varlık, sonra borçtur. */
+    public const CIRCLE = 'circle';
+
     /**
      * @param  self::*  $source
      * @param  non-empty-list<int|null>  $balances  İşaretli: borç eksi.
-     * @param  array<int, int>  $flows  Ölçüm sırası → bir öncekinden beri gelir − gider (hesapta) ya da yatırılan net para (portföyde).
+     * @param  array<int, int>  $flows  Ölçüm sırası → bir öncekinden beri gelir − gider (hesapta) ya da yatırılan net para (portföyde ve günde).
      */
     public function __construct(
         public string $source,

@@ -19,17 +19,17 @@ class NetWorthPositionResource extends JsonResource
         $value = $this->resource['value'];
 
         return [
-            /** @var 'account'|'installments'|'item'|'portfolio'|'loan'|'people' */
+            /** @var 'account'|'installments'|'item'|'portfolio'|'loan'|'people'|'circle' */
             'source' => $p->source,
             /**
-             * Hesap, taksit planı, elle izlenen kalem ya da kredi kimliği; portföyde ve elden borçlarda null.
+             * Hesap, taksit planı, elle izlenen kalem, kredi ya da gün kimliği; portföyde ve elden borçlarda null.
              *
              * @var int|null
              */
             'ref_id' => $p->id,
             /** Portföyde varlığın sembolü; elden borçlarda boş (kişiler tek kalemde toplanır). */
             'name' => $p->name,
-            /** Hesap türü, kalem türü ("home", "loan"…), "portfolio" ya da elden borcun yönü ("lent", "borrowed"). */
+            /** Hesap türü, kalem türü ("home", "loan"…), "portfolio" ya da elden borcun yönü ("lent", "borrowed"); günde toplanan ("try", "quarter"…). */
             'type' => $p->type,
             'is_debt' => (bool) $p->isDebt(),
             /** Kalemin kendi birimindeki değeri. */

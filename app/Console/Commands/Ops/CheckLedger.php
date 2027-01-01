@@ -28,7 +28,7 @@ class CheckLedger extends Command
     /** Kural başına gösterilen örnek kimlik. */
     private const EXAMPLES = 10;
 
-    /** Karşı ucu boş transferin sahibi: tablo → tutarın karşılığı olan sütun. */
+    /** Karşı ucu boş transferin sahibi: tablo → tutarın karşılığı olan sütun. Gün takibinin kuralı ayrıdır (circle.links). */
     private const OWNERS = [
         'personal_debts' => 'amount_minor',
         'personal_debt_payments' => 'amount_minor',
@@ -44,6 +44,7 @@ class CheckLedger extends Command
         'personal_debt_payments' => '2027_01_05_090000_create_debts_tables',
         'loans' => '2027_01_05_090000_create_debts_tables',
         'loan_payments' => '2027_01_05_090000_create_debts_tables',
+        'savings_circle_rounds' => '2027_02_07_090000_link_savings_circle_rounds',
     ];
 
     /** Kural → okuduğu, sonradan gelen tablolar. */
@@ -55,6 +56,7 @@ class CheckLedger extends Command
         'loan.interest' => ['loan_payments'],
         'loan.principal' => ['loans', 'loan_payments'],
         'debt.payments' => ['personal_debts', 'personal_debt_payments'],
+        'circle.links' => ['savings_circle_rounds', 'portfolio_trades'],
     ];
 
     public function handle(): int
@@ -107,7 +109,9 @@ class CheckLedger extends Command
     {
         $ran = DB::table('migrations')->whereIn('migration', self::TABLES)->pluck('migration')->all();
 
-        return array_keys(array_filter(self::TABLES, fn (string $migration, string $table) => ! in_array($migration, $ran, true) && ! Schema::hasTable($table), ARRAY_FILTER_USE_BOTH));
+        return array_keys(array_filter(self::TABLES, fn (string $migration, string $table) => ! in_array($migration, $ran, true)
+            // Gün tablosu, bağ sütunlarından önce de vardı.
+            && ! ($table === 'savings_circle_rounds' ? Schema::hasColumn($table, 'transfer_id') : Schema::hasTable($table)), ARRAY_FILTER_USE_BOTH));
     }
 
     /**
@@ -117,7 +121,7 @@ class CheckLedger extends Command
     private function rules(array $pending): array
     {
         $owners = array_diff_key(self::OWNERS, array_flip($pending));
-        $owning = array_diff([...array_keys(self::OWNERS), 'portfolio_trades'], $pending);
+        $owning = array_diff([...array_keys(self::OWNERS), 'portfolio_trades', 'savings_circle_rounds'], $pending);
         // Kirli veri ters kayıt göçünü durdurduysa komut sütun eklenmeden önce de çalışmalı.
         $reversible = Schema::hasColumn('transactions', 'reverses_transaction_id');
         // Döviz bozdurma göçünden önce giren birim çıkanınkidir.
@@ -130,7 +134,7 @@ class CheckLedger extends Command
             'transfer.account_match' => ['Transferin para birimi ve kullanıcısı hesabınki olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->join('accounts as a', fn ($j) => $j->on('a.id', '=', 'transfers.from_account_id')->orOn('a.id', '=', 'transfers.to_account_id'))
                 ->whereRaw("a.user_id <> transfers.user_id OR a.currency <> CASE WHEN a.id = transfers.from_account_id THEN transfers.currency ELSE transfers.{$received} END"))],
-            'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi ya da portföy kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
+            'transfer.owner' => ['Karşı ucu boş transfer tek bir borç, kredi, portföy ya da gün kaydına bağlı olmalı', $this->rows('transfers', fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->whereNull('from_account_id')->orWhereNull('to_account_id'))
                 ->whereRaw('('.implode(' + ', array_map(
                     fn (string $table) => "(SELECT COUNT(*) FROM {$table} WHERE {$table}.transfer_id = transfers.id)", $owning,
@@ -164,6 +168,16 @@ class CheckLedger extends Command
             'debt.payments' => ['Kişi borcunun ödemeleri borcu aşmamalı', $this->sums(
                 'personal_debts', 'id', 'amount_minor', fn () => $this->total('personal_debt_payments', 'personal_debt_id', 'amount_minor'), '>',
             )],
+            // Altın gününde ödenen TL'nin karşılığı miktardan çıkmaz; yalnızca yönüne bakılır.
+            'circle.links' => ['İşaretli dönemin transferi ya da portföy kaydı aynı yönde ve miktarda olmalı', $this->rows('savings_circle_rounds', fn (Builder $q) => $q
+                ->join('savings_circles as c', 'c.id', '=', 'savings_circle_rounds.savings_circle_id')
+                ->leftJoin('transfers as t', 't.id', '=', 'savings_circle_rounds.transfer_id')
+                ->leftJoin('portfolio_trades as p', 'p.id', '=', 'savings_circle_rounds.portfolio_trade_id')
+                ->where(fn (Builder $w) => $w->whereNotNull('t.id')->orWhereNotNull('p.id'))
+                ->whereRaw('((t.id IS NOT NULL AND p.id IS NOT NULL) OR savings_circle_rounds.done_on IS NULL OR savings_circle_rounds.quantity IS NULL'
+                    .' OR t.user_id <> c.user_id OR p.user_id <> c.user_id OR (t.id IS NOT NULL AND (t.to_account_id IS NOT NULL) <> savings_circle_rounds.mine)'
+                    ." OR (c.asset IN ('try', 'usd', 'eur') AND t.amount_minor * 100 <> savings_circle_rounds.quantity)"
+                    ." OR p.symbol <> c.asset OR (p.side = 'buy') <> savings_circle_rounds.mine OR p.quantity <> savings_circle_rounds.quantity)"))],
             'goal.total' => ['Hedefte biriken, katkıların toplamı olmalı', $this->rows('goals', fn (Builder $q) => $q
                 ->leftJoinSub($this->total('goal_contributions', 'goal_id', 'amount_minor'), 's', 's.owner_id', '=', 'goals.id')
                 ->whereRaw('goals.current_amount_minor <> COALESCE(s.total, 0)'))],
