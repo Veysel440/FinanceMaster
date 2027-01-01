@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { useTranslations } from "use-intl";
 import { normalizeAmountInput } from "@shared/utils/amountInput.ts";
 import { getData, request } from "@/api/client";
-import type { Account, Category, CategorySuggestion, Project, Transaction, Vehicle } from "@/api/types";
+import type { Account, Category, CategorySuggestion, Project, RentTax, Transaction, Vehicle } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { useFormat, usePreferences } from "@/i18n/Preferences";
 import { FONTS } from "@/theme";
@@ -20,6 +20,7 @@ import { useWrite } from "@/ui/useWrite";
 import { fuelBody, lockOf, refundable, shareBody, type FuelInput, type Share } from "@/utils/entry";
 import { EXPENSE_CLASSES, type ExpenseClass } from "@/utils/expenses";
 import { amountText, isoDate } from "@/utils/format";
+import { FIRST_YEAR } from "@/utils/rentTax";
 import { useDebounced } from "@/utils/useDebounced";
 
 /** Listede "yok" seçeneğinin değeri. */
@@ -194,7 +195,17 @@ function EntryForm({ accounts, categories, projects, vehicles, entry, preset, ad
             {entry === null && <Button variant="quiet" label={tWeb("transactions.saveAndNew")} disabled={busy !== null} onPress={() => submit(true)} />}
             {entry && refundable(entry) > 0 && <Button variant="quiet" label={tWeb("refund.title")} disabled={busy !== null} onPress={() => router.replace({ pathname: "/iade", params: { id: entry.id } })} />}
             {entry?.type === "expense" && <Button variant="quiet" label={tWarranty("track")} disabled={busy !== null} onPress={() => router.replace({ pathname: "/garanti", params: { transaction: entry.id } })} />}
+            {entry && <RentExpenseButton entry={entry} disabled={busy !== null} />}
             {entry && lock === null && <Button variant="danger" label={t("ledger.delete")} busy={busy === "delete"} disabled={busy !== null} onPress={() => void remove()} />}
         </>
     );
+}
+
+/** TL gideri kiraya verilen evin gideri olarak yazar; o yıl için evi olmayana görünmez (ADR 0092). */
+function RentExpenseButton({ entry, disabled }: { entry: Transaction; disabled: boolean }) {
+    const t = useTranslations("rentTax.expenses");
+    const year = Number(entry.date.slice(0, 4));
+    const report = useQuery({ queryKey: ["ledger", "rent-tax", year], queryFn: ({ signal }) => getData<RentTax>("/rent-tax", { year }, signal), enabled: entry.type === "expense" && entry.currency === "TRY" && year >= FIRST_YEAR });
+    if (!report.data?.homes.length) return null;
+    return <Button variant="quiet" label={t("track")} disabled={disabled} onPress={() => router.replace({ pathname: "/kira-gideri", params: { year, transaction: entry.id } })} />;
 }

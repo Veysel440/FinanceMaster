@@ -2051,6 +2051,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rent-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `year` gönderilmezse beyan edilecek yıl: mart sonuna dek geçen yıl, sonra bu yıl */
+        get: operations["rentTax.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rent-tax/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evin kirasının okunabileceği düzenli gelirler ve kategoriler; adında kira geçenler önce */
+        get: operations["rentTax.sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rent-tax/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** İstisna sorularının yanıtları; yıl başına bir kez tutulur */
+        put: operations["rentTax.answers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rent-tax/homes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["rent-tax.homes.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rent-tax/homes/{home}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["rentTax.updateHome"];
+        post?: never;
+        /** Evin elle yazılan toplamları ve giderleri de silinir; gelir ve gider işlemleri durur */
+        delete: operations["rentTax.destroyHome"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rent-tax/homes/{home}/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Yılın toplamını elle yazar; `total` null ise kayıtlara döner */
+        put: operations["rentTax.total"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rent-tax/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `Idempotency-Key` desteklenir. Tutar kopyadır: işlem sonradan değişirse gider değişmez */
+        post: operations["rent-tax.expenses.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rent-tax/expenses/{expense}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** İşlem kaydı durur */
+        delete: operations["rentTax.destroyExpense"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/period": {
         parameters: {
             query?: never;
@@ -4974,6 +5110,90 @@ export interface components {
                 wait_for: string | null;
             } | null;
         };
+        /** RentTaxResource */
+        RentTaxResource: {
+            year: number;
+            /** @description Seçilebilen yıllar, yenisi önce. */
+            years: number[];
+            /** @description Yıl bitmedi: kiralar bugüne kadar sayıldı. */
+            open: boolean;
+            /**
+             * @description `empty` kira toplamı yok; `unknown` yılın vergi tutarları bilinmiyor; `ask` sorular yanıtlanmalı; `none` istisnayı
+             *     aşmıyor; `business`, `other` beyan edilir ama burada hesaplanmaz; `due` vergi `lump` ve `real` içindedir.
+             * @enum {string}
+             */
+            status: "empty" | "unknown" | "ask" | "business" | "none" | "other" | "due";
+            /** @description Kullanıcıya ait yıllık kira. */
+            gross: string;
+            /** @description Yılın konut istisnası; yılın tutarları bilinmiyorsa null. */
+            exemption: string | null;
+            /** @description Brüt gelirlerin toplamı bunu aşarsa istisna yoktur. */
+            income_limit: string | null;
+            /** @description İstisna bu kiraya uygulanıyor. */
+            exempt: boolean;
+            /** @description Götürü giderin yüzdesi. */
+            lump_percent: number;
+            /** @description İndirilebilir giderler bunu aşarsa gerçek gider daha az vergi çıkarır. */
+            real_threshold: string;
+            /** @description İstisna soruları; yanıtlanmadıysa null. */
+            answers: {
+                business: boolean;
+                over_limit: boolean;
+                other_income: boolean;
+            } | null;
+            /**
+             * @description Götürü giderle tahmin. `expense` indirilen gider, `base` vergiye esas tutar, `first` ve `second` taksitler;
+             *     `stamp` ilk taksitle ödenen damga vergisi, tutarı açıklanmadıysa null.
+             */
+            lump: {
+                exemption: string;
+                expense: string;
+                base: string;
+                tax: string;
+                first: string;
+                second: string;
+                stamp: string | null;
+            } | null;
+            /** @description Gerçek giderle tahmin; gider yazılmadıysa null. */
+            real: {
+                exemption: string;
+                expense: string;
+                base: string;
+                tax: string;
+                first: string;
+                second: string;
+                stamp: string | null;
+            } | null;
+            /**
+             * @description `mine` kullanıcının payı; `recorded` ve `count` kayıtlardan okunan toplam; `typed` elle yazılan toplam ya da null.
+             *     `foreign`: dövizli kira kaydı var ve toplama girmedi.
+             */
+            homes: {
+                id: number;
+                name: string;
+                source: string | null;
+                share_part: number;
+                share_whole: number;
+                mine: string;
+                recorded: string;
+                count: number;
+                typed: string | null;
+                foreign: boolean;
+            }[];
+            expenses: {
+                id: number;
+                home_id: number;
+                home: string;
+                /** @enum {string} */
+                kind: "repair" | "insurance" | "utilities" | "management" | "tax" | "depreciation" | "price_share" | "own_rent" | "compensation";
+                spent_on: string;
+                amount: string;
+                note: string | null;
+                transaction_id: number | null;
+            }[];
+            /** @description Sayılan giderlerin toplamı: alış bedelinin %5'i kendi evinin kirasını aşamaz. */
+            expenses_total: string;
+        };
         /** ReportSummaryResource */
         ReportSummaryResource: {
             income: string;
@@ -5078,6 +5298,55 @@ export interface components {
             /** @description limited: projenin toplam, ongoing: her takvim ayının bütçesi. null bütçeyi kaldırır. */
             budget?: number | null;
             budget_currency?: components["schemas"]["Currency"] | null;
+        };
+        /**
+         * SaveRentExpenseRequest
+         * @description Kiraya verilen evin gerçek gideri (ADR 0092).
+         */
+        SaveRentExpenseRequest: {
+            /** @description `spent_on` bu yılın içinde olmalıdır. */
+            year: number;
+            home: number;
+            /** @enum {string} */
+            kind: "repair" | "insurance" | "utilities" | "management" | "tax" | "depreciation" | "price_share" | "own_rent" | "compensation";
+            /** Format: date */
+            spent_on: string;
+            /** @description Kullanıcının kendi payı, TL. */
+            amount: number;
+            note?: string | null;
+            /** @description Giderin yazıldığı TL işlem. Ondan yazılan giderlerin toplamı, iadeler düşülünce kalan tutarı aşamaz. */
+            transaction_id?: number | null;
+        };
+        /**
+         * SaveRentTaxAnswersForm
+         * @description İstisna soruları (ADR 0091).
+         */
+        SaveRentTaxAnswersForm: {
+            year: number;
+            business: boolean;
+            over_limit: boolean;
+            other_income: boolean;
+        };
+        /**
+         * SaveRentTotalRequest
+         * @description Evin yıllık kirasını elle yazma; boş gönderilirse kayıtlara dönülür (ADR 0091).
+         */
+        SaveRentTotalRequest: {
+            year: number;
+            /** @description Evin toplam kirası, paydan önce, TL. null: kayıtlardan okunur. */
+            total?: number | null;
+        };
+        /**
+         * SaveRentalHomeForm
+         * @description Kiraya verilen ev: ekleme ve düzeltme (ADR 0091).
+         */
+        SaveRentalHomeForm: {
+            name: string;
+            /** @description Kiranın okunacağı kaynak: `rule:12` ya da `category:5`; null: toplam elle yazılır. */
+            source?: string | null;
+            /** @description Kaydedilen kiranın kullanıcıya ait payı: `share_part` / `share_whole`. */
+            share_part: number;
+            share_whole: number;
         };
         /**
          * SaveScenarioChangeRequest
@@ -12923,6 +13192,376 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rentTax.show": {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RentTaxResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rentTax.sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description `source` ev kaydında gönderilir. */
+                        data: {
+                            source: string;
+                            /** @enum {string} */
+                            kind: "rule" | "category";
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rentTax.answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRentTaxAnswersForm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rent-tax.homes.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRentalHomeForm"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            id: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rentTax.updateHome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                home: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRentalHomeForm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rentTax.destroyHome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                home: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rentTax.total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                home: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRentTotalRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rent-tax.expenses.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRentExpenseRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            id: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "rentTax.destroyExpense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             /** @description Hata */
             404: {
                 headers: {

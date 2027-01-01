@@ -4,9 +4,7 @@ namespace App\Http\Requests\Web;
 
 use App\Models\RentTaxAnswer;
 use App\Services\Rents\RentTaxReport;
-use App\Support\BusinessDate;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /** İstisna soruları (ADR 0091). */
 class SaveRentTaxAnswersForm extends FormRequest
@@ -20,7 +18,7 @@ class SaveRentTaxAnswersForm extends FormRequest
     public function rules(): array
     {
         return [
-            'year' => ['required', 'integer', Rule::in(RentTaxReport::years(BusinessDate::today()))],
+            'year' => ['required', ...RentTaxReport::yearRules()],
             ...array_fill_keys(RentTaxAnswer::QUESTIONS, ['required', 'boolean']),
         ];
     }

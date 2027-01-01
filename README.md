@@ -916,6 +916,7 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Krediler (ara ödeme, erken kapama ve "Fazladan ödersem?" dahil), kişilerle borç, altın ve döviz portföyü, net varlık.
 - Abonelikler ve faturalar, kategoriler, kategori kuralları, gider sınıfları, bütçe dönemi ve bütçe devri.
 - Kira artışı ve yeni kiraya onayla geçiş, garanti ve iade takibi.
+- Kira beyanı hazırlığı: yıllık kira, istisna soruları, gerçek giderler ve vergi tahmini.
 - Araç takibi: son günler, maliyet, yakıt tüketimi; gider formunda litre ve kilometre.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
 - Profil, şifre, fotoğraf ve iki adımlı doğrulama; para birimi ve bildirim tercihleri; yıl özeti, altın ve döviz kurları,
@@ -1414,6 +1415,9 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET/POST` | `/rents` | Kiralar: yenileme günü ve yasal tavan; ekleme **T**. `GET /rents/candidates`: eklenebilecek düzenli ödemeler |
 | `POST` | `/rents/{id}/trial` | İstenen kirayı tavanla karşılaştırır; hiçbir şey kaydedilmez |
 | `PUT` | `/rents/{id}/amount` | Onaylanan kirayı düzenli ödemeye yazar; `DELETE /rents/{id}` listeden kaldırır |
+| `GET` | `/rent-tax` | Kira beyanı hazırlığı: yılın konut kirası, istisna ve iki yöntemle vergi tahmini (`?year=`). `GET /rent-tax/sources`: kiranın okunabileceği kaynaklar |
+| `PUT` | `/rent-tax/answers` | Yılın istisna soruları |
+| `POST` | `/rent-tax/homes`, `/rent-tax/expenses` | Ev ya da gerçek gider ekler **T**; `PUT/DELETE /rent-tax/homes/{id}` evi düzeltir, siler, `PUT …/total` yıllık toplamı yazar, `DELETE /rent-tax/expenses/{id}` gideri siler |
 | `GET/POST` | `/warranties` | İade ve garanti süresi izlenen ürünler; ekleme **T** |
 | `PUT/DELETE` | `/warranties/{id}` | Ürünü düzelt, sil; `PUT /warranties/{id}/closed` izlemeyi bırakır ya da başlatır |
 | `GET/POST` | `/vehicles` | Araçlar: son günler, maliyet ve yakıt tüketimi; ekleme **T** |

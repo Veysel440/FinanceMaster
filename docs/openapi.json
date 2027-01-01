@@ -10336,6 +10336,608 @@
                 }
             }
         },
+        "/rent-tax": {
+            "get": {
+                "operationId": "rentTax.show",
+                "summary": "`year` gönderilmezse beyan edilecek yıl: mart sonuna dek geçen yıl, sonra bu yıl",
+                "tags": [
+                    "RentTax"
+                ],
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2026
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/RentTaxResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/rent-tax/sources": {
+            "get": {
+                "operationId": "rentTax.sources",
+                "summary": "Evin kirasının okunabileceği düzenli gelirler ve kategoriler; adında kira geçenler önce",
+                "tags": [
+                    "RentTax"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "description": "`source` ev kaydında gönderilir.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "source": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "rule",
+                                                            "category"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "source",
+                                                    "kind",
+                                                    "name"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/rent-tax/answers": {
+            "put": {
+                "operationId": "rentTax.answers",
+                "summary": "İstisna sorularının yanıtları; yıl başına bir kez tutulur",
+                "tags": [
+                    "RentTax"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRentTaxAnswersForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/rent-tax/homes": {
+            "post": {
+                "operationId": "rent-tax.homes.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "RentTax"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRentalHomeForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/rent-tax/homes/{home}": {
+            "put": {
+                "operationId": "rentTax.updateHome",
+                "tags": [
+                    "RentTax"
+                ],
+                "parameters": [
+                    {
+                        "name": "home",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRentalHomeForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "rentTax.destroyHome",
+                "summary": "Evin elle yazılan toplamları ve giderleri de silinir; gelir ve gider işlemleri durur",
+                "tags": [
+                    "RentTax"
+                ],
+                "parameters": [
+                    {
+                        "name": "home",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/rent-tax/homes/{home}/total": {
+            "put": {
+                "operationId": "rentTax.total",
+                "summary": "Yılın toplamını elle yazar; `total` null ise kayıtlara döner",
+                "tags": [
+                    "RentTax"
+                ],
+                "parameters": [
+                    {
+                        "name": "home",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRentTotalRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/rent-tax/expenses": {
+            "post": {
+                "operationId": "rent-tax.expenses.store",
+                "summary": "`Idempotency-Key` desteklenir. Tutar kopyadır: işlem sonradan değişirse gider değişmez",
+                "tags": [
+                    "RentTax"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRentExpenseRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/rent-tax/expenses/{expense}": {
+            "delete": {
+                "operationId": "rentTax.destroyExpense",
+                "summary": "İşlem kaydı durur",
+                "tags": [
+                    "RentTax"
+                ],
+                "parameters": [
+                    {
+                        "name": "expense",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/reports/period": {
             "get": {
                 "operationId": "report.period",
@@ -15804,8 +16406,7 @@
                         "description": "Verilmezse bu yıl.",
                         "schema": {
                             "type": "integer",
-                            "minimum": 2000,
-                            "maximum": 2026
+                            "minimum": 2000
                         }
                     },
                     {
@@ -22660,6 +23261,314 @@
                 ],
                 "title": "RentResource"
             },
+            "RentTaxResource": {
+                "type": "object",
+                "properties": {
+                    "year": {
+                        "type": "integer"
+                    },
+                    "years": {
+                        "type": "array",
+                        "description": "Seçilebilen yıllar, yenisi önce.",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "open": {
+                        "type": "boolean",
+                        "description": "Yıl bitmedi: kiralar bugüne kadar sayıldı."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "`empty` kira toplamı yok; `unknown` yılın vergi tutarları bilinmiyor; `ask` sorular yanıtlanmalı; `none` istisnayı\naşmıyor; `business`, `other` beyan edilir ama burada hesaplanmaz; `due` vergi `lump` ve `real` içindedir.",
+                        "enum": [
+                            "empty",
+                            "unknown",
+                            "ask",
+                            "business",
+                            "none",
+                            "other",
+                            "due"
+                        ]
+                    },
+                    "gross": {
+                        "type": "string",
+                        "description": "Kullanıcıya ait yıllık kira."
+                    },
+                    "exemption": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yılın konut istisnası; yılın tutarları bilinmiyorsa null."
+                    },
+                    "income_limit": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Brüt gelirlerin toplamı bunu aşarsa istisna yoktur."
+                    },
+                    "exempt": {
+                        "type": "boolean",
+                        "description": "İstisna bu kiraya uygulanıyor."
+                    },
+                    "lump_percent": {
+                        "type": "integer",
+                        "description": "Götürü giderin yüzdesi."
+                    },
+                    "real_threshold": {
+                        "type": "string",
+                        "description": "İndirilebilir giderler bunu aşarsa gerçek gider daha az vergi çıkarır."
+                    },
+                    "answers": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "İstisna soruları; yanıtlanmadıysa null.",
+                        "properties": {
+                            "business": {
+                                "type": "boolean"
+                            },
+                            "over_limit": {
+                                "type": "boolean"
+                            },
+                            "other_income": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "business",
+                            "over_limit",
+                            "other_income"
+                        ]
+                    },
+                    "lump": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Götürü giderle tahmin. `expense` indirilen gider, `base` vergiye esas tutar, `first` ve `second` taksitler;\n`stamp` ilk taksitle ödenen damga vergisi, tutarı açıklanmadıysa null.",
+                        "properties": {
+                            "exemption": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            },
+                            "base": {
+                                "type": "string"
+                            },
+                            "tax": {
+                                "type": "string"
+                            },
+                            "first": {
+                                "type": "string"
+                            },
+                            "second": {
+                                "type": "string"
+                            },
+                            "stamp": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "exemption",
+                            "expense",
+                            "base",
+                            "tax",
+                            "first",
+                            "second",
+                            "stamp"
+                        ]
+                    },
+                    "real": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Gerçek giderle tahmin; gider yazılmadıysa null.",
+                        "properties": {
+                            "exemption": {
+                                "type": "string"
+                            },
+                            "expense": {
+                                "type": "string"
+                            },
+                            "base": {
+                                "type": "string"
+                            },
+                            "tax": {
+                                "type": "string"
+                            },
+                            "first": {
+                                "type": "string"
+                            },
+                            "second": {
+                                "type": "string"
+                            },
+                            "stamp": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "exemption",
+                            "expense",
+                            "base",
+                            "tax",
+                            "first",
+                            "second",
+                            "stamp"
+                        ]
+                    },
+                    "homes": {
+                        "type": "array",
+                        "description": "`mine` kullanıcının payı; `recorded` ve `count` kayıtlardan okunan toplam; `typed` elle yazılan toplam ya da null.\n`foreign`: dövizli kira kaydı var ve toplama girmedi.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "source": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "share_part": {
+                                    "type": "integer"
+                                },
+                                "share_whole": {
+                                    "type": "integer"
+                                },
+                                "mine": {
+                                    "type": "string"
+                                },
+                                "recorded": {
+                                    "type": "string"
+                                },
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "typed": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "foreign": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "source",
+                                "share_part",
+                                "share_whole",
+                                "mine",
+                                "recorded",
+                                "count",
+                                "typed",
+                                "foreign"
+                            ]
+                        }
+                    },
+                    "expenses": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "home_id": {
+                                    "type": "integer"
+                                },
+                                "home": {
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "repair",
+                                        "insurance",
+                                        "utilities",
+                                        "management",
+                                        "tax",
+                                        "depreciation",
+                                        "price_share",
+                                        "own_rent",
+                                        "compensation"
+                                    ]
+                                },
+                                "spent_on": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                },
+                                "note": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "transaction_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "home_id",
+                                "home",
+                                "kind",
+                                "spent_on",
+                                "amount",
+                                "note",
+                                "transaction_id"
+                            ]
+                        }
+                    },
+                    "expenses_total": {
+                        "type": "string",
+                        "description": "Sayılan giderlerin toplamı: alış bedelinin %5'i kendi evinin kirasını aşamaz."
+                    }
+                },
+                "required": [
+                    "year",
+                    "years",
+                    "open",
+                    "status",
+                    "gross",
+                    "exemption",
+                    "income_limit",
+                    "exempt",
+                    "lump_percent",
+                    "real_threshold",
+                    "answers",
+                    "lump",
+                    "real",
+                    "homes",
+                    "expenses",
+                    "expenses_total"
+                ],
+                "title": "RentTaxResource"
+            },
             "ReportSummaryResource": {
                 "type": "object",
                 "properties": {
@@ -22933,6 +23842,149 @@
                     "kind"
                 ],
                 "title": "SaveProjectRequest"
+            },
+            "SaveRentExpenseRequest": {
+                "type": "object",
+                "description": "Kiraya verilen evin gerçek gideri (ADR 0092).",
+                "properties": {
+                    "year": {
+                        "type": "integer",
+                        "description": "`spent_on` bu yılın içinde olmalıdır.",
+                        "minimum": 2026
+                    },
+                    "home": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "repair",
+                            "insurance",
+                            "utilities",
+                            "management",
+                            "tax",
+                            "depreciation",
+                            "price_share",
+                            "own_rent",
+                            "compensation"
+                        ]
+                    },
+                    "spent_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "amount": {
+                        "type": "number",
+                        "description": "Kullanıcının kendi payı, TL.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "transaction_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Giderin yazıldığı TL işlem. Ondan yazılan giderlerin toplamı, iadeler düşülünce kalan tutarı aşamaz."
+                    }
+                },
+                "required": [
+                    "year",
+                    "home",
+                    "kind",
+                    "spent_on",
+                    "amount"
+                ],
+                "title": "SaveRentExpenseRequest"
+            },
+            "SaveRentTaxAnswersForm": {
+                "type": "object",
+                "description": "İstisna soruları (ADR 0091).",
+                "properties": {
+                    "year": {
+                        "type": "integer",
+                        "minimum": 2026
+                    },
+                    "business": {
+                        "type": "boolean"
+                    },
+                    "over_limit": {
+                        "type": "boolean"
+                    },
+                    "other_income": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "year",
+                    "business",
+                    "over_limit",
+                    "other_income"
+                ],
+                "title": "SaveRentTaxAnswersForm"
+            },
+            "SaveRentTotalRequest": {
+                "type": "object",
+                "description": "Evin yıllık kirasını elle yazma; boş gönderilirse kayıtlara dönülür (ADR 0091).",
+                "properties": {
+                    "year": {
+                        "type": "integer",
+                        "minimum": 2026
+                    },
+                    "total": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "Evin toplam kirası, paydan önce, TL. null: kayıtlardan okunur.",
+                        "minimum": 0,
+                        "maximum": 999999999.99
+                    }
+                },
+                "required": [
+                    "year"
+                ],
+                "title": "SaveRentTotalRequest"
+            },
+            "SaveRentalHomeForm": {
+                "type": "object",
+                "description": "Kiraya verilen ev: ekleme ve düzeltme (ADR 0091).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Kiranın okunacağı kaynak: `rule:12` ya da `category:5`; null: toplam elle yazılır.",
+                        "pattern": "^(rule|category):[1-9]\\d{0,17}$"
+                    },
+                    "share_part": {
+                        "type": "integer",
+                        "description": "Kaydedilen kiranın kullanıcıya ait payı: `share_part` / `share_whole`.",
+                        "minimum": 1
+                    },
+                    "share_whole": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                    }
+                },
+                "required": [
+                    "name",
+                    "share_part",
+                    "share_whole"
+                ],
+                "title": "SaveRentalHomeForm"
             },
             "SaveScenarioChangeRequest": {
                 "type": "object",

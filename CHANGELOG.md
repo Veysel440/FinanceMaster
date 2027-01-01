@@ -319,6 +319,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Kira beyanı hazırlığı
+- Yeni: telefon uygulamasında kira beyanı. Evler, yıllık toplam, üç soru, iki yöntemle tahmin ve giderler; gider işlem ekranından da
+  eklenir. Takvimdeki beyan ve taksit günleri bu sayfayı açar. Yazdırılabilir özet web'dedir.
+- API: `/rent-tax` uçları.
+- Düzeltme: API belgesindeki `/year-review` yıl sınırı her yılbaşı eskiyip CI'ı durduruyordu; sınır artık belgede sabit yazmaz.
 - Yeni: evin gerçek giderleri elle ya da işlemden eklenir, götürü ve gerçek gider yan yana karşılaştırılır. Beyannamenin ve ikinci
   taksidin son günü takvimde ve hatırlatmada görünür. `/rent-tax/ozet` mali müşavir için yazdırılabilir özettir. Veri dışa
   aktarma biçimi 11 oldu ([ADR 0092](docs/adr/0092-kira-gercek-gider.md)).

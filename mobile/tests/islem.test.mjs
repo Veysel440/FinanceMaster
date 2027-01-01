@@ -7,6 +7,7 @@ import { payoffCards, ratesBody } from "../src/utils/cardPayoff.ts";
 import { activeFilters, EXPORT_FORMATS, FILTER_KEYS, withFilter } from "../src/utils/entryFilters.ts";
 import { markedMinor, signedBalance } from "../src/utils/reconcile.ts";
 import { lastTrialDay } from "../src/utils/trial.ts";
+import * as rentTax from "../src/utils/rentTax.ts";
 import * as vehicle from "../src/utils/vehicle.ts";
 import { LEGAL_MONTHS, MAX_NAME } from "../src/utils/warranty.ts";
 
@@ -76,6 +77,17 @@ test("yakıt alanları yerel yazımdan çevrilir, araç seçilmezse yakıt bilgi
     assert.deepEqual(fuelBody({ vehicle: 3, km: "45.230", litres: "38,45", full: true }), { fuel_vehicle_id: 3, fuel_km: "45230", fuel_litres: "38.45", fuel_full: true });
     assert.deepEqual(fuelBody({ vehicle: 3, km: " ", litres: "", full: false }), { fuel_vehicle_id: 3, fuel_km: null, fuel_litres: null, fuel_full: false });
     assert.deepEqual(fuelBody({ vehicle: 0, km: "45230", litres: "38", full: true }), { fuel_vehicle_id: null });
+});
+
+test("kira beyanının sabitleri sunucuyla aynıdır, iki yöntemin farkı kuruştur", () => {
+    const model = read("app/Models/RentalHomeExpense.php");
+    const kinds = model.match(/KINDS = \[(.*?)\];/s)[1].replace("self::PRICE_SHARE", `'${model.match(/PRICE_SHARE = '(\w+)'/)[1]}'`);
+    assert.deepEqual([...rentTax.KINDS], [...kinds.matchAll(/'(\w+)'/g)].map((m) => m[1]));
+    assert.deepEqual([...rentTax.QUESTIONS], [...read("app/Models/RentTaxAnswer.php").match(/QUESTIONS = \[(.*?)\];/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
+    assert.equal(rentTax.FIRST_YEAR, Number(read("app/Domain/Rent/RentTax.php").match(/FIRST_YEAR = (\d+);/)[1]));
+    assert.equal(rentTax.MAX_NAME, Number(read("app/Http/Requests/Web/SaveRentalHomeForm.php").match(/'name' => \[.*'max:(\d+)'/)[1]));
+    assert.equal(rentTax.MAX_NOTE, Number(read("app/Http/Requests/Rent/SaveRentExpenseRequest.php").match(/'note' => \[.*'max:(\d+)'/)[1]));
+    assert.deepEqual([rentTax.savedByReal({ lump: { tax: "41840.00" }, real: { tax: "32780.50" } }), rentTax.savedByReal({ lump: { tax: "1.00" }, real: null })], [905950, null]);
 });
 
 test("araç formunun alanları ve vurguladığı günler sunucuyla aynıdır", () => {
