@@ -34,7 +34,7 @@ izin ister; bölüm fiyat ve lisanslı veri kullanmaz ([ADR 0097](0097-borsa-tak
 
 - Veri dışa aktarma biçimi 17 oldu: `stock_days`.
 - Kayıt düzeltilmez; silinip yeniden eklenir.
-- Günler telefonda takvimde görünür ve hisseler sayfasını açar. Ekleme ekranı ve API sonraki aşamadadır.
+- API ve telefon ekranları [ADR 0099](0099-borsa-telefon.md)'dadır.
 - Vergi oranları elle güncellenir. `down()` borsa günlerini siler.
 
 ## Kodda

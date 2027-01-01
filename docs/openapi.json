@@ -13240,6 +13240,485 @@
                 }
             }
         },
+        "/stocks/days": {
+            "get": {
+                "operationId": "stockDay.index",
+                "summary": "Gün sırasıyla; geçmiş günler de gelir",
+                "tags": [
+                    "StockDay"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/StockDayResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "stock-days.store",
+                "summary": "`Idempotency-Key` desteklenir",
+                "tags": [
+                    "StockDay"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStockDayForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/StockDayResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/stocks/days/{day}": {
+            "delete": {
+                "operationId": "stockDay.destroy",
+                "tags": [
+                    "StockDay"
+                ],
+                "parameters": [
+                    {
+                        "name": "day",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/stocks/start": {
+            "get": {
+                "operationId": "stockTool.start",
+                "summary": "Kullanıcının TL kayıtlarından üç bilgi. Puan ve tavsiye yoktur",
+                "tags": [
+                    "StockTool"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/StockStartResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/stocks/calc": {
+            "post": {
+                "operationId": "stockTool.calc",
+                "summary": "Yalnızca gönderilen sayılarla hesaplar, kaydetmez. Yanıtta istenen hesaplayıcının bölümü dolar",
+                "tags": [
+                    "StockTool"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StockMathRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/StockMathResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/stocks/dividend-limits": {
+            "get": {
+                "operationId": "stockTool.dividendLimits",
+                "summary": "Temettünün yarısı (`limit`) bu tutarı aşarsa beyanname gerekir; başka geliri olmayan için brüt karşılığı `gross`",
+                "tags": [
+                    "StockTool"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": []
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/stocks/watches": {
+            "get": {
+                "operationId": "stockWatch.index",
+                "summary": "Kod sırasıyla",
+                "tags": [
+                    "StockWatch"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/StockWatchResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "stockWatch.save",
+                "summary": "Hisse yoksa ekler, varsa notunu değiştirir; `note` gönderilmezse eldeki not kalır",
+                "tags": [
+                    "StockWatch"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStockWatchForm"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/StockWatchResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/stocks/watches/{watch}": {
+            "delete": {
+                "operationId": "stockWatch.destroy",
+                "tags": [
+                    "StockWatch"
+                ],
+                "parameters": [
+                    {
+                        "name": "watch",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/subscriptions": {
             "get": {
                 "operationId": "subscription.index",
@@ -25298,6 +25777,55 @@
                 ],
                 "title": "SaveScenarioChangeRequest"
             },
+            "SaveStockDayForm": {
+                "type": "object",
+                "description": "Borsa günü ekleme (ADR 0098).",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "stock_ipo",
+                            "stock_dividend",
+                            "stock_report"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "on_date": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "on_date"
+                ],
+                "title": "SaveStockDayForm"
+            },
+            "SaveStockWatchForm": {
+                "type": "object",
+                "description": "Takip listesine ekleme ve not (ADR 0097). Hisse koduyla gelir; kod kuralları ortaktır.",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "pattern": "^[A-Z][A-Z0-9]{3,5}$"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "SaveStockWatchForm"
+            },
             "SaveTermDepositRequest": {
                 "type": "object",
                 "description": "Vadeli hesap: ekleme ve düzeltme (ADR 0095).",
@@ -26826,6 +27354,264 @@
                 ],
                 "title": "StartReconciliationRequest"
             },
+            "StockDayResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "stock_ipo",
+                            "stock_dividend",
+                            "stock_report"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Şirketin adı ya da hisse kodu."
+                    },
+                    "on_date": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "on_date"
+                ],
+                "title": "StockDayResource"
+            },
+            "StockMathRequest": {
+                "type": "object",
+                "description": "Borsa hesaplayıcılarının girdisi (ADR 0097). Sayılar noktalı ondalık metindir (\"38.50\"). Hiçbir şey kaydedilmez.",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "kaldirac",
+                            "zarar-durdur",
+                            "oranlar",
+                            "bedelli-bedelsiz"
+                        ]
+                    }
+                },
+                "required": [
+                    "kind"
+                ],
+                "title": "StockMathRequest"
+            },
+            "StockMathResource": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "kaldirac",
+                            "zarar-durdur",
+                            "oranlar",
+                            "bedelli-bedelsiz"
+                        ]
+                    },
+                    "leverage": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "total": {
+                                "type": "string"
+                            },
+                            "times": {
+                                "type": "string"
+                            },
+                            "wipeout_percent": {
+                                "type": "string"
+                            },
+                            "rows": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "change": {
+                                            "type": "string"
+                                        },
+                                        "left": {
+                                            "type": "string"
+                                        },
+                                        "percent": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "change",
+                                        "left",
+                                        "percent"
+                                    ]
+                                }
+                            },
+                            "call": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "value": {
+                                        "type": "string"
+                                    },
+                                    "drop_percent": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "value",
+                                    "drop_percent"
+                                ]
+                            },
+                            "debt": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "total",
+                            "times",
+                            "wipeout_percent",
+                            "rows",
+                            "call",
+                            "debt"
+                        ]
+                    },
+                    "risk": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "cost": {
+                                "type": "string"
+                            },
+                            "loss": {
+                                "type": "string"
+                            },
+                            "loss_percent": {
+                                "type": "string"
+                            },
+                            "gain": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "gain_percent": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "reward": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "cost",
+                            "loss",
+                            "loss_percent",
+                            "gain",
+                            "gain_percent",
+                            "reward"
+                        ]
+                    },
+                    "ratios": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "pe": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "pb": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "dividend_yield": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "pe",
+                            "pb",
+                            "dividend_yield"
+                        ]
+                    },
+                    "split": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "price": {
+                                "type": "string"
+                            },
+                            "lots": {
+                                "type": "string"
+                            },
+                            "bonus_lots": {
+                                "type": "string"
+                            },
+                            "rights_lots": {
+                                "type": "string"
+                            },
+                            "cost": {
+                                "type": "string"
+                            },
+                            "before": {
+                                "type": "string"
+                            },
+                            "after": {
+                                "type": "string"
+                            },
+                            "skipped_loss": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "price",
+                            "lots",
+                            "bonus_lots",
+                            "rights_lots",
+                            "cost",
+                            "before",
+                            "after",
+                            "skipped_loss"
+                        ]
+                    }
+                },
+                "required": [
+                    "kind",
+                    "leverage",
+                    "risk",
+                    "ratios",
+                    "split"
+                ],
+                "title": "StockMathResource"
+            },
             "StockResource": {
                 "type": "object",
                 "properties": {
@@ -26846,6 +27632,142 @@
                     "name"
                 ],
                 "title": "StockResource"
+            },
+            "StockStartResource": {
+                "type": "object",
+                "properties": {
+                    "days": {
+                        "type": "integer",
+                        "description": "Nakit bölümünün baktığı gün sayısı.",
+                        "const": 30
+                    },
+                    "fund": {
+                        "type": "object",
+                        "description": "Zorunlu gider bilinmiyorsa `covered` null.",
+                        "properties": {
+                            "chosen": {
+                                "type": "boolean"
+                            },
+                            "covered": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "months": {
+                                        "type": "integer"
+                                    },
+                                    "days": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "months",
+                                    "days"
+                                ]
+                            },
+                            "target_months": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "chosen",
+                            "covered",
+                            "target_months"
+                        ]
+                    },
+                    "cards": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "TL kartı yoksa null. `rate` geciken kısma uygulanabilecek en yüksek aylık oran, yüzde.",
+                        "properties": {
+                            "debt": {
+                                "type": "string"
+                            },
+                            "late": {
+                                "type": "string"
+                            },
+                            "rate": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "debt",
+                            "late",
+                            "rate"
+                        ]
+                    },
+                    "cash": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "TL hesabı yoksa null.",
+                        "properties": {
+                            "now": {
+                                "type": "string"
+                            },
+                            "payments": {
+                                "type": "string"
+                            },
+                            "income": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "now",
+                            "payments",
+                            "income"
+                        ]
+                    }
+                },
+                "required": [
+                    "days",
+                    "fund",
+                    "cards",
+                    "cash"
+                ],
+                "title": "StockStartResource"
+            },
+            "StockWatchResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "live_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bugünkü işlem kodu; hisse artık listede yoksa null."
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "live_code",
+                    "note"
+                ],
+                "title": "StockWatchResource"
             },
             "StoreAccountRequest": {
                 "type": "object",

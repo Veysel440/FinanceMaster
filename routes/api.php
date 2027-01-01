@@ -42,6 +42,9 @@ use App\Http\Controllers\Api\Rule\TransactionRuleController;
 use App\Http\Controllers\Api\Scenario\ScenarioController;
 use App\Http\Controllers\Api\Sms\SmsController;
 use App\Http\Controllers\Api\Stock\StockController;
+use App\Http\Controllers\Api\Stock\StockDayController;
+use App\Http\Controllers\Api\Stock\StockToolController;
+use App\Http\Controllers\Api\Stock\StockWatchController;
 use App\Http\Controllers\Api\Transaction\TransactionController;
 use App\Http\Controllers\Api\Transaction\TransactionExportController;
 use App\Http\Controllers\Api\Transfer\TransferController;
@@ -211,9 +214,18 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('portfolio/trades/{trade}', [PortfolioController::class, 'update'])->whereNumber('trade')->middleware('throttle:30,1,portfolio-update');
     Route::delete('portfolio/trades/{trade}', [PortfolioController::class, 'destroy'])->whereNumber('trade')->middleware('throttle:30,1,portfolio-delete');
     Route::get('market-rates', [MarketRateController::class, 'index']);
-    // BIST hisseleri: yalnızca arama (ADR 0077, 0081).
+    // Borsa bölümü: arama, takip listesi, günler ve hesaplayıcılar (ADR 0077, 0081, 0097-0099). Fiyat vermez.
     Route::get('stocks', [StockController::class, 'index'])->middleware('throttle:60,1,stocks');
     Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,stock-create');
+    Route::get('stocks/watches', [StockWatchController::class, 'index'])->middleware('throttle:60,1,stock-watches');
+    Route::put('stocks/watches', [StockWatchController::class, 'save'])->middleware('throttle:60,1,stock-watch-save');
+    Route::delete('stocks/watches/{watch}', [StockWatchController::class, 'destroy'])->whereNumber('watch')->middleware('throttle:60,1,stock-watch-delete');
+    Route::get('stocks/days', [StockDayController::class, 'index'])->middleware('throttle:60,1,stock-days');
+    Route::post('stocks/days', [StockDayController::class, 'store'])->middleware(['throttle:60,1,stock-day-create', EnsureIdempotency::class])->name('api.stock-days.store');
+    Route::delete('stocks/days/{day}', [StockDayController::class, 'destroy'])->whereNumber('day')->middleware('throttle:60,1,stock-day-delete');
+    Route::get('stocks/start', [StockToolController::class, 'start'])->middleware('throttle:60,1,stock-start');
+    Route::post('stocks/calc', [StockToolController::class, 'calc'])->middleware('throttle:60,1,stock-calc');
+    Route::get('stocks/dividend-limits', [StockToolController::class, 'dividendLimits'])->middleware('throttle:60,1,stock-dividend-limits');
     // Taksit denemesi (ADR 0042): hesaplar, kaydetmez. Tutarlar adreste görünmesin diye POST.
     Route::post('installment-plans/trial', InstallmentTrialController::class)->middleware('throttle:30,1,installment-trial');
     Route::post('cards/payoff', CardPayoffController::class)->middleware('throttle:30,1,cards-payoff');

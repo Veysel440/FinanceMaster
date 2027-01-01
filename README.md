@@ -930,7 +930,8 @@ Android ve iOS uygulamasında şimdiye kadar yazılanlar:
 - Araç takibi: son günler, maliyet, yakıt tüketimi; gider formunda litre ve kilometre.
 - Harcama planı, acil durum fonu, finansal sağlık ve içgörüler; özet sayfasında dördünün "Bugün" bölümü.
 - Profil, şifre, fotoğraf ve iki adımlı doğrulama; para birimi ve bildirim tercihleri; yıl özeti, altın ve döviz kurları,
-  BIST hisselerinde arama ve borsa kavramları (yalnızca izleme, [ADR 0081](docs/adr/0081-hisse-yalnizca-izleme.md)).
+  BIST hisselerinde arama, takip listesi, borsa günleri, hesaplayıcılar ve rehber (yalnızca izleme,
+  [ADR 0081](docs/adr/0081-hisse-yalnizca-izleme.md)).
 - Projeler, senaryolar, kişisel enflasyon, uygulama içi bildirimler, SMS yapıştırarak kayıt, CSV, Excel ve PDF ekstre
   aktarma. Uygulama telefonun SMS'lerini okumaz; seçilen dosyayı telefonda saklamaz.
 - Kayıt olma, şifre sıfırlama bağlantısı isteme, bütün veriyi indirme, hesabı silme; yüz, parmak izi ya da ekran
@@ -1469,6 +1470,11 @@ Bütün yollar `/api/v1` altındadır; yerelde `http://localhost:8000/api/v1`. A
 | `GET/PUT/DELETE` | `/portfolio/trades/{id}` | Tek kayıt |
 | `GET` | `/market-rates` | Son altın ve döviz fiyatları |
 | `GET/POST` | `/stocks` | BIST hisselerinde arama (`q`, `page`); listede olmayan kodu ekle (`code`, günde en çok 10). Fiyat vermez; `STOCKS_ENABLED=false` ise 404 |
+| `GET/PUT/DELETE` | `/stocks/watches` | Hisse takip listesi: ekle ya da notunu değiştir (`code`, `note`), çıkar (`/{id}`) |
+| `GET/POST/DELETE` | `/stocks/days` | Borsa günleri: ekle (`kind`, `name`, `on_date`), sil (`/{id}`) |
+| `GET` | `/stocks/start` | "Borsaya başlamadan önce": acil durum fonu, geciken kart borcu, yakındaki ödemeler |
+| `POST` | `/stocks/calc` | Kaldıraç, zarar durdur, oranlar, bedelli ve bedelsiz hesabı; kaydetmez |
+| `GET` | `/stocks/dividend-limits` | Yıllara göre temettü beyan sınırı |
 | `GET` | `/financial-health` | Puan, bileşenler, kapsam; `/financial-health/history` aylık özetler |
 | `GET` | `/insights` | Sayfalı içgörüler (`status`, `per_page`); `PUT /insights/preferences` tercihler |
 | `GET` | `/insights/{id}` | Tek içgörü |

@@ -114,5 +114,6 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0096](0096-vadeli-hesap-baglantilari.md) | Vadeli hesabın hesaba ve net varlığa bağlanması | Kabul edildi |
 | [0097](0097-borsa-takip-ve-hesaplayicilar.md) | Hisse takip listesi, borsa hesaplayıcıları ve başlangıç sayfası | Kabul edildi |
 | [0098](0098-borsa-gunleri-ve-rehber.md) | Borsa günleri, halka arz ve vergi rehberi | Kabul edildi |
+| [0099](0099-borsa-telefon.md) | Borsa bölümünün API'si ve telefon ekranları | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

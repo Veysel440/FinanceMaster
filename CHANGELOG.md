@@ -319,6 +319,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Borsa
+- Yeni: telefonda takip listesi ve notu, borsa günleri, hesaplayıcılar, "Borsaya başlamadan önce" ve halka arz ile vergi
+  rehberi. Takvimdeki borsa günü artık "Borsa günleri"ni açar ([ADR 0099](docs/adr/0099-borsa-telefon.md)).
+- API: `GET/PUT /stocks/watches`, `GET/POST /stocks/days`, `GET /stocks/start`, `POST /stocks/calc`, `GET /stocks/dividend-limits`.
 - Yeni: `/stocks/gunler` halka arzda talep toplamanın son gününü, temettü ve bilanço gününü senin yazdığın tarihle izler; takvimde
   görünür, hatırlatma açıksa önceden haber verilir.
 - Yeni: `/stocks/rehber` halka arzın adımlarını, hisse kazancı ve temettüdeki vergiyi kaynaklarıyla anlatır.

@@ -2597,6 +2597,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stocks/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gün sırasıyla; geçmiş günler de gelir */
+        get: operations["stockDay.index"];
+        put?: never;
+        /** `Idempotency-Key` desteklenir */
+        post: operations["stock-days.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stocks/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["stockDay.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stocks/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kullanıcının TL kayıtlarından üç bilgi. Puan ve tavsiye yoktur */
+        get: operations["stockTool.start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stocks/calc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yalnızca gönderilen sayılarla hesaplar, kaydetmez. Yanıtta istenen hesaplayıcının bölümü dolar */
+        post: operations["stockTool.calc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stocks/dividend-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Temettünün yarısı (`limit`) bu tutarı aşarsa beyanname gerekir; başka geliri olmayan için brüt karşılığı `gross` */
+        get: operations["stockTool.dividendLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stocks/watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kod sırasıyla */
+        get: operations["stockWatch.index"];
+        /** Hisse yoksa ekler, varsa notunu değiştirir; `note` gönderilmezse eldeki not kalır */
+        put: operations["stockWatch.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stocks/watches/{watch}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["stockWatch.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscriptions": {
         parameters: {
             query?: never;
@@ -5638,6 +5757,25 @@ export interface components {
             months?: number | null;
         };
         /**
+         * SaveStockDayForm
+         * @description Borsa günü ekleme (ADR 0098).
+         */
+        SaveStockDayForm: {
+            /** @enum {string} */
+            kind: "stock_ipo" | "stock_dividend" | "stock_report";
+            name: string;
+            /** Format: date */
+            on_date: string;
+        };
+        /**
+         * SaveStockWatchForm
+         * @description Takip listesine ekleme ve not (ADR 0097). Hisse koduyla gelir; kod kuralları ortaktır.
+         */
+        SaveStockWatchForm: {
+            code: string;
+            note?: string | null;
+        };
+        /**
          * SaveTermDepositRequest
          * @description Vadeli hesap: ekleme ve düzeltme (ADR 0095).
          */
@@ -6046,12 +6184,110 @@ export interface components {
              */
             statement_on: string;
         };
+        /** StockDayResource */
+        StockDayResource: {
+            id: number;
+            /** @enum {string} */
+            kind: "stock_ipo" | "stock_dividend" | "stock_report";
+            /** @description Şirketin adı ya da hisse kodu. */
+            name: string;
+            on_date: string;
+        };
+        /**
+         * StockMathRequest
+         * @description Borsa hesaplayıcılarının girdisi (ADR 0097). Sayılar noktalı ondalık metindir ("38.50"). Hiçbir şey kaydedilmez.
+         */
+        StockMathRequest: {
+            /** @enum {string} */
+            kind: "kaldirac" | "zarar-durdur" | "oranlar" | "bedelli-bedelsiz";
+        };
+        /** StockMathResource */
+        StockMathResource: {
+            /** @enum {string} */
+            kind: "kaldirac" | "zarar-durdur" | "oranlar" | "bedelli-bedelsiz";
+            leverage: {
+                total: string;
+                times: string;
+                wipeout_percent: string;
+                rows: {
+                    change: string;
+                    left: string;
+                    percent: string;
+                }[];
+                call: {
+                    value: string;
+                    drop_percent: string | null;
+                } | null;
+                debt: boolean;
+            } | null;
+            risk: {
+                cost: string;
+                loss: string;
+                loss_percent: string;
+                gain: string | null;
+                gain_percent: string | null;
+                reward: string | null;
+            } | null;
+            ratios: {
+                pe: string | null;
+                pb: string | null;
+                dividend_yield: string | null;
+            } | null;
+            split: {
+                price: string;
+                lots: string;
+                bonus_lots: string;
+                rights_lots: string;
+                cost: string;
+                before: string;
+                after: string;
+                skipped_loss: string;
+            } | null;
+        };
         /** StockResource */
         StockResource: {
             /** @description Bugünkü işlem kodu ("THYAO"). */
             code: string;
             /** @description Elle eklenen kodun adı, liste yenilenince gelir. */
             name: string | null;
+        };
+        /** StockStartResource */
+        StockStartResource: {
+            /**
+             * @description Nakit bölümünün baktığı gün sayısı.
+             * @constant
+             */
+            days: 30;
+            /** @description Zorunlu gider bilinmiyorsa `covered` null. */
+            fund: {
+                chosen: boolean;
+                covered: {
+                    months: number;
+                    days: number;
+                } | null;
+                target_months: number;
+            };
+            /** @description TL kartı yoksa null. `rate` geciken kısma uygulanabilecek en yüksek aylık oran, yüzde. */
+            cards: {
+                debt: string;
+                late: string;
+                rate: string;
+            } | null;
+            /** @description TL hesabı yoksa null. */
+            cash: {
+                now: string;
+                payments: string;
+                income: string;
+            } | null;
+        };
+        /** StockWatchResource */
+        StockWatchResource: {
+            id: number;
+            code: string;
+            name: string | null;
+            /** @description Bugünkü işlem kodu; hisse artık listede yoksa null. */
+            live_code: string | null;
+            note: string | null;
         };
         /** StoreAccountRequest */
         StoreAccountRequest: {
@@ -15167,6 +15403,318 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockDay.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockDayResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stock-days.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStockDayForm"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["StockDayResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockDay.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockTool.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockStartResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockTool.calc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMathRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockMathResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockTool.dividendLimits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: [
+                        ];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockWatch.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockWatchResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockWatch.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStockWatchForm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["StockWatchResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "stockWatch.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

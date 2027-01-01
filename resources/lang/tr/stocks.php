@@ -103,6 +103,7 @@ return [
         'title' => 'Borsa hesaplayıcıları',
         'note' => 'Kendi yazdığın sayılarla hesaplar. Hiçbir şey kaydedilmez, fiyat tahmini ya da yatırım tavsiyesi değildir.',
         'submit' => 'Hesapla',
+        'choose' => 'Ne hesaplayalım?',
         'optional' => '(isteğe bağlı)',
         'fields' => [
             'own' => 'Kendi paran (₺)',
