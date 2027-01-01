@@ -13,7 +13,7 @@
         @if ($plan['status'] === 'ok')<a href="{{ route('spending-plan.index') }}" class="inline-flex items-center gap-1 text-sm text-ink-2 hover:text-ink">{{ __('common.nav.spendingPlan') }}<x-icon name="arrow-right" :size="14" /></a>@endif
     </div>
     @if ($plan['status'] === 'ok')
-        <dl class="figures mt-3 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <dl class="figures mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <x-ui.stat :label="__('dashboard.today.usable')" :value="$money($plan['cash_minor'])" />
             <x-ui.stat :label="__($plan['source'] === 'period' ? 'dashboard.today.daysPeriod' : 'dashboard.today.days')" :value="$plan['days']" :note="$plan['payday'] ? $day($plan['payday']) : null" />
             <x-ui.stat :label="__('dashboard.today.daily')" :value="$money($plan['daily_minor'])" :tone="$plan['critical_on'] ? 'danger' : 'accent'" :note="$plan['critical_on'] ? __('dashboard.today.critical', ['date' => $day($plan['critical_on'])]) : null" />

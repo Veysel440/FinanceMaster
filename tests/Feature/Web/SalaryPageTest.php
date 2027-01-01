@@ -18,6 +18,7 @@ class SalaryPageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         $this->at('2027-06-10 10:00:00');
         $this->user = User::factory()->create(['locale' => 'tr']);
         $this->actingAs($this->user);
