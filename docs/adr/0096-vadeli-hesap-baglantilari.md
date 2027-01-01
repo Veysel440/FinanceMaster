@@ -34,6 +34,8 @@ görünmüyor, vadesi hatırlatılmıyordu.
 7. Nakit akışı ve harcama planı vadeden dönecek parayı saymaz: çoğu hesap yenilenir, para ele geçmez.
 8. Getiri işlemi tekrarlayan işlem önerisine ve kurallara girmez. Veri dosyasının biçimi 15'tir.
    `finance:ledger:check` bağların tutarını denetler (`deposit.links`).
+9. API ve telefon web'in servisini ve doğrulama kurallarını kullanır. Düzeltirken `account_id` gönderilmelidir: alanı bilmeyen
+   istemci hesaptaki karşılığı sessizce silmesin. Yenileme de `Idempotency-Key` ile yinelenmez.
 
 ## Sonuçlar
 
@@ -44,4 +46,3 @@ görünmüyor, vadesi hatırlatılmıyordu.
 ## Kapsam dışı
 
 - Vade dolunca kendiliğinden kapatmak ya da yenilemek: ne olduğunu kullanıcı söyler.
-- API uçları ve telefon ekranı; sonraki aşama. Telefonda transfer, takvim ve net varlık satırları yalnızca bilgi verir.

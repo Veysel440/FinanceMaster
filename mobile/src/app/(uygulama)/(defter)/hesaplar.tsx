@@ -108,11 +108,10 @@ function Transfers({ transfers }: { transfers: Transfer[] }) {
         await act({ name: `delete-${id}`, send: () => request("DELETE", `/transfers/${id}`), done: t("toast.transferDeleted"), failed: t("toast.transferDeleteFailed") });
     };
 
-    const ownerOf = (transfer: Transfer): { label: string; href?: Href } | null => {
+    const ownerOf = (transfer: Transfer): { label: string; href: Href } | null => {
         const { portfolio_trade_id: trade, loan_id: loan, personal_debt_id: debt, autosave_goal_id: goal } = transfer;
         if (transfer.savings_circle_id !== null) return { label: tNetWorth("types.circle"), href: "/gunler" };
-        // Vadeli hesabın telefonda henüz sayfası yoktur; transfer web'den yönetilir.
-        if (transfer.term_deposit_id !== null) return { label: tNetWorth("types.deposit") };
+        if (transfer.term_deposit_id !== null) return { label: tNetWorth("types.deposit"), href: "/vadeli-hesaplar" };
         if (trade !== null) return { label: tPortfolio("title"), href: { pathname: "/portfoy-kaydi", params: { id: trade } } };
         if (loan !== null) return { label: tDebts("title"), href: { pathname: "/kredi", params: { id: loan } } };
         if (debt !== null) return { label: tDebts("title"), href: { pathname: "/kisi-borcu", params: { id: debt } } };
@@ -134,8 +133,7 @@ function Transfers({ transfers }: { transfers: Transfer[] }) {
                         {transfer.to_currency !== transfer.currency && <Text>→ {money(transfer.to_amount, transfer.to_currency)}</Text>}
                     </>
                 );
-                const href = owner?.href;
-                if (owner) return <LinkRow key={transfer.id} label={name} detail={detail} below={<Tag>{owner.label}</Tag>} onPress={href ? () => router.push(href) : undefined}>{amounts}</LinkRow>;
+                if (owner) return <LinkRow key={transfer.id} label={name} detail={detail} below={<Tag>{owner.label}</Tag>} onPress={() => router.push(owner.href)}>{amounts}</LinkRow>;
                 return (
                     <View key={transfer.id} style={{ paddingLeft: 16, paddingRight: 4, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 8, borderBottomWidth: 1, borderColor: colors.rule }}>
                         <View style={{ flex: 1, gap: 4 }}>

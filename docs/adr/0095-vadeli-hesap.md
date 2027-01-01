@@ -46,4 +46,4 @@ Uygulamada vadeli paranın yeri yoktur; hesap açılırsa faizi, elle izlenen va
 - Banka faizlerini karşılaştırmak ve nereye yatırılacağını önermek.
 - Altın hesabı, ara ödemeli ve değişken faizli hesap.
 - Aynı bankadaki vadesiz ve döviz hesaplarını güvence sınırına katmak; sayfa bunların da sayıldığını söyler.
-- API ve telefon: sonraki aşama. Hesaba, net varlığa, takvime ve hatırlatmalara bağı [ADR 0096](0096-vadeli-hesap-baglantilari.md) kurdu.
+- Hesaba, net varlığa, takvime ve hatırlatmalara bağı [ADR 0096](0096-vadeli-hesap-baglantilari.md) kurdu.

@@ -162,7 +162,7 @@ class TermDepositPageTest extends TestCase
         $url = self::URL.'/'.$deposit->id;
         $this->get(self::URL.'?duzenle='.$deposit->id)->assertOk()->assertDontSeeText('Örnek Banka');
         $this->put($url, $this->form())->assertNotFound();
-        $this->post($url.'/yenile', $this->form(['received' => '1', 'opened_on' => '2027-01-05', 'currency' => 'TRY']))->assertSessionHasErrors('currency');
+        $this->post($url.'/yenile', $this->form(['received' => '1', 'opened_on' => '2027-01-05', 'currency' => 'TRY']))->assertNotFound();
         $this->put($url.'/kapat', ['closed_on' => '2027-01-10', 'received' => '1'])->assertNotFound();
         $this->put($url.'/ac')->assertNotFound();
         $this->delete($url, ['_confirmed' => '1'])->assertNotFound();
