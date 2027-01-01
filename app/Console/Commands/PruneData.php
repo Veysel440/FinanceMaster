@@ -63,7 +63,8 @@ class PruneData extends Command
             'enflasyon bildirim kaydı' => $this->chunked(fn () => DB::table('inflation_notices')
                 ->where('created_at', '<', now()->subDays(self::INFLATION_NOTICE_DAYS))),
             'elle eklenmiş hisse' => $this->chunked(fn () => DB::table('stocks')
-                ->whereNull('figi')->where('created_at', '<', now()->subDays(self::UNUSED_STOCK_DAYS))),
+                ->whereNull('figi')->where('created_at', '<', now()->subDays(self::UNUSED_STOCK_DAYS))
+                ->whereNotExists(fn (Builder $q) => $q->selectRaw('1')->from('stock_watches')->whereColumn('stock_watches.stock_id', 'stocks.id'))),
         ];
 
         foreach ($counts as $what => $count) {

@@ -877,7 +877,8 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
 - **Portföy:** `/portfolio` altın, gümüş ve dövizin miktarını, maliyetini, bugünkü
   değerini ve kârını gösterir; istenirse alış ve satış bir hesaptan düşer.
 - **Hisseler:** `STOCKS_ENABLED=true` iken `/stocks` hisse arar ve fiyat grafiğini
-  TradingView'de açar; `/stocks/kavramlar` borsa kavramlarını anlatır.
+  TradingView'de açar; takip listesi ve not tutar. `/stocks/hesapla` kaldıraç, zarar durdur, F/K ve bedelli gibi hesapları yazdığın
+  sayılarla yapar, `/stocks/baslangic` başlamadan önce kendi durumunu gösterir, `/stocks/kavramlar` kavramları anlatır.
 - **Garanti ve iade:** `/warranties` ürünlerin iade ve garanti sürelerinde kalan günü gösterir.
 - **Vadeli hesap:** `/term-deposits` vade gününü, vergi kesildikten sonra eline geçecek tutarı ve aynı bankadaki toplamın güvence
   sınırını aşıp aşmadığını gösterir. Hesap seçilirse anapara o hesaptan çıkar ve getirisiyle döner; vadedeki para net varlığa girer.

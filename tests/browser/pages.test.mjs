@@ -11,7 +11,7 @@ const PAGES = [
     '/', '/transactions', '/transactions/yeni', '/accounts', '/budgets', '/goals', '/recurring', '/subscriptions', '/calendar', '/cashflow',
     '/net-worth', '/scenarios', '/reports', '/year-review', '/inflation', '/debts', '/debts/fazladan', '/debts/kredi/yeni', '/portfolio', '/rates',
     '/settings', '/notifications', '/profile', '/sms', '/import', '/cards', '/cards/dene', '/cards/borc-plani', '/rent', '/rent-tax', '/rent-tax/ozet', '/warranties', '/vehicles', '/savings-circles', '/term-deposits', '/rules', '/categories', '/expense-classes', '/gizlilik', '/hesap-silme',
-    '/spending-plan', '/emergency-fund', '/financial-health', '/insights', '/projects', '/stocks', '/stocks?q=YENIH', '/stocks/kavramlar',
+    '/spending-plan', '/emergency-fund', '/financial-health', '/insights', '/projects', '/stocks', '/stocks?q=YENIH', '/stocks/kavramlar', '/stocks/baslangic', '/stocks/hesapla',
 ];
 let browser;
 before(async () => { browser = await launch(); });
