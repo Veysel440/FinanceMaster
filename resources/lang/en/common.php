@@ -21,6 +21,7 @@ return [
         'rentTax' => 'Rental income tax',
         'warranties' => 'Warranties',
         'vehicles' => 'Vehicles',
+        'circles' => 'Savings circles',
         'yearReview' => 'Year in review',
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',

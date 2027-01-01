@@ -36,6 +36,7 @@ use App\Http\Controllers\Web\RentController;
 use App\Http\Controllers\Web\RentTaxController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
+use App\Http\Controllers\Web\SavingsCircleController;
 use App\Http\Controllers\Web\ScenarioController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
@@ -58,6 +59,7 @@ use App\Models\PersonalDebt;
 use App\Models\Project;
 use App\Models\RentalHome;
 use App\Models\RentalHomeExpense;
+use App\Models\SavingsCircle;
 use App\Models\Vehicle;
 use App\Models\Warranty;
 use Illuminate\Support\Facades\Route;
@@ -221,6 +223,15 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::delete('warranties/{warranty}', [WarrantyController::class, 'destroy'])->whereNumber('warranty')->middleware(['throttle:30,1,web-warranty-edit', ConfirmDeletion::class.':'.Warranty::class])->name('warranties.destroy');
 
     // Araçlar ve son günleri (ADR 0089).
+    // Gün takibi (ADR 0093).
+    Route::get('savings-circles', [SavingsCircleController::class, 'index'])->middleware('throttle:60,1,web-circles')->name('circles.index');
+    Route::post('savings-circles', [SavingsCircleController::class, 'store'])->middleware(['throttle:30,1,web-circle-create', SubmitOnce::class])->name('circles.store');
+    Route::put('savings-circles/{circle}', [SavingsCircleController::class, 'update'])->whereNumber('circle')->middleware('throttle:30,1,web-circle-edit')->name('circles.update');
+    Route::put('savings-circles/{circle}/gecmis', [SavingsCircleController::class, 'markMissed'])->whereNumber('circle')->middleware('throttle:30,1,web-circle-missed')->name('circles.missed');
+    Route::put('savings-circles/{circle}/donemler/{number}', [SavingsCircleController::class, 'round'])->whereNumber(['circle', 'number'])->middleware('throttle:30,1,web-circle-round')->name('circles.round');
+    Route::put('savings-circles/{circle}/donemler/{number}/isaret', [SavingsCircleController::class, 'mark'])->whereNumber(['circle', 'number'])->middleware('throttle:60,1,web-circle-mark')->name('circles.mark');
+    Route::delete('savings-circles/{circle}', [SavingsCircleController::class, 'destroy'])->whereNumber('circle')->middleware(['throttle:30,1,web-circle-edit', ConfirmDeletion::class.':'.SavingsCircle::class])->name('circles.destroy');
+
     Route::get('vehicles', [VehicleController::class, 'index'])->middleware('throttle:60,1,web-vehicles')->name('vehicles.index');
     Route::post('vehicles', [VehicleController::class, 'store'])->middleware(['throttle:30,1,web-vehicle-create', SubmitOnce::class])->name('vehicles.store');
     Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->whereNumber('vehicle')->middleware('throttle:30,1,web-vehicle-edit')->name('vehicles.update');

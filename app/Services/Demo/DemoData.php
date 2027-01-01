@@ -35,6 +35,7 @@ use App\Models\Warranty;
 use App\Services\Cards\CardLedger;
 use App\Services\Categorization\ExpenseClasses;
 use App\Services\CategoryService;
+use App\Services\Circles\SavingsCircles;
 use App\Services\Debts\Loans;
 use App\Services\Debts\PersonalDebts;
 use App\Services\Market\RateHistory;
@@ -46,6 +47,7 @@ use App\Services\Portfolio\PortfolioTrades;
 use App\Services\Reconciliation\Reconciliations;
 use App\Services\Users\AccountEraser;
 use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use LogicException;
@@ -277,6 +279,10 @@ class DemoData
         Warranty::create(['user_id' => $user->id, 'name' => 'Kulaklık', 'online' => true, 'delivered_on' => $today->copy()->subDays(10)->toDateString(), 'warranty_months' => 24]);
         // Araç (ADR 0089): trafik sigortasına az kaldı.
         Vehicle::create(['user_id' => $user->id, 'name' => 'Araba', 'mtv_minor' => 285000, 'inspection_on' => $today->copy()->addMonths(9)->toDateString(), 'insurance_on' => $today->copy()->addDays(18)->toDateString(), 'casco_on' => $today->copy()->addMonths(5)->toDateString()]);
+        // Gün takibi (ADR 0093): on kişilik çeyrek günü, sıra iki ay sonra.
+        $circles = app(SavingsCircles::class);
+        $circle = $circles->save($user->id, ['name' => 'Komşular altın günü', 'asset' => 'quarter', 'quantity' => 10_000, 'shares' => 1, 'frequency' => 'monthly', 'starts_on' => $today->copy()->subMonthsNoOverflow(3)->addDays(6)->toDateString()], 10, [6]);
+        $circles->markMissed($circle, CarbonImmutable::instance($today)->startOfDay());
         $plan('kart2', 'ev', 21600, 6, 40, 'Buzdolabı');
         $plan('kart', 'eglence', 7450, 3, 8, 'Tatil uçak bileti');
 
