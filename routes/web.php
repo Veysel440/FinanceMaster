@@ -42,6 +42,7 @@ use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\SmsController;
 use App\Http\Controllers\Web\SpendingPlanController;
 use App\Http\Controllers\Web\StockController;
+use App\Http\Controllers\Web\StockWatchController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Controllers\Web\TermDepositController;
 use App\Http\Controllers\Web\TransactionController;
@@ -61,6 +62,7 @@ use App\Models\Project;
 use App\Models\RentalHome;
 use App\Models\RentalHomeExpense;
 use App\Models\SavingsCircle;
+use App\Models\StockWatch;
 use App\Models\TermDeposit;
 use App\Models\Vehicle;
 use App\Models\Warranty;
@@ -346,6 +348,11 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 
     Route::get('stocks', [StockController::class, 'index'])->middleware('throttle:60,1,web-stocks')->name('stocks.index');
     Route::post('stocks', [StockController::class, 'store'])->middleware('throttle:30,1,web-stock-create')->name('stocks.store');
+    Route::get('stocks/baslangic', [StockController::class, 'start'])->middleware('throttle:60,1,web-stock-start')->name('stocks.start');
+    Route::get('stocks/hesapla', [StockController::class, 'calc'])->middleware('throttle:60,1,web-stock-calc')->name('stocks.calc');
+    Route::post('stocks/hesapla', [StockController::class, 'runCalc'])->middleware('throttle:60,1,web-stock-calc-run')->name('stocks.calc.run');
+    Route::post('stocks/takip', [StockWatchController::class, 'store'])->middleware('throttle:60,1,web-stock-watch')->name('stocks.watch');
+    Route::delete('stocks/takip/{watch}', [StockWatchController::class, 'destroy'])->whereNumber('watch')->middleware(['throttle:60,1,web-stock-unwatch', ConfirmDeletion::class.':'.StockWatch::class])->name('stocks.unwatch');
     Route::get('stocks/kavramlar', [StockController::class, 'terms'])->middleware('throttle:60,1,web-stock-terms')->name('stocks.terms');
 
     Route::get('rates', [RateController::class, 'index'])->name('rates.index');

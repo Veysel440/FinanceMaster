@@ -4,9 +4,8 @@
     $chartUrl = fn (string $code) => 'https://'.($locale === 'tr' ? 'tr' : 'www').'.tradingview.com/symbols/BIST-'.$code.'/';
 @endphp
 <x-layouts.app :title="__('stocks.title')">
-    <x-ui.page-header :title="__('stocks.title')" :note="__('stocks.note')">
-        <x-slot:action><x-ui.button variant="quiet" :href="route('stocks.terms')">{{ __('stocks.terms.title') }}</x-ui.button></x-slot:action>
-    </x-ui.page-header>
+    @include('stocks.partials.nav')
+    <x-ui.page-header :title="__('stocks.title')" :note="__('stocks.note')" />
 
     @error('code')
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
@@ -22,17 +21,30 @@
         @endif
     </form>
 
+    @if ($query === '' && $stocks->onFirstPage())
+        @include('stocks.partials.watches')
+    @endif
+
     @if ($stocks->total() > 0)
         <x-ui.sheet :title="$query === '' ? __('stocks.list.all') : __('stocks.list.results')" id="hisseler">
             <x-slot:aside><span class="figures shrink-0 text-xs text-ink-3">{{ trans_choice('stocks.list.count', $stocks->total(), ['count' => $stocks->total()]) }}</span></x-slot:aside>
             <ul class="divide-y divide-rule">
                 @foreach ($stocks as $stock)
-                    <li class="flex items-center gap-3 px-4 py-2.5">
-                        <div class="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+                    <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+                        <div class="min-w-0 flex-1 basis-24 sm:flex sm:items-baseline sm:gap-4">
                             <p class="w-16 shrink-0 font-semibold text-ink">{{ $stock->live_code }}</p>
                             <p class="text-sm break-words text-ink-2">{{ $stock->name ?? __('stocks.list.nameless') }}</p>
                         </div>
                         <x-ui.button variant="quiet" class="shrink-0" :href="$chartUrl($stock->live_code)" target="_blank" rel="noopener noreferrer"><span>{{ __('stocks.list.chart') }}<span class="sr-only"> {{ __('stocks.list.chartSr', ['code' => $stock->live_code]) }}</span></span></x-ui.button>
+                        @if ($watches->contains('stock_id', $stock->id))
+                            <span class="shrink-0 text-sm text-ink-3">{{ __('stocks.watch.on') }}</span>
+                        @else
+                            <form method="POST" action="{{ route('stocks.watch') }}" class="shrink-0">
+                                @csrf
+                                <input type="hidden" name="code" value="{{ $stock->live_code }}">
+                                <x-ui.button variant="link">{{ __('stocks.watch.add') }}<span class="sr-only">: {{ $stock->live_code }}</span></x-ui.button>
+                            </form>
+                        @endif
                     </li>
                 @endforeach
             </ul>

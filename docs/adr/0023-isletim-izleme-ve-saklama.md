@@ -5,7 +5,7 @@
 **Sonradan değişenler (2026-12-27):**
 
 - `finance:record-health` ve `finance:refresh-insights` 45, `finance:ops:check` 10 dakika kilit tutar.
-- Saklama tablosuna eklenenler: kapanan içgörü 400 gün, enflasyon bildirim kaydı 400 gün, elle eklenip kullanılmayan hisse 7 gün.
+- Saklama tablosuna eklenenler: kapanan içgörü 400 gün, enflasyon bildirim kaydı 400 gün, elle eklenip kimsenin takip etmediği hisse 7 gün.
 
 ## Bağlam
 

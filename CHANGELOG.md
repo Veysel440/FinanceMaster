@@ -318,6 +318,14 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Borsa
+- Yeni: hisse takip listesi. Hisseler sayfasında "Takip et" ile eklenir, yanına not yazılır. Adet ve fiyat tutulmaz.
+- Yeni: `/stocks/hesapla` kaldıraç ve teminat çağrısını, zarar durdurdaki kaybı, F/K, PD/DD ve temettü verimini, bedelli ve bedelsizin
+  sonucunu senin yazdığın sayılarla hesaplar; hiçbir şey kaydetmez.
+- Yeni: `/stocks/baslangic` borsaya başlamadan önce acil durum fonunu, geciken kart borcunu ve yakındaki ödemeleri gösterir.
+- Yeni: lot, temettü, bedelsiz, bedelli, halka arz, taban ve tavan, takas günü kavramları; telefonda da görünür.
+  Veri dışa aktarma biçimi 16 oldu ([ADR 0097](docs/adr/0097-borsa-takip-ve-hesaplayicilar.md)).
+
 ### Vadeli hesap
 - Yeni: `/term-deposits` vadeli hesapları izler. Kalan gün, brüt getiri, vergi kesintisi ve eline geçecek net tutar görünür; vadesi
   dolan hesap yenilenir ya da kapatılır, erken bozulan hesapta bankanın ödediği tutar yazılır. Aynı bankadaki TL hesapların toplamı

@@ -2,6 +2,7 @@
 
 - Durum: Kabul edildi
 - Tarih: 2026-12-26
+- Sonradan değişenler (2027-01-01): takip listesi, kayıt tutmayan hesaplayıcılar ve başlangıç sayfası eklendi ([ADR 0097](0097-borsa-takip-ve-hesaplayicilar.md)). Alım satım kaydı yine yoktur.
 
 ## Bağlam
 
