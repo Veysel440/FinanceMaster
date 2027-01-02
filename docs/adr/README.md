@@ -117,6 +117,5 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0099](0099-borsa-telefon.md) | Borsa bölümünün API'si ve telefon ekranları | Kabul edildi |
 | [0100](0100-maas-ve-vergi-dilimi.md) | Maaş ve vergi dilimi | Kabul edildi |
 | [0101](0101-maasin-duzenli-gelire-baglanmasi.md) | Maaşın düzenli gelire bağlanması | Kabul edildi |
-| [0102](0102-bireysel-emeklilik.md) | Bireysel emeklilik | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

@@ -128,7 +128,6 @@ class DataExportTest extends TestCase
             'vehicles' => 1,
             'savings_circles' => 1,
             'term_deposits' => 1,
-            'pension_contracts' => 1,
             'subscription_details' => DB::table('subscription_details')->where('user_id', $id)->count(),
             'financial_insights' => DB::table('financial_insights')->where('user_id', $id)->count(),
             'planning_accounts' => DB::table('planning_accounts')->where('user_id', $id)->count(),
@@ -160,7 +159,6 @@ class DataExportTest extends TestCase
         $this->assertSame(['name' => 'Daire', 'recurring_rule_id' => null, 'category_id' => null, 'share' => '1/2', 'totals' => [['year' => 2026, 'amount' => '240000.00']], 'expenses' => [['transaction_id' => null, 'kind' => 'repair', 'date' => '2026-06-01', 'amount' => '1250.50', 'note' => 'Kombi']]], $doc['rental_homes'][0]);
         $this->assertSame(['year' => 2026, 'business' => false, 'over_limit' => true, 'other_income' => false], $doc['rent_tax_answers'][0]);
         $this->assertSame(['Araba', true, '2850.00', null], [$doc['vehicles'][0]['name'], $doc['vehicles'][0]['mtv'], $doc['vehicles'][0]['mtv_amount'], $doc['vehicles'][0]['mtv_paid_due']]);
-        $this->assertSame(['Örnek Emeklilik', null, '2000.00', '72000.00', '118400.00', '20400.00', '31250.00'], array_map(fn (string $k) => $doc['pension_contracts'][0][$k], ['company', 'retires_on', 'monthly', 'paid', 'savings', 'state_paid', 'state_value']));
         $this->assertSame(['Birikim Bankası', 'TRY', '150000.00', '38.00', null, null, null], array_map(fn (string $k) => $doc['term_deposits'][0][$k], ['bank', 'currency', 'principal', 'rate', 'tax_rate', 'closed_on', 'received']));
         $circle = $doc['savings_circles'][0];
         $this->assertSame(['quarter', '1.0000', 10], [$circle['asset'], $circle['quantity'], count($circle['rounds'])]);

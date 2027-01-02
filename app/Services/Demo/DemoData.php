@@ -21,7 +21,6 @@ use App\Models\Category;
 use App\Models\EmergencyFundSetting;
 use App\Models\FinancialHealthSnapshot;
 use App\Models\Goal;
-use App\Models\PensionContract;
 use App\Models\PersonalDebt;
 use App\Models\Project;
 use App\Models\RecurringRule;
@@ -284,8 +283,6 @@ class DemoData
         Vehicle::create(['user_id' => $user->id, 'name' => 'Araba', 'mtv_minor' => 285000, 'inspection_on' => $today->copy()->addMonths(9)->toDateString(), 'insurance_on' => $today->copy()->addDays(18)->toDateString(), 'casco_on' => $today->copy()->addMonths(5)->toDateString()]);
         // Maaş ve vergi dilimi (ADR 0100): ocakta net yaklaşık 62.000 TL.
         SalaryEntry::create(['user_id' => $user->id, 'month' => $today->copy()->startOfYear()->toDateString(), 'kind' => SalaryEntry::SALARY, 'gross_minor' => 78_600_00]);
-        // Bireysel emeklilik (ADR 0102): ilk hak ediş geçildi, ikincisi iki yıl sonra.
-        PensionContract::create(['user_id' => $user->id, 'company' => 'Örnek Emeklilik', 'started_on' => $today->copy()->subYearsNoOverflow(4)->toDateString(), 'monthly_minor' => 2_000_00, 'paid_minor' => 72_000_00, 'savings_minor' => 118_400_00, 'state_paid_minor' => 20_400_00, 'state_value_minor' => 31_250_00, 'valued_on' => $today->toDateString()]);
         // Vadeli hesap (ADR 0095): vadesine on gün kaldı.
         TermDeposit::create(['user_id' => $user->id, 'bank' => 'Birikim Bankası', 'currency' => 'TRY', 'principal_minor' => 150_000_00, 'rate' => 3800, 'opened_on' => $today->copy()->subDays(22)->toDateString(), 'matures_on' => $today->copy()->addDays(10)->toDateString()]);
         // Gün takibi (ADR 0093): on kişilik çeyrek günü, sıra iki ay sonra.
