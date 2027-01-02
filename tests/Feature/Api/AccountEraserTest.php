@@ -82,6 +82,7 @@ class AccountEraserTest extends TestCase
         DB::table('rent_tax_answers')->insert(['user_id' => $user->id, 'year' => 2026, 'business' => false, 'over_limit' => false, 'other_income' => false]);
         $stockId = DB::table('stocks')->where('code', 'THYAO')->value('id') ?? DB::table('stocks')->insertGetId(['code' => 'THYAO', 'live_code' => 'THYAO', 'created_at' => now()]);
         DB::table('stock_watches')->insert(['user_id' => $user->id, 'stock_id' => $stockId, 'note' => 'not']);
+        DB::table('salary_links')->insert(['user_id' => $user->id, 'recurring_rule_id' => DB::table('recurring_rules')->where('user_id', $user->id)->where('type', 'income')->value('id')]);
         DB::table('stock_days')->insert(['user_id' => $user->id, 'kind' => 'stock_ipo', 'name' => 'Yeni', 'on_date' => '2027-02-01']);
         // Otomatik birikim planı ve bir aylık çalışması (demo verisi hedefe plan kurmaz).
         $goalId = DB::table('goals')->where('user_id', $user->id)->value('id');

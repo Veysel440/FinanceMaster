@@ -80,6 +80,10 @@
                 @endif
             @endif
 
+            @if ($link !== null || $rows !== [])
+                @include('salary.link')
+            @endif
+
             @if ($entries->isNotEmpty())
                 <x-ui.sheet :title="__('salary.entries')">
                     <ul class="divide-y divide-rule">

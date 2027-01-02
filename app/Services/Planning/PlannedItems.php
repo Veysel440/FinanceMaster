@@ -9,6 +9,7 @@ use App\Models\PersonalDebt;
 use App\Models\RecurringPending;
 use App\Models\RecurringRule;
 use App\Models\SavingsCircle;
+use App\Services\Salary\SalaryNets;
 use App\Support\SharedReads;
 use Carbon\CarbonImmutable;
 
@@ -144,11 +145,17 @@ class PlannedItems
             // Tutarı değişen fatura: gerçek tutar ödenince belli olur.
             'estimated' => (bool) $rule->amount_varies,
         ];
+        // Maaşa bağlı gelirde net aydan aya değişir (ADR 0101): onaylanmamış ayın tutarı hesaptan gelir, tahmindir.
+        $nets = $rules->contains(fn (RecurringRule $r) => $r->getAttribute('salary_link_id') !== null) ? SalaryNets::of($userId) : null;
         $items = [];
         foreach ($rules as $rule) {
             $item = $planned($rule);
             foreach ($rule->pendingOccurrencesUntil($to, $limit) as $date) {
-                $items[] = ['date' => $date, ...$item];
+                $net = $rule->id === $nets?->ruleId ? $nets->changed($rule, $date) : null;
+                // İşten ayrılan kişinin maaşı beklenmez.
+                if ($net !== 0) {
+                    $items[] = ['date' => $date, ...$item, ...($net === null ? [] : ['amount_minor' => $net, 'estimated' => true, 'title' => __('recurring.estimated', ['name' => $item['title']])])];
+                }
             }
         }
         // Günü gelmiş ama gerçek tutarı girilmemiş fatura hâlâ ödenecektir (ADR 0054).

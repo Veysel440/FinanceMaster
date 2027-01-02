@@ -190,6 +190,8 @@ class RecurringRule extends Model
     /** @return Collection<int, RecurringRule> Kullanıcının bütün kuralları, kategorileriyle; ortak okumada bir kez okunur. */
     public static function allOf(int $userId): Collection
     {
-        return SharedReads::get('rules:'.$userId, fn () => Category::attachTo($userId, self::where('user_id', $userId)->orderBy('id')->get()));
+        return SharedReads::get('rules:'.$userId, fn () => Category::attachTo($userId, self::where('user_id', $userId)->orderBy('id')
+            // Maaş bağı (ADR 0101) aynı sorguda gelir: bağlamayan kullanıcıda ek sorgu olmaz.
+            ->addSelect(['salary_link_id' => SalaryLink::select('id')->whereColumn('recurring_rule_id', 'recurring_rules.id')])->get()));
     }
 }

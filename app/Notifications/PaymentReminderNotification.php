@@ -22,6 +22,7 @@ class PaymentReminderNotification extends Notification
         PaymentReminders::KIND_CIRCLE => 'Gün toplanıyor: ',
         PaymentReminders::KIND_CIRCLE_TURN => 'Sıra sende: ',
         PaymentReminders::KIND_DEPOSIT => 'Vadeli hesabın vadesi: ',
+        PaymentReminders::KIND_SALARY => 'Net maaşın değişiyor: ',
         Deadlines::RENT => 'Kira yenilemesi: ',
         PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla: ',
         Deadlines::RETURN => 'İade için son gün: ',
@@ -64,6 +65,7 @@ class PaymentReminderNotification extends Notification
                 $only === PaymentReminders::KIND_CIRCLE => 'Gün toplanıyor',
                 $only === PaymentReminders::KIND_CIRCLE_TURN => 'Günde sıra sende',
                 $only === PaymentReminders::KIND_DEPOSIT => 'Vadeli hesabın vadesi doluyor',
+                $only === PaymentReminders::KIND_SALARY => 'Net maaşın değişiyor',
                 $only === Deadlines::RENT => 'Kira yenilemesi yaklaşıyor',
                 $only === PaymentReminders::KIND_RENT_CHANGE => 'Yeni kirayı onayla',
                 $only === Deadlines::RETURN => 'İade süresi bitiyor',
@@ -167,9 +169,11 @@ class PaymentReminderNotification extends Notification
         };
         $amount = number_format($item['amount_minor'] / 100, 2, ',', '.').' '.$item['currency'].($item['estimated'] ? ' (tahmini)' : '');
 
-        return $item['kind'] === PaymentReminders::KIND_CANCEL
-            ? sprintf('%s: iptal için son gün %s; iptal etmezsen %s ödenecek', $what, $when, $amount)
-            : sprintf('%s: %s, %s', $what, $amount, $when);
+        return match ($item['kind']) {
+            PaymentReminders::KIND_CANCEL => sprintf('%s: iptal için son gün %s; iptal etmezsen %s ödenecek', $what, $when, $amount),
+            PaymentReminders::KIND_SALARY => sprintf('%s: sıradaki ödeme %s, yeni net %s; Maaş ve vergi dilimi sayfasında onaylayabilirsin', $what, $when, $amount),
+            default => sprintf('%s: %s, %s', $what, $amount, $when),
+        };
     }
 
     private function deadlines(): int

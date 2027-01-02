@@ -231,9 +231,12 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 
     // Araçlar ve son günleri (ADR 0089).
     // Gün takibi (ADR 0093).
-    // Maaş ve vergi dilimi (ADR 0100): yalnızca hesap, gelir kaydı açmaz.
+    // Maaş ve vergi dilimi (ADR 0100): düzenli gelir yalnızca onayla değişir (ADR 0101).
     Route::get('salary', [SalaryController::class, 'index'])->middleware('throttle:60,1,web-salary')->name('salary.index');
     Route::post('salary', [SalaryController::class, 'store'])->middleware('throttle:30,1,web-salary-save')->name('salary.store');
+    Route::put('salary/link', [SalaryController::class, 'link'])->middleware('throttle:30,1,web-salary-link')->name('salary.link');
+    Route::delete('salary/link', [SalaryController::class, 'unlink'])->middleware('throttle:30,1,web-salary-unlink')->name('salary.unlink');
+    Route::post('salary/link/apply', [SalaryController::class, 'apply'])->middleware('throttle:30,1,web-salary-apply')->name('salary.apply');
     Route::delete('salary/{entry}', [SalaryController::class, 'destroy'])->whereNumber('entry')->middleware('throttle:30,1,web-salary-delete')->name('salary.destroy');
     Route::get('term-deposits', [TermDepositController::class, 'index'])->middleware('throttle:60,1,web-deposits')->name('deposits.index');
     Route::post('term-deposits', [TermDepositController::class, 'store'])->middleware(['throttle:30,1,web-deposit-create', SubmitOnce::class])->name('deposits.store');
