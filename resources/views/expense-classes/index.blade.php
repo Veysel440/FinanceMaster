@@ -32,7 +32,7 @@
     @else
         <dl class="figures mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($groups as $key => $g)
-                <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                     <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('expenses.groups.'.$key) }}</dt>
                     <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($g['minor']) }}</dd>
                     @unless ($masked)

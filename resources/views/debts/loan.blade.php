@@ -39,7 +39,7 @@
         <x-ui.alert tone="info" class="mb-6">{{ __('debts.loan.duplicate', ['name' => $duplicate->description ?: $duplicate->category?->name]) }} <a href="{{ route('recurring.index') }}" class="font-medium text-accent underline underline-offset-2">{{ __('debts.loan.duplicateAction') }}</a></x-ui.alert>
     @endif
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-8">
             @if ($open)
                 <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -49,7 +49,7 @@
                         ['ends', $date($loan->endsOn(), 'F Y'), __('debts.loan.endsHint', ['count' => count($pending)])],
                         ['interest', $money($schedule->interestAfter($loan->paid_count)), $schedule->basisPoints() === 0 ? __('debts.loan.free') : __('debts.loan.interestHint', ['rate' => PercentText::basisPoints($schedule->basisPoints())])],
                     ] as [$key, $value, $hint])
-                        <div class="min-w-0 rounded-[4px] border border-rule bg-sheet p-4">
+                        <div class="stat-tile min-w-0 rounded-[4px] border border-rule bg-sheet p-4">
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('debts.loan.'.$key) }}</dt>
                             <dd class="mt-1 font-serif text-2xl font-semibold break-words text-ink">{{ $value }}</dd>
                             <dd class="mt-0.5 text-xs text-ink-2">{{ $hint }}</dd>
@@ -100,7 +100,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             @if ($open)
                 <form method="POST" action="{{ route('loans.pay', $loan->id) }}" class="space-y-4" aria-labelledby="ara-baslik">
                     @csrf

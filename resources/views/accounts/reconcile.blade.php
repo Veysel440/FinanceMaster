@@ -38,7 +38,7 @@
         @enderror
     @endforeach
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-8">
             @if ($drift !== 0)
                 <section role="status" class="rounded-[4px] border border-danger/40 bg-danger-wash p-4 text-sm text-ink">
@@ -238,7 +238,7 @@
             @endif
         </div>
 
-        <aside @class(['space-y-8', 'order-first lg:order-none' => $open === null])>
+        <aside @class(['side-column space-y-8', 'order-first xl:order-none' => $open === null])>
             <form method="POST" action="{{ route('accounts.reconcile.start', $account->id) }}" class="space-y-4" aria-labelledby="bakiye-baslik">
                 @csrf
                 <h2 id="bakiye-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ $open === null ? __('reconcile.form.title') : __('reconcile.form.change') }}</h2>
@@ -263,7 +263,7 @@
                 </form>
             @endif
 
-            <section aria-labelledby="yontem-baslik" @class(['text-sm', 'hidden lg:block' => $open === null])>
+            <section aria-labelledby="yontem-baslik" @class(['text-sm', 'hidden xl:block' => $open === null])>
                 <h2 id="yontem-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('reconcile.method.title') }}</h2>
                 @foreach (['book', 'suggest', 'watch'] as $note)
                     <p class="mt-2 text-ink-2">{{ __('reconcile.method.'.$note) }}</p>

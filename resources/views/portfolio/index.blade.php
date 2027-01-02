@@ -24,11 +24,11 @@
 
     @if ($errors->any())
         {{-- Geniş ekranda alan hatası formun yanında görünür; dar ekranda form aşağıda kalır. --}}
-        <x-ui.alert tone="danger" :class="$errors->has('form') ? 'mb-6' : 'mb-6 lg:hidden'">{{ $errors->first() }}</x-ui.alert>
+        <x-ui.alert tone="danger" :class="$errors->has('form') ? 'mb-6' : 'mb-6 xl:hidden'">{{ $errors->first() }}</x-ui.alert>
     @endif
-    <p class="mb-6 text-sm lg:hidden"><a href="#ekle" class="font-medium text-accent underline underline-offset-2">{{ __('portfolio.form.title') }}</a></p>
+    <p class="mb-6 text-sm xl:hidden"><a href="#ekle" class="font-medium text-accent underline underline-offset-2">{{ __('portfolio.form.title') }}</a></p>
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-8">
             @if ($empty)
                 <section class="rounded-[4px] border border-rule bg-sheet p-6">
@@ -209,7 +209,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form id="ekle" method="POST" action="{{ route('portfolio.store') }}" class="scroll-mt-20 space-y-4" aria-labelledby="ekle-baslik" x-data="tradeForm">
                 @csrf
                 <x-form-once />

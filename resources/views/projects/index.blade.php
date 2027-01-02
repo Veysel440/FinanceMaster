@@ -17,7 +17,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         @if ($projects->isEmpty())
             <x-ui.sheet>
                 <div class="p-6">
@@ -59,7 +59,7 @@
             </ul>
         @endif
 
-        <aside>
+        <aside class="side-column">
             <form method="POST" action="{{ $editing ? route('projects.update', $editing->id) : route('projects.store') }}" class="space-y-4" aria-labelledby="proje-baslik">
                 @csrf
                 @if ($editing)

@@ -35,7 +35,8 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <form method="GET" action="{{ route('transactions.index') }}" role="search" class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_9.5rem_9.5rem_auto] sm:items-end">
+    <form method="GET" action="{{ route('transactions.index') }}" role="search" class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem_auto] sm:items-end xl:grid-cols-[minmax(0,1fr)_9rem_9.5rem_9.5rem_auto]">
+        <div class="sm:col-span-full xl:col-span-1">
         @isset($filters['account_id'])
             <input type="hidden" name="hesap" value="{{ $filters['account_id'] }}">
         @endisset
@@ -46,6 +47,7 @@
             <input type="hidden" name="kategori" value="{{ $filters['category_id'] }}">
         @endisset
         <x-ui.field name="q" type="search" :label="__('transactions.filters.search')" :value="$filters['q'] ?? ''" maxlength="100" :placeholder="__('web.transactions.searchPlaceholder')" id="ara" />
+        </div>
         <x-ui.select name="type" :label="__('transactions.filters.type')">
             <option value="">{{ __('transactions.filters.allTypes') }}</option>
             <option value="expense" @selected(($filters['type'] ?? '') === 'expense')>{{ __('transactions.ledger.expense') }}</option>
@@ -90,8 +92,8 @@
                     <ul class="divide-y divide-rule">
                         @foreach ($day['items'] as $tx)
                             @php($label = $tx->description ?: $tx->category?->name)
-                            <li class="flex items-center gap-3 px-4 py-3">
-                                <span class="min-w-0 flex-1">
+                            <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:flex">
+                                <span class="row-span-2 min-w-0 flex-1">
                                     <span class="line-clamp-2 break-words text-ink">{{ $tx->description ?: $tx->category?->name }}</span>
                                     @if ($tx->splits->isNotEmpty())
                                         {{-- Bölünmüş kayıt: ana kategorinin payı ve ayrılanlar. --}}
@@ -104,7 +106,7 @@
                                             @endforeach
                                         </span>
                                     @endif
-                                    <span class="block truncate text-xs text-ink-3">
+                                    <span class="block text-xs break-words text-ink-3">
                                         {{ $tx->splits->isEmpty() ? $tx->category?->name : __('transactions.split.badge') }}@if ($tx->account) · {{ $tx->account->name }}@endif
                                         @if ($tx->project) · {{ $tx->project->name }}@endif
                                         @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@elseif ($tx->loan_id) · {{ __('web.transactions.loan') }}@elseif ($tx->term_deposit_id) · {{ __('web.transactions.deposit') }}@endif
@@ -113,7 +115,7 @@
                                 </span>
                                 <span class="sr-only">{{ $tx->isReversal() ? __('web.transactions.reversal') : ($tx->type === 'income' ? __('transactions.ledger.income') : __('transactions.ledger.expense')) }}:</span>
                                 <x-ui.amount :minor="$tx->amount->minor" :currency="$tx->amount->currency->value" :kind="$tx->type" class="font-medium" />
-                                <span class="flex gap-0.5">
+                                <span class="flex gap-0.5 justify-self-end">
                                     @unless ($tx->isReversal())
                                     <a href="{{ route('transactions.edit', $tx->id) }}" title="{{ __('transactions.ledger.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('transactions.ledger.editItem', ['item' => $label]) }}</span>

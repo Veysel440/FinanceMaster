@@ -18,7 +18,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
             @if ($open->isEmpty())
                 <x-ui.sheet>
@@ -47,7 +47,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             @if ($marking)
                 @php($owner = $open->concat($finished)->firstWhere('id', $marking->savings_circle_id))
                 @php($target = OldInput::text('target', $lastTarget))

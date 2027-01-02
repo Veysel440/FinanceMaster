@@ -111,10 +111,10 @@
                             @foreach ($p['groups'] as $g)
                                 <details class="rounded-[4px] border border-rule bg-sheet">
                                     <summary class="figures flex cursor-pointer flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3 text-sm">
-                                        <span class="min-w-0 flex-1 font-medium text-ink">{{ __('inflation.groups.'.$g['group']) }}</span>
+                                        <span class="min-w-0 flex-[1_0_100%] font-medium text-ink sm:flex-1">{{ __('inflation.groups.'.$g['group']) }}</span>
                                         <span class="text-xs text-ink-3">{{ __('inflation.basket.weight') }} {{ $pct($g['weight'] * 100) }}</span>
                                         <span class="text-xs text-ink-3">{{ __('inflation.basket.change') }} {{ $pct($g['change']) }}</span>
-                                        <span class="w-24 text-right text-xs font-medium text-ink">{{ __('inflation.basket.points', ['value' => $points($g['contribution'])]) }}</span>
+                                        <span class="ml-auto text-right text-xs font-medium text-ink sm:w-24">{{ __('inflation.basket.points', ['value' => $points($g['contribution'])]) }}</span>
                                     </summary>
                                     <ul class="divide-y divide-rule border-t border-rule">
                                         @foreach ($g['categories'] as $c)
@@ -144,7 +144,7 @@
                     </section>
                 </div>
 
-                <aside class="space-y-8 text-sm">
+                <aside class="side-column space-y-8 text-sm">
                     <section aria-labelledby="alim-baslik">
                         <h2 id="alim-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('inflation.purchasing.title') }}</h2>
                         <p class="mt-3 text-ink-2">{{ __('inflation.purchasing.value', ['value' => number_format($p['purchasing']['value_of_1000'], 0, ',', '.')]) }}</p>

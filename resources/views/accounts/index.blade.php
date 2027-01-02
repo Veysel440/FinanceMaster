@@ -20,7 +20,7 @@
         @enderror
     @endforeach
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             <x-ui.sheet :title="__('accounts.balances.title')" id="bakiyeler">
                 @if ($totals !== [])
@@ -44,8 +44,8 @@
                     <ul class="divide-y divide-rule">
                         @foreach ($active as $account)
                             @php($balance = $account->balance->minor)
-                            <li @if ($editing?->id === $account->id) aria-current="true" @endif @class(['flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5', 'bg-paper-2' => $editing?->id === $account->id])>
-                                <div class="min-w-0 flex-1">
+                            <li @if ($editing?->id === $account->id) aria-current="true" @endif @class(['grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 sm:flex', 'bg-paper-2' => $editing?->id === $account->id])>
+                                <div class="row-span-2 min-w-0 flex-1">
                                     <a href="{{ url('/transactions?hesap='.$account->id) }}" class="group inline-flex items-baseline gap-1.5 font-medium text-ink hover:text-accent">
                                         <span class="break-words">{{ $account->name }}</span>
                                         <x-icon name="arrow-right" :size="13" class="text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -71,7 +71,7 @@
                                         </span>
                                     @endif
                                 </span>
-                                <span class="flex gap-0.5">
+                                <span class="flex gap-0.5 justify-self-end">
                                     <a href="{{ route('accounts.index', ['duzenle' => $account->id]) }}#hesap-baslik" title="{{ __('accounts.balances.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.balances.editItem', ['name' => $account->name]) }}</span>
                                     </a>
@@ -117,7 +117,7 @@
                         @foreach ($transfers as $transfer)
                             @php($debt = $debts[$transfer->id] ?? null)
                             @php($outside = __(match ($debt['kind'] ?? null) { null => 'portfolio.title', 'circle' => 'circle.title', 'deposit' => 'deposit.title', default => 'debts.title' }))
-                            <li class="flex items-center gap-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0">
+                            <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule py-2.5 pr-4 pl-4 last:border-0 sm:flex">
                                 <time datetime="{{ $transfer->date->toDateString() }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $transfer->date->translatedFormat('j M') }}</time>
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-sm break-words text-ink">{{ $transfer->fromAccount->name ?? $outside }} → {{ $transfer->toAccount->name ?? $outside }}</span>
@@ -125,15 +125,16 @@
                                         <span class="figures block text-xs text-ink-3">{{ \App\View\MoneyFormatter::rate($transfer->amount, $transfer->to_amount, app()->getLocale()) }}</span>
                                     @endif
                                     @if ($transfer->description)
-                                        <span class="block truncate text-xs text-ink-3">{{ $transfer->description }}</span>
+                                        <span class="block text-xs break-words text-ink-3">{{ $transfer->description }}</span>
                                     @endif
                                 </span>
-                                <span class="shrink-0 text-right text-sm">
+                                <span class="col-start-2 row-start-1 shrink-0 text-right text-sm">
                                     <x-ui.amount :minor="$transfer->amount->minor" :currency="$transfer->amount->currency->value" />
                                     @if ($transfer->isExchange())
                                         <span class="block">→ <x-ui.amount :minor="$transfer->to_amount->minor" :currency="$transfer->to_amount->currency->value" /></span>
                                     @endif
                                 </span>
+                                <span class="col-start-2 row-start-2 justify-self-end">
                                 @if (isset($portfolio[$transfer->id]))
                                     <a href="{{ route('portfolio.edit', $portfolio[$transfer->id]) }}" title="{{ __('accounts.transfers.portfolioHint') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('accounts.transfers.portfolioHint') }}</span>
@@ -163,6 +164,7 @@
                                         </button>
                                     </form>
                                 @endif
+                                </span>
                             </li>
                         @endforeach
                     </ul>
@@ -170,7 +172,7 @@
             </x-ui.sheet>
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ route('transfers.store') }}" class="space-y-4" aria-labelledby="transfer-baslik" x-data="transferForm">
                 @csrf
                 <x-form-once />

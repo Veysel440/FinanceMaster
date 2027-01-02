@@ -35,7 +35,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             @if ($waiting->isEmpty())
                 <p id="bekleyenler" class="text-sm text-ink-3">{{ __('recurring.pending.none') }}</p>
@@ -74,7 +74,7 @@
             @if ($outlook !== [])
                 <section aria-labelledby="ileri-baslik">
                     <h2 id="ileri-baslik" class="sr-only">{{ __('web.recurring.outlookTitle') }}</h2>
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         @foreach (['thisMonth' => __('web.recurring.thisMonth'), 'nextMonth' => __('web.recurring.nextMonth').' · '.$nextMonthName] as $slot => $label)
                             <div class="rounded-[4px] border border-rule bg-sheet p-4">
                                 <p class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ $label }}</p>
@@ -159,10 +159,10 @@
                                 $name = $rule->description ?: ($rule->category->name ?? '—');
                                 $finished = $rule->next_run_on === null;
                             @endphp
-                            <li @if ($form?->id === $rule->id) aria-current="true" @endif @class(['flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3', 'bg-accent/5' => $form?->id === $rule->id, 'text-ink-3' => $rule->isPaused() || $finished])>
-                                <div class="min-w-0 flex-1">
+                            <li @if ($form?->id === $rule->id) aria-current="true" @endif @class(['grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:flex', 'bg-accent/5' => $form?->id === $rule->id, 'text-ink-3' => $rule->isPaused() || $finished])>
+                                <div class="row-span-2 min-w-0 flex-1">
                                     <p class="flex flex-wrap items-baseline gap-2">
-                                        <span @class(['truncate font-medium', 'text-ink' => ! ($rule->isPaused() || $finished)])>{{ $name }}</span>
+                                        <span @class(['min-w-0 font-medium break-words', 'text-ink' => ! ($rule->isPaused() || $finished)])>{{ $name }}</span>
                                         @if ($rule->isPaused())<x-ui.tag>{{ __('recurring.list.paused') }}</x-ui.tag>@endif
                                         @if ($finished)<x-ui.tag>{{ __('recurring.list.finished') }}</x-ui.tag>@endif
                                     </p>
@@ -177,9 +177,11 @@
                                         · {{ trans_choice('recurring.list.count', $rule->occurrence_count, ['count' => $rule->occurrence_count]) }}
                                     </p>
                                 </div>
+                                <span class="text-right">
                                 @if ($rule->amount_varies)<span class="text-xs text-ink-3">{{ __('recurring.suggestions.approx') }}</span>@endif
                                 <x-ui.amount :minor="$rule->amount->minor" :currency="$rule->amount->currency->value" :kind="$rule->type" class="text-sm" />
-                                <span class="flex gap-0.5">
+                                </span>
+                                <span class="flex gap-0.5 justify-self-end">
                                     <a href="{{ route('recurring.index', ['duzenle' => $rule->id]) }}#kural-baslik" title="{{ __('recurring.list.edit') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
                                         <x-icon name="pencil" :size="15" /><span class="sr-only">{{ __('recurring.list.editItem', ['name' => $name]) }}</span>
                                     </a>
@@ -207,7 +209,7 @@
             @endif
         </div>
 
-        <aside>
+        <aside class="side-column">
             @if ($accounts->isEmpty() && ! $form)
                 <x-ui.alert tone="info">
                     {{ __('web.recurring.needAccount') }}

@@ -16,12 +16,12 @@
     $chosen = OldInput::text('month', sprintf('%d-%02d', $year, $entries->isEmpty() ? 1 : $month));
     $previous = null;
     // Brüt ve kesinti sütunları dar tabloda (telefon, yan formlu orta genişlik) gizlenir; ayın altında yazar.
-    $wide = 'hidden md:table-cell lg:hidden xl:table-cell';
+    $wide = 'hidden md:table-cell';
 @endphp
 <x-layouts.app :title="__('salary.title')">
     <x-ui.page-header :title="__('salary.title')" :note="__('salary.note')" />
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
             @if (! $known)
                 <x-ui.alert tone="info">{{ __('salary.unknownYear', ['year' => $year]) }}</x-ui.alert>
@@ -60,7 +60,7 @@
                                 <tr @if ($m === $month) aria-current="date" @endif @class(['bg-paper-2' => $m === $month])>
                                     <th scope="row" class="py-2 pl-4 text-left font-medium text-ink">
                                         {{ $monthName($m) }}
-                                        <span class="block font-normal text-ink-3 md:hidden lg:block xl:hidden">{{ __('salary.yearGross', ['amount' => $money($row['gross'])]) }}<br>{{ __('salary.cuts', ['amount' => $money($row['premium'] + $row['tax'] + $row['stamp'])]) }}</span>
+                                        <span class="block font-normal text-ink-3 md:hidden">{{ __('salary.yearGross', ['amount' => $money($row['gross'])]) }}<br>{{ __('salary.cuts', ['amount' => $money($row['premium'] + $row['tax'] + $row['stamp'])]) }}</span>
                                     </th>
                                     <td class="{{ $wide }} py-2 pl-2 text-right text-ink-2">{{ $money($row['gross']) }}</td>
                                     @foreach ([$row['premium'], $row['tax'] + $row['stamp']] as $cut)
@@ -116,7 +116,7 @@
         </div>
 
         @if ($known)
-            <form method="POST" action="{{ route('salary.store') }}" class="space-y-4" aria-labelledby="maas-ekle">
+            <form method="POST" action="{{ route('salary.store') }}" class="space-y-4 max-xl:max-w-xl" aria-labelledby="maas-ekle">
                 @csrf
                 <h2 id="maas-ekle" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('salary.form.title') }}</h2>
                 <x-ui.select name="kind" :label="__('salary.form.kind')">

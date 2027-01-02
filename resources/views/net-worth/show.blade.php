@@ -19,7 +19,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
             <div>
                 <h2 class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('networth.item.current') }}</h2>
@@ -55,7 +55,7 @@
             </x-ui.sheet>
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ route('net-worth.values.store', $item->id) }}" class="space-y-4" aria-labelledby="deger-baslik">
                 @csrf
                 <h2 id="deger-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('networth.item.addValue') }}</h2>

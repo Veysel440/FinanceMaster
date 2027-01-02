@@ -30,7 +30,7 @@
         </nav>
     @endif
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
             @if ($report['homes'] === [])
                 <x-ui.sheet>
@@ -124,7 +124,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ $editing ? route('rent-tax.homes.update', $editing->id) : route('rent-tax.homes.store') }}" class="space-y-4" aria-labelledby="ev-baslik">
                 @csrf
                 @if ($editing)

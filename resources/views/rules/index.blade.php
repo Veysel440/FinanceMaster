@@ -24,7 +24,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             <section aria-labelledby="dene-baslik" class="rounded-[4px] border border-rule bg-sheet p-4">
                 <h2 id="dene-baslik" class="font-serif text-lg font-semibold text-ink">{{ __('rules.probe.title') }}</h2>
@@ -69,8 +69,8 @@
                             <li @class(['px-4 py-3', 'bg-accent/5' => $hitId === $rule->id || $form?->id === $rule->id, 'text-ink-3' => ! $rule->is_active])
                                 @if ($hitId === $rule->id) aria-current="true" @endif>
                                 <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                    <span class="figures w-14 shrink-0 text-xs text-ink-3">{{ __('web.rules.priority', ['n' => $rule->priority]) }}</span>
-                                    <span @class(['min-w-0 flex-1 truncate font-medium', 'text-ink' => $rule->is_active])>{{ $rule->name }}</span>
+                                    <span class="figures w-full shrink-0 text-xs text-ink-3 sm:w-14">{{ __('web.rules.priority', ['n' => $rule->priority]) }}</span>
+                                    <span @class(['min-w-0 flex-1 font-medium break-words', 'text-ink' => $rule->is_active])>{{ $rule->name }}</span>
                                     @unless ($rule->is_active)<x-ui.tag>{{ __('rules.list.inactive') }}</x-ui.tag>@endunless
                                     <span class="flex gap-0.5">
                                         <a href="{{ route('rules.preview', $rule->id) }}" title="{{ __('rules.list.apply') }}" class="rounded-[3px] p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink">
@@ -120,7 +120,7 @@
             @endif
         </div>
 
-        <aside>
+        <aside class="side-column">
             <form method="POST" action="{{ $form ? route('rules.update', $form->id) : route('rules.store') }}" class="space-y-4" aria-labelledby="kural-baslik">
                 @csrf
                 @if ($form)

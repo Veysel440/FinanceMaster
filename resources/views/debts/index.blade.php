@@ -30,7 +30,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-8">
             @if ($nothing)
                 <x-ui.sheet>
@@ -44,7 +44,7 @@
             @foreach ($totals as $code => $t)
                 <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-3">
                     @foreach (['loans', 'borrowed', 'lent'] as $key)
-                        <div class="min-w-0 rounded-[4px] border border-rule bg-sheet p-4">
+                        <div class="stat-tile min-w-0 rounded-[4px] border border-rule bg-sheet p-4">
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('debts.totals.'.$key) }}</dt>
                             <dd @class(['mt-1 font-serif text-2xl font-semibold break-words', 'text-ink' => $t[$key] > 0, 'text-ink-3' => $t[$key] === 0])>{{ $t[$key] > 0 ? $money($t[$key], $code) : __('debts.totals.none') }}</dd>
                             @if ($key === 'loans' && $t['loans'] > 0)
@@ -134,7 +134,7 @@
             @endunless
         </div>
 
-        <aside>
+        <aside class="side-column">
             <form method="POST" action="{{ route('debts.store') }}" class="space-y-4" aria-labelledby="kisi-baslik">
                 @csrf
                 <x-form-once />

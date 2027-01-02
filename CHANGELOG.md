@@ -264,6 +264,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   harfli para birimini (`try`) kabul edip sonra okunamıyordu.
 
 ### Arayüz ve erişilebilirlik
+- Düzeltme: yatay tablette ve dar pencerede yan sütun içeriği sıkıştırıyordu; kredi tablosu formun üstüne biniyor, tutarlar
+  satır ortasında bölünüyordu. Yan sütun artık 1280 pikselden başlar, tablette içeriğin altında iki sütun olur.
+- Değişiklik: dar ekranda özet kutuları tek satır; hesap, işlem, transfer, düzenli ödeme ve kural satırlarında ad kesilmez.
+  Telefon uygulamasında işlem ayrıntısı iki satıra sığar.
+- Düzeltme: API'de rakam olmayan kayıt numarası 500 yerine 404 döner.
 - Düzeltildi: demo hesabında kredi kartına harcanandan fazla ödeme yazılıyor, kart borcu ₺0,00 görünüyordu. Kart borcu artık
   ekstre tutarı kadar ödenir.
 - Düzeltildi: profildeki güvenlik listesi, iki adımlı doğrulama kapalıyken uyarı simgesinin yanında "açık" yazıyordu.

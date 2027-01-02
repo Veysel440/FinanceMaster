@@ -16,8 +16,8 @@
     <p class="mb-2 text-sm"><a href="{{ route('debts.index') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('debts.back') }}</a></p>
     <x-ui.page-header :title="__('debts.payoff.title')" :note="__('debts.payoff.note')" />
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div @class(['min-w-0 space-y-6', 'max-lg:order-last' => $result === null || $errors->any()])>
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div @class(['min-w-0 space-y-6', 'max-xl:order-last' => $result === null || $errors->any()])>
             @if ($result === null)
                 <x-ui.sheet>
                     <div class="p-6">
@@ -58,7 +58,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ route('debts.payoff.run') }}" class="space-y-4" aria-labelledby="fazla-baslik">
                 @csrf
                 <h2 id="fazla-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('debts.payoff.form') }}</h2>

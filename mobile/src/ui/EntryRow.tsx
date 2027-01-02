@@ -48,7 +48,7 @@ export function EntryRow({ entry, showDate = false }: { entry: Transaction; show
             <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1}>{entry.description || entry.category}</Text>
                 {shares.length > 0 && <Text size="small" tone="ink2">{shares.map((s) => `${s.category ?? ""} ${money(fromMinor(Math.abs(s.minor)), entry.currency)}`).join(" · ")}</Text>}
-                <Text size="small" tone="ink3" numberOfLines={1}>{detail}</Text>
+                <Text size="small" tone="ink3" numberOfLines={2}>{detail}</Text>
             </View>
             <Amount value={entry.amount} currency={entry.currency} kind={entry.type === "income" ? "income" : "expense"} font="strong" />
         </Pressable>
