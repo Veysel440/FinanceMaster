@@ -46,7 +46,7 @@
             </div>
         </x-ui.sheet>
     @else
-        <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="space-y-8">
                 @foreach ($cards as $card)
                     @php
@@ -183,7 +183,7 @@
                 </x-ui.sheet>
             </div>
 
-            <aside>
+            <aside class="side-column">
                 <form method="POST" action="{{ route('cards.plans.store') }}" class="space-y-4" aria-labelledby="taksit-baslik"
                     x-data="installmentPreview" data-locale="{{ $locale }}"
                     data-even="{{ __('cards.form.previewEven') }}" data-uneven="{{ __('cards.form.previewUneven') }}" data-empty="{{ __('cards.form.previewEmpty') }}">

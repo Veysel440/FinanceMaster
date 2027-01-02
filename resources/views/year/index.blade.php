@@ -48,13 +48,13 @@
     @else
         <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ([['income', $t['income'], $change($t['income'], $t['prevIncome']), 'text-income'], ['expense', $t['expense'], $change($t['expense'], $t['prevExpense']), 'text-ink'], ['net', $t['net'], null, $t['net'] < 0 ? 'text-danger' : 'text-ink']] as [$key, $now, $line, $tone])
-                <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                     <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('year.'.$key) }}</dt>
                     <dd class="mt-1 font-serif text-2xl font-semibold {{ $tone }}">{{ $money($now) }}</dd>
                     @if ($line !== null && ! $masked)<dd class="mt-0.5 text-xs text-ink-3">{{ $line }}</dd>@endif
                 </div>
             @endforeach
-            <div class="rounded-[4px] border border-rule bg-sheet p-4">
+            <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                 <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('web.reports.savingRate') }}</dt>
                 <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $masked ? '••' : ($t['savingRate'] === null ? __('web.reports.noIncome') : $percent($t['savingRate'])) }}</dd>
             </div>

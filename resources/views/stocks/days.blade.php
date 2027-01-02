@@ -9,7 +9,7 @@
     @include('stocks.partials.nav')
     <x-ui.page-header :title="__('stocks.days.title')" :note="__('stocks.days.note')" />
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
             @if ($next->isEmpty())
                 <x-ui.sheet><p class="p-4 text-sm text-ink-2">{{ __('stocks.days.empty') }}</p></x-ui.sheet>
@@ -24,7 +24,7 @@
             @endif
         </div>
 
-        <form method="POST" action="{{ route('stocks.days.store') }}" class="space-y-4" aria-labelledby="gun-ekle">
+        <form method="POST" action="{{ route('stocks.days.store') }}" class="space-y-4 max-xl:max-w-xl" aria-labelledby="gun-ekle">
             @csrf
             <h2 id="gun-ekle" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('stocks.days.add') }}</h2>
             <x-ui.select name="kind" :label="__('stocks.days.kind')">

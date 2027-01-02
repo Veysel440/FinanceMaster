@@ -74,7 +74,7 @@
 
     <dl class="figures mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ([['income', $t['income'], $t['prevIncome'], 'text-income'], ['expense', $t['expense'], $t['prevExpense'], 'text-ink'], ['net', $t['net'], $t['prevNet'], $t['net'] < 0 ? 'text-danger' : 'text-ink']] as [$key, $now, $before, $tone])
-            <div class="rounded-[4px] border border-rule bg-sheet p-4">
+            <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                 <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('web.reports.'.$key) }}</dt>
                 <dd class="mt-1 font-serif text-2xl font-semibold {{ $tone }}">{{ $money($now) }}</dd>
                 @unless ($masked)
@@ -86,7 +86,7 @@
                 @endunless
             </div>
         @endforeach
-        <div class="rounded-[4px] border border-rule bg-sheet p-4">
+        <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('web.reports.savingRate') }}</dt>
             <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $masked ? '••' : ($t['savingRate'] === null ? __('web.reports.noIncome') : '%'.$t['savingRate']) }}</dd>
         </div>

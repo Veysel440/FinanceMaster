@@ -113,7 +113,7 @@ function CheckRow({ entry, checked, onPress }: { entry: Transaction; checked: bo
             <CheckMark checked={checked} />
             <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1}>{entry.description || entry.category}</Text>
-                <Text size="small" tone="ink3" numberOfLines={1}>{[date(entry.date), entry.description && entry.category, entry.account].filter(Boolean).join(" · ")}</Text>
+                <Text size="small" tone="ink3" numberOfLines={2}>{[date(entry.date), entry.description && entry.category, entry.account].filter(Boolean).join(" · ")}</Text>
             </View>
             <Amount value={entry.amount} currency={entry.currency} kind={entry.type === "income" ? "income" : "expense"} />
         </Pressable>

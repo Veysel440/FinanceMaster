@@ -56,18 +56,18 @@
                     <x-ui.alert tone="info">{{ trans_choice('cashflow.history.short', $f['history_months'], ['count' => $f['history_months'], 'full' => CashflowForecast::VARIABLE_MONTHS]) }}</x-ui.alert>
                 @endif
                 <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                    <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.start') }}</dt>
                         <dd class="mt-1 font-serif text-2xl font-semibold text-ink sm:text-xl 2xl:text-2xl">{{ $money($f['start_cash_minor']) }}</dd>
                         @if ($f['start_cash_minor'] > $f['start_minor'])<dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.cardDebt', ['amount' => $money($f['start_cash_minor'] - $f['start_minor'])]) }}</dd>@endif
                     </div>
-                    <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                    <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cashflow.summary.end', ['date' => $date(end($f['points'])['date'])]) }}</dt>
                         <dd class="mt-1 font-serif text-2xl font-semibold text-ink sm:text-xl 2xl:text-2xl">{{ $money($f['end_minor']['expected']) }}</dd>
                         <dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.endRange', ['low' => $money($f['end_minor']['low']), 'high' => $money($f['end_minor']['high'])]) }}</dd>
                         @if ($f['card_debt_after_minor'] > 0)<dd class="mt-0.5 text-xs text-ink-3">{{ __('cashflow.summary.cardAfter', ['amount' => $money($f['card_debt_after_minor']), 'net' => $money($f['end_minor']['expected'] - $f['card_debt_after_minor'])]) }}</dd>@endif
                     </div>
-                    <div @class(['rounded-[4px] border p-4', 'border-accent bg-accent/5' => $chart['safe'] > 0, 'border-danger bg-danger-wash' => $chart['safe'] === 0])>
+                    <div @class(['stat-tile rounded-[4px] border p-4', 'border-accent bg-accent/5' => $chart['safe'] > 0, 'border-danger bg-danger-wash' => $chart['safe'] === 0])>
                         <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('web.cashflow.safe') }}</dt>
                         <dd class="mt-1 font-serif text-2xl font-semibold text-ink sm:text-xl 2xl:text-2xl">{{ $money($chart['safe']) }}</dd>
                         <dd class="mt-0.5 text-xs text-ink-2">{{ $chart['safe'] > 0 ? __('web.cashflow.safeNote', ['days' => $days]) : __('web.cashflow.safeZero') }}</dd>
@@ -126,7 +126,7 @@
                         </x-chart.plot>
                         <details class="mt-3">
                             <summary class="cursor-pointer text-xs text-ink-2 hover:text-ink">{{ __('web.cashflow.weeklyCaption') }}</summary>
-                            <table class="figures mt-2 w-full text-sm">
+                            <div class="overflow-x-auto"><table class="figures mt-2 w-full text-sm">
                                 <caption class="sr-only">{{ __('cashflow.chart.caption') }}</caption>
                                 <thead>
                                     <tr class="text-left text-xs text-ink-3">
@@ -146,7 +146,7 @@
                                         </tr>
                                     @endforeach
                                 </tbody>
-                            </table>
+                            </table></div>
                         </details>
                     </figure>
                 @endunless
@@ -157,7 +157,7 @@
                             @foreach ($f['card_payments'] as $p)
                                 <li class="flex items-baseline gap-3 px-4 py-2.5 text-sm">
                                     <time datetime="{{ $p['date'] }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $date($p['date'], 'j M') }}</time>
-                                    <span class="min-w-0 flex-1 truncate text-ink">{{ $p['title'] }}@if ($p['estimated'])<span class="ml-2 text-xs text-ink-3">{{ __('cashflow.cards.estimated') }}</span>@endif</span>
+                                    <span class="min-w-0 flex-1 break-words text-ink">{{ $p['title'] }}@if ($p['estimated'])<span class="ml-2 text-xs text-ink-3">{{ __('cashflow.cards.estimated') }}</span>@endif</span>
                                     <x-ui.amount :minor="$p['amount_minor']" :currency="$cur" kind="expense" />
                                 </li>
                             @endforeach
@@ -176,7 +176,7 @@
                             @foreach ($f['items'] as $item)
                                 <li class="flex items-baseline gap-3 px-4 py-2.5 text-sm">
                                     <time datetime="{{ $item['date'] }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $date($item['date'], 'j M') }}</time>
-                                    <span class="min-w-0 flex-1 truncate text-ink">{{ DebtText::planned($item['source'], $item['title']) }}@if ($item['on_card'])<span class="ml-2 text-xs text-ink-3">{{ __('cashflow.items.onCard') }}</span>@endif</span>
+                                    <span class="min-w-0 flex-1 break-words text-ink">{{ DebtText::planned($item['source'], $item['title']) }}@if ($item['on_card'])<span class="ml-2 text-xs text-ink-3">{{ __('cashflow.items.onCard') }}</span>@endif</span>
                                     <x-ui.amount :minor="$item['amount_minor']" :currency="$cur" :kind="$item['type']" />
                                 </li>
                             @endforeach
@@ -185,7 +185,7 @@
                 </x-ui.sheet>
             </div>
 
-            <aside class="space-y-6 text-sm">
+            <aside class="side-column space-y-6 text-sm">
                 <dl class="figures grid grid-cols-[1fr_auto] gap-y-1.5">
                     <dt class="text-ink-2">{{ __('cashflow.summary.plannedIncome') }}</dt><dd class="text-right text-income">{{ $money($f['planned_income_minor']) }}</dd>
                     <dt class="text-ink-2">{{ __('cashflow.summary.plannedExpense') }}</dt><dd class="text-right text-ink">{{ $money($f['planned_expense_minor']) }}</dd>

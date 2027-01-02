@@ -38,7 +38,7 @@
 <x-layouts.app :title="__('networth.title')">
     <x-ui.page-header :title="__('networth.title')" :note="__('networth.note')" />
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-8">
             @if ($h['missing'] !== [])
                 <x-ui.alert tone="info">{{ __('networth.missing', ['currencies' => implode(', ', $h['missing'])]) }}</x-ui.alert>
@@ -239,7 +239,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ route('net-worth.store') }}" class="space-y-4" aria-labelledby="ekle-baslik">
                 @csrf
                 <x-form-once />

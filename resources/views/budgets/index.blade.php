@@ -31,7 +31,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
             <nav aria-label="{{ __('budgets.form.month') }}" class="flex items-center justify-between gap-3">
                 <a href="{{ route('budgets.index', ['ay' => $previous->format('Y-m')]) }}" class="-m-2 inline-flex items-center gap-1 p-2 text-sm text-ink-2 hover:text-ink">
@@ -188,7 +188,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ $form ? route('budgets.update', $form->id) : route('budgets.store') }}" class="space-y-4" aria-labelledby="butce-baslik">
                 @csrf
                 @if ($form)

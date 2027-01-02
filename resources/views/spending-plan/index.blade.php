@@ -110,7 +110,7 @@
                                     <li class="flex items-baseline gap-3 px-4 py-2.5 text-sm">
                                         <time datetime="{{ $item['date'] }}" class="figures w-16 shrink-0 text-xs text-ink-3">{{ $date($item['date'], 'j M') }}</time>
                                         <span class="min-w-0 flex-1">
-                                            <span class="block truncate text-ink">{{ DebtText::planned($item['kind'], $item['title']) ?: __('plan.items.kind.'.$item['kind']) }}</span>
+                                            <span class="block break-words text-ink">{{ DebtText::planned($item['kind'], $item['title']) ?: __('plan.items.kind.'.$item['kind']) }}</span>
                                             <span class="block text-xs text-ink-3">{{ __('plan.items.kind.'.$item['kind']) }}@if ($item['estimated']) · {{ __('plan.items.estimated') }}@endif</span>
                                         </span>
                                         <x-ui.amount :minor="$item['amount_minor']" :currency="$currency" :kind="$item['type']" />
@@ -122,7 +122,7 @@
                 @endif
             </div>
 
-            <aside class="space-y-6 text-sm">
+            <aside class="side-column space-y-6 text-sm">
                 @if ($p['status'] === 'ok')
                     <section aria-labelledby="guven-baslik">
                         <h2 id="guven-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('plan.reliability.title') }}: {{ __('plan.reliability.level.'.$p['reliability']['level']) }}</h2>

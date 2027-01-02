@@ -101,7 +101,7 @@
             </ul>
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <section aria-labelledby="ozet-baslik">
                 <h2 id="ozet-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('calendar.summary.label', ['month' => $monthName]) }}</h2>
                 @forelse ($grid['summary'] as $cur => $s)

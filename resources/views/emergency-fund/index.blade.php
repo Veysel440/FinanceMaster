@@ -113,7 +113,7 @@
             @endif
         </div>
 
-        <aside class="space-y-6 text-sm">
+        <aside class="side-column space-y-6 text-sm">
             <section aria-labelledby="ayar-baslik">
                 <h2 id="ayar-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('fund.settings.title') }}</h2>
                 <form method="post" action="{{ route('emergency-fund.update') }}" class="mt-3 space-y-4">

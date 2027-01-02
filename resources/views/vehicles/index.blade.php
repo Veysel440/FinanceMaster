@@ -25,7 +25,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
             @if ($open->isEmpty())
                 <x-ui.sheet>
@@ -62,7 +62,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ $editing ? route('vehicles.update', $editing->id) : route('vehicles.store') }}" class="space-y-4" aria-labelledby="arac-baslik">
                 @csrf
                 @if ($editing)

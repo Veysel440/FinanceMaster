@@ -21,7 +21,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             @if ($groups === [])
                 <x-ui.sheet>
@@ -86,7 +86,7 @@
             @endforeach
         </div>
 
-        <aside>
+        <aside class="side-column">
             @if ($currencies->isEmpty())
                 <x-ui.alert tone="info">
                     {{ __('scenarios.form.needAccount') }}

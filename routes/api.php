@@ -74,6 +74,9 @@ Route::post('forgot-password', [PasswordResetController::class, 'forgot'])
 Route::post('reset-password', [PasswordResetController::class, 'reset'])
     ->middleware('throttle:reset-password');
 
+// Kayıt numaraları yalnızca rakamdır: geçersiz bir adres denetleyiciye ulaşıp 500 değil, 404 döner.
+Route::patterns(array_fill_keys(['transaction', 'account', 'transfer', 'recurring_rule', 'category', 'budget', 'goal', 'contribution'], '[0-9]{1,18}'));
+
 Route::get('registration', [ApiAuthController::class, 'registrationStatus'])->middleware('throttle:30,1,registration-status');
 Route::post('register', [ApiAuthController::class, 'register'])
     ->middleware([SetUserLocale::class, 'throttle:10,1,register']);

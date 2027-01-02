@@ -36,9 +36,9 @@
     @endif
 
     @if ($cards !== [])
-        <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
             {{-- Telefonda sonuç, deneme yapıldıysa formdan önce gelir. --}}
-            <div @class(['min-w-0 space-y-6', 'max-lg:order-last' => $result === null || $errors->any()])>
+            <div @class(['min-w-0 space-y-6', 'max-xl:order-last' => $result === null || $errors->any()])>
                 @if ($result === null)
                     <x-ui.sheet>
                         <div class="p-6">
@@ -134,7 +134,7 @@
                 @endif
             </div>
 
-            <aside class="space-y-8">
+            <aside class="side-column space-y-8">
                 <form method="POST" action="{{ route('cards.payoff.run') }}" class="space-y-4" aria-labelledby="plan-baslik">
                     @csrf
                     <h2 id="plan-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('cards.payoff.form') }}</h2>

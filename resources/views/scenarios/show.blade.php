@@ -46,7 +46,7 @@
         <x-ui.alert tone="danger" class="mb-6">{{ $message }}</x-ui.alert>
     @enderror
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-8">
             @if ($result === null)
                 <x-ui.alert tone="info">{{ __('scenarios.list.noForecast') }}</x-ui.alert>
@@ -67,17 +67,17 @@
                         <p class="text-sm text-ink-2">{{ __('scenarios.verdict.planShort', ['date' => $date($plan['first_negative'])]) }}</p>
                     @endif
                     <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                        <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('scenarios.result.end') }}</dt>
                             <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($result['end_minor']) }}</dd>
                             <dd class="mt-0.5 text-xs text-ink-3">{{ __('scenarios.result.plan') }}: {{ $money($plan['end_minor']) }}</dd>
                         </div>
-                        <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                        <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('scenarios.result.diff') }}</dt>
                             <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $signed($result['diff_minor']) }}</dd>
                             <dd class="mt-0.5 text-xs text-ink-3">{{ __('scenarios.result.endOn', ['date' => $date(end($result['points'])['date'])]) }}</dd>
                         </div>
-                        <div @class(['rounded-[4px] border p-4', 'border-danger bg-danger-wash' => $result['lowest']['minor'] < 0, 'border-rule bg-sheet' => $result['lowest']['minor'] >= 0])>
+                        <div @class(['stat-tile rounded-[4px] border p-4', 'border-danger bg-danger-wash' => $result['lowest']['minor'] < 0, 'border-rule bg-sheet' => $result['lowest']['minor'] >= 0])>
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('scenarios.result.lowest') }}</dt>
                             <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($result['lowest']['minor']) }}</dd>
                             <dd class="mt-0.5 text-xs text-ink-2">{{ $date($result['lowest']['date']) }} · {{ __('scenarios.result.plan') }}: {{ $money($plan['lowest']['minor']) }}</dd>
@@ -227,7 +227,7 @@
             </x-ui.sheet>
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             @include('scenarios.partials.change-form')
 
             <section aria-labelledby="yontem-baslik" class="text-sm">

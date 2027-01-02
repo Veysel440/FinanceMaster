@@ -23,9 +23,9 @@
     <p class="mb-2 text-sm"><a href="{{ route('cards.index') }}" class="text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink">{{ __('cards.trial.back') }}</a></p>
     <x-ui.page-header :title="__('cards.trial.title')" :note="__('cards.trial.note')" />
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         {{-- Telefonda sonuç, deneme yapıldıysa formdan önce gelir. --}}
-        <div @class(['min-w-0 space-y-8', 'max-lg:order-last' => $result === null || $errors->any()])>
+        <div @class(['min-w-0 space-y-8', 'max-xl:order-last' => $result === null || $errors->any()])>
             @if ($result === null)
                 <x-ui.sheet>
                     <div class="p-6">
@@ -57,22 +57,22 @@
                     @endif
 
                     <dl class="figures grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                        <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cards.trial.result.monthly') }}</dt>
                             <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($c['monthly']) }}</dd>
                             <dd class="mt-0.5 text-xs text-ink-2">{{ $c['first'] === $c['monthly'] ? '' : __('cards.trial.result.uneven', ['first' => $money($c['first'])]).' · ' }}{{ __('cards.trial.result.until', ['date' => $date($c['ends_on'])]) }}</dd>
                         </div>
-                        <div class="rounded-[4px] border border-rule bg-sheet p-4">
+                        <div class="stat-tile rounded-[4px] border border-rule bg-sheet p-4">
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cards.trial.result.peak') }}</dt>
                             <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($c['peak']['minor']) }}</dd>
                             <dd class="mt-0.5 text-xs text-ink-2">{{ __('cards.trial.result.peakHint', ['month' => $month($c['peak']['month']), 'before' => $money($result['peak_before'])]) }}</dd>
                         </div>
-                        <div @class(['rounded-[4px] border p-4', 'border-danger bg-danger-wash' => $c['lowest']['minor'] < 0, 'border-rule bg-sheet' => $c['lowest']['minor'] >= 0])>
+                        <div @class(['stat-tile rounded-[4px] border p-4', 'border-danger bg-danger-wash' => $c['lowest']['minor'] < 0, 'border-rule bg-sheet' => $c['lowest']['minor'] >= 0])>
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cards.trial.result.lowest') }}</dt>
                             <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($c['lowest']['minor']) }}</dd>
                             <dd class="mt-0.5 text-xs text-ink-2">{{ __('cards.trial.result.lowestHint', ['date' => $date($c['lowest']['date']), 'before' => $money($base['lowest']['minor'])]) }}</dd>
                         </div>
-                        <div @class(['rounded-[4px] border p-4', 'border-danger bg-danger-wash' => $limit && $limit['after'] < 0, 'border-rule bg-sheet' => ! $limit || $limit['after'] >= 0])>
+                        <div @class(['stat-tile rounded-[4px] border p-4', 'border-danger bg-danger-wash' => $limit && $limit['after'] < 0, 'border-rule bg-sheet' => ! $limit || $limit['after'] >= 0])>
                             <dt class="text-xs font-medium tracking-wide text-ink-3 uppercase">{{ __('cards.trial.result.limit') }}</dt>
                             @if ($limit)
                                 <dd class="mt-1 font-serif text-2xl font-semibold text-ink">{{ $money($limit['after']) }}</dd>
@@ -181,7 +181,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             <form method="POST" action="{{ route('cards.trial.run') }}" class="space-y-4" aria-labelledby="deneme-baslik"
                 x-data="installmentPreview" data-locale="{{ $locale }}"
                 data-even="{{ __('cards.form.previewEven') }}" data-uneven="{{ __('cards.form.previewUneven') }}" data-empty="{{ __('cards.form.previewEmpty') }}">

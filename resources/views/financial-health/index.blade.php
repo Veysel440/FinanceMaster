@@ -81,7 +81,7 @@
             </x-ui.sheet>
         </div>
 
-        <aside class="space-y-6 text-sm">
+        <aside class="side-column space-y-6 text-sm">
             @if ($h['suggestions'] !== [])
                 <section aria-labelledby="oneri-baslik">
                     <h2 id="oneri-baslik" class="border-b border-rule pb-2 font-serif text-lg font-semibold text-ink">{{ __('health.suggestions') }}</h2>

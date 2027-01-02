@@ -64,7 +64,7 @@
         </p>
     </section>
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="space-y-8">
             <x-ui.sheet :title="__('web.goals.contributionsTitle')" id="katkilar">
                 @if ($contributions->isEmpty())
@@ -75,14 +75,15 @@
                             @php
                                 $runId = $runByContribution[$c->id] ?? null;
                             @endphp
-                            <li class="flex items-baseline gap-3 px-4 py-2.5">
+                            <li class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-2.5 sm:flex">
                                 <time datetime="{{ $c->date->toDateString() }}" class="figures w-20 shrink-0 text-xs text-ink-3">{{ $c->date->locale($locale)->translatedFormat('j M Y') }}</time>
                                 <span class="min-w-0 flex-1 text-sm break-words text-ink">
                                     {{ $c->is_opening ? __('goals.contribution.opening') : ($c->note ?: '—') }}
                                     @if ($runId)<x-ui.tag class="ml-1">{{ __('web.goals.fromAutosave') }}</x-ui.tag>@endif
                                 </span>
-                                <span @class(['figures whitespace-nowrap text-sm', 'text-income' => $c->amount->minor > 0, 'text-ink' => $c->amount->minor < 0])><span aria-hidden="true">{{ $c->amount->minor < 0 ? '−' : '+' }}</span><span class="sr-only">{{ $c->amount->minor < 0 ? __('goals.contribution.withdraw') : __('goals.contribution.deposit') }}: </span>{{ $money($c->amount->minor) }}</span>
+                                <span @class(['col-start-2 row-start-1 figures whitespace-nowrap text-sm', 'text-income' => $c->amount->minor > 0, 'text-ink' => $c->amount->minor < 0])><span aria-hidden="true">{{ $c->amount->minor < 0 ? '−' : '+' }}</span><span class="sr-only">{{ $c->amount->minor < 0 ? __('goals.contribution.withdraw') : __('goals.contribution.deposit') }}: </span>{{ $money($c->amount->minor) }}</span>
                                 @unless ($archived)
+                                    <span class="col-start-2 row-start-2 justify-self-end">
                                     @if ($runId)
                                         <form method="POST" action="{{ route('goals.autosave.reverse', [$goal->id, $runId]) }}" x-data="confirmSubmit" data-confirm="{{ __('goals.contribution.reverseConfirm') }}" x-on:submit="check">
                                             @csrf
@@ -99,6 +100,7 @@
                                             </button>
                                         </form>
                                     @endif
+                                    </span>
                                 @endunless
                             </li>
                         @endforeach
@@ -126,7 +128,7 @@
             @endif
         </div>
 
-        <aside class="space-y-8">
+        <aside class="side-column space-y-8">
             @unless ($archived)
                 {{-- Katkı --}}
                 <form method="POST" action="{{ route('goals.contributions.store', $goal->id) }}" class="space-y-4" aria-labelledby="katki-baslik">
