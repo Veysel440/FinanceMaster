@@ -55,6 +55,7 @@ return [
         'cascoEnd' => 'Kaskonun son günü',
         'rentTaxFiling' => 'Kira beyannamesi ve ilk taksit için son gün',
         'rentTaxSecond' => 'Kira vergisinin ikinci taksidi için son gün',
+        'zakatDue' => 'Kamerî yılın dolduğu gün',
         'stockIpo' => 'Halka arzda talep toplamanın son günü',
         'stockDividend' => 'Temettü günü',
         'stockReport' => 'Bilanço günü',

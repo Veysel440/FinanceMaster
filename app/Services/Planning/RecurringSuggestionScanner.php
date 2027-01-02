@@ -69,6 +69,7 @@ final class RecurringSuggestionScanner
             ->whereNull('installment_plan_id')
             ->whereNull('loan_id')
             ->whereNull('term_deposit_id')
+            ->whereNull('zakat_payment_id')
             ->whereNotNull('description')
             ->distinct()
             ->get(['user_id', 'account_id', 'type', 'description'])

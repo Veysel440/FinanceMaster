@@ -327,6 +327,10 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - Yeni: `/zakat` nisabı altının güncel fiyatıyla bulur, zekâta giren varlıklardan bir yıl içinde ödenecek borçları düşer ve zekâtı hesaplar.
   Kalemler tek tek katılır ya da çıkarılır. Günü gelen yıl kesinleşir; verilen zekât, fitre ve sadaka yazılır, kalan görünür.
   Veri dosyasının sürümü 20 ([ADR 0102](docs/adr/0102-zekat-takibi.md)).
+- Yeni: zekât günü takvimde görünür; 15 gün önce ve o gün hatırlatılır. Verilen zekât, fitre ya da sadaka için hesap seçilirse aynı tutar
+  o hesaptan gider de yazılır; kayıt silinince gideri de silinir. Veri dosyasının sürümü 21
+  ([ADR 0103](docs/adr/0103-zekat-baglantilari.md)).
+- API: işlemlerde `zakat_payment_id`, 409 `zakat_managed`, takvimde `zakat_due` türü.
 
 ### Maaş ve vergi dilimi
 - Yeni: telefon uygulamasında aynı ekran (Menü, Maaş ve vergi dilimi): kayıt, düzenli gelire bağlama ve yeni neti onaylama.

@@ -67,6 +67,12 @@ class TransactionResource extends JsonResource
              */
             'term_deposit_id' => $this->term_deposit_id,
             /**
+             * Zekât sayfasından yazılan giderse oradaki kayıt; değilse null. Tutarı ve tarihi oradan yönetilir (ADR 0103).
+             *
+             * @var int|null
+             */
+            'zakat_payment_id' => $this->zakat_payment_id,
+            /**
              * İşlemin ait olduğu proje; yoksa null (ADR 0066).
              *
              * @var int|null

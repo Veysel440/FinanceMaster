@@ -2,6 +2,8 @@
 
 return [
     'title' => 'Zekât',
+    'reminder' => 'Zekât günü',
+    'category' => 'Zekât ve bağış',
     'note' => 'Kayıtlarına göre zekâtın ne kadar, günü ne zaman, ne kadarını verdin?',
     'stat' => [
         'net' => 'Zekâta giren net tutar',
@@ -44,11 +46,14 @@ return [
         'empty' => 'Henüz kayıt yok.',
         'all' => 'Hepsini göster (:count)',
         'confirm' => 'Bu kayıt silinsin mi?',
+        'confirmLinked' => 'Bu kayıt silinsin mi? Hesaptaki gideri de silinir.',
     ],
     'pay' => [
         'title' => 'Verdiğini yaz',
-        'note' => 'Hesabının bakiyesi değişmez; gider olarak da görmek istersen ayrıca işlem ekle. Kalan zekâttan yalnızca zekât düşer.',
-        'fields' => ['kind' => 'Tür', 'amount' => 'Tutar', 'paid_on' => 'Tarih', 'note' => 'Not (isteğe bağlı)'],
+        'note' => 'Kalan zekâttan yalnızca zekât düşer; fitre ve sadaka ayrı durur.',
+        'fields' => ['kind' => 'Tür', 'amount' => 'Tutar', 'paid_on' => 'Tarih', 'account_id' => 'Hesap (isteğe bağlı)', 'note' => 'Not (isteğe bağlı)'],
+        'noAccount' => 'Hesapsız kaydet',
+        'accountHint' => 'Seçersen tutar o hesaptan gider olarak da yazılır.',
         'save' => 'Kaydet',
     ],
     'error' => [

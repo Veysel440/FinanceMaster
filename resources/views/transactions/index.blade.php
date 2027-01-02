@@ -109,7 +109,7 @@
                                     <span class="block text-xs break-words text-ink-3">
                                         {{ $tx->splits->isEmpty() ? $tx->category?->name : __('transactions.split.badge') }}@if ($tx->account) · {{ $tx->account->name }}@endif
                                         @if ($tx->project) · {{ $tx->project->name }}@endif
-                                        @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@elseif ($tx->loan_id) · {{ __('web.transactions.loan') }}@elseif ($tx->term_deposit_id) · {{ __('web.transactions.deposit') }}@endif
+                                        @if ($tx->installment_plan_id) · {{ __('web.transactions.installment') }}@elseif ($tx->loan_id) · {{ __('web.transactions.loan') }}@elseif ($tx->term_deposit_id) · {{ __('web.transactions.deposit') }}@elseif ($tx->zakat_payment_id) · {{ __('web.transactions.zakat') }}@endif
                                         @if ($tx->isReversal()) · {{ __('web.transactions.reversal') }}@elseif ($tx->reversedMinor() > 0) · @if ($tx->isRefundable()){{ __('web.transactions.partlyReversed', ['amount' => \App\View\MoneyFormatter::format($tx->reversedMinor(), $tx->amount->currency->value, app()->getLocale(), \App\View\Privacy::enabled())]) }}@else{{ __('web.transactions.reversed') }}@endif @endif
                                     </span>
                                 </span>

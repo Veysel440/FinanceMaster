@@ -113,7 +113,7 @@ class DataExporter
      * 19: maaşın bağlı olduğu düzenli gelir eklendi. Eski alanlar aynıdır.
      * 20: zekât yılı, kesinleşen yıllar ve verilenler eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 20;
+    public const VERSION = 21;
 
     private const CHUNK = 500;
 
@@ -547,6 +547,7 @@ class DataExporter
                 'amount' => DecimalText::fromScaled($y->amount_minor, 2),
             ]),
             'zakat_payments' => $this->map(ZakatPayment::where('user_id', $id), fn (ZakatPayment $p) => [
+                'id' => $p->id,
                 'kind' => $p->kind,
                 'paid_on' => $p->paid_on->toDateString(),
                 'amount' => DecimalText::fromScaled($p->amount_minor, 2),
@@ -774,7 +775,7 @@ class DataExporter
     private function transactionRows(int $userId): iterable
     {
         $chunks = DB::table('transactions')->where('user_id', $userId)
-            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'term_deposit_id', 'project_id', 'reverses_transaction_id', 'created_at'])
+            ->select(['id', 'date', 'type', 'amount_minor', 'currency', 'account_id', 'category_id', 'expense_class', 'description', 'source', 'recurring_rule_id', 'installment_plan_id', 'installment_number', 'loan_id', 'term_deposit_id', 'zakat_payment_id', 'project_id', 'reverses_transaction_id', 'created_at'])
             ->lazyById(self::CHUNK)->chunk(self::CHUNK);
         foreach ($chunks as $chunk) {
             $splits = DB::table('transaction_splits')->whereIn('transaction_id', $chunk->pluck('id'))->orderBy('id')
@@ -804,6 +805,7 @@ class DataExporter
                     'installment_number' => $t->installment_number,
                     'loan_id' => $t->loan_id,
                     'term_deposit_id' => $t->term_deposit_id,
+                    'zakat_payment_id' => $t->zakat_payment_id,
                     'project_id' => $t->project_id,
                     'reverses_transaction_id' => $t->reverses_transaction_id,
                     'created_at' => $t->created_at === null ? null : str_replace(' ', 'T', $t->created_at).'+00:00',

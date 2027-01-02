@@ -19008,6 +19008,7 @@
                             "casco_end",
                             "rent_tax_filing",
                             "rent_tax_second",
+                            "zakat_due",
                             "stock_ipo",
                             "stock_dividend",
                             "stock_report",
@@ -19035,7 +19036,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Planlanan tutar; vadeli hesapta anapara dâhil ele geçecek; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti, araç, kira beyanı ve altın gününde null."
+                        "description": "Planlanan tutar; vadeli hesapta anapara dâhil ele geçecek; hedefte kalan tutar; kartta ekstre tutarı (kesilmemişse tahmin); iptal gününde vazgeçilmezse ödenecek tutar. Kira yenilemesi, iade, garanti, araç, kira beyanı, zekât ve altın gününde null."
                     },
                     "remaining": {
                         "type": [
@@ -19054,7 +19055,7 @@
                     },
                     "ref_id": {
                         "type": "integer",
-                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti, araç, gün takibi ya da vadeli hesap kaydı kimliği; kira beyanında gelirin yılı."
+                        "description": "Kural, taksit planı, kredi, kişi borcu, kart (hesap), hedef, kira, garanti, araç, gün takibi ya da vadeli hesap kaydı kimliği; kira beyanında gelirin yılı; zekâtta günün yılı."
                     }
                 },
                 "required": [
@@ -30425,6 +30426,13 @@
                         ],
                         "description": "Vadeli hesabın getirisiyse vadeli hesap; değilse null. Tutarı ve tarihi oradan yönetilir (ADR 0096)."
                     },
+                    "zakat_payment_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Zekât sayfasından yazılan giderse oradaki kayıt; değilse null. Tutarı ve tarihi oradan yönetilir (ADR 0103)."
+                    },
                     "project_id": {
                         "type": [
                             "integer",
@@ -30492,6 +30500,7 @@
                     "installment_number",
                     "loan_id",
                     "term_deposit_id",
+                    "zakat_payment_id",
                     "project_id",
                     "fuel",
                     "refunded_amount",

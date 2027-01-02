@@ -39,6 +39,12 @@ class CategoryService
         return $this->system($userId, Category::DEPOSIT_INTEREST, 'deposit.entry.category');
     }
 
+    /** Hesaptan verilen zekât, fitre ve sadakanın kategorisi (ADR 0103). */
+    public function zakat(int $userId): Category
+    {
+        return $this->system($userId, Category::ZAKAT, 'zakat.category');
+    }
+
     private function system(int $userId, string $key, string $name): Category
     {
         $own = Category::where('user_id', $userId);
