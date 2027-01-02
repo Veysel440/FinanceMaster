@@ -16,7 +16,7 @@
     $chosen = OldInput::text('month', sprintf('%d-%02d', $year, $entries->isEmpty() ? 1 : $month));
     $previous = null;
     // Brüt ve kesinti sütunları dar tabloda (telefon, yan formlu orta genişlik) gizlenir; ayın altında yazar.
-    $wide = 'hidden md:table-cell';
+    $wide = 'hidden md:table-cell xl:hidden 2xl:table-cell';
 @endphp
 <x-layouts.app :title="__('salary.title')">
     <x-ui.page-header :title="__('salary.title')" :note="__('salary.note')" />
@@ -60,7 +60,7 @@
                                 <tr @if ($m === $month) aria-current="date" @endif @class(['bg-paper-2' => $m === $month])>
                                     <th scope="row" class="py-2 pl-4 text-left font-medium text-ink">
                                         {{ $monthName($m) }}
-                                        <span class="block font-normal text-ink-3 md:hidden">{{ __('salary.yearGross', ['amount' => $money($row['gross'])]) }}<br>{{ __('salary.cuts', ['amount' => $money($row['premium'] + $row['tax'] + $row['stamp'])]) }}</span>
+                                        <span class="block font-normal text-ink-3 md:hidden xl:block 2xl:hidden">{{ __('salary.yearGross', ['amount' => $money($row['gross'])]) }}<br>{{ __('salary.cuts', ['amount' => $money($row['premium'] + $row['tax'] + $row['stamp'])]) }}</span>
                                     </th>
                                     <td class="{{ $wide }} py-2 pl-2 text-right text-ink-2">{{ $money($row['gross']) }}</td>
                                     @foreach ([$row['premium'], $row['tax'] + $row['stamp']] as $cut)
