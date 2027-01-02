@@ -885,7 +885,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
   ikramiye ve iş değişikliğini hesaba katar (2027 kuralları). Düzenli gelire bağlanınca nakit akışı aylık neti kullanır.
 - **Vadeli hesap:** `/term-deposits` vade gününü, vergi kesildikten sonra eline geçecek tutarı ve aynı bankadaki toplamın güvence
   sınırını aşıp aşmadığını gösterir. Hesap seçilirse anapara o hesaptan çıkar ve getirisiyle döner; vadedeki para net varlığa girer.
-- **Zekât:** `/zakat` nisabı, kayıtlarına göre zekâtını, zekât gününü, verdiklerini ve kalanı gösterir.
+- **Zekât:** `/zakat` nisabı, kayıtlarına göre zekâtını, zekât gününü, verdiklerini ve kalanı gösterir. Günü takvimde ve hatırlatmalarda, verilen istenirse hesapta gider olarak görünür.
 - **Gün takibi:** `/savings-circles` altın ya da para gününde sıranı, kime ne zaman ne vereceğini ve kalan alacağını ya da borcunu gösterir.
 - **Araç takibi:** `/vehicles` aracın vergi, muayene ve sigorta günlerini ve aylık maliyetini gösterir.
 - **Raporlar, yıl özeti, enflasyon:** `/reports`, `/year-review`, `/inflation`.
@@ -1546,7 +1546,7 @@ Rapor uçları `?period=daily|weekly|monthly|yearly|custom` ve
 | 405 | `method_not_allowed` | |
 | 409 | `category_in_use` | İşlemi olan kategori silinemez |
 | 409 | `transaction_reversed`, `reversal_managed`, `not_reversible`, `reversal_exceeds_amount`, `reversal_before_original`, `income_not_a_refund`, `too_many_reversals` | İade ve iptal kuralları ([ADR 0071](docs/adr/0071-ters-kayit.md)) |
-| 409 | `installment_managed`, `loan_managed`, `deposit_managed`, `goal_archived` | Kayıt planın, kredinin, vadeli hesabın ya da arşivdeki hedefindir |
+| 409 | `installment_managed`, `loan_managed`, `deposit_managed`, `zakat_managed`, `goal_archived` | Kayıt planın, kredinin, vadeli hesabın, zekât kaydının ya da arşivdeki hedefindir |
 | 409 | `idempotency_in_progress` | Aynı anahtarlı istek sürüyor |
 | 419 | `csrf_mismatch` | Çerezli istekte CSRF belirteci eksik |
 | 422 | `validation_failed` | Ek olarak `errors: { alan: [mesajlar] }` |

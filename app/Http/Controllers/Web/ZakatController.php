@@ -9,6 +9,7 @@ use App\Http\Requests\Web\StoreZakatPaymentForm;
 use App\Models\ZakatPayment;
 use App\Models\ZakatSetting;
 use App\Models\ZakatYear;
+use App\Services\AccountService;
 use App\Services\Zakat\ZakatBook;
 use App\Services\Zakat\ZakatStatement;
 use App\Support\BusinessDate;
@@ -24,20 +25,21 @@ class ZakatController extends Controller
 
     public function __construct(private ZakatBook $book) {}
 
-    public function index(Request $request, ZakatStatement $statement): View
+    public function index(Request $request, ZakatStatement $statement, AccountService $accounts): View
     {
         $userId = (int) $request->user()->id;
         $today = BusinessDate::today()->startOfDay();
-        $payments = ZakatPayment::where('user_id', $userId)->orderByDesc('paid_on')->orderByDesc('id');
+        $payments = ZakatPayment::with('expense:id,zakat_payment_id,account_id', 'expense.account:id,name')->where('user_id', $userId)->orderByDesc('paid_on')->orderByDesc('id');
 
         return view('zakat.index', [
             'now' => $statement->for($userId, $today),
             'started' => ZakatSetting::find($userId)?->started_on,
-            'dueOn' => $this->book->dueOn($userId),
+            'dueOn' => ZakatBook::dueOn($userId),
             'remaining' => $this->book->remaining($userId),
             'years' => ZakatYear::where('user_id', $userId)->orderByDesc('due_on')->get(),
             'paymentCount' => $payments->clone()->count(),
             'payments' => $request->boolean('hepsi') ? $payments->get() : $payments->limit(self::RECENT)->get(),
+            'accounts' => $accounts->listFor($userId)->where('currency', 'TRY'),
             'today' => $today,
         ]);
     }
@@ -68,7 +70,7 @@ class ZakatController extends Controller
     public function pay(StoreZakatPaymentForm $request): RedirectResponse
     {
         $data = $request->validated();
-        ZakatPayment::create(['user_id' => $request->user()->id, 'kind' => $data['kind'], 'paid_on' => $data['paid_on'], 'amount_minor' => Money::parseMinor((string) $data['amount']), 'note' => $data['note'] ?? null]);
+        $this->book->pay((int) $request->user()->id, ['kind' => $data['kind'], 'paid_on' => $data['paid_on'], 'amount_minor' => Money::parseMinor((string) $data['amount']), 'note' => $data['note'] ?? null], $request->filled('account_id') ? $request->integer('account_id') : null);
 
         return $this->done('paid');
     }
@@ -77,7 +79,7 @@ class ZakatController extends Controller
     {
         $model = ZakatPayment::whereKey($payment)->where('user_id', auth()->id())->first() ?? abort(404);
         Gate::authorize('delete', $model);
-        $model->delete();
+        $this->book->forget($model);
 
         return $this->done('paymentDeleted');
     }

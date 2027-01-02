@@ -16,4 +16,7 @@ enum DeletionReason: string
 
     /** Vadeli hesap silindi ya da kapanışı geri alındı. */
     case Deposit = 'deposit';
+
+    /** Verilen zekât, fitre ya da sadaka kaydı silindi. */
+    case Zakat = 'zakat';
 }

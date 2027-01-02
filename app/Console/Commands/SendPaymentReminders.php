@@ -18,13 +18,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * hatırlatmayı açmış, gerçek (demo olmayan, silinmeyi beklemeyen) ve kesim
  * günü tanımlı bir kartı ya da en uzun pencerede (7 gün) tekrarı gelen,
  * tekrarlayan gideri ya da iptal günü yaklaşan aboneliği, kredi taksiti, elden borcu ya da
- * alacağı, toplanma günü gelen altın ya da para günü, vadesi dolan vadeli hesabı, sıradaki ödemesi gelen bağlı maaşı olanlar. İzlenen kirası ya da ürünü olan da seçilir; günü iş hesaplar (ADR 0087).
+ * alacağı, toplanma günü gelen altın ya da para günü, vadesi dolan vadeli hesabı, sıradaki ödemesi gelen bağlı maaşı olanlar. İzlenen kirası ya da ürünü, zekât yılı olan da seçilir; günü iş hesaplar (ADR 0087).
  */
 class SendPaymentReminders extends Command
 {
     protected $signature = 'finance:send-payment-reminders';
 
-    protected $description = 'Yaklaşan kart ödemeleri, tekrarlayan giderler, kredi taksitleri, borçlar, gün takibi, vadeli hesaplar, net maaş değişikliği, kira yenilemesi, iade ve garanti günleri için hatırlatma işlerini kuyruğa ekler';
+    protected $description = 'Yaklaşan kart ödemeleri, tekrarlayan giderler, kredi taksitleri, borçlar, gün takibi, vadeli hesaplar, net maaş değişikliği, kira yenilemesi, iade, garanti ve zekât günleri için hatırlatma işlerini kuyruğa ekler';
 
     public function handle(): int
     {
@@ -73,12 +73,14 @@ class SendPaymentReminders extends Command
 
         $homes = fn (QueryBuilder $q) => $q->selectRaw('1')->from('rental_homes')->whereColumn('rental_homes.user_id', 'users.id');
 
+        $zakat = fn (QueryBuilder $q) => $q->selectRaw('1')->from('zakat_settings')->whereColumn('zakat_settings.user_id', 'users.id')->whereNotNull('zakat_settings.started_on');
+
         $count = 0;
         User::query()
             ->where('is_demo', false)
             ->whereNull('deletion_scheduled_at')
             ->where('payment_reminder_days', '>', 0)
-            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules)->orWhereExists($loans)->orWhereExists($people)->orWhereExists($circles)->orWhereExists($deposits)->orWhereExists($rents)->orWhereExists($products)->orWhereExists($cars)->orWhereExists($homes)->orWhereExists($stockDays)->orWhereExists($salaries))
+            ->where(fn (Builder $q) => $q->whereExists($cards)->orWhereExists($rules)->orWhereExists($loans)->orWhereExists($people)->orWhereExists($circles)->orWhereExists($deposits)->orWhereExists($rents)->orWhereExists($products)->orWhereExists($cars)->orWhereExists($homes)->orWhereExists($stockDays)->orWhereExists($salaries)->orWhereExists($zakat))
             // İş, kaynağı olmayan tarafın sorgusunu hiç çalıştırmaz.
             // Alt sorgu kayıt varsa 1, yoksa NULL döner.
             ->select('id')
@@ -95,12 +97,13 @@ class SendPaymentReminders extends Command
                 'has_homes' => fn (QueryBuilder $q) => $homes($q)->limit(1),
                 'has_stock_days' => fn (QueryBuilder $q) => $stockDays($q)->limit(1),
                 'has_salary' => fn (QueryBuilder $q) => $salaries($q)->limit(1),
+                'has_zakat' => fn (QueryBuilder $q) => $zakat($q)->limit(1),
             ])
             // Model değil düz satır: has_* alanları User'a ait değildir.
             ->toBase()
             ->chunkById(500, function ($rows) use ($today, &$count) {
                 foreach ($rows as $row) {
-                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules, $row->has_loans || $row->has_people || $row->has_circles || $row->has_deposits, $row->has_rents || $row->has_products || $row->has_cars || $row->has_homes || $row->has_stock_days || $row->has_salary);
+                    SendPaymentRemindersJob::dispatch((int) $row->id, $today->toDateString(), (bool) $row->has_cards, (bool) $row->has_rules, $row->has_loans || $row->has_people || $row->has_circles || $row->has_deposits, $row->has_rents || $row->has_products || $row->has_cars || $row->has_homes || $row->has_stock_days || $row->has_salary || $row->has_zakat);
                     $count++;
                 }
             });

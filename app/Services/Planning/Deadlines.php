@@ -7,13 +7,14 @@ use App\Models\StockDay;
 use App\Models\Vehicle;
 use App\Models\Warranty;
 use App\Services\Rents\RentTaxReport;
+use App\Services\Zakat\ZakatBook;
 use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Tutarı kesin olmayan son günler (ADR 0087, 0089, 0092): kira yenilemesi, iadenin ve garantinin son günü,
- * aracın MTV, muayene, egzoz, trafik sigortası ve kasko günü, kira beyannamesi ve vergisinin ikinci taksidi,
+ * aracın MTV, muayene, egzoz, trafik sigortası ve kasko günü, kira beyannamesi ve vergisinin ikinci taksidi, zekât günü (ADR 0103),
  * kullanıcının yazdığı borsa günleri (ADR 0098). Saklanmaz, kayıtlardan hesaplanır; takvim ve hatırlatma aynı günleri buradan okur.
  */
 final class Deadlines
@@ -37,6 +38,8 @@ final class Deadlines
     public const RENT_TAX = 'rent_tax_filing';
 
     public const RENT_TAX_SECOND = 'rent_tax_second';
+
+    public const ZAKAT = 'zakat_due';
 
     /**
      * İki gün arasındakiler, iki uç dâhil.
@@ -82,6 +85,11 @@ final class Deadlines
 
         foreach (RentTaxReport::deadlines($userId, $from, $to, BusinessDate::today()) as $d) {
             $found[] = ['kind' => $d['second'] ? self::RENT_TAX_SECOND : self::RENT_TAX, 'ref_id' => $d['year'], 'date' => $d['date'], 'title' => __('rentTax.reminder', ['year' => $d['year']])];
+        }
+
+        $zakat = ZakatBook::dueOn($userId);
+        if ($zakat?->betweenIncluded($from, $to)) {
+            $found[] = ['kind' => self::ZAKAT, 'ref_id' => $zakat->year, 'date' => $zakat, 'title' => __('zakat.reminder')];
         }
 
         // Bölüm kapalıyken günler silinmez, yalnızca gösterilmez.

@@ -26,7 +26,7 @@ export function EntryRow({ entry, showDate = false }: { entry: Transaction; show
     // Ana kategorinin payı ve ayrılanlar; ters kayıtta da artı yazılır.
     const rest = minorOf(entry.amount) - sumMinor(entry.splits.map((s) => s.amount));
     const shares = entry.splits.length === 0 ? [] : [{ category: entry.category, minor: rest }, ...entry.splits.map((s) => ({ category: s.category, minor: minorOf(s.amount) }))];
-    const plan = entry.installment_plan_id !== null ? tWeb("installment") : entry.loan_id !== null ? tWeb("loan") : entry.term_deposit_id !== null ? tWeb("deposit") : null;
+    const plan = entry.installment_plan_id !== null ? tWeb("installment") : entry.loan_id !== null ? tWeb("loan") : entry.term_deposit_id !== null ? tWeb("deposit") : entry.zakat_payment_id !== null ? tWeb("zakat") : null;
     const detail = [showDate && date(entry.date), category, entry.account, plan, state].filter(Boolean).join(" · ");
     return (
         <Pressable

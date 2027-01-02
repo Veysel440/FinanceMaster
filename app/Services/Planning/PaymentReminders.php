@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  *  - Altın ya da para gününün toplanması ve kullanıcının sırası (ADR 0094); altında tutarsızdır.
  *  - Vadeli hesabın vadesi (ADR 0096): ödeme değildir, ele geçecek tutarı yazar.
  *  - Net maaşın değişeceği ödeme (ADR 0101): gider değildir, yeni tutarı onaylamak için.
- *  - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087): ödeme değildir, tutarsızdır.
+ *  - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087), zekât günü (ADR 0103): ödeme değildir, tutarsızdır.
  *
  * Kesilmiş ekstrede kesimden sonra karta yapılan ödemeler düşülür: tamamı
  * ödenmiş ekstre hatırlatılmaz, kısmen ödenmişte kalan tutar bildirilir.
@@ -64,6 +64,9 @@ final class PaymentReminders
     /** Net maaş sıradaki ödemede değişiyor, yeni tutar onaylanabilir (ADR 0101). */
     public const KIND_SALARY = 'salary_change';
 
+    /** Zekât gününün kendisi (ADR 0103): yaklaşırken bir kez, o gün bir kez daha. */
+    public const KIND_ZAKAT_TODAY = 'zakat_today';
+
     /** Kullanıcının seçebileceği gün sayıları; 0 kapalı. */
     public const DAY_CHOICES = [0, 1, 2, 3, 5, 7];
 
@@ -79,6 +82,9 @@ final class PaymentReminders
 
     /** Beyanname 1 Mart'ta verilmeye başlar. */
     public const RENT_TAX_DAYS = 30;
+
+    /** Kalemleri gözden geçirip zekâtı ayıracak vakit. */
+    public const ZAKAT_DAYS = 15;
 
     public function __construct(private CardOverview $cards, private Deadlines $deadlines) {}
 
@@ -118,7 +124,7 @@ final class PaymentReminders
     {
         $lead = [
             Deadlines::RENT => self::RENT_DAYS, Deadlines::RETURN => $days, Deadlines::WARRANTY => self::WARRANTY_DAYS,
-            Deadlines::RENT_TAX => self::RENT_TAX_DAYS, Deadlines::RENT_TAX_SECOND => $days,
+            Deadlines::RENT_TAX => self::RENT_TAX_DAYS, Deadlines::RENT_TAX_SECOND => $days, Deadlines::ZAKAT => self::ZAKAT_DAYS,
             Deadlines::VEHICLE_TAX => $days, ...array_fill_keys(Vehicle::DATES, self::VEHICLE_DAYS),
             ...array_fill_keys(StockDay::KINDS, $days),
         ];
@@ -128,6 +134,10 @@ final class PaymentReminders
             // Bildirim metinleri Türkçedir; başlık da uygulamanın dilinden bağımsız kalır.
             if (in_array($kind, [Deadlines::RENT_TAX, Deadlines::RENT_TAX_SECOND], true)) {
                 $d['title'] = __('rentTax.reminder', ['year' => $d['ref_id']], 'tr');
+            }
+            if ($kind === Deadlines::ZAKAT) {
+                $d['title'] = __('zakat.reminder', [], 'tr');
+                $kind = $d['date']->equalTo($today) ? self::KIND_ZAKAT_TODAY : $kind;
             }
             if (isset($d['rent'])) {
                 if ($d['rent']->isRaisedFor($d['date'])) {

@@ -111,10 +111,10 @@
                     <ul class="divide-y divide-rule">
                         @foreach ($payments as $p)
                             <li class="flex items-center justify-between gap-3 px-4 py-2.5">
-                                <span class="min-w-0 break-words text-ink">{{ __('zakat.kinds.'.$p->kind) }}<span class="block text-xs text-ink-3">{{ implode(' · ', array_filter([$day($p->paid_on), $p->note])) }}</span></span>
+                                <span class="min-w-0 break-words text-ink">{{ __('zakat.kinds.'.$p->kind) }}<span class="block text-xs text-ink-3">{{ implode(' · ', array_filter([$day($p->paid_on), $p->expense?->account?->name, $p->note])) }}</span></span>
                                 <span class="flex shrink-0 items-center gap-2">
                                     <span class="figures text-ink">{{ $money($p->amount_minor) }}</span>
-                                    <form method="POST" action="{{ route('zakat.payments.destroy', $p->id) }}" x-data="confirmSubmit" data-confirm="{{ __('zakat.payments.confirm') }}" x-on:submit="check">
+                                    <form method="POST" action="{{ route('zakat.payments.destroy', $p->id) }}" x-data="confirmSubmit" data-confirm="{{ __($p->expense === null ? 'zakat.payments.confirm' : 'zakat.payments.confirmLinked') }}" x-on:submit="check">
                                         @csrf @method('DELETE')
                                         <x-ui.button variant="danger">{{ __('zakat.delete') }}<span class="sr-only">: {{ __('zakat.kinds.'.$p->kind) }}, {{ $day($p->paid_on) }}</span></x-ui.button>
                                     </form>
@@ -142,6 +142,14 @@
                 </x-ui.select>
                 <x-ui.field name="amount" :label="__('zakat.pay.fields.amount').' (₺)'" inputmode="decimal" autocomplete="off" placeholder="0,00" required />
                 <x-ui.field name="paid_on" type="date" :label="__('zakat.pay.fields.paid_on')" :value="$today->toDateString()" min="2000-01-01" :max="$today->toDateString()" required />
+                @if ($accounts->isNotEmpty())
+                    <x-ui.select name="account_id" :label="__('zakat.pay.fields.account_id')" :hint="__('zakat.pay.accountHint')">
+                        <option value="">{{ __('zakat.pay.noAccount') }}</option>
+                        @foreach ($accounts as $a)
+                            <option value="{{ $a->id }}" @selected((string) old('account_id') === (string) $a->id)>{{ $a->name }}</option>
+                        @endforeach
+                    </x-ui.select>
+                @endif
                 <x-ui.field name="note" :label="__('zakat.pay.fields.note')" maxlength="120" />
                 <x-ui.button>{{ __('zakat.pay.save') }}</x-ui.button>
             </form>

@@ -55,6 +55,7 @@ return [
         'cascoEnd' => 'Casco insurance ends',
         'rentTaxFiling' => 'Rental income return and first instalment due',
         'rentTaxSecond' => 'Second rental tax instalment due',
+        'zakatDue' => 'End of your lunar zakat year',
         'stockIpo' => 'Last day to apply for the IPO',
         'stockDividend' => 'Dividend day',
         'stockReport' => 'Earnings report day',

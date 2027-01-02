@@ -118,5 +118,6 @@ yeniden yazılmaz; durumun altına tarihli bir "Sonradan değişenler" notu ekle
 | [0100](0100-maas-ve-vergi-dilimi.md) | Maaş ve vergi dilimi | Kabul edildi |
 | [0101](0101-maasin-duzenli-gelire-baglanmasi.md) | Maaşın düzenli gelire bağlanması | Kabul edildi |
 | [0102](0102-zekat-takibi.md) | Zekât takibi | Kabul edildi |
+| [0103](0103-zekat-baglantilari.md) | Zekâtın takvime, hatırlatmaya ve hesaba bağlanması | Kabul edildi |
 
 Güvenlik açısından bütün resim için: [Tehdit modeli](../tehdit-modeli.md).

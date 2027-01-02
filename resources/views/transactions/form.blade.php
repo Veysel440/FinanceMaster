@@ -39,7 +39,7 @@
             @endif
 
             @if ($locked)
-                <x-ui.alert tone="info">{{ __('web.transactions.'.($reversed ? 'reversedLocked' : match (true) { $tx->loan_id !== null => 'loanLocked', $tx->term_deposit_id !== null => 'depositLocked', default => 'installmentLocked' })) }}</x-ui.alert>
+                <x-ui.alert tone="info">{{ __('web.transactions.'.($reversed ? 'reversedLocked' : match (true) { $tx->loan_id !== null => 'loanLocked', $tx->term_deposit_id !== null => 'depositLocked', $tx->zakat_payment_id !== null => 'zakatLocked', default => 'installmentLocked' })) }}</x-ui.alert>
                 <input type="hidden" name="type" value="{{ $tx->type }}">
                 <input type="hidden" name="amount" value="{{ \App\View\MoneyInput::value($tx->amount->minor) }}">
                 <input type="hidden" name="date" value="{{ $tx->date->toDateString() }}">

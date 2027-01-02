@@ -2121,7 +2121,7 @@
             "label": "Ödeme hatırlatması",
             "off": "Kapalı",
             "days": "{count} gün önce",
-            "note": "Kart son ödemeleri, tekrarlayan giderler, altın ve para günleri, vadeli hesaplar, bağlı maaşın değişen neti, MTV ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi ile aracın muayene ve sigorta günleri 30, kira yenilemesi 35 gün önce hatırlatılır."
+            "note": "Kart son ödemeleri, tekrarlayan giderler, altın ve para günleri, vadeli hesaplar, bağlı maaşın değişen neti, MTV ve ürün iadesinin son günü için e-posta ve bildirim; her biri bir kez. Garantinin bitişi ile aracın muayene ve sigorta günleri 30, zekât günü 15, kira yenilemesi 35 gün önce hatırlatılır."
         },
         "spending": {
             "label": "Olağandışı harcama uyarısı",
@@ -3129,11 +3129,13 @@
             "installment": "taksit",
             "loan": "kredi",
             "deposit": "vadeli hesap",
+            "zakat": "zekât",
             "reversal": "iade/iptal",
             "reversed": "iade/iptal edildi",
             "partlyReversed": "{amount} iade edildi",
             "loanLocked": "Bu kayıt bir kredinin faizi: tutar, tarih, tür ve hesap krediden yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
             "depositLocked": "Bu kayıt bir vadeli hesabın getirisi: tutar, tarih, tür ve hesap oradan yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
+            "zakatLocked": "Bu gider Zekât sayfasından yazıldı: tutar, tarih, tür ve hesap oradan yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
             "reversedLocked": "Bu harcamanın iadesi ya da iptali var: tutar, tarih, tür ve hesap değişmez. Değiştirdiğin kategori, proje ve açıklama iade kaydına da işlenir.",
             "installmentLocked": "Bu kayıt bir taksit planına ait: tutar, tarih, tür ve hesap plandan yönetilir. Kategori ve açıklamayı değiştirebilirsin.",
             "needAccount": "Kayıt yazmak için önce bir hesap aç.",

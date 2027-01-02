@@ -19,6 +19,9 @@ class Category extends Model
     /** Vadeli hesabın getirisinin yazıldığı kategori (ADR 0096). */
     public const DEPOSIT_INTEREST = 'deposit_interest';
 
+    /** Hesaptan verilen zekât, fitre ve sadakanın yazıldığı kategori (ADR 0103). */
+    public const ZAKAT = 'zakat';
+
     protected $fillable = [
         'user_id', 'name', 'is_default', 'system_key',
     ];

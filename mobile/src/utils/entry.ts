@@ -23,16 +23,17 @@ export type FuelInput = { /** 0: yakıt gideri değil. */ vehicle: number; km: s
 export const fuelBody = (fuel: FuelInput) =>
     fuel.vehicle === 0 ? { fuel_vehicle_id: null } : { fuel_vehicle_id: fuel.vehicle, fuel_km: normalizeAmountInput(fuel.km) || null, fuel_litres: normalizeAmountInput(fuel.litres) || null, fuel_full: fuel.full };
 
-type Entry = Pick<Transaction, "type" | "amount" | "refunded_amount" | "is_reversal" | "installment_plan_id" | "loan_id" | "term_deposit_id">;
+type Entry = Pick<Transaction, "type" | "amount" | "refunded_amount" | "is_reversal" | "installment_plan_id" | "loan_id" | "term_deposit_id" | "zakat_payment_id">;
 
 /** Tutarı, tarihi, türü ve hesabı neden değişmiyor; serbestse null. Sunucunun kuralıyla aynıdır (UpdateTransaction). */
-export function lockOf(entry: Entry): "reversedLocked" | "loanLocked" | "depositLocked" | "installmentLocked" | null {
+export function lockOf(entry: Entry): "reversedLocked" | "loanLocked" | "depositLocked" | "zakatLocked" | "installmentLocked" | null {
     if (minorOf(entry.refunded_amount) > 0) return "reversedLocked";
     if (entry.loan_id !== null) return "loanLocked";
     if (entry.term_deposit_id !== null) return "depositLocked";
+    if (entry.zakat_payment_id !== null) return "zakatLocked";
     return entry.installment_plan_id !== null ? "installmentLocked" : null;
 }
 
 /** İade edilebilecek kalan tutar, kuruş; iade edilemeyen kayıtta 0 (Transaction::isRefundable). */
 export const refundable = (entry: Entry) =>
-    entry.type === "expense" && !entry.is_reversal && entry.loan_id === null && entry.installment_plan_id === null ? Math.max(0, minorOf(entry.amount) - minorOf(entry.refunded_amount)) : 0;
+    entry.type === "expense" && !entry.is_reversal && entry.loan_id === null && entry.installment_plan_id === null && entry.zakat_payment_id === null ? Math.max(0, minorOf(entry.amount) - minorOf(entry.refunded_amount)) : 0;

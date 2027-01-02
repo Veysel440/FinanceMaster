@@ -36,6 +36,7 @@ class StoreZakatPaymentForm extends FormRequest
             }],
             'amount' => ['required', ...$this->positiveAmount()],
             'paid_on' => ['required', 'date_format:Y-m-d', 'after:1999-12-31', 'before_or_equal:'.BusinessDate::todayString()],
+            'account_id' => ['nullable', 'integer', $this->ownActiveAccount()->where('currency', 'TRY')],
             'note' => ['nullable', 'string', 'max:120'],
         ];
     }

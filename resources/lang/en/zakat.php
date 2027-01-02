@@ -2,6 +2,8 @@
 
 return [
     'title' => 'Zakat',
+    'reminder' => 'Zakat day',
+    'category' => 'Zakat and charity',
     'note' => 'How much zakat your records show, when it is due and how much you have given.',
     'stat' => [
         'net' => 'Net amount subject to zakat',
@@ -44,11 +46,14 @@ return [
         'empty' => 'Nothing recorded yet.',
         'all' => 'Show all (:count)',
         'confirm' => 'Delete this record?',
+        'confirmLinked' => 'Delete this record? Its expense in the account is deleted too.',
     ],
     'pay' => [
         'title' => 'Record what you gave',
-        'note' => 'Your account balance does not change; add a transaction as well if you want to see it as an expense. Only zakat lowers the zakat still to give.',
-        'fields' => ['kind' => 'Type', 'amount' => 'Amount', 'paid_on' => 'Date', 'note' => 'Note (optional)'],
+        'note' => 'Only zakat lowers the zakat still to give; fitrah and sadaqah are kept apart.',
+        'fields' => ['kind' => 'Type', 'amount' => 'Amount', 'paid_on' => 'Date', 'account_id' => 'Account (optional)', 'note' => 'Note (optional)'],
+        'noAccount' => 'Save without an account',
+        'accountHint' => 'If you choose one, the amount is also recorded as an expense from it.',
         'save' => 'Save',
     ],
     'error' => [

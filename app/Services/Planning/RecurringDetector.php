@@ -79,16 +79,16 @@ class RecurringDetector
             ->whereIn('account_id', $accounts->keys())
             ->whereBetween('date', [$today->subDays(self::LOOKBACK_DAYS)->toDateString(), $today->toDateString()])
             ->orderBy('date')->orderBy('id')
-            ->get(['id', 'user_id', 'account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id', 'term_deposit_id', 'reverses_transaction_id'])
+            ->get(['id', 'user_id', 'account_id', 'category_id', 'type', 'amount_minor', 'currency', 'date', 'description', 'recurring_rule_id', 'installment_plan_id', 'loan_id', 'term_deposit_id', 'zakat_payment_id', 'reverses_transaction_id'])
             ->each(function ($t) use (&$groups, &$reversed) {
                 if ($t->reverses_transaction_id !== null) {
                     $reversed[(int) $t->reverses_transaction_id] = ($reversed[(int) $t->reverses_transaction_id] ?? 0) - (int) $t->amount_minor;
 
                     return;
                 }
-                // Kurala, taksit planına, krediye ya da vadeli hesaba bağlı kayıt zaten planlı. Koşul SQL'de değil:
+                // Kurala, taksit planına, krediye, vadeli hesaba ya da zekâta bağlı kayıt oradan yönetilir. Koşul SQL'de değil:
                 // MySQL "IS NULL" için o sütunun dizinini seçip bütün kullanıcıların kayıtlarını tarıyordu.
-                if ($t->recurring_rule_id !== null || $t->installment_plan_id !== null || $t->loan_id !== null || $t->term_deposit_id !== null) {
+                if ($t->recurring_rule_id !== null || $t->installment_plan_id !== null || $t->loan_id !== null || $t->term_deposit_id !== null || $t->zakat_payment_id !== null) {
                     return;
                 }
                 $text = CategorySuggester::normalize($t->description);
