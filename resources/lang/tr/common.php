@@ -26,6 +26,7 @@ return [
         'accounts' => 'Hesaplar',
         'netWorth' => 'Net varlık',
         'salary' => 'Maaş ve vergi',
+        'zakat' => 'Zekât',
         'deposits' => 'Vadeli hesap',
         'portfolio' => 'Portföy',
         'stocks' => 'Hisseler',

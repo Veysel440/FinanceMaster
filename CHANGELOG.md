@@ -323,6 +323,11 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
 - API: işlemlerde `loan_id`; transferlerde `loan_id` ve `personal_debt_id`; takvim ve
   tahminde `loan`, `debt`, `receivable` türleri.
 
+### Zekât
+- Yeni: `/zakat` nisabı altının güncel fiyatıyla bulur, zekâta giren varlıklardan bir yıl içinde ödenecek borçları düşer ve zekâtı hesaplar.
+  Kalemler tek tek katılır ya da çıkarılır. Günü gelen yıl kesinleşir; verilen zekât, fitre ve sadaka yazılır, kalan görünür.
+  Veri dosyasının sürümü 20 ([ADR 0102](docs/adr/0102-zekat-takibi.md)).
+
 ### Maaş ve vergi dilimi
 - Yeni: telefon uygulamasında aynı ekran (Menü, Maaş ve vergi dilimi): kayıt, düzenli gelire bağlama ve yeni neti onaylama.
   API: `GET /salary`, `PUT /salary/entries`, `PUT /salary/link`, `POST /salary/link/apply`. Ayarlar'daki hatırlatma açıklaması maaşı da sayar.

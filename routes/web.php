@@ -53,6 +53,7 @@ use App\Http\Controllers\Web\VehicleController;
 use App\Http\Controllers\Web\WarrantyController;
 use App\Http\Controllers\Web\WelcomeController;
 use App\Http\Controllers\Web\YearReviewController;
+use App\Http\Controllers\Web\ZakatController;
 use App\Http\Middleware\ConfirmDeletion;
 use App\Http\Middleware\ResolveLocale;
 use App\Http\Middleware\RestrictDemoWeb;
@@ -69,6 +70,8 @@ use App\Models\StockWatch;
 use App\Models\TermDeposit;
 use App\Models\Vehicle;
 use App\Models\Warranty;
+use App\Models\ZakatPayment;
+use App\Models\ZakatYear;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -238,6 +241,13 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::delete('salary/link', [SalaryController::class, 'unlink'])->middleware('throttle:30,1,web-salary-unlink')->name('salary.unlink');
     Route::post('salary/link/apply', [SalaryController::class, 'apply'])->middleware('throttle:30,1,web-salary-apply')->name('salary.apply');
     Route::delete('salary/{entry}', [SalaryController::class, 'destroy'])->whereNumber('entry')->middleware('throttle:30,1,web-salary-delete')->name('salary.destroy');
+    Route::get('zakat', [ZakatController::class, 'index'])->middleware('throttle:60,1,web-zakat')->name('zakat.index');
+    Route::put('zakat/settings', [ZakatController::class, 'settings'])->middleware('throttle:30,1,web-zakat-settings')->name('zakat.settings');
+    Route::post('zakat/years', [ZakatController::class, 'record'])->middleware('throttle:10,1,web-zakat-year')->name('zakat.years.store');
+    Route::delete('zakat/years/{year}', [ZakatController::class, 'destroyYear'])->whereNumber('year')->middleware(['throttle:30,1,web-zakat-year-delete', ConfirmDeletion::class.':'.ZakatYear::class])->name('zakat.years.destroy');
+    Route::post('zakat/payments', [ZakatController::class, 'pay'])->middleware(['throttle:30,1,web-zakat-pay', SubmitOnce::class])->name('zakat.payments.store');
+    Route::delete('zakat/payments/{payment}', [ZakatController::class, 'destroyPayment'])->whereNumber('payment')->middleware(['throttle:30,1,web-zakat-pay-delete', ConfirmDeletion::class.':'.ZakatPayment::class])->name('zakat.payments.destroy');
+
     Route::get('term-deposits', [TermDepositController::class, 'index'])->middleware('throttle:60,1,web-deposits')->name('deposits.index');
     Route::post('term-deposits', [TermDepositController::class, 'store'])->middleware(['throttle:30,1,web-deposit-create', SubmitOnce::class])->name('deposits.store');
     Route::put('term-deposits/{deposit}', [TermDepositController::class, 'update'])->whereNumber('deposit')->middleware('throttle:30,1,web-deposit-edit')->name('deposits.update');

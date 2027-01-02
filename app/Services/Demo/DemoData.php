@@ -34,6 +34,9 @@ use App\Models\Transfer;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Warranty;
+use App\Models\ZakatPayment;
+use App\Models\ZakatSetting;
+use App\Models\ZakatYear;
 use App\Services\Cards\CardLedger;
 use App\Services\Categorization\ExpenseClasses;
 use App\Services\CategoryService;
@@ -283,6 +286,12 @@ class DemoData
         Vehicle::create(['user_id' => $user->id, 'name' => 'Araba', 'mtv_minor' => 285000, 'inspection_on' => $today->copy()->addMonths(9)->toDateString(), 'insurance_on' => $today->copy()->addDays(18)->toDateString(), 'casco_on' => $today->copy()->addMonths(5)->toDateString()]);
         // Maaş ve vergi dilimi (ADR 0100): ocakta net yaklaşık 62.000 TL.
         SalaryEntry::create(['user_id' => $user->id, 'month' => $today->copy()->startOfYear()->toDateString(), 'kind' => SalaryEntry::SALARY, 'gross_minor' => 78_600_00]);
+        // Zekât (ADR 0102): geçen yılınki kesinleşti, bir kısmı verildi; yeni güne iki ay var.
+        ZakatSetting::create(['user_id' => $user->id, 'started_on' => $today->copy()->subDays(648)->toDateString()]);
+        ZakatYear::create(['user_id' => $user->id, 'due_on' => $today->copy()->subDays(294)->toDateString(), 'recorded_on' => $today->copy()->subDays(294)->toDateString(), 'nisab_minor' => 450_000_00, 'assets_minor' => 520_000_00, 'debts_minor' => 40_000_00, 'amount_minor' => 12_000_00]);
+        foreach ([['zakat', 9_000_00, 290, 'Komşu'], ['fitre', 960_00, 280, null], ['sadaka', 500_00, 20, null]] as [$kind, $minor, $ago, $note]) {
+            ZakatPayment::create(['user_id' => $user->id, 'kind' => $kind, 'paid_on' => $today->copy()->subDays($ago)->toDateString(), 'amount_minor' => $minor, 'note' => $note]);
+        }
         // Vadeli hesap (ADR 0095): vadesine on gün kaldı.
         TermDeposit::create(['user_id' => $user->id, 'bank' => 'Birikim Bankası', 'currency' => 'TRY', 'principal_minor' => 150_000_00, 'rate' => 3800, 'opened_on' => $today->copy()->subDays(22)->toDateString(), 'matures_on' => $today->copy()->addDays(10)->toDateString()]);
         // Gün takibi (ADR 0093): on kişilik çeyrek günü, sıra iki ay sonra.

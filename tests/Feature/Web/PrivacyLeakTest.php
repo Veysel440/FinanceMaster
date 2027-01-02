@@ -23,6 +23,7 @@ use App\Models\TermDeposit;
 use App\Models\Transaction;
 use App\Models\TransactionRule;
 use App\Models\User;
+use App\Models\ZakatPayment;
 use App\Services\Cards\TrackedPayoff;
 use App\Services\Circles\SavingsCircles;
 use App\Services\Demo\DemoData;
@@ -140,6 +141,8 @@ class PrivacyLeakTest extends TestCase
         // Borsa rehberindeki temettü beyan sınırı da yasaldır; tutar değil cümle çıkarılır.
         $public = fn (int $minor) => MoneyFormatter::format($minor, 'TRY', app()->getLocale(), false);
         $html = str_replace(array_map(fn (int $year) => e(__('stocks.guide.limit.year', ['year' => $year, 'limit' => $public(RentTax::secondBracket($year)), 'gross' => $public(RentTax::secondBracket($year) * 2)])), RentTax::years()), '', $html);
+        // Nisap ölçüsü herkese aynıdır.
+        $html = str_replace(['80,18 gram', '80.18 grams'], '', $html);
         preg_match_all('/(?<![\d.,%\/-])\d{1,3}(?:(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d*[.,]\d{2})(?![\d%])|[₺$€]\s?\d[\d.,]*|\d[\d.,]*\s?(?:₺|€|TL\b|TRY\b)/u', $html, $formatted);
         preg_match_all('/(?<![\d#])(?:'.implode('|', $this->rawAmounts()).')(?!\d)/', $html, $raw);
         preg_match_all('/\b(?:Elif|Mert)\b/u', $html, $names);
@@ -209,6 +212,7 @@ class PrivacyLeakTest extends TestCase
 
         // Vadeli hesaplar: biri güvence sınırını aşıyor, biri kapanmış.
         foreach ([[], ['closed_on' => CarbonImmutable::today()->toDateString(), 'received_minor' => 198_765_432]] as $state) {
+            ZakatPayment::create(['user_id' => $this->user->id, 'kind' => 'zakat', 'paid_on' => CarbonImmutable::today()->toDateString(), 'amount_minor' => 76_543_219]);
             TermDeposit::create(['user_id' => $this->user->id, 'bank' => 'Banka', 'currency' => 'TRY', 'principal_minor' => 187_654_321, 'rate' => 4000, 'opened_on' => CarbonImmutable::today()->subDays(10)->toDateString(), 'matures_on' => CarbonImmutable::today()->addDays(22)->toDateString(), ...$state]);
         }
 

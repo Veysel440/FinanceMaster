@@ -885,6 +885,7 @@ Bütün sayfalar menüdeki sekiz bölümden açılır; telefonda alttaki "Menü"
   ikramiye ve iş değişikliğini hesaba katar (2027 kuralları). Düzenli gelire bağlanınca nakit akışı aylık neti kullanır.
 - **Vadeli hesap:** `/term-deposits` vade gününü, vergi kesildikten sonra eline geçecek tutarı ve aynı bankadaki toplamın güvence
   sınırını aşıp aşmadığını gösterir. Hesap seçilirse anapara o hesaptan çıkar ve getirisiyle döner; vadedeki para net varlığa girer.
+- **Zekât:** `/zakat` nisabı, kayıtlarına göre zekâtını, zekât gününü, verdiklerini ve kalanı gösterir.
 - **Gün takibi:** `/savings-circles` altın ya da para gününde sıranı, kime ne zaman ne vereceğini ve kalan alacağını ya da borcunu gösterir.
 - **Araç takibi:** `/vehicles` aracın vergi, muayene ve sigorta günlerini ve aylık maliyetini gösterir.
 - **Raporlar, yıl özeti, enflasyon:** `/reports`, `/year-review`, `/inflation`.
