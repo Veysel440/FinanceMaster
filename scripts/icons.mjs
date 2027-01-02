@@ -10,7 +10,7 @@ const ICONS = [
     'download', 'eye', 'eye-off', 'file-spreadsheet', 'file-text', 'chevron-down', 'file-clock', 'file-up', 'flask-conical', 'folder-open', 'gem', 'hand-coins', 'heart-pulse', 'history', 'house',
     'landmark', 'life-buoy', 'lightbulb', 'lock', 'log-out', 'menu', 'message-square-text', 'monitor', 'moon', 'pause', 'pencil',
     'piggy-bank', 'play', 'plus', 'receipt-text', 'repeat', 'rotate-cw', 'scale', 'search', 'settings', 'shield-check', 'sparkles',
-    'sun', 'tags', 'trash-2', 'trending-up', 'triangle-alert', 'umbrella', 'undo-2', 'user-round', 'users-round', 'vault', 'wallet', 'wand-sparkles', 'x',
+    'sun', 'tags', 'trash-2', 'trending-up', 'triangle-alert', 'undo-2', 'user-round', 'users-round', 'vault', 'wallet', 'wand-sparkles', 'x',
 ];
 
 const source = 'node_modules/lucide-static/icons';

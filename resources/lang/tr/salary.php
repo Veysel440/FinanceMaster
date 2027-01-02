@@ -85,7 +85,7 @@ return [
             'Brütten önce %14 SGK ve %1 işsizlik primi düşülür; aylık brüt asgari ücretin 9 katını aşan kısımdan prim kesilmez.',
             'Kalan tutara yıl başından beri biriken kazancına göre gelir vergisi uygulanır. Asgari ücrete düşen vergi herkesten silinir; damga vergisi de yalnızca asgari ücreti aşan kısımdan alınır.',
             'Aynı anda iki işte çalışıyorsan istisna yalnızca yüksek ücretli işte uygulanır; burada tek maaş yaz.',
-            'Hesaba katılmayanlar: bireysel emeklilik, sendika aidatı, özel sigorta, engellilik indirimi, yemek ve yol ödemesi, emekli çalışan primi. Ay ortasında başladıysan o ay için aldığın brütü yaz.',
+            'Hesaba katılmayanlar: işverenin yaptığı diğer kesintiler, sendika aidatı, özel sigorta, engellilik indirimi, yemek ve yol ödemesi, emekli çalışan primi. Ay ortasında başladıysan o ay için aldığın brütü yaz.',
             'SGK tavanını aşan ikramiyede primin bir kısmı sonraki aylara kalabilir; bu hesaba katılmaz. Bordronda küçük farklar olabilir; kesin tutar bordrondakidir.',
             'Kurallar 1 Ocak 2027\'de kontrol edildi. Bu sayfa vergi danışmanlığı değildir.',
         ],

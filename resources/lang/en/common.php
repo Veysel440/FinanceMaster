@@ -27,7 +27,6 @@ return [
         'netWorth' => 'Net worth',
         'salary' => 'Salary and tax',
         'deposits' => 'Term deposits',
-        'pension' => 'Private pension',
         'portfolio' => 'Portfolio',
         'stocks' => 'Stocks',
         'budgets' => 'Budgets',

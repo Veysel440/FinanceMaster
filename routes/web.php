@@ -24,7 +24,6 @@ use App\Http\Controllers\Web\InstallmentTrialController;
 use App\Http\Controllers\Web\LoanController;
 use App\Http\Controllers\Web\NetWorthController;
 use App\Http\Controllers\Web\NotificationController;
-use App\Http\Controllers\Web\PensionController;
 use App\Http\Controllers\Web\PortfolioController;
 use App\Http\Controllers\Web\PreferenceController;
 use App\Http\Controllers\Web\ProfileController;
@@ -60,7 +59,6 @@ use App\Http\Middleware\RestrictDemoWeb;
 use App\Http\Middleware\SubmitOnce;
 use App\Models\Loan;
 use App\Models\NetWorthItem;
-use App\Models\PensionContract;
 use App\Models\PersonalDebt;
 use App\Models\Project;
 use App\Models\RentalHome;
@@ -240,11 +238,6 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
     Route::delete('salary/link', [SalaryController::class, 'unlink'])->middleware('throttle:30,1,web-salary-unlink')->name('salary.unlink');
     Route::post('salary/link/apply', [SalaryController::class, 'apply'])->middleware('throttle:30,1,web-salary-apply')->name('salary.apply');
     Route::delete('salary/{entry}', [SalaryController::class, 'destroy'])->whereNumber('entry')->middleware('throttle:30,1,web-salary-delete')->name('salary.destroy');
-    Route::get('pension', [PensionController::class, 'index'])->middleware('throttle:60,1,web-pension')->name('pension.index');
-    Route::post('pension', [PensionController::class, 'store'])->middleware(['throttle:30,1,web-pension-create', SubmitOnce::class])->name('pension.store');
-    Route::put('pension/{contract}', [PensionController::class, 'update'])->whereNumber('contract')->middleware('throttle:30,1,web-pension-edit')->name('pension.update');
-    Route::delete('pension/{contract}', [PensionController::class, 'destroy'])->whereNumber('contract')->middleware(['throttle:30,1,web-pension-edit', ConfirmDeletion::class.':'.PensionContract::class])->name('pension.destroy');
-
     Route::get('term-deposits', [TermDepositController::class, 'index'])->middleware('throttle:60,1,web-deposits')->name('deposits.index');
     Route::post('term-deposits', [TermDepositController::class, 'store'])->middleware(['throttle:30,1,web-deposit-create', SubmitOnce::class])->name('deposits.store');
     Route::put('term-deposits/{deposit}', [TermDepositController::class, 'update'])->whereNumber('deposit')->middleware('throttle:30,1,web-deposit-edit')->name('deposits.update');

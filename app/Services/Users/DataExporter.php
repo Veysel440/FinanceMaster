@@ -26,7 +26,6 @@ use App\Models\Loan;
 use App\Models\LoanPayment;
 use App\Models\NetWorthItem;
 use App\Models\NetWorthValue;
-use App\Models\PensionContract;
 use App\Models\PersonalDebt;
 use App\Models\PersonalDebtPayment;
 use App\Models\PortfolioTrade;
@@ -109,9 +108,8 @@ class DataExporter
      * 17: borsa günleri eklendi. Eski alanlar aynıdır.
      * 18: brüt maaş kayıtları eklendi. Eski alanlar aynıdır.
      * 19: maaşın bağlı olduğu düzenli gelir eklendi. Eski alanlar aynıdır.
-     * 20: bireysel emeklilik sözleşmeleri eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 20;
+    public const VERSION = 19;
 
     private const CHUNK = 500;
 
@@ -530,18 +528,6 @@ class DataExporter
                     'quantity' => $r->quantity === null ? null : DecimalText::fromScaled($r->quantity, 4),
                     'transfer_id' => $r->transfer_id, 'portfolio_trade_id' => $r->portfolio_trade_id,
                 ])->all(),
-            ]),
-            // Bireysel emeklilik sözleşmeleri (ADR 0102); tutarlar TL'dir.
-            'pension_contracts' => $this->map(PensionContract::where('user_id', $id), fn (PensionContract $c) => [
-                'company' => $c->company,
-                'started_on' => $c->started_on->toDateString(),
-                'retires_on' => $c->retires_on?->toDateString(),
-                'monthly' => $c->monthly_minor === null ? null : DecimalText::fromScaled($c->monthly_minor, 2),
-                'paid' => DecimalText::fromScaled($c->paid_minor, 2),
-                'savings' => DecimalText::fromScaled($c->savings_minor, 2),
-                'state_paid' => DecimalText::fromScaled($c->state_paid_minor, 2),
-                'state_value' => DecimalText::fromScaled($c->state_value_minor, 2),
-                'valued_on' => $c->valued_on->toDateString(),
             ]),
             // Vadeli hesaplar (ADR 0095, 0096); oranlar yüzdedir, tax_rate boşsa yasal oran kullanılır.
             'term_deposits' => $this->map(TermDeposit::where('user_id', $id), fn (TermDeposit $d) => [
