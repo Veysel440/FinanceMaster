@@ -319,6 +319,8 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Maaş ve vergi dilimi
+- Yeni: telefon uygulamasında aynı ekran (Menü, Maaş ve vergi dilimi): kayıt, düzenli gelire bağlama ve yeni neti onaylama.
+  API: `GET /salary`, `PUT /salary/entries`, `PUT /salary/link`, `POST /salary/link/apply`. Ayarlar'daki hatırlatma açıklaması maaşı da sayar.
 - Yeni: maaş düzenli gelire bağlanabilir. Nakit akışı, takvim ve harcama planı her ay hesaplanan neti tahmini olarak kullanır;
   düzenli gelirin tutarı yalnızca onayla değişir. Net değişince ödeme hatırlatmasıyla haber verilir. Veri dışa aktarma biçimi
   19 oldu ([ADR 0101](docs/adr/0101-maasin-duzenli-gelire-baglanmasi.md)).

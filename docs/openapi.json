@@ -11550,6 +11550,449 @@
                 }
             }
         },
+        "/salary": {
+            "get": {
+                "operationId": "salary.show",
+                "tags": [
+                    "Salary"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "null"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/salary/entries": {
+            "put": {
+                "operationId": "salary.save",
+                "summary": "Aynı ayın aynı türdeki kaydı varsa değişir",
+                "tags": [
+                    "Salary"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveSalaryEntryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/salary/entries/{entry}": {
+            "delete": {
+                "operationId": "salary.destroy",
+                "tags": [
+                    "Salary"
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/salary/link": {
+            "put": {
+                "operationId": "salary.link",
+                "summary": "Maaşı düzenli gelire bağlar: tahminler hesaplanan neti kullanır, gelirin tutarı değişmez",
+                "tags": [
+                    "Salary"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkSalaryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "salary.unlink",
+                "summary": "Düzenli gelir silinmez",
+                "tags": [
+                    "Salary"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/salary/link/apply": {
+            "post": {
+                "operationId": "salary.apply",
+                "summary": "Kullanıcının gördüğü neti düzenli gelire yazar. Ödeme günü ya da tutar o arada değiştiyse yazılmaz:\n409 `salary_changed`. `Idempotency-Key` desteklenir",
+                "tags": [
+                    "Salary"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplySalaryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/SalaryResource"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Hata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/savings-circles": {
             "get": {
                 "operationId": "savingsCircle.index",
@@ -18086,6 +18529,26 @@
                 ],
                 "title": "AccountResource"
             },
+            "ApplySalaryRequest": {
+                "type": "object",
+                "description": "Ekranda görülen ödeme günü ve net tutar onaylanır (ADR 0101).",
+                "properties": {
+                    "on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "amount": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    }
+                },
+                "required": [
+                    "on",
+                    "amount"
+                ],
+                "title": "ApplySalaryRequest"
+            },
             "ApplyTransactionRuleRequest": {
                 "type": "object",
                 "properties": {
@@ -22094,6 +22557,24 @@
                 ],
                 "title": "LinkPaymentRequest"
             },
+            "LinkSalaryRequest": {
+                "type": "object",
+                "description": "Maaşın bağlanacağı düzenli gelir ve ödemenin hangi ayın maaşı olduğu (ADR 0101).",
+                "properties": {
+                    "recurring_rule_id": {
+                        "type": "integer"
+                    },
+                    "previous_month": {
+                        "type": "boolean",
+                        "description": "Yatan para önceki ayın maaşıysa true."
+                    }
+                },
+                "required": [
+                    "recurring_rule_id",
+                    "previous_month"
+                ],
+                "title": "LinkSalaryRequest"
+            },
             "LinkTransactionsRequest": {
                 "type": "object",
                 "description": "Var olan işlemleri projeye bağlama (ADR 0067).",
@@ -25270,6 +25751,207 @@
                 ],
                 "title": "RuleApplyResultResource"
             },
+            "SalaryResource": {
+                "type": "object",
+                "properties": {
+                    "year": {
+                        "type": "integer"
+                    },
+                    "month": {
+                        "type": "integer",
+                        "description": "Bu ay, 1-12."
+                    },
+                    "known": {
+                        "type": "boolean",
+                        "description": "Yılın asgari ücreti ve vergi dilimleri biliniyor; bilinmiyorsa hesap yapılmaz ve kayıt yazılmaz."
+                    },
+                    "months": {
+                        "type": "array",
+                        "description": "Ödeme olan aylar. `premium` SGK ve işsizlik primi, `taxes` gelir ve damga vergisi, `rate` ay sonunda girilen dilimin yüzdesi.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "month": {
+                                    "type": "integer"
+                                },
+                                "gross": {
+                                    "type": "string"
+                                },
+                                "premium": {
+                                    "type": "string"
+                                },
+                                "taxes": {
+                                    "type": "string"
+                                },
+                                "rate": {
+                                    "type": "integer"
+                                },
+                                "net": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "month",
+                                "gross",
+                                "premium",
+                                "taxes",
+                                "rate",
+                                "net"
+                            ]
+                        }
+                    },
+                    "totals": {
+                        "type": "object",
+                        "description": "Yılın toplamları: `tax` gelir vergisi, `exempt` asgari ücret istisnası sayesinde alınmayan vergi.",
+                        "properties": {
+                            "gross": {
+                                "type": "string"
+                            },
+                            "net": {
+                                "type": "string"
+                            },
+                            "tax": {
+                                "type": "string"
+                            },
+                            "exempt": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "gross",
+                            "net",
+                            "tax",
+                            "exempt"
+                        ]
+                    },
+                    "return_extra": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Yıllık beyan gerekebiliyorsa martta çıkacak yaklaşık ek vergi (\"0.00\" olabilir); gerekmiyorsa null."
+                    },
+                    "entries": {
+                        "type": "array",
+                        "description": "Yazılan brüt tutarlar, yenisi önce. `salary` o aydan başlayıp sonraki kayda kadar sürer (0: maaş yok), `extra` yalnızca o aydır.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "month": {
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "salary",
+                                        "extra"
+                                    ]
+                                },
+                                "gross": {
+                                    "type": "string"
+                                },
+                                "new_job": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "month",
+                                "kind",
+                                "gross",
+                                "new_job"
+                            ]
+                        }
+                    },
+                    "link": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Bağlı düzenli gelir; yoksa null. `amount` gelirde yazan, `net` sıradaki ödeme günü (`next_on`) için hesaplanan tutar.\n`state`: `next` net farklı, `POST /salary/link/apply` ile onaylanabilir; `current` aynı; `stopped` o ay maaş yok; `unknown` o ay\nhesaplanamıyor; `paused` gelir durdurulmuş ya da bitmiş; `unfit` gelir artık sabit tutarlı aylık TL gelir değil.",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "previous_month": {
+                                "type": "boolean"
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "paused",
+                                    "unfit",
+                                    "unknown",
+                                    "stopped",
+                                    "current",
+                                    "next"
+                                ]
+                            },
+                            "next_on": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "amount": {
+                                "type": "string"
+                            },
+                            "net": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "previous_month",
+                            "state",
+                            "next_on",
+                            "amount",
+                            "net"
+                        ]
+                    },
+                    "candidates": {
+                        "type": "array",
+                        "description": "Bağlanabilecek düzenli gelirler; maaş yazılmadıysa ya da bağlıysa boş.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "amount"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "year",
+                    "month",
+                    "known",
+                    "months",
+                    "totals",
+                    "return_extra",
+                    "entries",
+                    "link",
+                    "candidates"
+                ],
+                "title": "SalaryResource"
+            },
             "SaveBudgetRolloverRequest": {
                 "type": "object",
                 "description": "Devir kuralı (ADR 0041). Kural bütçenin kategorisine ve para birimine yazılır.",
@@ -25643,6 +26325,40 @@
                     "share_whole"
                 ],
                 "title": "SaveRentalHomeForm"
+            },
+            "SaveSalaryEntryRequest": {
+                "type": "object",
+                "description": "Brüt maaş ya da o aya özel ödeme (ADR 0100). Ay \"2027-06\" biçimindedir ve bu yıldandır.",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "salary",
+                            "extra"
+                        ]
+                    },
+                    "month": {
+                        "type": "string",
+                        "description": "Bu yılın bir ayı: \"2027-06\".",
+                        "pattern": "^2027-(0[1-9]|1[0-2])$"
+                    },
+                    "gross": {
+                        "type": "number",
+                        "description": "Maaşta 0: o aydan sonra maaş yok.",
+                        "minimum": 0.01,
+                        "maximum": 999999999.99
+                    },
+                    "new_job": {
+                        "type": "boolean",
+                        "description": "Yalnızca `salary` türünde: yeni işveren vergiyi sıfırdan hesaplar."
+                    }
+                },
+                "required": [
+                    "kind",
+                    "month",
+                    "gross"
+                ],
+                "title": "SaveSalaryEntryRequest"
             },
             "SaveSavingsCircleRequest": {
                 "type": "object",

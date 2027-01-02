@@ -1,5 +1,6 @@
 // Simgeler tek tek alınır: paketin kök girişi bütün simgeleri (2,5 MB) uygulamaya katar.
 export { default as ArrowLeft } from "lucide-react-native/icons/arrow-left";
+export { default as Banknote } from "lucide-react-native/icons/banknote";
 export { default as Bell } from "lucide-react-native/icons/bell";
 export { default as BookOpen } from "lucide-react-native/icons/book-open";
 export { default as CalendarDays } from "lucide-react-native/icons/calendar-days";

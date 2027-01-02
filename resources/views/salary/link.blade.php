@@ -1,7 +1,6 @@
 {{-- Maaşın düzenli gelire bağı (ADR 0101). Tutar yalnızca buradaki düğmeyle değişir; gizlilik modunda düğme görünmez. --}}
 @use('App\Domain\Money\Currency')
 @use('App\Domain\Money\Money')
-@use('App\Services\Salary\SalaryNets')
 @php
     $name = fn ($rule) => $rule->description ?: $rule->category?->name;
     $errorsHere = $errors->getBag('link');
@@ -11,34 +10,22 @@
         @if ($errorsHere->has('amount') || $errorsHere->has('on'))
             <x-ui.alert tone="danger">{{ $errorsHere->first('amount') ?: $errorsHere->first('on') }}</x-ui.alert>
         @endif
-        @if ($link !== null)
+        @if ($linked !== null)
             @php
-                $rule = $link->rule;
-                $day = $next?->locale($locale)->translatedFormat('j F Y');
+                $rule = $linked['link']->rule;
+                $day = $linked['next']?->locale($locale)->translatedFormat('j F Y');
             @endphp
-            <p><span class="font-semibold text-ink">{{ $name($rule) }}</span> · {{ __($link->previous_month ? 'salary.link.previous' : 'salary.link.same') }}</p>
+            <p><span class="font-semibold text-ink">{{ $name($rule) }}</span> · {{ __($linked['link']->previous_month ? 'salary.link.previous' : 'salary.link.same') }}</p>
             <p class="figures">
-                @if ($next === null)
-                    {{ __('salary.link.paused') }}
-                @elseif (! SalaryNets::fits($rule))
-                    {{ __('salary.link.unfit') }}
-                @elseif ($nextNet === null)
-                    {{ __('salary.link.unknown', ['date' => $day]) }}
-                @elseif ($nextNet === 0)
-                    {{ __('salary.link.stopped', ['date' => $day]) }}
-                @elseif ($newNet === null)
-                    {{ __('salary.link.current', ['date' => $day, 'amount' => $money($rule->amount->minor)]) }}
-                @else
-                    {{ __('salary.link.next', ['date' => $day, 'old' => $money($rule->amount->minor), 'new' => $money($newNet)]) }}
-                @endif
+                {{ __('salary.link.'.$linked['state'], ['date' => $day, 'amount' => $money($rule->amount->minor), 'old' => $money($rule->amount->minor), 'new' => $money((int) $linked['net'])]) }}
             </p>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                @if ($newNet > 0 && ! $masked)
+                @if ($linked['state'] === 'next' && ! $masked)
                     <form method="POST" action="{{ route('salary.apply') }}">
                         @csrf
-                        <input type="hidden" name="on" value="{{ $next->toDateString() }}">
-                        <input type="hidden" name="amount" value="{{ Money::ofMinor($newNet, Currency::TRY)->toDecimal() }}">
-                        <x-ui.button>{{ __('salary.link.apply', ['amount' => $money($newNet)]) }}</x-ui.button>
+                        <input type="hidden" name="on" value="{{ $linked['next']->toDateString() }}">
+                        <input type="hidden" name="amount" value="{{ Money::ofMinor($linked['net'], Currency::TRY)->toDecimal() }}">
+                        <x-ui.button>{{ __('salary.link.apply', ['amount' => $money($linked['net'])]) }}</x-ui.button>
                     </form>
                 @endif
                 <form method="POST" action="{{ route('salary.unlink') }}" x-data="confirmSubmit" data-confirm="{{ __('salary.link.unlinkConfirm') }}" x-on:submit="check">

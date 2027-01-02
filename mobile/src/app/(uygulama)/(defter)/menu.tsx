@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { useColors } from "@/theme";
 import { Sheet, Text } from "@/ui";
-import { Bell, CalendarDays, CalendarRange, Car, ChartCandlestick, ChartColumn, ChartLine, ChevronRight, Coins, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, House, Landmark, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, ShieldCheck, Tags, Target, UsersRound, Vault, Wallet } from "@/ui/icons";
+import { Banknote, Bell, CalendarDays, CalendarRange, Car, ChartCandlestick, ChartColumn, ChartLine, ChevronRight, Coins, CreditCard, FileUp, Flame, FolderOpen, Gem, GitBranch, HandCoins, HeartPulse, House, Landmark, LifeBuoy, Lightbulb, MessageSquareText, PiggyBank, ReceiptText, Repeat, Scale, Settings, ShieldCheck, Tags, Target, UsersRound, Vault, Wallet } from "@/ui/icons";
 import { Page } from "@/ui/Page";
 
 const SECTIONS = [
@@ -12,6 +12,7 @@ const SECTIONS = [
     { href: "/hedefler", title: "common.nav.goals", Icon: PiggyBank },
     { href: "/harcama-plani", title: "plan.title", Icon: Wallet },
     { href: "/duzenli", title: "common.nav.recurring", Icon: Repeat },
+    { href: "/maas", title: "salary.title", Icon: Banknote },
     { href: "/abonelikler", title: "subscriptions.title", Icon: ReceiptText },
     { href: "/kiralar", title: "rent.title", Icon: House },
     { href: "/kira-beyani", title: "rentTax.title", Icon: Landmark },

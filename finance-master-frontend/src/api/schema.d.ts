@@ -2283,6 +2283,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/salary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["salary.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salary/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Aynı ayın aynı türdeki kaydı varsa değişir */
+        put: operations["salary.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salary/entries/{entry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["salary.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salary/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Maaşı düzenli gelire bağlar: tahminler hesaplanan neti kullanır, gelirin tutarı değişmez */
+        put: operations["salary.link"];
+        post?: never;
+        /** Düzenli gelir silinmez */
+        delete: operations["salary.unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salary/link/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kullanıcının gördüğü neti düzenli gelire yazar. Ödeme günü ya da tutar o arada değiştiyse yazılmaz:
+         *     409 `salary_changed`. `Idempotency-Key` desteklenir
+         */
+        post: operations["salary.apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/savings-circles": {
         parameters: {
             query?: never;
@@ -3460,6 +3547,15 @@ export interface components {
             /** @description Kartın son 4 hanesi; SMS'teki kart bu alanla eşleşir (ADR 0021). */
             card_last_four: string | null;
         };
+        /**
+         * ApplySalaryRequest
+         * @description Ekranda görülen ödeme günü ve net tutar onaylanır (ADR 0101).
+         */
+        ApplySalaryRequest: {
+            /** Format: date */
+            on: string;
+            amount: number;
+        };
         /** ApplyTransactionRuleRequest */
         ApplyTransactionRuleRequest: {
             /** @description true: hiçbir şey yazılmaz, yalnızca kaç kaydın değişeceği döner. */
@@ -4625,6 +4721,15 @@ export interface components {
             transaction_id: number;
         };
         /**
+         * LinkSalaryRequest
+         * @description Maaşın bağlanacağı düzenli gelir ve ödemenin hangi ayın maaşı olduğu (ADR 0101).
+         */
+        LinkSalaryRequest: {
+            recurring_rule_id: number;
+            /** @description Yatan para önceki ayın maaşıysa true. */
+            previous_month: boolean;
+        };
+        /**
          * LinkTransactionsRequest
          * @description Var olan işlemleri projeye bağlama (ADR 0067).
          */
@@ -5563,6 +5668,61 @@ export interface components {
             /** @description Değişecek kayıtlardan ilk birkaçı (en yeniden). */
             sample: components["schemas"]["TransactionResource"][];
         };
+        /** SalaryResource */
+        SalaryResource: {
+            year: number;
+            /** @description Bu ay, 1-12. */
+            month: number;
+            /** @description Yılın asgari ücreti ve vergi dilimleri biliniyor; bilinmiyorsa hesap yapılmaz ve kayıt yazılmaz. */
+            known: boolean;
+            /** @description Ödeme olan aylar. `premium` SGK ve işsizlik primi, `taxes` gelir ve damga vergisi, `rate` ay sonunda girilen dilimin yüzdesi. */
+            months: {
+                month: number;
+                gross: string;
+                premium: string;
+                taxes: string;
+                rate: number;
+                net: string;
+            }[];
+            /** @description Yılın toplamları: `tax` gelir vergisi, `exempt` asgari ücret istisnası sayesinde alınmayan vergi. */
+            totals: {
+                gross: string;
+                net: string;
+                tax: string;
+                exempt: string;
+            };
+            /** @description Yıllık beyan gerekebiliyorsa martta çıkacak yaklaşık ek vergi ("0.00" olabilir); gerekmiyorsa null. */
+            return_extra: string | null;
+            /** @description Yazılan brüt tutarlar, yenisi önce. `salary` o aydan başlayıp sonraki kayda kadar sürer (0: maaş yok), `extra` yalnızca o aydır. */
+            entries: {
+                id: number;
+                month: string;
+                /** @enum {string} */
+                kind: "salary" | "extra";
+                gross: string;
+                new_job: boolean;
+            }[];
+            /**
+             * @description Bağlı düzenli gelir; yoksa null. `amount` gelirde yazan, `net` sıradaki ödeme günü (`next_on`) için hesaplanan tutar.
+             *     `state`: `next` net farklı, `POST /salary/link/apply` ile onaylanabilir; `current` aynı; `stopped` o ay maaş yok; `unknown` o ay
+             *     hesaplanamıyor; `paused` gelir durdurulmuş ya da bitmiş; `unfit` gelir artık sabit tutarlı aylık TL gelir değil.
+             */
+            link: {
+                name: string;
+                previous_month: boolean;
+                /** @enum {string} */
+                state: "paused" | "unfit" | "unknown" | "stopped" | "current" | "next";
+                next_on: string | null;
+                amount: string;
+                net: string | null;
+            } | null;
+            /** @description Bağlanabilecek düzenli gelirler; maaş yazılmadıysa ya da bağlıysa boş. */
+            candidates: {
+                id: number;
+                name: string;
+                amount: string;
+            }[];
+        };
         /**
          * SaveBudgetRolloverRequest
          * @description Devir kuralı (ADR 0041). Kural bütçenin kategorisine ve para birimine yazılır.
@@ -5705,6 +5865,20 @@ export interface components {
             /** @description Kaydedilen kiranın kullanıcıya ait payı: `share_part` / `share_whole`. */
             share_part: number;
             share_whole: number;
+        };
+        /**
+         * SaveSalaryEntryRequest
+         * @description Brüt maaş ya da o aya özel ödeme (ADR 0100). Ay "2027-06" biçimindedir ve bu yıldandır.
+         */
+        SaveSalaryEntryRequest: {
+            /** @enum {string} */
+            kind: "salary" | "extra";
+            /** @description Bu yılın bir ayı: "2027-06". */
+            month: string;
+            /** @description Maaşta 0: o aydan sonra maaş yok. */
+            gross: number;
+            /** @description Yalnızca `salary` türünde: yeni işveren vergiyi sıfırdan hesaplar. */
+            new_job?: boolean;
         };
         /**
          * SaveSavingsCircleRequest
@@ -14394,6 +14568,249 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "salary.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalaryResource"];
+                    } | {
+                        message: null;
+                        data: components["schemas"]["SalaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "salary.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSalaryEntryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalaryResource"];
+                    } | {
+                        message: string;
+                        data: components["schemas"]["SalaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "salary.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalaryResource"];
+                    } | {
+                        message: string;
+                        data: components["schemas"]["SalaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "salary.link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkSalaryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalaryResource"];
+                    } | {
+                        message: string;
+                        data: components["schemas"]["SalaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "salary.unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalaryResource"];
+                    } | {
+                        message: string;
+                        data: components["schemas"]["SalaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "salary.apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplySalaryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalaryResource"];
+                    } | {
+                        message: string;
+                        data: components["schemas"]["SalaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Hata */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

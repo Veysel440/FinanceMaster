@@ -37,5 +37,5 @@ Brüt maaşı değişmeyen çalışanın neti yıl içinde azalıyor; hangi ay v
 - Her yılın sonunda yeni asgari ücret ve tarife `Payroll::YEARS` tablosuna eklenmelidir; eklenmezse sayfa o yıl hesap yapmaz.
 - Hesaba katılmayanlar sayfada yazar: bireysel emeklilik, sendika aidatı, engellilik indirimi, yemek ve yol, aynı anda iki iş,
   SGK tavanını aşan ikramiyenin sonraki aylara kalan primi.
-- Netin düzenli gelire ve nakit akışına bağlanması ile API ve telefon ekranı sonraki aşamalardadır.
+- Netin düzenli gelire ve nakit akışına bağlanması, API ve telefon ekranı [ADR 0101](0101-maasin-duzenli-gelire-baglanmasi.md)'dedir.
 - `down()` maaş kayıtlarını siler.

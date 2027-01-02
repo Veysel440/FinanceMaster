@@ -67,6 +67,7 @@ export type RecurringPending = Schemas["RecurringPendingResource"];
 export type RecurringRule = Schemas["RecurringRuleResource"];
 export type RecurringSuggestion = Schemas["RecurringSuggestionResource"];
 export type Rent = Schemas["RentResource"];
+export type Salary = Schemas["SalaryResource"];
 export type RentTax = Schemas["RentTaxResource"];
 export type RentTaxSource = DataOf<"/rent-tax/sources">[number];
 export type RentCandidate = Schemas["RentCandidateResource"];
