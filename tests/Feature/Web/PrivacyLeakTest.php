@@ -3,6 +3,7 @@
 namespace Tests\Feature\Web;
 
 use App\Domain\Deposit\DepositRules;
+use App\Domain\Pension\PensionRules;
 use App\Domain\Rent\RentTax;
 use App\Models\Account;
 use App\Models\Budget;
@@ -10,6 +11,7 @@ use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\NetWorthItem;
+use App\Models\PensionContract;
 use App\Models\PersonalDebt;
 use App\Models\PortfolioTrade;
 use App\Models\Project;
@@ -135,7 +137,7 @@ class PrivacyLeakTest extends TestCase
         // Piyasa fiyatı herkese açıktır; portföyde görünür kalır.
         $html = str_replace(array_map(fn (int $price) => MarketRateText::price($price, app()->getLocale()), self::MARKET), '', $html);
         // Kira beyanının yasal tutarları ve mevduat güvencesi herkese aynıdır.
-        $legal = [DepositRules::guarantee(2026)['limit'], DepositRules::guarantee(2027)['limit'], RentTax::exemption(2026), RentTax::limit(2026), (int) RentTax::estimate(2026, 0, true)['stamp']];
+        $legal = [(int) PensionRules::yearly(0, 2027)['cap'], DepositRules::guarantee(2026)['limit'], DepositRules::guarantee(2027)['limit'], RentTax::exemption(2026), RentTax::limit(2026), (int) RentTax::estimate(2026, 0, true)['stamp']];
         $html = str_replace(array_map(fn (int $minor) => MoneyFormatter::format($minor, 'TRY', app()->getLocale(), false), $legal), '', $html);
         // Borsa rehberindeki temettü beyan sınırı da yasaldır; tutar değil cümle çıkarılır.
         $public = fn (int $minor) => MoneyFormatter::format($minor, 'TRY', app()->getLocale(), false);
@@ -206,6 +208,11 @@ class PrivacyLeakTest extends TestCase
         }
 
         SalaryLink::create(['user_id' => $this->user->id, 'recurring_rule_id' => RecurringRule::where('user_id', $this->user->id)->where('type', 'income')->where('currency', 'TRY')->value('id'), 'previous_month' => true]);
+
+        // Bireysel emeklilik: biri emekliliğe hak kazanmış, aylık katkı yıllık sınırı aşıyor.
+        foreach ([null, CarbonImmutable::today()->toDateString()] as $retires) {
+            PensionContract::create(['user_id' => $this->user->id, 'company' => 'Emeklilik', 'started_on' => '2020-05-05', 'retires_on' => $retires, 'monthly_minor' => 7_654_321, 'paid_minor' => 65_432_198, 'savings_minor' => 98_765_123, 'state_paid_minor' => 13_086_439, 'state_value_minor' => 21_987_654, 'valued_on' => CarbonImmutable::today()->toDateString()]);
+        }
 
         // Vadeli hesaplar: biri güvence sınırını aşıyor, biri kapanmış.
         foreach ([[], ['closed_on' => CarbonImmutable::today()->toDateString(), 'received_minor' => 198_765_432]] as $state) {

@@ -27,6 +27,7 @@ return [
         'netWorth' => 'Net varlık',
         'salary' => 'Maaş ve vergi',
         'deposits' => 'Vadeli hesap',
+        'pension' => 'Bireysel emeklilik',
         'portfolio' => 'Portföy',
         'stocks' => 'Hisseler',
         'budgets' => 'Bütçeler',
