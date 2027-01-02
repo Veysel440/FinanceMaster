@@ -58,6 +58,9 @@ use App\Models\Transfer;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Warranty;
+use App\Models\ZakatPayment;
+use App\Models\ZakatSetting;
+use App\Models\ZakatYear;
 use App\Services\AccountService;
 use App\View\AssetText;
 use DateTimeInterface;
@@ -108,8 +111,9 @@ class DataExporter
      * 17: borsa günleri eklendi. Eski alanlar aynıdır.
      * 18: brüt maaş kayıtları eklendi. Eski alanlar aynıdır.
      * 19: maaşın bağlı olduğu düzenli gelir eklendi. Eski alanlar aynıdır.
+     * 20: zekât yılı, kesinleşen yıllar ve verilenler eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 19;
+    public const VERSION = 20;
 
     private const CHUNK = 500;
 
@@ -528,6 +532,25 @@ class DataExporter
                     'quantity' => $r->quantity === null ? null : DecimalText::fromScaled($r->quantity, 4),
                     'transfer_id' => $r->transfer_id, 'portfolio_trade_id' => $r->portfolio_trade_id,
                 ])->all(),
+            ]),
+            // Zekât (ADR 0102); tutarlar TL'dir. choices: varsayılandan farklı katılan ya da katılmayan kalemler.
+            'zakat_settings' => $this->map(ZakatSetting::where('user_id', $id), fn (ZakatSetting $s) => [
+                'started_on' => $s->started_on?->toDateString(),
+                'choices' => $s->choices,
+            ]),
+            'zakat_years' => $this->map(ZakatYear::where('user_id', $id), fn (ZakatYear $y) => [
+                'due_on' => $y->due_on->toDateString(),
+                'recorded_on' => $y->recorded_on->toDateString(),
+                'nisab' => DecimalText::fromScaled($y->nisab_minor, 2),
+                'assets' => DecimalText::fromScaled($y->assets_minor, 2),
+                'debts' => DecimalText::fromScaled($y->debts_minor, 2),
+                'amount' => DecimalText::fromScaled($y->amount_minor, 2),
+            ]),
+            'zakat_payments' => $this->map(ZakatPayment::where('user_id', $id), fn (ZakatPayment $p) => [
+                'kind' => $p->kind,
+                'paid_on' => $p->paid_on->toDateString(),
+                'amount' => DecimalText::fromScaled($p->amount_minor, 2),
+                'note' => $p->note,
             ]),
             // Vadeli hesaplar (ADR 0095, 0096); oranlar yüzdedir, tax_rate boşsa yasal oran kullanılır.
             'term_deposits' => $this->map(TermDeposit::where('user_id', $id), fn (TermDeposit $d) => [

@@ -26,6 +26,7 @@ return [
         'accounts' => 'Accounts',
         'netWorth' => 'Net worth',
         'salary' => 'Salary and tax',
+        'zakat' => 'Zakat',
         'deposits' => 'Term deposits',
         'portfolio' => 'Portfolio',
         'stocks' => 'Stocks',
