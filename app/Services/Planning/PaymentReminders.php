@@ -6,12 +6,15 @@ use App\Models\Account;
 use App\Models\Loan;
 use App\Models\PersonalDebt;
 use App\Models\RecurringRule;
+use App\Models\SalaryLink;
 use App\Models\SavingsCircle;
 use App\Models\StockDay;
 use App\Models\TermDeposit;
 use App\Models\Vehicle;
 use App\Services\Cards\CardOverview;
+use App\Services\Salary\SalaryNets;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -26,6 +29,7 @@ use Illuminate\Support\Str;
  *    yazılır; borçlu ya da alacaklı kişiye hiçbir şey gönderilmez.
  *  - Altın ya da para gününün toplanması ve kullanıcının sırası (ADR 0094); altında tutarsızdır.
  *  - Vadeli hesabın vadesi (ADR 0096): ödeme değildir, ele geçecek tutarı yazar.
+ *  - Net maaşın değişeceği ödeme (ADR 0101): gider değildir, yeni tutarı onaylamak için.
  *  - Kira yenilemesi, iadenin ve garantinin son günü (ADR 0087): ödeme değildir, tutarsızdır.
  *
  * Kesilmiş ekstrede kesimden sonra karta yapılan ödemeler düşülür: tamamı
@@ -56,6 +60,9 @@ final class PaymentReminders
 
     /** Yeni kira artık onaylanabilir (ADR 0088): yenilemenin ikinci ve son hatırlatması. */
     public const KIND_RENT_CHANGE = 'rent_change';
+
+    /** Net maaş sıradaki ödemede değişiyor, yeni tutar onaylanabilir (ADR 0101). */
+    public const KIND_SALARY = 'salary_change';
 
     /** Kullanıcının seçebileceği gün sayıları; 0 kapalı. */
     public const DAY_CHOICES = [0, 1, 2, 3, 5, 7];
@@ -99,6 +106,7 @@ final class PaymentReminders
             ...($recurring ? $this->cancellations($userId, $today, $until) : []),
             ...($debts ? $this->debts($userId, $today, $until) : []),
             ...($deadlines ? $this->deadlines($userId, $days, $today) : []),
+            ...($deadlines ? $this->salary($userId, $today, $until) : []),
         ];
         usort($items, fn ($a, $b) => [$a['due_on'], $a['kind'], $a['ref_id']] <=> [$b['due_on'], $b['kind'], $b['ref_id']]);
 
@@ -133,6 +141,20 @@ final class PaymentReminders
         }
 
         return $items;
+    }
+
+    /** @return list<array{kind: string, ref_id: int, due_on: string, title: string, amount_minor: int, currency: string, estimated: bool}> */
+    private function salary(int $userId, CarbonImmutable $today, CarbonImmutable $until): array
+    {
+        $link = SalaryLink::with('rule.category:id,name')->where('user_id', $userId)
+            ->whereHas('rule', fn (Builder $q) => $q->whereNull('paused_at')->whereBetween('next_run_on', [$today->toDateString(), $until->toDateString()])
+                ->whereHas('account', fn (Builder $a) => $a->whereNull('archived_at')))->first();
+        $net = $link === null ? null : SalaryNets::of($userId)?->firstChange($link->rule);
+
+        return $net === null ? [] : [[
+            'kind' => self::KIND_SALARY, 'ref_id' => $link->id, 'due_on' => (string) $link->rule->next_run_on?->toDateString(),
+            'title' => self::title($link->rule->description ?: (string) $link->rule->category?->name), 'amount_minor' => $net, 'currency' => 'TRY', 'estimated' => true,
+        ]];
     }
 
     /**

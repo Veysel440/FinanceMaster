@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -27,14 +28,20 @@ class SalaryEntry extends Model
 
     protected $casts = ['month' => 'immutable_date:Y-m-d', 'gross_minor' => 'integer', 'new_job' => 'boolean'];
 
+    /** @return Collection<int, self> Aya göre sıralı. */
+    public static function of(int $userId): Collection
+    {
+        return self::where('user_id', $userId)->orderBy('month')->orderBy('kind')->get();
+    }
+
     /**
      * Yılın ayları, Payroll::year biçiminde. Önceki yıldan süren maaş ocakta devam eder.
      *
+     * @param  Collection<int, self>  $entries  Kişinin bütün kayıtları, aya göre sıralı.
      * @return array<int, array{gross: int, new_job: bool}>
      */
-    public static function monthsOf(int $userId, int $year): array
+    public static function monthsOf(Collection $entries, int $year): array
     {
-        $entries = self::where('user_id', $userId)->where('month', '<=', $year.'-12-01')->orderBy('month')->get();
         $salary = (int) $entries->where('kind', self::SALARY)->where(fn (self $e) => $e->month->year < $year)->last()?->gross_minor;
         $own = $entries->where(fn (self $e) => $e->month->year === $year)->groupBy(fn (self $e) => $e->month->month);
         $months = [];

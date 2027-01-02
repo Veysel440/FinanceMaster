@@ -7,9 +7,11 @@ use App\Models\Category;
 use App\Models\Goal;
 use App\Models\GoalAutosave;
 use App\Models\GoalAutosaveRun;
+use App\Models\RecurringRule;
 use App\Models\Rent;
 use App\Models\RentalHome;
 use App\Models\RentTaxAnswer;
+use App\Models\SalaryLink;
 use App\Models\SavedCardPayoff;
 use App\Models\Stock;
 use App\Models\StockDay;
@@ -83,6 +85,7 @@ class DataExportTest extends TestCase
     {
         $id = $this->user->id;
         Rent::where('user_id', $id)->update(['raised_for' => '2026-12-15', 'raised_from_minor' => 18_500_00]);
+        SalaryLink::create(['user_id' => $id, 'recurring_rule_id' => RecurringRule::where('user_id', $id)->where('type', 'income')->value('id'), 'previous_month' => true]);
         $home = RentalHome::create(['user_id' => $id, 'name' => 'Daire', 'share_part' => 1, 'share_whole' => 2]);
         $home->totals()->create(['year' => 2026, 'amount_minor' => 240_000_00]);
         $home->expenses()->create(['user_id' => $id, 'kind' => 'repair', 'spent_on' => '2026-06-01', 'amount_minor' => 1250_50, 'note' => 'Kombi']);
@@ -121,6 +124,7 @@ class DataExportTest extends TestCase
             'stock_watches' => 1,
             'stock_days' => 1,
             'salary_entries' => 1,
+            'salary_links' => 1,
             'vehicles' => 1,
             'savings_circles' => 1,
             'term_deposits' => 1,

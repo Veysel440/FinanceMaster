@@ -40,6 +40,7 @@ use App\Models\RentalHomeExpense;
 use App\Models\RentalHomeTotal;
 use App\Models\RentTaxAnswer;
 use App\Models\SalaryEntry;
+use App\Models\SalaryLink;
 use App\Models\SavedCardPayoff;
 use App\Models\SavingsCircle;
 use App\Models\SavingsCircleRound;
@@ -106,8 +107,9 @@ class DataExporter
      * 16: takip edilen hisseler eklendi. Eski alanlar aynıdır.
      * 17: borsa günleri eklendi. Eski alanlar aynıdır.
      * 18: brüt maaş kayıtları eklendi. Eski alanlar aynıdır.
+     * 19: maaşın bağlı olduğu düzenli gelir eklendi. Eski alanlar aynıdır.
      */
-    public const VERSION = 18;
+    public const VERSION = 19;
 
     private const CHUNK = 500;
 
@@ -566,6 +568,8 @@ class DataExporter
                 'gross' => DecimalText::fromScaled($e->gross_minor, 2),
                 'new_job' => $e->new_job,
             ]),
+            // Maaşın bağlı olduğu düzenli gelir (ADR 0101).
+            'salary_links' => $this->map(SalaryLink::where('user_id', $id), fn (SalaryLink $l) => ['recurring_rule_id' => $l->recurring_rule_id, 'previous_month' => $l->previous_month]),
             'stock_days' => $this->map(StockDay::where('user_id', $id), fn (StockDay $d) => [
                 'kind' => $d->kind,
                 'name' => $d->name,

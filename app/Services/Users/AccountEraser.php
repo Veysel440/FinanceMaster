@@ -78,6 +78,7 @@ class AccountEraser
             DB::table('warranties')->where('user_id', $user->id)->delete();
             DB::table('stock_watches')->where('user_id', $user->id)->delete();
             DB::table('stock_days')->where('user_id', $user->id)->delete();
+            DB::table('salary_links')->where('user_id', $user->id)->delete();
             DB::table('salary_entries')->where('user_id', $user->id)->delete();
             DB::table('rental_home_expenses')->where('user_id', $user->id)->delete();
             DB::table('rental_homes')->where('user_id', $user->id)->delete();

@@ -319,6 +319,9 @@ Her maddenin ayrıntısı ilgili PR'da ve [ADR'lerde](docs/adr/README.md).
   tahminde `loan`, `debt`, `receivable` türleri.
 
 ### Maaş ve vergi dilimi
+- Yeni: maaş düzenli gelire bağlanabilir. Nakit akışı, takvim ve harcama planı her ay hesaplanan neti tahmini olarak kullanır;
+  düzenli gelirin tutarı yalnızca onayla değişir. Net değişince ödeme hatırlatmasıyla haber verilir. Veri dışa aktarma biçimi
+  19 oldu ([ADR 0101](docs/adr/0101-maasin-duzenli-gelire-baglanmasi.md)).
 - Yeni: `/salary` brüt maaştan yılın aylık netini, kesintileri ve üst vergi dilimine geçilen ayı gösterir. Zam, ikramiye ve iş
   değişikliği yazılabilir; iş değiştirene martta çıkabilecek fark vergiyi söyler. Yalnızca hesaptır, gelir kaydı açmaz. Veri dışa
   aktarma biçimi 18 oldu ([ADR 0100](docs/adr/0100-maas-ve-vergi-dilimi.md)).

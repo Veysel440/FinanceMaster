@@ -48,7 +48,7 @@ class SalaryPageTest extends TestCase
         $this->save(['kind' => 'salary', 'month' => '2027-07', 'gross' => '120.000,50', 'new_job' => '1']);
         $this->save(['kind' => 'extra', 'month' => '2027-03', 'gross' => '50000', 'new_job' => '1']);
 
-        $months = SalaryEntry::monthsOf($this->user->id, 2027);
+        $months = SalaryEntry::monthsOf(SalaryEntry::of($this->user->id), 2027);
         $this->assertSame([10_000_000, 10_000_000, 15_000_000, 10_000_000, 10_000_000, 10_000_000, 12_000_050], array_slice(array_column($months, 'gross'), 0, 7));
         // İş değişikliği yalnızca maaş kaydında tutulur.
         $this->assertSame([7], array_keys(array_filter($months, fn (array $m) => $m['new_job'])));
@@ -63,14 +63,14 @@ class SalaryPageTest extends TestCase
         $this->save(['kind' => 'salary', 'month' => '2027-01', 'gross' => '70000']);
         $this->save(['kind' => 'salary', 'month' => '2027-04', 'gross' => '0']);
         $this->assertDatabaseCount('salary_entries', 2);
-        $this->assertSame([1, 2, 3], array_keys(SalaryEntry::monthsOf($this->user->id, 2027)));
+        $this->assertSame([1, 2, 3], array_keys(SalaryEntry::monthsOf(SalaryEntry::of($this->user->id), 2027)));
         $this->get('/salary')->assertOk()->assertSee('Maaş yok')->assertSee('₺70.000,00')->assertDontSee('₺60.000,00');
     }
 
     public function test_last_years_salary_continues_and_an_unknown_year_says_so(): void
     {
         SalaryEntry::create(['user_id' => $this->user->id, 'month' => '2026-09-01', 'kind' => 'salary', 'gross_minor' => 5_000_000, 'new_job' => true]);
-        $months = SalaryEntry::monthsOf($this->user->id, 2027);
+        $months = SalaryEntry::monthsOf(SalaryEntry::of($this->user->id), 2027);
         $this->assertCount(12, $months);
         $this->assertSame(['gross' => 5_000_000, 'new_job' => false], $months[1]);
 
