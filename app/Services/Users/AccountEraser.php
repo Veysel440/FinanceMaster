@@ -74,6 +74,7 @@ class AccountEraser
             DB::table('savings_circles')->where('user_id', $user->id)->delete();
             // Vadeli hesap da transfere RESTRICT ile bağlıdır (ADR 0096).
             DB::table('term_deposits')->where('user_id', $user->id)->delete();
+            DB::table('pension_contracts')->where('user_id', $user->id)->delete();
             DB::table('vehicles')->where('user_id', $user->id)->delete();
             DB::table('warranties')->where('user_id', $user->id)->delete();
             DB::table('stock_watches')->where('user_id', $user->id)->delete();
