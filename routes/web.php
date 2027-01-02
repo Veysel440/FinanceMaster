@@ -36,6 +36,7 @@ use App\Http\Controllers\Web\RentController;
 use App\Http\Controllers\Web\RentTaxController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\RuleController;
+use App\Http\Controllers\Web\SalaryController;
 use App\Http\Controllers\Web\SavingsCircleController;
 use App\Http\Controllers\Web\ScenarioController;
 use App\Http\Controllers\Web\SettingsController;
@@ -230,6 +231,10 @@ Route::middleware(['auth', 'throttle:api'])->group(function () {
 
     // Araçlar ve son günleri (ADR 0089).
     // Gün takibi (ADR 0093).
+    // Maaş ve vergi dilimi (ADR 0100): yalnızca hesap, gelir kaydı açmaz.
+    Route::get('salary', [SalaryController::class, 'index'])->middleware('throttle:60,1,web-salary')->name('salary.index');
+    Route::post('salary', [SalaryController::class, 'store'])->middleware('throttle:30,1,web-salary-save')->name('salary.store');
+    Route::delete('salary/{entry}', [SalaryController::class, 'destroy'])->whereNumber('entry')->middleware('throttle:30,1,web-salary-delete')->name('salary.destroy');
     Route::get('term-deposits', [TermDepositController::class, 'index'])->middleware('throttle:60,1,web-deposits')->name('deposits.index');
     Route::post('term-deposits', [TermDepositController::class, 'store'])->middleware(['throttle:30,1,web-deposit-create', SubmitOnce::class])->name('deposits.store');
     Route::put('term-deposits/{deposit}', [TermDepositController::class, 'update'])->whereNumber('deposit')->middleware('throttle:30,1,web-deposit-edit')->name('deposits.update');

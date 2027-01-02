@@ -120,6 +120,7 @@ class DataExportTest extends TestCase
             'warranties' => 2,
             'stock_watches' => 1,
             'stock_days' => 1,
+            'salary_entries' => 1,
             'vehicles' => 1,
             'savings_circles' => 1,
             'term_deposits' => 1,
@@ -147,6 +148,7 @@ class DataExportTest extends TestCase
         }
         $this->assertSame(['currency' => 'TRY', 'monthly' => '10000.00', 'order' => 'rate', 'rates' => [7 => '3.58'], 'account_ids' => [7], 'start_month' => '2027-01', 'balances' => ['5000.00', '0.00']], $doc['card_payoff_plans'][0]);
         $this->assertSame([['code' => 'THYAO', 'note' => 'Bilanço']], $doc['stock_watches']);
+        $this->assertSame([['month' => '2027-01', 'kind' => 'salary', 'gross' => '78600.00', 'new_job' => false]], array_map(fn (array $e) => ['month' => '2027-01'] + $e, $doc['salary_entries']));
         $this->assertSame([['kind' => 'stock_ipo', 'name' => 'Yeni AŞ', 'on_date' => '2027-02-01']], $doc['stock_days']);
         $this->assertSame(['Telefon', false, 24], [$doc['warranties'][0]['name'], $doc['warranties'][0]['online'], $doc['warranties'][0]['warranty_months']]);
         $this->assertNotNull($doc['warranties'][0]['transaction_id']);

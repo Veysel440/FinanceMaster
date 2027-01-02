@@ -3,6 +3,7 @@
 namespace App\Domain\Rent;
 
 use App\Domain\Money\IntegerMath;
+use App\Domain\Money\TaxBrackets;
 
 /**
  * Konut kira gelirinin vergisi, götürü ya da gerçek giderle (ADR 0091, 0092; Gelir Vergisi Kanunu m. 21, 74, 103).
@@ -81,17 +82,6 @@ final class RentTax
     /** Matrahın vergisi: her dilim kendi oranıyla. */
     public static function tax(int $year, int $base): int
     {
-        $hundredths = 0;
-        $from = 0;
-        foreach (self::YEARS[$year]['brackets'] as $to => $percent) {
-            $part = ($to === 0 ? $base : min($base, $to * 100)) - $from;
-            if ($part <= 0) {
-                break;
-            }
-            $hundredths += $part * $percent;
-            $from += $part;
-        }
-
-        return IntegerMath::mulDiv($hundredths, 1, 100);
+        return TaxBrackets::tax(self::YEARS[$year]['brackets'], $base);
     }
 }
