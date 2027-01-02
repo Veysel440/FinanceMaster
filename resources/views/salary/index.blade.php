@@ -80,7 +80,7 @@
                 @endif
             @endif
 
-            @if ($link !== null || $rows !== [])
+            @if ($linked !== null || $rows !== [])
                 @include('salary.link')
             @endif
 

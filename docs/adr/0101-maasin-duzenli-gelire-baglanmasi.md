@@ -28,5 +28,7 @@ tahmini yıl boyunca aynı tutarı kullanıyordu.
 - İkramiye yazılan ayda net artar, ertesi ay düşer: iki ayrı onay gerekir.
 - Bağ, kural sorgusuyla birlikte okunur: maaşını bağlamayan kullanıcıda ek sorgu yoktur, bağlayanda tahmin bir sorgu daha yapar.
 - SMS eşleştirmesi ve aboneliklerin karşılaştırması kuralın kayıtlı tutarını kullanır.
-- Veri dışa aktarma biçimi 19 oldu: `salary_links`. API'de alan değişmedi; takvim ve tahmindeki tutarlar bağlı gelirde değişir.
+- Veri dışa aktarma biçimi 19 oldu: `salary_links`. Takvim ve tahmindeki tutarlar bağlı gelirde değişir.
+- `/api/v1/salary` ve telefondaki Maaş ve vergi dilimi ekranı aynı hesabı gösterir (`SalaryReport`). Kayıt `PUT` ile yazılır: aynı ay yeniden
+  gönderilince ikinci kayıt açılmaz. Eskimiş onay 409 `salary_changed` döner.
 - `down()` bağı siler; düzenli gelir ve maaş kayıtları kalır.

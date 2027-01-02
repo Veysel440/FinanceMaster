@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\Rent\RentTaxController;
 use App\Http\Controllers\Api\Report\ReportController;
 use App\Http\Controllers\Api\Report\YearReviewController;
 use App\Http\Controllers\Api\Rule\TransactionRuleController;
+use App\Http\Controllers\Api\Salary\SalaryController;
 use App\Http\Controllers\Api\Scenario\ScenarioController;
 use App\Http\Controllers\Api\Sms\SmsController;
 use App\Http\Controllers\Api\Stock\StockController;
@@ -271,6 +272,13 @@ Route::middleware(['auth:sanctum', SetUserLocale::class, 'throttle:api'])->group
     Route::put('term-deposits/{deposit}/close', [TermDepositController::class, 'close'])->whereNumber('deposit')->middleware('throttle:30,1,deposits-close');
     Route::put('term-deposits/{deposit}/reopen', [TermDepositController::class, 'reopen'])->whereNumber('deposit')->middleware('throttle:30,1,deposits-reopen');
     Route::delete('term-deposits/{deposit}', [TermDepositController::class, 'destroy'])->whereNumber('deposit')->middleware('throttle:30,1,deposits-delete');
+    // Maaş ve vergi dilimi (ADR 0100, 0101).
+    Route::get('salary', [SalaryController::class, 'show'])->middleware('throttle:60,1,salary');
+    Route::put('salary/entries', [SalaryController::class, 'save'])->middleware('throttle:30,1,salary-save');
+    Route::delete('salary/entries/{entry}', [SalaryController::class, 'destroy'])->whereNumber('entry')->middleware('throttle:30,1,salary-delete');
+    Route::put('salary/link', [SalaryController::class, 'link'])->middleware('throttle:30,1,salary-link');
+    Route::delete('salary/link', [SalaryController::class, 'unlink'])->middleware('throttle:30,1,salary-unlink');
+    Route::post('salary/link/apply', [SalaryController::class, 'apply'])->middleware(['throttle:30,1,salary-apply', EnsureIdempotency::class])->name('api.salary.apply');
     // Araç takibi (ADR 0089, 0090).
     Route::get('vehicles', [VehicleController::class, 'index'])->middleware('throttle:60,1,vehicles-index');
     Route::post('vehicles', [VehicleController::class, 'store'])->middleware(['throttle:30,1,vehicles-create', EnsureIdempotency::class])->name('api.vehicles.store');
